@@ -1,10 +1,8 @@
 # Marginal Maia Mentor
 
-*Called Maia Drills until 2026-10-10. `/maia-drills` 301-redirects here (query string kept, so shared `?deck=` links work) via `legacyRedirect.ts`. The code (`maiaDrills`), Redis keys (`maiaDrills:*`), model cache and GA event names (`maia_*`) keep the old name: renaming the keys would orphan saved decks, and the cache would re-download the model.*
+Marginal Maia Mentor turns positions from your games into flashcards. Each card shows a position where a slightly stronger player would choose a move that changes the evaluation.
 
-Turn your own games into flashcards: positions where a player a bit stronger than you would have played something different, and the difference actually mattered.
-
-Route: `/marginal-maia-mentor` · Status: v1
+The v1 route is `/marginal-maia-mentor`. On 2026-10-10 the project changed its name from Maia Drills. The 301 redirect in `legacyRedirect.ts` preserves query strings so old `/maia-drills?deck=` links still work. Keep the original identifiers for code (`maiaDrills`), Redis keys (`maiaDrills:*`), the model cache, and GA events (`maia_*`). Changing Redis keys would orphan saved decks. Changing the cache name would trigger a model download.
 
 ## The idea
 

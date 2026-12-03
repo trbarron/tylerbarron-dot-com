@@ -13,9 +13,7 @@
 
 ## 1. Overview
 
-Blunder Watch is a daily, Wordle-style web game in which players watch a pre-analyzed chess game unfold in real time and press a single button to identify blunders as they occur. Each day, all players see the same game. Scores are submitted to a shared daily leaderboard that resets at midnight.
-
-The game is designed to be fast, social, and skill-testing — rewarding players who can recognize poor moves quickly and penalizing false positives to discourage random guessing.
+Everyone watches the same pre-analyzed chess game each day. As the moves appear, players press a button when they spot a blunder. Quick, correct calls earn points. False alarms cost points. The shared leaderboard resets at midnight.
 
 ---
 

@@ -19,9 +19,7 @@ folder public
 spa true
 ```
 
-and `build:arc:assets` in `package.json` copies `build/client/*` into `public/` before `arc deploy`. `build/client` already contains a copy of `public/images` (about 18 MB). So `arc deploy` appears to fingerprint and upload the whole image tree to **Architect's own static bucket**, after the workflow has already synced the same files to the CDN bucket (`AWS_BUCKET_NAME`).
-
-If CloudFront reads only from the CDN bucket, Architect's copy serves nothing and costs deploy time on every run. This has never been checked.
+Before `arc deploy`, `build:arc:assets` copies `build/client/*` into `public/`. That includes about 18 MB of images. The workflow already syncs those images to the CDN bucket (`AWS_BUCKET_NAME`). Check whether Architect also fingerprints and uploads them to its static bucket. If CloudFront serves images only from the CDN bucket, the second upload adds time to each deployment.
 
 ## Steps (all read-only)
 

@@ -1,9 +1,6 @@
 # Book club voting (shadow launch)
 
-Open `/book-club` directly to create a poll. It is intentionally absent from the
-homepage, navigation, sitemap and feed. The pages and API send `noindex` and
-`no-store`; book-club page loads omit analytics. This is unlisted, not an
-invitation-only authentication system: anyone who knows the creation URL can use it.
+Anyone with the `/book-club` URL can create a poll. The homepage, navigation, sitemap, and feed omit it. The pages and API send `noindex` and `no-store`. Book-club page loads omit analytics.
 
 ## Host flow
 

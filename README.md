@@ -1,220 +1,59 @@
-# Tyler Barron's Personal Website
+# Tyler Barron's personal website
 
-A full-stack web application showcasing various projects, interactive applications, and blog posts. Built with modern web technologies including React Router 7, TypeScript, and Tailwind CSS.
+Source for the projects, chess tools, maps, and MDX blog at [tylerbarron.com](https://tylerbarron.com).
 
-🌐 **Live Site**: [tylerbarron.com](https://tylerbarron.com)
+## Run the site locally
 
-## 🚀 Tech Stack
+Use Node.js 24 or later and npm. From the repository root, run:
 
-- **Framework**: [React Router 7](https://reactrouter.com/)
-- **UI Library**: React 19
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS 4 with custom typography plugin
-- **Content**: MDX for blog posts with remark/rehype plugins
-- **Chess UI**: Chessground library
-- **Data Visualization**: D3.js for maps and charts
-- **Lightbox**: yet-another-react-lightbox for image galleries
-- **Infrastructure**: AWS (Architect Framework, Lambda, S3)
-- **Build Tool**: Vite 8
-- **Package Manager**: npm
-
-## 📁 Project Structure
-
-```
-tylerbarron-dot-com/
-├── app/
-│   ├── components/        # Reusable React components
-│   ├── routes/           # Route handlers and pages
-│   ├── styles/           # Global CSS and Chessground themes
-│   ├── utils/            # Utility functions (MDX processing, etc.)
-│   └── types/            # TypeScript type definitions
-├── posts/                # MDX blog posts
-├── public/               # Static assets (images, fonts)
-├── server/               # Production server build
-└── build/                # Build output
+```sh
+npm ci
+npm run dev
 ```
 
-## 🛠️ Development
+Pages live in `app/routes/`, shared components in `app/components/`, and helpers in `app/utils/`. The site uses React Router 7, React 19, TypeScript, and Vite 8. Chessground renders chessboards, D3 draws maps and charts, and yet-another-react-lightbox displays galleries.
 
-### Prerequisites
+## Check a change
 
-- Node.js >= 24.0.0
-- npm
+| Task | Command |
+| --- | --- |
+| Check types | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Check formatting | `npm run format:check` |
+| Apply formatting | `npm run format` |
+| Run unit and integration tests | `npm test` |
+| Rerun tests as files change | `npm run test:watch` |
+| Run visual tests | `npm run test:visual` |
 
-### 🖼️ Managing Images
+Run the Playwright tests in `tests/visual/` separately from CI. After an intentional change to fonts, colors, or layout, update the snapshots with `npm run test:visual:baseline`. For screenshots on a pull request, follow the [PR screenshot guide](docs/pr-screenshots.md).
 
-Images live in an S3 bucket served same-origin through CloudFront (`https://tylerbarron.com/images/...`).
+## Publish a blog post
 
-**To add new images:**
+1. Create `posts/<slug>.mdx`. The filename sets the URL. For example, `posts/triple-bypass.mdx` appears at `/blog/triple-bypass`.
+2. Add the title, date, and description to the frontmatter. Set `comments: false` to hide comments or `ai: no` to show the “not written with AI” note.
+3. Write the post in MDX. Posts support React components, GitHub Flavored Markdown, KaTeX, and syntax highlighting.
+4. Put images in `public/images/posts/<slug>/`. Use `/images/posts/<slug>/<file>` in the post. Match the filename exactly. CI checks the path because S3 treats letter case as significant.
+5. Run `python3 scripts/generate-og-image.py` and then `npm run check:og`. CI requires a share card that matches the current frontmatter.
+6. Commit the post, its images, and `public/images/og/<slug>.png`.
 
-1. Place project images in `public/images/<Project>/` (post images go in `public/images/posts/<slug>/`).
-2. Reference project images with `getImageUrl("Folder/image.jpg")` from `~/utils/cdn`, or use `/images/...` in MDX.
-3. Commit the files. The normal deploy uploads them automatically; no manual upload is needed.
+The site updates the homepage, sitemap, RSS feed, and previous/next links automatically.
 
-Keep directory and filename case exact: S3 paths are case-sensitive. Ordinary images
-use a one-day cache; models, pizza data and project share cards retain a one-hour cache.
+## Work on a project
 
-### Getting Started
+Store project images in `public/images/<Project>/`. Use `getImageUrl("Project/image.jpg")` from `~/utils/cdn`. Deployment uploads committed images to S3. CloudFront serves them from the site domain. Ordinary images have a one-day cache lifetime. Models, pizza data, and project share cards use one hour.
 
-1. **Install dependencies**:
+Tailwind CSS 4 runs through the Vite plugin. Global styles and theme settings live in `app/styles/index.css`. Use `font-neo` (Inter) for body text and `font-mono` (IBM Plex Mono) for code. Both fonts are self-hosted under the SIL Open Font License. See the [design guide](DESIGN.md) and [code standards](docs/code-standards.md).
 
-   ```bash
-   npm install
-   ```
+## Build and deploy
 
-2. **Run the development server**:
+- `npm run build` writes browser assets to `build/client/` and server code to `build/server/`.
+- `npm run build:arc` also bundles the Lambda handler in `server/` with esbuild.
+- `npm run dev:arc` builds and runs the production handler in the Architect sandbox at `http://localhost:8811`. To check the HTTP status for a server-rendered request, run:
 
-   ```bash
-   npm run dev
-   ```
+  ```sh
+  curl -sS -o /dev/null -w '%{http_code}\n' -A 'Googlebot' http://localhost:8811/
+  ```
 
-3. **Type checking**:
+A push to `main` starts deployment. GitHub Actions checks the changes, calculates the footer version from commit messages, and deploys with Architect. It checks the live site before tagging a release. CloudFront routes page requests to API Gateway and Lambda. It serves compressed, cached assets from S3 under `/assets/`, `/fonts/`, and `/images/`.
 
-   ```bash
-   npm run typecheck
-   ```
-
-4. **Linting**:
-
-   ```bash
-   npm run lint
-   ```
-
-5. **Code formatting**:
-
-   ```bash
-   npm run format
-   ```
-
-6. **Tests**:
-
-   ```bash
-   npm test          # Vitest unit + integration suite
-   npm run test:watch
-   ```
-
-   Playwright visual-regression specs live under `tests/visual/` and run
-   separately via `npm run test:visual`. They are not part of CI, and their
-   snapshots need regenerating (`npm run test:visual:baseline`) after any
-   deliberate change to fonts, colours, or layout — otherwise they fail for
-   the wrong reason.
-
-### Development with AWS (Architect)
-
-To develop with the AWS Architect sandbox:
-
-```bash
-npm run dev:arc
-```
-
-This builds the application and runs it in a local AWS environment simulation.
-
-## 📦 Building for Production
-
-Build the application:
-
-```bash
-npm run build
-```
-
-This generates:
-
-- `build/client/` - Client-side assets
-- `build/server/` - Server-side code
-
-### AWS Deployment
-
-Build for AWS Lambda deployment:
-
-```bash
-npm run build:arc
-```
-
-This command:
-
-1. Builds the React Router app
-2. Copies client assets to `public/`
-3. Bundles the server code with esbuild
-4. Prepares the deployment package in `server/`
-
-## 🚢 Deployment
-
-### Running the production build locally
-
-The deployed app is a Lambda behind API Gateway, so the way to exercise a
-production build locally is the Architect sandbox — it runs the real handler:
-
-```bash
-npm run dev:arc          # builds, then serves on http://localhost:8811
-```
-
-This is also the only local setup that reproduces the SSR externalization
-boundary, so it's what to use when checking that routes render for bots:
-
-```bash
-curl -sS -o /dev/null -w '%{http_code}\n' -A 'Googlebot' http://localhost:8811/
-```
-
-### AWS Deployment
-
-A push to `main` starts the GitHub Actions deployment workflow. After the checks pass,
-the workflow plans the footer version from the commit messages and deploys the site
-with `arc deploy`. It checks the live site before tagging a release.
-See [Deployment](docs/deployment.md) for the checks and release rules.
-
-The infrastructure is defined in `app.arc` and `preferences.arc`. The app uses:
-
-- AWS Lambda (via Architect) for SSR compute behind API Gateway
-- S3 for static assets, fonts, and blog images
-- CloudFront serving everything same-origin at tylerbarron.com — API Gateway as the
-  default origin, the asset bucket behind `/assets/*`, `/fonts/*`, `/images/*`
-  behaviors (compressed + edge-cached)
-
-## 🎨 Styling
-
-The project uses:
-
-- **Tailwind CSS 4** for utility-first styling with new `@theme` syntax
-- **Custom typography** via `@tailwindcss/typography`
-- **Inter** for body text (`font-neo`) and **IBM Plex Mono** for code (`font-mono`) —
-  both self-hosted from `public/fonts/` under the SIL Open Font License. Note that
-  Tailwind's default `font-sans` is not used.
-- **Chessground CSS** for chess board styling
-
-Configuration files:
-
-- `app/styles/index.css` - Global styles with Tailwind 4 `@theme` configuration
-- `vite.config.ts` - Vite config; Tailwind runs through @tailwindcss/vite (no PostCSS step)
-
-## 📝 Adding Blog Posts
-
-The filename sets the post URL. For example, `posts/triple-bypass.mdx` appears at
-`/blog/triple-bypass`.
-
-1. Create `posts/<slug>.mdx`. Use the same slug for the post and its image directory.
-2. Add the post metadata, including the title, date, and description, to the frontmatter.
-   Set `comments: false` to hide comments. Set `ai: no` to show the “not written with AI” note.
-3. Write the post in Markdown. You can include React components.
-4. Put post images in `public/images/posts/<slug>/`. Refer to each image as
-   `/images/posts/<slug>/<file>`. Match the filename exactly, including uppercase and lowercase letters.
-   CI checks these references because S3 treats letter case as significant.
-5. Run `python3 scripts/generate-og-image.py` to generate the share card.
-6. Run `npm run check:og` to check the card. CI rejects missing cards and cards generated from outdated frontmatter.
-7. Commit the post and its images, including `public/images/og/<slug>.png`.
-
-The site adds the post to the homepage, sitemap, RSS feed, and previous/next navigation automatically.
-
-Supported features:
-
-- Math equations (KaTeX)
-- Syntax highlighting
-- GitHub Flavored Markdown
-- Custom React components
-
-## 🔧 Configuration Files
-
-- `vite.config.ts` - Vite build configuration
-- `react-router.config.ts` - React Router configuration
-- `tsconfig.json` - TypeScript compiler options
-- `app.arc` - AWS Architect infrastructure definition
-- `package.json` - also holds the Prettier, commitlint and semantic-release (`release`) config
+See the [deployment guide](docs/deployment.md) for release and cache settings. Infrastructure settings live in `app.arc` and `preferences.arc`.

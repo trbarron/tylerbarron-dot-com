@@ -2,9 +2,7 @@
 
 **Feature**: 001-modernize-website | **Version**: 1.0.0 | **Date**: 2025-12-30
 
-## Purpose
-
-This document defines approved patterns and conventions for modernizing the Tyler Barron website codebase. These standards enforce consistency across components, styling, and architecture, transforming three development waves into a unified modern codebase.
+Use these patterns for components, styling, and architecture across the site.
 
 ## Target Architecture
 

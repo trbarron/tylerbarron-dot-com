@@ -1,6 +1,6 @@
 # 13 — One image tree, deployed by CI
 
-Implementation is prepared locally:
+The local changes are ready for deployment.
 
 - All 47 project images moved to `public/images/<Project>/`, preserving bytes, case and URLs.
 - Removed the manual upload script, its npm command, unused S3 client dependency and unused image helpers.

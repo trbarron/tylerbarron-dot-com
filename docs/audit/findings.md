@@ -1,8 +1,8 @@
 # Site audit — November 2026
 
-Structural, security and performance review of the repo at `5.61.1`, with the goal that the site keeps absorbing new projects and posts without each one costing more than the last.
+The November 2026 audit examined how the site could support more projects and posts at low cost. It covered the code and configuration at version `5.61.1`. Bundle measurements came from one local production build (`compile:mdx` and `react-router build`). Dependency findings came from `npm audit --omit=dev`.
 
-**How this was checked.** Everything below was read from the code and config in this repo, plus one local production build (`compile:mdx` + `react-router build`) for the bundle numbers and one `npm audit --omit=dev`. Nothing was tested against production. AWS-side configuration (CloudFront behaviors and cache policies, IAM roles, API Gateway settings, the Redis provider) is not in the repo, so items that depend on it are marked **verify**.
+The review used no production tests. Findings marked **verify** depend on external settings, including CloudFront, IAM, API Gateway, or the Redis provider.
 
 ## Status
 

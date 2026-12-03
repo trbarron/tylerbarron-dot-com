@@ -1,10 +1,7 @@
 # 06 — Verify trusted viewer IP and origin enforcement after merge
 
-Implementation merged in PR #141 while the hobby-scope cleanup was in progress.
-This checklist only closes out that existing rollout; it is not new hardening work. The existing CloudFront redirect now stamps
-`x-site-viewer-ip`; its AWS IPv4/IPv6/redirect tests passed. The API origin custom
-header is deployed and its secret matches Parameter Store and the current Lambda.
-Verify the enforcing deployment before recording this task as complete.
+PR #141 merged the viewer-IP changes. The CloudFront redirect sets `x-site-viewer-ip` and passed the AWS IPv4, IPv6, and redirect tests. The deployed API origin header matches the secret in Parameter Store and Lambda. Verify enforcement before closing the rollout.
+
 See `docs/deployment.md` for resource names, trust model, staging and rollback.
 
 ## Remaining after the enforcing PR deploys

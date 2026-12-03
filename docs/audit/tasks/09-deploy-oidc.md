@@ -10,7 +10,7 @@
 
 ## Why
 
-`.github/workflows/deploy.yml` authenticates with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` stored as repository secrets. They never expire, and anyone who obtains them can do whatever that IAM user can, from anywhere. GitHub can instead exchange a short-lived token for a role that only this repository's `main` branch may assume.
+The deployment workflow reads `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from repository secrets. These keys have no expiration. Anyone with them has the deploy user's permissions. Use OIDC to let GitHub request short-lived credentials for a role restricted to this repository's `main` branch.
 
 ## Steps
 

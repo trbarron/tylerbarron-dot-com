@@ -10,9 +10,7 @@
 
 ## Why
 
-PR #128 stopped the `state` endpoint from returning player ids and made joins and moves atomic. The remaining task is ordinary invite-link privacy.
-
-**The player's secret is in the page URL**: `/multiple-choice-chess/:gameId/:playerId`. It is sent to Google Analytics (`app/root.tsx` sends `window.location.href` on every navigation), sits in browser history, and leaks whenever someone shares their screen or pastes the link to invite a friend. Whoever has it can move and resign as that player.
+PR #128 removed player IDs from `state` responses and made joins and moves atomic. The page URL still includes the player's secret in `/multiple-choice-chess/:gameId/:playerId`. Browser history stores it, and `app/root.tsx` sends `window.location.href` to Google Analytics on navigation. Screen sharing or sending an invite can expose the URL. Anyone with it can move or resign as that player.
 
 Client engine choices and scores remain unverified by design for this casual game. Do not add server-side choice storage or anti-reroll logic as part of this task.
 

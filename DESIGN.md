@@ -2,13 +2,9 @@
 
 ## Visual Theme & Atmosphere
 
-**Neo-Brutalist Utilitarian with a Digital Edge.**
+Use a utilitarian, neo-brutalist style. Set uppercase type against white fields with heavy black borders and square corners. Keep surfaces flat and shadow-free. The WebGL dichroic glass background adds iridescent color beneath the monochrome interface.
 
-The aesthetic is confrontational clarity: stark white fields sliced by heavy black borders, uppercase letterforms carved into the layout with surgical precision. There is no softness here — no rounded corners, no drop shadows, no gentle gradients. Instead, depth is provided by a single dramatic exception: a WebGL-driven dichroic glass background that bleeds iridescent color beneath the flat monochrome UI, like oil on asphalt. The result feels like an engineer's personal zine — rigorous, opinionated, alive.
-
-Design density is moderate-to-high. Information is packed but never crowded. Every border earns its weight.
-
----
+Keep related information close together. Use borders to distinguish groups.
 
 ## Color Palette & Roles
 

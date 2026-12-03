@@ -1,8 +1,6 @@
 # Rascals archive
 
-The website reads the live publisher’s seven-day snapshot first, then the gzipped
-`runescapeRascals:archive` key when the live data expires. The archive has no TTL.
-It preserves the published dashboard, not a complete gameplay replay.
+The site reads the publisher’s seven-day snapshot first. When it expires, the site reads the compressed Redis key `runescapeRascals:archive`. This key has no expiration. It contains the published dashboard only.
 
 To replace the archive after a run, use the publisher’s saved public snapshot:
 

@@ -1,6 +1,6 @@
 # Collaborative Checkmate
 
-2v2 chess: two players per side, and each side's move is chosen together. Every turn both teammates may propose a move. If they agree, it's played; if they disagree, Stockfish plays the stronger of the two. Teammates see that the other has a move in, never which one, until the turn is decided and the log names both.
+Two teammates play each side. Each player can propose a move and see when their teammate has submitted one. The move stays hidden until the turn ends. If both propose the same move, the game plays it. If they disagree, Stockfish selects the stronger move. The turn log then shows both proposals.
 
 ## Rules
 

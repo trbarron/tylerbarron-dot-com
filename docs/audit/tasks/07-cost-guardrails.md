@@ -1,10 +1,6 @@
 # 07 — Confirm budget-alert delivery
 
-The 12 November AWS inspection found an existing API throttle of 50 requests/second,
-burst 100, and a USD 5 monthly budget with actual-spend alerts at 80% and 100%
-and a forecast alert at 100%. These are sufficient for this hobby site for now.
-No new Lambda concurrency cap is planned: observed concurrency reached 56, above
-the original proposed cap of 20. Budget alerts do not cap spending.
+On 12 November, AWS limited API traffic to 50 requests per second with a burst of 100. The USD 5 monthly budget sends alerts at 80% and 100% of actual spend and at 100% of forecast spend. Spending can continue after an alert. Keep the current settings. Observed Lambda concurrency reached 56, above the proposed cap of 20.
 
 ## Remaining check
 

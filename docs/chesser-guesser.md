@@ -1,6 +1,6 @@
 # Chesser Guesser
 
-Guess Stockfish's evaluation of a real position with a slider (±4 pawns, in hundredths). Lives at `/chesser-guesser`.
+At `/chesser-guesser`, estimate how Stockfish rates a real chess position. The slider ranges from −4 to +4 pawns in steps of 0.01.
 
 ## Modes
 

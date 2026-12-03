@@ -10,7 +10,7 @@
 
 ## Why
 
-The repo holds about 118 images: 68 PNG, 47 JPEG, 2 WebP. None is alarming (the largest is 500 kB), but blog posts load every image up front, and the count grows with each post.
+The audit counted about 118 images, including 68 PNGs, 47 JPEGs, and 2 WebP files. The largest was 500 kB. Posts load every image immediately, even those below the visible part of the page.
 
 ## The change
 

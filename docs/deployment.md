@@ -1,7 +1,6 @@
 # Deployment architecture
 
-Operational gotchas for the Architect-deployed Lambda + CloudFront setup. Referenced
-from `CLAUDE.md`, which keeps only the rules you can violate without meaning to.
+Use this guide to check the Lambda package, manage CloudFront caches, and troubleshoot releases.
 
 ## Lambda ZIP: handler and split SSR bundle
 

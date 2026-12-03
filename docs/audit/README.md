@@ -1,10 +1,10 @@
 # Audit — November 2026
 
-A structural, security and performance audit of this hobby site, and the practical work worth keeping. The goal is to keep games fun, publishing easy and hosting inexpensive—not to build a production security program.
+This audit covers site structure, security, and performance. Prioritize changes that keep games fun, publishing easy, and hosting inexpensive.
 
-- **`findings.md`** is the audit itself: what was found, why it matters, and how each finding was checked. Read it for the reasoning.
-- **`tasks/`** holds one brief per piece of remaining work. Each brief is written to be handed to someone, or to a model, with no other context than this folder and the repository.
-- **The table below** is the single place that says what is done and what is not. Update it in the same PR as the work.
+- Read [the findings](findings.md) for the evidence behind each finding.
+- Use the [task briefs](tasks/) to assign remaining work. Each brief assumes access to this repository.
+- Update the status table below in the same PR as the work.
 
 ## Handing out a task
 

@@ -1,8 +1,6 @@
 # Site runtime monitoring
 
-Applied definitions captured on 13 November 2026. These are operational source
-files, not a CloudFormation stack: changing a JSON file alone does not update AWS.
-The recipient address is deliberately absent.
+These files record the AWS monitoring settings applied on 13 November 2026. Apply changes through AWS. Editing the JSON alone has no effect. The files omit the recipient address.
 
 - `runtime-alarms.json`: per-region CloudWatch `put-metric-alarm` configurations.
   Each `Configuration` is a CLI input object; `Region` selects the AWS endpoint.
