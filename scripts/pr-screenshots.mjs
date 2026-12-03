@@ -9,7 +9,7 @@
  * nothing answers on --local, shoots both at desktop and phone width, then stops what it
  * started. Files land in --out (default ~/Desktop/pr-screenshots/<branch>), never in the
  * checkout. GitHub has no API for attaching images, so unless --no-comment is given they are
- * pushed to an images-only `pr-screenshots` branch (outside master's history, one folder per
+ * pushed to an images-only `pr-screenshots` branch (outside main's history, one folder per
  * PR) and linked from a PR comment that later runs update in place. Needs a public repo and
  * `gh` logged in; with no open PR for the branch, it only saves the files.
  *

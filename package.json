@@ -97,7 +97,7 @@
   },
   "release": {
     "branches": [
-      "master"
+      "main"
     ],
     "tagFormat": "${version}",
     "plugins": [

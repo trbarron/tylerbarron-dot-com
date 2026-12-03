@@ -3,7 +3,7 @@ name: 🚀 Deploy
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
   workflow_dispatch:
 
@@ -12,7 +12,7 @@ on:
 # half-deployed.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -154,9 +154,9 @@ jobs:
     name: 🚀 Deploy
     runs-on: ubuntu-latest
     needs: [lint, format, typecheck, test, design, lambda-deps, og-cards]
-    # Only master deploys. PRs run the checks above and stop here, so a PR
+    # Only main deploys. PRs run the checks above and stop here, so a PR
     # can never publish assets or overwrite production.
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/main'
     # semantic-release pushes the version bump commit and tag; the step after it
     # creates the GitHub Release.
     permissions:
@@ -264,7 +264,7 @@ jobs:
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: |
           npx semantic-release
-          # A skipped release (for example, master advancing during deployment)
+          # A skipped release (for example, main advancing during deployment)
           # must not silently leave package.json behind the deployed footer.
           test "$(node -p 'JSON.parse(require("fs").readFileSync("package.json", "utf8")).version')" = "$APP_VERSION"
 

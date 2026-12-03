@@ -370,7 +370,7 @@ function Component() {
 
 ### Checks
 
-CI runs these on every PR and push, and master won't deploy unless they pass. Run them before pushing:
+CI runs these on every PR and push, and main won't deploy unless they pass. Run them before pushing:
 ```bash
 npm run lint          # ESLint
 npm run typecheck     # TypeScript

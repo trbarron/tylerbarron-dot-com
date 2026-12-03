@@ -65,7 +65,7 @@ days and absent from the build just shipped. (An S3 lifecycle rule would be wron
 file whose content didn't change keeps its old upload date, so a quiet month would expire
 the live site's assets.)
 
-Runs on `master` are never cancelled by a newer push (`concurrency` in `deploy.yml`); a
+Runs on `main` are never cancelled by a newer push (`concurrency` in `deploy.yml`); a
 deploy cancelled between publishing assets and updating the Lambda is the half-state this
 avoids.
 
@@ -284,24 +284,14 @@ Releases are **fully automated by semantic-release** (`release` in `package.json
 `feat:` → minor, `feat!:`/`BREAKING CHANGE:` → major (commit-analyzer's default rules). The optional scope names the project (`feat(rascals): …`); the allowed list is `commitlint.config.js`.
 Other types (`chore:`, `ci:`, `docs:`, `refactor:`, `test:`) don't release.
 
-Flow: on push to `master`, `scripts/plan-release.mjs` calls semantic-release's
-JavaScript API with `dryRun: true` to compute the next version without changing files
-or publishing a tag. The build receives that version as `APP_VERSION`; changes that
-do not warrant a release keep the current `package.json` version.
+Each push to `main` starts this sequence.
 
-The workflow builds, publishes assets and deploys the Lambda, then runs
-`scripts/check-live-site.mjs` against the homepage, a blog post, the chess lobby,
-the pizza map and the Redis healthcheck as Googlebot. Requests use a deployment query
-parameter, a timeout and bounded retries. Page footers must show the planned version
-and source commit, so an old cached page cannot pass the deploy check. This relies on
-the HTML cache policy including the query string (as configured above).
+1. **Plan the version.** `scripts/plan-release.mjs` calls the semantic-release JavaScript API with `dryRun: true`. The build uses the planned version as `APP_VERSION`. If the commits do not require a release, the build uses the version in `package.json`.
+2. **Deploy the site.** The workflow builds the site, publishes the assets, and deploys the Lambda.
+3. **Check the live site.** `scripts/check-live-site.mjs` requests the homepage, a blog post, the chess lobby, the pizza map, and the Redis healthcheck as Googlebot. Each request has a timeout and a retry limit. A deployment query parameter gives the check its own CloudFront cache key. Keep the query string in the HTML cache policy. The page footers must show the planned version and source commit.
+4. **Publish the version.** After the live checks pass, `npx semantic-release` updates `package.json` if a release is due. It creates a release commit with `[skip ci]` and a tag such as `5.62.1` (`tagFormat: "${version}"`). The commit body and GitHub Release contain the release notes.
 
-Only after the deploy and live check succeed does `npx semantic-release` bump
-`package.json`, commit and tag `X.Y.Z` (prefix-less, `tagFormat: "${version}"`).
-The release commit keeps `[skip ci]` to avoid re-triggering. A build, upload, deploy
-or smoke-check failure therefore leaves no new release tag. A release failure after
-deployment is still possible; inspect the run rather than assuming a tag was published.
-There is no `CHANGELOG.md`: release notes live in the commit body and GitHub Release.
+If the build, upload, deployment, or live check fails, the workflow stops before tagging. If publication fails after deployment, check the workflow run to see whether it created a tag.
 
 The first deployment using this order was verified in [run 43265605861](https://github.com/trbarron/tylerbarron-dot-com/actions/runs/43265605861):
 bot checks finished at 17:07:41 UTC, then tag `5.62.1` was created at 17:07:49.
@@ -311,8 +301,8 @@ released `package.json`; independent live checks passed. Workflow-dispatch run
 `5.62.1` unchanged, passed bot checks, and semantic-release reported no relevant
 changes in both planning and publication steps.
 
-Because that release commit lands on `master` near the end of a deploy, a local push made while a
-deploy is running gets rejected as non-fast-forward. Rebase onto `origin/master` and
+Because that release commit lands on `main` near the end of a deploy, a local push made while a
+deploy is running gets rejected as non-fast-forward. Rebase onto `origin/main` and
 push again — `pull.rebase` is already true, and release commits only touch
 `package.json` and `package-lock.json`, so conflicts are unlikely.
 

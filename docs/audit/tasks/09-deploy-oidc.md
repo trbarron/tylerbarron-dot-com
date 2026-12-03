@@ -10,7 +10,7 @@
 
 ## Why
 
-`.github/workflows/deploy.yml` authenticates with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` stored as repository secrets. They never expire, and anyone who obtains them can do whatever that IAM user can, from anywhere. GitHub can instead exchange a short-lived token for a role that only this repository's `master` branch may assume.
+`.github/workflows/deploy.yml` authenticates with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` stored as repository secrets. They never expire, and anyone who obtains them can do whatever that IAM user can, from anywhere. GitHub can instead exchange a short-lived token for a role that only this repository's `main` branch may assume.
 
 ## Steps
 
@@ -53,7 +53,7 @@
 
    Attach the policies from step 1 and the invalidation policy from task 04.
 
-4. In GitHub, create an environment named `production` restricted to the `master` branch (Settings → Environments). The owner does this.
+4. In GitHub, create an environment named `production` restricted to the `main` branch (Settings → Environments). The owner does this.
 
 5. Change the workflow, in the `deploy` job only:
 

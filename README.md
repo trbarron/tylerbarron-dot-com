@@ -157,9 +157,10 @@ curl -sS -o /dev/null -w '%{http_code}\n' -A 'Googlebot' http://localhost:8811/
 
 ### AWS Deployment
 
-Deploys are automated: pushing to `master` runs lint + typecheck, then semantic-release
-(Conventional Commits drive the version in the footer) and `arc deploy` via GitHub
-Actions (`.github/workflows/deploy.yml`). There is no manual deploy step in normal use.
+A push to `main` starts the GitHub Actions deployment workflow. After the checks pass,
+the workflow plans the footer version from the commit messages and deploys the site
+with `arc deploy`. It checks the live site before tagging a release.
+See [Deployment](docs/deployment.md) for the checks and release rules.
 
 The infrastructure is defined in `app.arc` and `preferences.arc`. The app uses:
 
@@ -187,27 +188,21 @@ Configuration files:
 
 ## 📝 Adding Blog Posts
 
-Blog posts are written in MDX format and stored in the `posts/` directory.
+The filename sets the post URL. For example, `posts/triple-bypass.mdx` appears at
+`/blog/triple-bypass`.
 
-1. Create a new `.mdx` file in `posts/`
-2. Add frontmatter with metadata (title, date, description, etc.). Optional: `comments: false`
-   hides comments, and `ai: no` adds a "not written with AI" note under the post.
-3. Write content using Markdown with React components
-4. Generate the OG share card and commit it:
-   ```bash
-   python3 scripts/generate-og-image.py    # writes public/images/og/<slug>.png
-   ```
-   **This step is not optional** — the CI `og-cards` job fails the build if a
-   post has no card, or if the card was rendered from stale frontmatter.
-   Verify locally with `npm run check:og`.
-5. Access at `/blog/[filename]`
+1. Create `posts/<slug>.mdx`. Use the same slug for the post and its image directory.
+2. Add the post metadata, including the title, date, and description, to the frontmatter.
+   Set `comments: false` to hide comments. Set `ai: no` to show the “not written with AI” note.
+3. Write the post in Markdown. You can include React components.
+4. Put post images in `public/images/posts/<slug>/`. Refer to each image as
+   `/images/posts/<slug>/<file>`. Match the filename exactly, including uppercase and lowercase letters.
+   CI checks these references because S3 treats letter case as significant.
+5. Run `python3 scripts/generate-og-image.py` to generate the share card.
+6. Run `npm run check:og` to check the card. CI rejects missing cards and cards generated from outdated frontmatter.
+7. Commit the post and its images, including `public/images/og/<slug>.png`.
 
-Everything else — the homepage list, sitemap, RSS feed, and prev/next navigation —
-is derived automatically.
-
-Post images go in `public/images/posts/<slug>/` and are referenced as
-`/images/posts/<slug>/<file>`. CI fails on a missing or case-mismatched
-reference, since S3 is case-sensitive and macOS is not.
+The site adds the post to the homepage, sitemap, RSS feed, and previous/next navigation automatically.
 
 Supported features:
 
