@@ -659,15 +659,11 @@ export default function VampireSurvivorsRl() {
         </Panel>
 
         <Panel
-          title="Learning curves"
-          subtitle="Training games per update. Return is the reward: survival seconds plus small kill and XP bonuses."
+          title="Median survival time"
+          subtitle="Each checkpoint plays the same 48 seeds using its highest-scoring action at each decision."
         >
-          <LearningCurves updates={updates} />
-        </Panel>
-
-        <Panel title="Greedy policy" subtitle="Median survival time across 48 evaluation seeds.">
           <LineChart
-            name="Greedy policy median survival by update"
+            name="Median survival time by training update"
             yLabel="Median survival"
             format={clock}
             reference={
@@ -739,6 +735,13 @@ export default function VampireSurvivorsRl() {
               </div>
             </details>
           )}
+        </Panel>
+
+        <Panel
+          title="Learning curves"
+          subtitle="Training games per update. Return is the reward: survival seconds plus small kill and XP bonuses."
+        >
+          <LearningCurves updates={updates} />
         </Panel>
 
         {runs.length > 1 && (
