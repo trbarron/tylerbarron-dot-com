@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Achievement, Snapshot } from '~/utils/runescapeRascals/types';
-import { DASHES, Marker, Swatch } from './markers';
+import { DASHES, Marker, Swatch } from '~/components/ChartMarkers';
 import { clock } from './format';
 
 interface LevelChartProps {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Bot, Post, Snapshot } from '~/utils/runescapeRascals/types';
-import { Swatch } from './markers';
+import { Swatch } from '~/components/ChartMarkers';
 import { ago } from './format';
 import Clamp, { TOGGLE } from './Clamp';
 

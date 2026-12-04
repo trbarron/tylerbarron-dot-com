@@ -31,7 +31,7 @@ export default function MissionPanel({ mission, plan, now }: MissionPanelProps) 
   if (!mission?.mission) {
     return (
       <Panel title="Mission" padded>
-        <p className="m-0 text-sm text-neutral-700">None yet: the next council chooses one.</p>
+        <p className="m-0 text-sm text-neutral-700">The next council picks the mission.</p>
         <PlanFold plan={plan} />
       </Panel>
     );

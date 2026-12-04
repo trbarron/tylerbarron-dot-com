@@ -81,7 +81,7 @@ export default function RunescapeRascals() {
 
         {!snapshot ? (
           <Notice tone="info" title="The party is offline">
-            No saved activity is available.
+            No saved activity.
           </Notice>
         ) : (
           <>
@@ -109,16 +109,12 @@ export default function RunescapeRascals() {
             <div className="grid items-stretch gap-4 md:grid-cols-[7fr_5fr]">
               <Panel
                 title="Decision log"
-                subtitle="The model is only asked when something changes"
+                subtitle="The model plans only when something changes."
                 className="flex h-full min-w-0 flex-col"
               >
                 <DecisionLog log={snapshot.log} names={names} mounted={mounted} />
               </Panel>
-              <Panel
-                title={live ? 'Where they are' : 'Last known locations'}
-                subtitle="Recorded movement, over every road the party has walked"
-                className="flex h-full min-w-0 flex-col"
-              >
+              <Panel title={live ? 'Where they are' : 'Last known locations'} className="flex h-full min-w-0 flex-col">
                 <div className="flex flex-1 items-center p-2">
                   <WorldMap bots={snapshot.bots} landmarks={snapshot.landmarks} routes={snapshot.routes} />
                 </div>
@@ -143,9 +139,8 @@ export default function RunescapeRascals() {
             <details className="group border-4 border-black bg-white">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 hover:bg-black hover:text-white [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0">
-                  <span className="block text-sm font-extrabold tracking-wider uppercase">Under the hood</span>
-                  <span className="block text-xs text-neutral-600 group-hover:text-white/70">
-                    Metrics, routines, banks and changes to the agents
+                  <span className="block text-sm font-extrabold tracking-wider uppercase">
+                    Party stats, routines, banks and changes
                   </span>
                 </span>
                 <span aria-hidden="true" className="text-sm font-bold group-open:rotate-180">
@@ -155,7 +150,7 @@ export default function RunescapeRascals() {
               <div className="flex flex-col gap-4 border-t-4 border-black bg-neutral-50 p-4">
                 <div className="grid items-stretch gap-4 lg:grid-cols-2">
                   <Panel
-                    title="Meta stats"
+                    title="Agent stats"
                     aside={
                       <span className="font-mono text-xs text-neutral-700">
                         ${snapshot.party.costPerHour.toFixed(3)}/h
@@ -167,19 +162,19 @@ export default function RunescapeRascals() {
                   </Panel>
                   <Panel
                     title="Routines"
-                    subtitle="Steps their code runs without asking the model"
+                    subtitle="Steps the party runs between model calls"
                     className="h-full min-w-0"
                   >
                     <Routines bots={snapshot.bots} />
                   </Panel>
                 </div>
-                <Panel title="Banks" subtitle="Each bank is personal: only its owner can withdraw" className="min-w-0">
+                <Panel title="Banks" subtitle="Only the owner can withdraw items." className="min-w-0">
                   <StoresTable bots={snapshot.bots} now={now} />
                 </Panel>
                 {snapshot.scorecard && snapshot.scorecard.length > 0 && (
                   <Panel
-                    title="Changes to the agents"
-                    subtitle="How the party did after each change, on active time"
+                    title="Agent changes"
+                    subtitle="Results after each change. Rates use active hours."
                     className="min-w-0"
                   >
                     <Scorecard rows={snapshot.scorecard} />

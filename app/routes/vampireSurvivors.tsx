@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { data, Link, useLoaderData } from 'react-router';
 import { buttonClass } from '~/components/Button';
+import { ChartPoint, SHAPES, Swatch } from '~/components/ChartMarkers';
 import Footer from '~/components/Footer';
 import { Navbar } from '~/components/Navbar';
 import Panel from '~/components/Panel';
+import VampireSurvivorsTitle from '~/components/VampireSurvivorsTitle';
 import { buildMeta } from '~/utils/seo';
 import { readLeaderboard } from '~/utils/vampireSurvivors/leaderboard.server';
 import snapshot from '~/utils/vampireSurvivors/snapshot.json';
@@ -23,12 +25,7 @@ function clock(seconds: number) {
 
 type Score = (typeof snapshot.scores)[number];
 
-/** Bots are black, RL policies grey and humans white diamonds. */
-const markers: Record<string, string> = {
-  bot: 'rounded-full border-white bg-black',
-  rl: 'rounded-full border-white bg-gray-500',
-  human: 'rotate-45 border-black bg-white',
-};
+const shapes: Record<string, (typeof SHAPES)[number]> = { bot: 'circle', rl: 'triangle', human: 'diamond' };
 
 export const headers = () => ({ 'Cache-Control': 'no-store' });
 
@@ -51,16 +48,13 @@ function ScorePlot({ scores }: { scores: Score[] }) {
         <span>Enemies defeated</span>
         <span className="flex gap-3">
           <span>
-            <span aria-hidden="true" className="mr-1 inline-block size-2 rounded-full bg-black" />
-            Bots
+            <Swatch index={SHAPES.indexOf('circle')} /> Bots
           </span>
           <span>
-            <span aria-hidden="true" className="mr-1 inline-block size-2 rounded-full bg-gray-500" />
-            RL
+            <Swatch index={SHAPES.indexOf('triangle')} /> RL
           </span>
           <span>
-            <span aria-hidden="true" className="mr-1 inline-block size-2 rotate-45 border border-black bg-white" />
-            Humans
+            <Swatch index={SHAPES.indexOf('diamond')} inverted /> Humans
           </span>
         </span>
       </div>
@@ -94,22 +88,17 @@ function ScorePlot({ scores }: { scores: Score[] }) {
           </span>
         ))}
         {scores.map((entry, index) => (
-          <button
+          <ChartPoint
             key={`${entry.kind}:${entry.name}`}
-            type="button"
-            aria-label={`${entry.name}, ${clock(entry.time)}, ${number.format(entry.kills)} kills`}
-            aria-pressed={index === selected}
+            label={`${entry.name}, ${clock(entry.time)}, ${number.format(entry.kills)} kills`}
+            selected={index === selected}
             title={entry.name}
-            onClick={() => select(index)}
-            onFocus={() => select(index)}
-            className={`group absolute grid size-6 -translate-x-1/2 translate-y-1/2 cursor-pointer place-items-center border-0 bg-transparent p-0 outline-none hover:bg-transparent ${index === selected ? 'z-10' : ''}`}
-            style={{ left: `${(100 * entry.time) / maxSeconds}%`, bottom: `${(100 * entry.kills) / maxKills}%` }}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-2.5 border outline-offset-2 outline-black group-hover:outline-2 group-focus-visible:outline-2 ${markers[entry.kind] ?? markers.human} ${index === selected ? 'ring-1 ring-black' : ''}`}
-            />
-          </button>
+            onSelect={() => select(index)}
+            shape={shapes[entry.kind] ?? 'diamond'}
+            inverted={entry.kind === 'human'}
+            left={(100 * entry.time) / maxSeconds}
+            bottom={(100 * entry.kills) / maxKills}
+          />
         ))}
         {/* eslint-enable react/forbid-dom-props */}
       </div>
@@ -131,22 +120,24 @@ export default function VampireSurvivors() {
     <div className="relative z-10 flex min-h-screen flex-col">
       <Navbar />
       <main className="font-neo mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4 text-black">
-        <header className="border-4 border-black bg-white p-4 sm:p-6">
-          <h1 className="m-0 text-3xl leading-none font-extrabold tracking-tight uppercase sm:text-5xl">{title}</h1>
-          <a
-            className={`${buttonClass({ variant: 'primary', size: 'sm' })} mt-4`}
-            href="https://poncle.itch.io/vampire-survivors"
-          >
-            Play the browser demo
-          </a>
-          <Link className={`${buttonClass({ variant: 'secondary', size: 'sm' })} mt-4 ml-2`} to="/vampire-survivors/rl">
-            RL training
-          </Link>
+        <header className="flex flex-col gap-4 border-4 border-black bg-white p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          <VampireSurvivorsTitle title={title} />
+          <div className="grid gap-2 sm:flex sm:flex-wrap lg:shrink-0">
+            <a
+              className={buttonClass({ variant: 'primary', size: 'sm' })}
+              href="https://poncle.itch.io/vampire-survivors"
+            >
+              Play browser demo
+            </a>
+            <Link className={buttonClass({ variant: 'secondary', size: 'sm' })} to="/vampire-survivors/rl">
+              RL training
+            </Link>
+          </div>
         </header>
 
-        <Panel title="High scores">
+        <Panel title="High scores" dark>
           {!leaderboardAvailable && (
-            <p className="m-0 border-b px-4 py-2 text-sm">Live player scores are temporarily unavailable.</p>
+            <p className="m-0 border-b px-4 py-2 text-sm">Live player scores are unavailable.</p>
           )}
           <ScorePlot scores={scores} />
           <details className="border-t-2 border-black">
