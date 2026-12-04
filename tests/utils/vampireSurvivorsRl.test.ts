@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { parseActiveRun, parseEval, parseEvent, parseStatus, parseUpdate } from '~/utils/vampireSurvivors/rl.server';
+import {
+  bestEval,
+  parseActiveRun,
+  parseEval,
+  parseEvent,
+  parseStatus,
+  parseUpdate,
+  spanUpdates,
+  thinEvals,
+  type RlEval,
+  type RlUpdate,
+} from '~/utils/vampireSurvivors/rl.server';
 
 describe('Vampire Survivors RL parsers', () => {
   it('reads a status report from the training loop', () => {
@@ -94,5 +105,62 @@ describe('parseActiveRun', () => {
     expect(parseActiveRun(JSON.stringify({ prefix: 'sessions:admin', title: 'x' }))).toBeNull();
     expect(parseActiveRun(JSON.stringify({ prefix: '{vampire-survivors}:rl:full-p0196:v1', title: ' ' }))).toBeNull();
     expect(parseActiveRun(JSON.stringify({ prefix: '{vampire-survivors}:leaderboard:v1', title: 'x' }))).toBeNull();
+  });
+});
+
+const update = (n: number, fields: Partial<RlUpdate> = {}): RlUpdate => ({
+  update: n,
+  time: '2026-12-03T23:00:00Z',
+  games: 48,
+  medianSurvival: 800 + n,
+  meanScore: null,
+  modeShare: { lane: 0.5, hunt: 0.5 },
+  upgradeOverrideRate: 0.5,
+  upgradeOverrides: {},
+  rolloutMin: 0.4,
+  ...fields,
+});
+
+const evaluation = (n: number, pairedMedian: number | null, set: RlEval['set'] = 'eval') =>
+  parseEval(JSON.stringify({ label: `p${n}`, set, update: n, pairedMedian }))!;
+
+describe('spanUpdates', () => {
+  it('keeps one point per update when the run is short', () => {
+    const spans = spanUpdates([update(0), update(1)], 150);
+    expect(spans.map((span) => [span.first, span.last, span.medianSurvival])).toEqual([
+      [0, 0, 800],
+      [1, 1, 801],
+    ]);
+  });
+
+  it('averages long runs into full spans ending at the latest update', () => {
+    const spans = spanUpdates(
+      Array.from({ length: 7 }, (_, n) => update(n, n === 6 ? { medianSurvival: null, modeShare: { lane: 1 } } : {})),
+      3,
+    );
+    expect(spans.map((span) => [span.first, span.last, span.games])).toEqual([
+      [0, 0, 48],
+      [1, 3, 144],
+      [4, 6, 144],
+    ]);
+    expect(spans[2].medianSurvival).toBe(804.5);
+    expect(spans[2].modeShare).toEqual({ lane: 0.667, hunt: 0.333 });
+  });
+});
+
+describe('evaluation summaries', () => {
+  it('picks the earliest greedy evaluation with the best paired median', () => {
+    const evals = [evaluation(0, 10), evaluation(8, 40), evaluation(8, 90, 'heldout'), evaluation(16, 40)];
+    expect(bestEval(evals)?.update).toBe(8);
+    expect(bestEval([evaluation(0, null)])).toBeNull();
+  });
+
+  it('thins long runs but keeps the first, best and latest greedy evaluations', () => {
+    const evals = Array.from({ length: 50 }, (_, n) => evaluation(n * 8, n === 13 ? 99 : n));
+    const kept = thinEvals([...evals, evaluation(400, 120, 'heldout')], 10);
+    expect(kept.length).toBeLessThanOrEqual(10);
+    expect(kept.every((entry) => entry.set === 'eval')).toBe(true);
+    expect(kept.map((entry) => entry.update)).toEqual(expect.arrayContaining([0, 104, 392]));
+    expect(thinEvals(evals.slice(0, 5), 10)).toHaveLength(5);
   });
 });

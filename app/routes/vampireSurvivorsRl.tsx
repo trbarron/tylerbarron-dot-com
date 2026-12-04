@@ -6,11 +6,11 @@ import { Navbar } from '~/components/Navbar';
 import Panel from '~/components/Panel';
 import { usePolling } from '~/hooks/usePolling';
 import { buildMeta } from '~/utils/seo';
-import { readRlDashboard, type RlEval, type RlUpdate } from '~/utils/vampireSurvivors/rl.server';
+import { readRlDashboard, type RlEval, type RlUpdateSpan } from '~/utils/vampireSurvivors/rl.server';
 
 const title = 'Vampire Survivors RL';
 const description =
-  'A learned policy that steers the Vampire Survivors planner, trained on a Mac and compared with it.';
+  'A learned policy that steers the Vampire Survivors planner, trained in a Rust port of the game and compared with the planner.';
 const number = new Intl.NumberFormat('en-US');
 const staleMinutes = 30;
 
@@ -177,10 +177,9 @@ function LineChart({
   );
 }
 
-function ModeStrips({ updates, latestEval }: { updates: RlUpdate[]; latestEval: RlEval | undefined }) {
+function ModeStrips({ updates, latestEval }: { updates: RlUpdateSpan[]; latestEval: RlEval | null }) {
   const modes = Object.keys(modeNames);
-  const recent = updates.slice(-120);
-  if (!recent.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
+  if (!updates.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
   return (
     <div className="p-3 sm:p-5">
       <div className="mb-2 grid grid-cols-[6.5rem_1fr_2.75rem_2.75rem] gap-2 font-mono text-[10px] uppercase sm:grid-cols-[10rem_1fr_4.5rem_4.5rem] sm:gap-3">
@@ -190,7 +189,7 @@ function ModeStrips({ updates, latestEval }: { updates: RlUpdate[]; latestEval: 
         <span className="text-right">Greedy</span>
       </div>
       {modes.map((mode) => {
-        const latest = recent[recent.length - 1].modeShare[mode] ?? 0;
+        const latest = updates[updates.length - 1].modeShare[mode] ?? 0;
         const greedy = latestEval?.modeShare?.[mode];
         return (
           <div
@@ -200,12 +199,12 @@ function ModeStrips({ updates, latestEval }: { updates: RlUpdate[]; latestEval: 
             <span className="truncate text-xs sm:text-sm">{modeNames[mode]}</span>
             <span
               role="img"
-              aria-label={`${modeNames[mode]}: ${Math.round(latest * 100)}% of training time in the latest update`}
+              aria-label={`${modeNames[mode]}: ${Math.round(latest * 100)}% of training time in the latest updates`}
               className="flex h-6 items-end gap-px border-b border-black"
             >
-              {recent.map((update) => (
+              {updates.map((update) => (
                 <span
-                  key={update.update}
+                  key={update.last}
                   className="min-w-px flex-1 bg-black"
                   // eslint-disable-next-line react/forbid-dom-props -- bar height is the share
                   style={{ height: `${100 * (update.modeShare[mode] ?? 0)}%` }}
@@ -242,7 +241,11 @@ export default function VampireSurvivorsRl() {
     available,
     status,
     updates,
-    evals,
+    evalPoints,
+    evalRows,
+    best,
+    latestEval,
+    overrides,
     events,
     now: serverNow,
   } = useLoaderData<typeof loader>();
@@ -254,18 +257,9 @@ export default function VampireSurvivorsRl() {
   }, 60_000);
   useEffect(() => setNow(Date.now()), [serverNow]);
 
-  const greedy = evals.filter((entry) => entry.set === 'eval');
-  const heldout = evals.filter((entry) => entry.set === 'heldout');
-  const best = greedy.reduce<RlEval | undefined>(
-    (top, entry) =>
-      top === undefined || (entry.pairedMedian ?? -Infinity) > (top.pairedMedian ?? -Infinity) ? entry : top,
-    undefined,
-  );
   const stale = status ? (now - Date.parse(status.time)) / 60_000 > staleMinutes : false;
-  const overrideTotals = updates.slice(-10).reduce<Record<string, number>>((totals, update) => {
-    for (const [name, count] of Object.entries(update.upgradeOverrides)) totals[name] = (totals[name] ?? 0) + count;
-    return totals;
-  }, {});
+  const span = (update: RlUpdateSpan) =>
+    update.first === update.last ? `Update ${update.last}` : `Updates ${update.first}–${update.last}`;
   const evalLabel = (entry: RlEval) =>
     `${entry.label} · paired median ${signed(entry.pairedMedian)} (95% CI ${signed(entry.ciLow)} to ${signed(entry.ciHigh)}) · ${entry.wins}–${entry.ties}–${entry.losses} · 15:00 reached ${entry.reach15} vs ${entry.refReach15} · median ${clock(entry.medianSurvival)}`;
 
@@ -276,8 +270,9 @@ export default function VampireSurvivorsRl() {
         <header className="border-4 border-black bg-white p-4 sm:p-6">
           <h1 className="m-0 text-3xl leading-none font-extrabold tracking-tight uppercase sm:text-5xl">{title}</h1>
           <p className="m-0 mt-3 max-w-3xl text-sm sm:text-base">
-            Every 4 seconds the policy picks which planner mode drives, and it can change level-up choices. Greedy play
-            is compared with the reference planner on matched game seeds.
+            Every 4 seconds the policy picks which planner mode drives, and it can change level-up choices. Training
+            games run in a Rust port of the game, checked frame by frame against the browser game. Greedy play is
+            compared with the reference planner on matched game seeds.
           </p>
           <Link className={`${buttonClass({ variant: 'secondary', size: 'sm' })} mt-4`} to="/vampire-survivors">
             Bot Lab
@@ -325,11 +320,14 @@ export default function VampireSurvivorsRl() {
                     />
                   </div>
                   <p className="m-0 mt-1 font-mono text-xs">
-                    {status.progress.done} of {status.progress.expected} games · {number.format(status.gameHours)} game
-                    hours since {status.startedAt ? new Date(status.startedAt).toISOString().slice(0, 10) : '—'}
+                    {status.progress.done} of {status.progress.expected} games
                   </p>
                 </div>
               )}
+              <p className="m-0 mt-2 font-mono text-xs">
+                {number.format(status.gameHours)} game hours since{' '}
+                {status.startedAt ? new Date(status.startedAt).toISOString().slice(0, 10) : '—'}
+              </p>
             </div>
           )}
         </Panel>
@@ -343,7 +341,7 @@ export default function VampireSurvivorsRl() {
             yLabel="Seconds vs planner"
             format={(value) => `${value > 0 ? '+' : ''}${value}`}
             reference={{ value: 0, label: 'Planner' }}
-            points={greedy
+            points={evalPoints
               .filter((entry) => entry.pairedMedian !== null)
               .map((entry) => ({
                 x: entry.update,
@@ -353,7 +351,7 @@ export default function VampireSurvivorsRl() {
                 label: evalLabel(entry),
               }))}
           />
-          {(greedy.length > 0 || heldout.length > 0) && (
+          {evalRows.length > 0 && (
             <details className="border-t-2 border-black">
               <summary className="cursor-pointer px-4 py-2 text-sm font-semibold">Evaluations</summary>
               {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
@@ -378,37 +376,34 @@ export default function VampireSurvivorsRl() {
                     </tr>
                   </thead>
                   <tbody>
-                    {[...evals]
-                      .reverse()
-                      .slice(0, 40)
-                      .map((entry) => (
-                        <tr
-                          key={`${entry.set}:${entry.label}:${entry.time}`}
-                          className="border-b border-gray-200 last:border-b-0"
+                    {evalRows.map((entry) => (
+                      <tr
+                        key={`${entry.set}:${entry.label}:${entry.time}`}
+                        className="border-b border-gray-200 last:border-b-0"
+                      >
+                        <th
+                          className={`${cell} bg-white text-left font-semibold tracking-normal text-black normal-case`}
+                          scope="row"
                         >
-                          <th
-                            className={`${cell} bg-white text-left font-semibold tracking-normal text-black normal-case`}
-                            scope="row"
-                          >
-                            {entry.label}
-                          </th>
-                          <td className={cell}>{entry.set === 'heldout' ? 'Held out' : 'Evaluation'}</td>
-                          <td className={cell}>
-                            {clock(entry.medianSurvival)} vs {clock(entry.refMedianSurvival)}
-                          </td>
-                          <td className={cell}>{signed(entry.pairedMedian)}</td>
-                          <td className={cell}>
-                            {signed(entry.ciLow)} to {signed(entry.ciHigh)}
-                          </td>
-                          <td className={cell}>
-                            {entry.wins}–{entry.ties}–{entry.losses}
-                          </td>
-                          <td className={cell}>
-                            {entry.reach15} vs {entry.refReach15}
-                          </td>
-                          <td className={cell}>{entry.deathsBefore10}</td>
-                        </tr>
-                      ))}
+                          {entry.label}
+                        </th>
+                        <td className={cell}>{entry.set === 'heldout' ? 'Held out' : 'Evaluation'}</td>
+                        <td className={cell}>
+                          {clock(entry.medianSurvival)} vs {clock(entry.refMedianSurvival)}
+                        </td>
+                        <td className={cell}>{signed(entry.pairedMedian)}</td>
+                        <td className={cell}>
+                          {signed(entry.ciLow)} to {signed(entry.ciHigh)}
+                        </td>
+                        <td className={cell}>
+                          {entry.wins}–{entry.ties}–{entry.losses}
+                        </td>
+                        <td className={cell}>
+                          {entry.reach15} vs {entry.refReach15}
+                        </td>
+                        <td className={cell}>{entry.deathsBefore10}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -425,21 +420,21 @@ export default function VampireSurvivorsRl() {
             points={updates
               .filter((update) => update.medianSurvival !== null)
               .map((update) => ({
-                x: update.update,
+                x: update.last,
                 y: update.medianSurvival!,
-                label: `Update ${update.update} · median ${clock(update.medianSurvival)} · ${update.games} games · level-up overrides ${Math.round(update.upgradeOverrideRate * 100)}%${update.rolloutMin === null ? '' : ` · ${update.rolloutMin} min`}`,
+                label: `${span(update)} · ${update.first === update.last ? '' : 'average '}median ${clock(update.medianSurvival)} · ${number.format(update.games)} games · level-up overrides ${Math.round(update.upgradeOverrideRate * 100)}%${update.rolloutMin === null ? '' : ` · ${update.rolloutMin} min per update`}`,
               }))}
           />
         </Panel>
 
         <Panel title="Planner modes" subtitle="Share of game time in each mode">
-          <ModeStrips updates={updates} latestEval={greedy[greedy.length - 1]} />
+          <ModeStrips updates={updates} latestEval={latestEval} />
         </Panel>
 
         <Panel title="Level-up overrides" subtitle="Picks that differ from the planner, last 10 updates">
-          {Object.keys(overrideTotals).length ? (
+          {Object.keys(overrides).length ? (
             <ul className="m-0 grid list-none grid-cols-2 gap-x-6 p-4 text-sm sm:grid-cols-4">
-              {Object.entries(overrideTotals)
+              {Object.entries(overrides)
                 .sort((a, b) => b[1] - a[1])
                 .map(([name, count]) => (
                   <li key={name} className="flex justify-between border-b border-gray-200 py-1">

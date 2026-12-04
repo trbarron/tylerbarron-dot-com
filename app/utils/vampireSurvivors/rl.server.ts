@@ -1,8 +1,9 @@
 import { getRedisClient } from '~/utils/redis.server';
 
-// Written by the Mac training loop (vs-bot scripts/train/hrl_loop.py). Every value is JSON; lists are appended
-// with RPUSH and trimmed, so they read oldest first. Each training run writes under its own prefix; the loop
-// names the run in progress in `active` ({ prefix, title }), and the page falls back to the original run.
+// Written by the training loop (vs-bot scripts/train/hrl_loop.py). Every value is JSON; lists are appended
+// with RPUSH and trimmed (updates to 2,000, evals to 1,000), so they read oldest first. Each training run writes
+// under its own prefix; the loop names the run in progress in `active` ({ prefix, title }), and the page falls
+// back to the original run. Study notes are written by hand to the run's `studies` hash.
 const prefix = '{vampire-survivors}:rl:mac:v1';
 const originalTitle = 'Original training run';
 const runKeys = (run: string) => ({
@@ -10,12 +11,17 @@ const runKeys = (run: string) => ({
   updates: `${run}:updates`,
   evals: `${run}:evals`,
   events: `${run}:events`,
+  studies: `${run}:studies`,
 });
 export const rlKeys = {
-  studies: `${prefix}:studies`,
   active: '{vampire-survivors}:rl:active',
   ...runKeys(prefix),
 };
+
+/** Chart points and table rows kept per page load; a run can hold thousands of updates. */
+const chartPoints = 150;
+const tableRows = 40;
+const overrideUpdates = 10;
 
 export type RlEval = {
   label: string;
@@ -63,15 +69,46 @@ export type RlStatus = {
 
 export type RlEvent = { time: string; text: string };
 
+/** Consecutive updates averaged into one chart point. */
+export type RlUpdateSpan = {
+  first: number;
+  last: number;
+  games: number;
+  medianSurvival: number | null;
+  modeShare: Record<string, number>;
+  upgradeOverrideRate: number;
+  rolloutMin: number | null;
+};
+
 export type RlDashboard = {
   studies: { id: string; title: string; time: string; summary: string }[];
   runTitle: string;
   available: boolean;
   status: RlStatus | null;
-  updates: RlUpdate[];
-  evals: RlEval[];
+  /** The whole run, at most `chartPoints` spans. */
+  updates: RlUpdateSpan[];
+  /** Greedy evaluations for the chart, thinned to at most `chartPoints` and always keeping the best and latest. */
+  evalPoints: RlEval[];
+  /** The latest evaluations of both seed sets, newest first. */
+  evalRows: RlEval[];
+  best: RlEval | null;
+  latestEval: RlEval | null;
+  /** Level-up overrides summed over the latest updates. */
+  overrides: Record<string, number>;
   events: RlEvent[];
 };
+
+const emptyDashboard = {
+  studies: [],
+  status: null,
+  updates: [],
+  evalPoints: [],
+  evalRows: [],
+  best: null,
+  latestEval: null,
+  overrides: {},
+  events: [],
+} satisfies Omit<RlDashboard, 'runTitle' | 'available'>;
 
 type Fields = Record<string, unknown>;
 
@@ -183,6 +220,66 @@ export function parseEvent(raw: string): RlEvent | null {
 
 const present = <T>(value: T | null): value is T => value !== null;
 
+const mean = (values: number[]) =>
+  values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+const round = (value: number | null, places: number) => (value === null ? null : Number(value.toFixed(places)));
+
+/** Averages consecutive updates into at most `limit` spans. Spans are counted from the newest update, so the latest
+ * point is always a full span. */
+export function spanUpdates(updates: RlUpdate[], limit = chartPoints): RlUpdateSpan[] {
+  const size = Math.max(1, Math.ceil(updates.length / limit));
+  const spans: RlUpdateSpan[] = [];
+  for (let end = updates.length; end > 0; end -= size) {
+    const group = updates.slice(Math.max(0, end - size), end);
+    const modes = Array.from(new Set(group.flatMap((update) => Object.keys(update.modeShare))));
+    spans.push({
+      first: group[0].update,
+      last: group[group.length - 1].update,
+      games: group.reduce((sum, update) => sum + update.games, 0),
+      medianSurvival: round(mean(group.flatMap((update) => update.medianSurvival ?? [])), 1),
+      modeShare: Object.fromEntries(
+        modes.map((mode) => [mode, round(mean(group.map((update) => update.modeShare[mode] ?? 0)), 3)!]),
+      ),
+      upgradeOverrideRate: round(mean(group.map((update) => update.upgradeOverrideRate)), 3) ?? 0,
+      rolloutMin: round(mean(group.flatMap((update) => update.rolloutMin ?? [])), 1),
+    });
+  }
+  return spans.reverse();
+}
+
+/** The greedy evaluation with the highest paired median; the earliest wins a tie. */
+export function bestEval(evals: RlEval[]): RlEval | null {
+  return evals.reduce<RlEval | null>(
+    (top, entry) =>
+      entry.set === 'eval' &&
+      entry.pairedMedian !== null &&
+      (top === null || entry.pairedMedian > (top.pairedMedian ?? -Infinity))
+        ? entry
+        : top,
+    null,
+  );
+}
+
+/** At most `limit` greedy evaluations spread evenly over the run, always keeping the first, best and latest. */
+export function thinEvals(evals: RlEval[], limit = chartPoints): RlEval[] {
+  const greedy = evals.filter((entry) => entry.set === 'eval');
+  if (greedy.length <= limit) return greedy;
+  const keep = new Set(
+    Array.from({ length: limit - 1 }, (_, i) => Math.round((i * (greedy.length - 1)) / (limit - 2))),
+  );
+  const best = bestEval(greedy);
+  if (best) keep.add(greedy.indexOf(best));
+  return greedy.filter((_, index) => keep.has(index));
+}
+
+function sumOverrides(updates: RlUpdate[]) {
+  const totals: Record<string, number> = {};
+  for (const update of updates.slice(-overrideUpdates)) {
+    for (const [name, count] of Object.entries(update.upgradeOverrides)) totals[name] = (totals[name] ?? 0) + count;
+  }
+  return totals;
+}
+
 /** The run named by the `active` key, if it names a valid run prefix. */
 export function parseActiveRun(raw: string | null): { prefix: string; title: string } | null {
   const fields = parse(raw);
@@ -199,14 +296,17 @@ export async function readRlDashboard(): Promise<RlDashboard> {
     const [status, updates, evals, events, studies] = await redis
       .multi()
       .get(keys.status)
-      .lrange(keys.updates, -600, -1)
-      .lrange(keys.evals, -200, -1)
+      .lrange(keys.updates, 0, -1)
+      .lrange(keys.evals, 0, -1)
       .lrange(keys.events, -40, -1)
-      .hgetall(rlKeys.studies)
+      .hgetall(keys.studies)
       .exec()
       .then((replies) => (replies ?? []).map(([error, value]) => (error ? null : value)));
     const list = (value: unknown) =>
       Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+    const runUpdates = list(updates).map(parseUpdate).filter(present);
+    const runEvals = list(evals).map(parseEval).filter(present);
+    const greedy = runEvals.filter((entry) => entry.set === 'eval');
     return {
       studies: Object.entries(studies ?? {})
         .flatMap(([id, raw]) => {
@@ -218,12 +318,16 @@ export async function readRlDashboard(): Promise<RlDashboard> {
       runTitle: active?.title ?? originalTitle,
       available: true,
       status: parseStatus(typeof status === 'string' ? status : null),
-      updates: list(updates).map(parseUpdate).filter(present),
-      evals: list(evals).map(parseEval).filter(present),
+      updates: spanUpdates(runUpdates),
+      evalPoints: thinEvals(runEvals),
+      evalRows: runEvals.slice(-tableRows).reverse(),
+      best: bestEval(runEvals),
+      latestEval: greedy[greedy.length - 1] ?? null,
+      overrides: sumOverrides(runUpdates),
       events: list(events).map(parseEvent).filter(present).reverse(),
     };
   } catch (error) {
     console.error('Vampire Survivors RL dashboard read failed:', error);
-    return { studies: [], runTitle: originalTitle, available: false, status: null, updates: [], evals: [], events: [] };
+    return { ...emptyDashboard, runTitle: originalTitle, available: false };
   }
 }
