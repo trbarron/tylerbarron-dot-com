@@ -12,16 +12,66 @@ const runKeys = (run: string) => ({
   evals: `${run}:evals`,
   events: `${run}:events`,
   studies: `${run}:studies`,
+  reference: `${run}:reference`,
+  traces: `${run}:traces`,
 });
 export const rlKeys = { active: '{vampire-survivors}:rl:active', runs: '{vampire-survivors}:rl:runs' };
 
 /** Chart points and table rows kept per page load; a run can hold thousands of updates. */
 const chartPoints = 150;
 const tableRows = 40;
+/** Max seed-scatter checkpoints and showcase-seed curves kept per page load. */
+const maxSeedEvals = 24;
+const maxTraceCurves = 6;
 /** Runs read for the comparison, newest first. */
 const maxRuns = 12;
 /** Game frames per second; a run's game hours per update follow from its games, steps and frames per move. */
 const framesPerSecond = 60;
+
+/** Final outcome on one evaluation seed. */
+export type RlSeedResult = {
+  seed: number;
+  survived: number;
+  level: number;
+  kills: number;
+  xp: number;
+};
+
+/** One in-game sample along a showcase seed trajectory. */
+export type RlTracePoint = {
+  t: number;
+  level: number;
+  xp: number;
+  kills: number;
+  hp: number;
+};
+
+/** One checkpoint's trajectories across the showcase seeds. */
+export type RlTraceSnapshot = {
+  update: number;
+  time: string;
+  medianSurvival: number | null;
+  isBest: boolean;
+  isLatest: boolean;
+  seeds: Record<string, RlTracePoint[]>;
+};
+
+/** Planner baseline on the 48 evaluation seeds plus trajectories on the 6 showcase seeds. */
+export type RlReference = {
+  eval: RlSeedResult[];
+  showcaseSeeds: number[];
+  plannerTraces: Record<string, RlTracePoint[]>;
+};
+
+/** Compact per-seed evaluation checkpoint for the 48-seed scatter plot. */
+export type RlSeedEval = {
+  label: string;
+  update: number;
+  time: string;
+  medianSurvival: number | null;
+  pairedMedian: number | null;
+  seeds: RlSeedResult[];
+};
 
 export type RlEval = {
   label: string;
@@ -40,6 +90,7 @@ export type RlEval = {
   reach15: number;
   refReach15: number;
   deathsBefore10: number;
+  seeds: RlSeedResult[] | null;
 };
 
 export type RlUpdate = {
@@ -105,6 +156,12 @@ export type RlDashboard = {
   evalRows: RlEval[];
   best: RlEval | null;
   events: RlEvent[];
+  /** Planner baseline on the 48 eval seeds and 6 showcase seeds, when reported. */
+  reference: RlReference | null;
+  /** Milestone, best, and latest trajectories on the 6 showcase seeds, oldest first. */
+  traces: RlTraceSnapshot[];
+  /** Greedy evaluations that include per-seed outcomes, thinned to `maxSeedEvals`, oldest first. */
+  seedEvals: RlSeedEval[];
 };
 
 /** One greedy evaluation of a run, for the comparison. */
@@ -144,6 +201,9 @@ const emptyDashboard = {
   evalRows: [],
   best: null,
   events: [],
+  reference: null,
+  traces: [],
+  seedEvals: [],
 } satisfies Omit<RlDashboard, 'runTitle' | 'available'>;
 
 type Fields = Record<string, unknown>;
@@ -210,6 +270,142 @@ function updateMetrics(fields: Fields): Record<string, number> {
   return metrics;
 }
 
+export function parseSeedRows(raw: unknown): RlSeedResult[] | null {
+  if (!Array.isArray(raw)) return null;
+  const rows: RlSeedResult[] = [];
+  for (const item of raw) {
+    if (!Array.isArray(item) || item.length < 4) continue;
+    const seed = num(item[0]);
+    const survived = num(item[1]);
+    const level = num(item[2]);
+    const kills = num(item[3]);
+    const xp = num(item[4]) ?? 0;
+    if (seed === null || survived === null || level === null || kills === null) continue;
+    rows.push({
+      seed: Math.round(seed),
+      survived: Math.round(survived),
+      level: Math.round(level),
+      kills: Math.round(kills),
+      xp: Math.round(xp),
+    });
+  }
+  return rows.length ? rows : null;
+}
+
+export function parseTracePoints(raw: unknown): RlTracePoint[] {
+  if (!Array.isArray(raw)) return [];
+  const points: RlTracePoint[] = [];
+  for (const item of raw) {
+    if (!Array.isArray(item) || item.length < 5) continue;
+    const t = num(item[0]);
+    const level = num(item[1]);
+    const xp = num(item[2]);
+    const kills = num(item[3]);
+    const hp = num(item[4]);
+    if (t === null || level === null || xp === null || kills === null || hp === null) continue;
+    points.push({
+      t: Math.round(t),
+      level: Math.round(level),
+      xp: Math.round(xp),
+      kills: Math.round(kills),
+      hp: Math.round(hp),
+    });
+  }
+  return points.sort((a, b) => a.t - b.t);
+}
+
+export function parseReference(raw: string | null): RlReference | null {
+  const fields = parse(raw);
+  if (!fields) return null;
+  const evalRows = parseSeedRows(fields.eval) ?? [];
+  const showcaseSeeds = Array.isArray(fields.showcaseSeeds)
+    ? fields.showcaseSeeds
+        .map(num)
+        .filter(present)
+        .map((s) => Math.round(s))
+    : [];
+  const rawTraces =
+    fields.plannerTraces && typeof fields.plannerTraces === 'object' && !Array.isArray(fields.plannerTraces)
+      ? (fields.plannerTraces as Fields)
+      : {};
+  const plannerTraces: Record<string, RlTracePoint[]> = {};
+  for (const [seedKey, rawPts] of Object.entries(rawTraces)) {
+    const pts = parseTracePoints(rawPts);
+    if (pts.length) plannerTraces[seedKey] = pts;
+  }
+  if (!evalRows.length && !showcaseSeeds.length) return null;
+  return { eval: evalRows, showcaseSeeds, plannerTraces };
+}
+
+/** Parses `{prefix}:traces` hash entries, merges duplicate updates (`best`/`latest` matching a milestone),
+ * and thins to at most `limit` curves while always keeping first, best and latest. */
+export function parseTraceSnapshots(
+  rawHash: Record<string, string> | null | undefined,
+  limit = maxTraceCurves,
+): RlTraceSnapshot[] {
+  if (!rawHash) return [];
+  const byUpdate = new Map<number, RlTraceSnapshot>();
+  for (const [field, raw] of Object.entries(rawHash)) {
+    const fields = parse(raw);
+    const updateVal = num(fields?.update);
+    const rawSeeds =
+      fields?.seeds && typeof fields.seeds === 'object' && !Array.isArray(fields.seeds)
+        ? (fields.seeds as Fields)
+        : null;
+    if (updateVal === null || !rawSeeds) continue;
+    const seeds: Record<string, RlTracePoint[]> = {};
+    for (const [seedKey, rawPts] of Object.entries(rawSeeds)) {
+      const pts = parseTracePoints(rawPts);
+      if (pts.length) seeds[seedKey] = pts;
+    }
+    if (!Object.keys(seeds).length) continue;
+    const u = Math.round(updateVal);
+    const existing = byUpdate.get(u);
+    const isBest = field === 'best' || Boolean(existing?.isBest);
+    const isLatest = field === 'latest' || Boolean(existing?.isLatest);
+    byUpdate.set(u, {
+      update: u,
+      time: time(fields?.time) || existing?.time || '',
+      medianSurvival: num(fields?.medianSurvival) ?? existing?.medianSurvival ?? null,
+      isBest,
+      isLatest,
+      seeds,
+    });
+  }
+  const ordered = Array.from(byUpdate.values()).sort((a, b) => a.update - b.update);
+  if (ordered.length <= limit) return ordered;
+  const keep = new Set<number>([0, ordered.length - 1]);
+  const bestIdx = ordered.findIndex((s) => s.isBest);
+  if (bestIdx >= 0) keep.add(bestIdx);
+  const latestIdx = ordered.findIndex((s) => s.isLatest);
+  if (latestIdx >= 0) keep.add(latestIdx);
+  const remaining = limit - keep.size;
+  if (remaining > 0) {
+    for (let i = 1; i <= remaining; i++) {
+      const idx = Math.round((i * (ordered.length - 1)) / (remaining + 1));
+      keep.add(idx);
+    }
+  }
+  return ordered.filter((_, idx) => keep.has(idx));
+}
+
+export function thinSeedEvals(evals: RlEval[], limit = maxSeedEvals): RlSeedEval[] {
+  const withSeeds = evals.filter(
+    (entry): entry is RlEval & { seeds: RlSeedResult[] } =>
+      entry.set === 'eval' && entry.seeds !== null && entry.seeds.length > 0,
+  );
+  if (!withSeeds.length) return [];
+  const kept = thinEvals(withSeeds, limit) as (RlEval & { seeds: RlSeedResult[] })[];
+  return kept.map((entry) => ({
+    label: entry.label,
+    update: entry.update,
+    time: entry.time,
+    medianSurvival: entry.medianSurvival,
+    pairedMedian: entry.pairedMedian,
+    seeds: entry.seeds,
+  }));
+}
+
 export function parseEval(raw: string): RlEval | null {
   const fields = parse(raw);
   if (!fields || num(fields.update) === null || (fields.set !== 'eval' && fields.set !== 'heldout')) return null;
@@ -230,6 +426,7 @@ export function parseEval(raw: string): RlEval | null {
     reach15: int(fields.reach15),
     refReach15: int(fields.refReach15),
     deathsBefore10: int(fields.deathsBefore10),
+    seeds: parseSeedRows(fields.seeds),
   };
 }
 
@@ -396,13 +593,15 @@ export async function readRlDashboard(runName?: string | null): Promise<RlDashbo
     const run = requested ?? active?.prefix;
     if (!run) return { ...emptyDashboard, runTitle: defaultTitle, available: true };
     const keys = runKeys(run);
-    const [status, updates, evals, events, studies] = await redis
+    const [status, updates, evals, events, studies, rawReference, rawTraces] = await redis
       .multi()
       .get(keys.status)
       .lrange(keys.updates, 0, -1)
       .lrange(keys.evals, 0, -1)
       .lrange(keys.events, -40, -1)
       .hgetall(keys.studies)
+      .get(keys.reference)
+      .hgetall(keys.traces)
       .exec()
       .then((replies) => (replies ?? []).map(([error, value]) => (error ? null : value)));
     const list = (value: unknown) =>
@@ -410,6 +609,13 @@ export async function readRlDashboard(runName?: string | null): Promise<RlDashbo
     const runUpdates = list(updates).map(parseUpdate).filter(present);
     const runEvals = list(evals).map(parseEval).filter(present);
     const runStatus = parseStatus(typeof status === 'string' ? status : null);
+    const reference = parseReference(typeof rawReference === 'string' ? rawReference : null);
+    const tracesHash =
+      rawTraces && typeof rawTraces === 'object' && !Array.isArray(rawTraces)
+        ? (rawTraces as Record<string, string>)
+        : null;
+    const traces = parseTraceSnapshots(tracesHash);
+    const seedEvals = thinSeedEvals(runEvals);
     return {
       studies: Object.entries(studies ?? {})
         .flatMap(([id, raw]) => {
@@ -423,10 +629,16 @@ export async function readRlDashboard(runName?: string | null): Promise<RlDashbo
       available: true,
       status: runStatus,
       updates: spanUpdates(runUpdates),
-      evalPoints: thinEvals(runEvals),
-      evalRows: runEvals.slice(-tableRows).reverse(),
+      evalPoints: thinEvals(runEvals).map((entry) => ({ ...entry, seeds: null })),
+      evalRows: runEvals
+        .slice(-tableRows)
+        .reverse()
+        .map((entry) => ({ ...entry, seeds: null })),
       best: bestEval(runEvals),
       events: list(events).map(parseEvent).filter(present).reverse(),
+      reference,
+      traces,
+      seedEvals,
     };
   } catch (error) {
     console.error('Vampire Survivors RL dashboard read failed:', error);
