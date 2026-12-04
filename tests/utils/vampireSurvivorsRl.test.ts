@@ -6,6 +6,7 @@ import {
   parseEvent,
   parseStatus,
   parseUpdate,
+  runPrefix,
   spanUpdates,
   thinEvals,
   type RlEval,
@@ -39,7 +40,23 @@ describe('Vampire Survivors RL parsers', () => {
       gameHours: 41.2,
       progress: { done: 20, expected: 64 },
       modes: ['ref', 'lane'],
+      learner: '',
+      title: '',
     });
+  });
+
+  it('reads the learner and title of a direct-control run', () => {
+    const status = parseStatus(
+      JSON.stringify({
+        phase: 'train',
+        update: 9,
+        time: '2026-12-04T04:00:00Z',
+        learner: 'ppo-direct',
+        title: ' Direct-control PPO ',
+        modes: [],
+      }),
+    );
+    expect(status).toMatchObject({ learner: 'ppo-direct', title: 'Direct-control PPO', modes: [] });
   });
 
   it('drops malformed values instead of failing the page', () => {
@@ -87,6 +104,27 @@ describe('Vampire Survivors RL parsers', () => {
       wins: 26,
       modeShare: null,
     });
+  });
+});
+
+describe('runPrefix', () => {
+  it('maps a run name to its prefix', () => {
+    expect(runPrefix('ppo-direct:v1')).toBe('{vampire-survivors}:rl:ppo-direct:v1');
+  });
+
+  it('ignores anything that is not a run name', () => {
+    for (const name of [
+      null,
+      undefined,
+      '',
+      'ppo-direct',
+      'ppo-direct:v1:status',
+      '{vampire-survivors}:rl:mac:v1',
+      'PPO:v1',
+      'a b:v1',
+    ]) {
+      expect(runPrefix(name)).toBeNull();
+    }
   });
 });
 
@@ -150,6 +188,43 @@ describe('spanUpdates', () => {
 });
 
 describe('learner metrics', () => {
+  it('reads a direct-control PPO row', () => {
+    const parsed = parseUpdate(
+      JSON.stringify({
+        update: 10,
+        first: 6,
+        time: '2026-12-04T04:00:00Z',
+        games: 1840,
+        decisionCount: 163840,
+        meanScore: 19.4,
+        meanSurvival: 18.7,
+        medianSurvival: 18,
+        entropyMove: 2.02,
+        entropyUpgrade: 1.31,
+        policyLoss: -0.0041,
+        valueLoss: 0.0007,
+        kl: 0.014,
+        clipFrac: 0.21,
+        explainedVariance: 0.71,
+        decisionsPerSecond: 3890,
+        gradNorm: 0.4,
+      }),
+    )!;
+    expect(parsed.metrics).toEqual({
+      meanScore: 19.4,
+      meanSurvival: 18.7,
+      entropyMove: 2.02,
+      entropyUpgrade: 1.31,
+      kl: 0.014,
+      clipFrac: 0.21,
+      policyLoss: -0.0041,
+      valueLoss: 0.0007,
+      explainedVariance: 0.71,
+      decisionsPerSecond: 3890,
+    });
+    expect(parsed.modeShare).toEqual({});
+  });
+
   it('reads standard diagnostics and derives decisions per second', () => {
     const parsed = parseUpdate(
       JSON.stringify({

@@ -1,9 +1,10 @@
 import { getRedisClient } from '~/utils/redis.server';
 
-// Written by the training loop (vs-bot scripts/train/hrl_loop.py). Every value is JSON; lists are appended
-// with RPUSH and trimmed (updates to 2,000, evals to 1,000), so they read oldest first. Each training run writes
-// under its own prefix; the loop names the run in progress in `active` ({ prefix, title }), and the page falls
-// back to the original run. Study notes are written by hand to the run's `studies` hash.
+// Written by the training loops (vs-bot scripts/train/hrl_loop.py, which steers the planner, and ppo_direct.py,
+// which moves the character directly). Every value is JSON; lists are appended with RPUSH and trimmed (updates to
+// 2,000, evals to 1,000), so they read oldest first. Each training run writes under its own prefix; `active`
+// ({ prefix, title }) names the run the page shows, and the page falls back to the original run. `?run=<name>:v<n>`
+// shows another run. Study notes are written by hand to the run's `studies` hash.
 const prefix = '{vampire-survivors}:rl:mac:v1';
 const originalTitle = 'Original training run';
 const runKeys = (run: string) => ({
@@ -62,10 +63,12 @@ export type RlUpdate = {
 export const learnerMetrics = [
   'meanScore',
   'meanSurvival',
+  'entropyMove',
   'entropyMode',
   'entropyUpgrade',
   'kl',
   'clipFrac',
+  'policyLoss',
   'valueLoss',
   'explainedVariance',
   'decisionsPerSecond',
@@ -81,6 +84,9 @@ export type RlStatus = {
   gameHours: number;
   progress: { done: number; expected: number } | null;
   modes: string[];
+  /** `ppo-direct` for direct control; empty for the planner-steering loop. */
+  learner: string;
+  title: string;
 };
 
 export type RlEvent = { time: string; text: string };
@@ -101,6 +107,8 @@ export type RlDashboard = {
   studies: { id: string; title: string; time: string; summary: string }[];
   runTitle: string;
   available: boolean;
+  /** Whether the run steers the planner, so planner modes and level-up overrides apply. */
+  planner: boolean;
   status: RlStatus | null;
   /** The whole run, at most `chartPoints` spans. */
   updates: RlUpdateSpan[];
@@ -125,7 +133,7 @@ const emptyDashboard = {
   latestEval: null,
   overrides: {},
   events: [],
-} satisfies Omit<RlDashboard, 'runTitle' | 'available'>;
+} satisfies Omit<RlDashboard, 'runTitle' | 'available' | 'planner'>;
 
 type Fields = Record<string, unknown>;
 
@@ -186,6 +194,8 @@ export function parseStatus(raw: string | null): RlStatus | null {
     gameHours: num(fields.gameHours) ?? 0,
     progress: done !== null && expected ? { done: Math.round(done), expected: Math.round(expected) } : null,
     modes: Array.isArray(fields.modes) ? fields.modes.filter((mode): mode is string => typeof mode === 'string') : [],
+    learner: text(fields.learner, 40),
+    title: text(fields.title, 80).trim(),
   };
 }
 
@@ -326,11 +336,18 @@ export function parseActiveRun(raw: string | null): { prefix: string; title: str
   return /^\{vampire-survivors\}:rl:[a-z0-9-]+:v\d+$/.test(run) && title ? { prefix: run, title } : null;
 }
 
-export async function readRlDashboard(): Promise<RlDashboard> {
+/** The prefix for a `?run=` name such as `ppo-direct:v1`, or null if the name is not a run name. */
+export function runPrefix(name: string | null | undefined): string | null {
+  return name && /^[a-z0-9-]{1,60}:v\d{1,4}$/.test(name) ? `{vampire-survivors}:rl:${name}` : null;
+}
+
+export async function readRlDashboard(runName?: string | null): Promise<RlDashboard> {
+  const requested = runPrefix(runName);
   try {
     const redis = getRedisClient();
     const active = parseActiveRun(await redis.get(rlKeys.active));
-    const keys = runKeys(active?.prefix ?? prefix);
+    const run = requested ?? active?.prefix ?? prefix;
+    const keys = runKeys(run);
     const [status, updates, evals, events, studies] = await redis
       .multi()
       .get(keys.status)
@@ -345,6 +362,8 @@ export async function readRlDashboard(): Promise<RlDashboard> {
     const runUpdates = list(updates).map(parseUpdate).filter(present);
     const runEvals = list(evals).map(parseEval).filter(present);
     const greedy = runEvals.filter((entry) => entry.set === 'eval');
+    const runStatus = parseStatus(typeof status === 'string' ? status : null);
+    const fallbackTitle = run === prefix ? originalTitle : runName!;
     return {
       studies: Object.entries(studies ?? {})
         .flatMap(([id, raw]) => {
@@ -353,9 +372,10 @@ export async function readRlDashboard(): Promise<RlDashboard> {
           return [{ id, title: text(row.title), time: time(row.time), summary: text(row.summary, 2000) }];
         })
         .sort((a, b) => Date.parse(b.time) - Date.parse(a.time)),
-      runTitle: active?.title ?? originalTitle,
+      runTitle: active?.prefix === run ? active.title : runStatus?.title || fallbackTitle,
       available: true,
-      status: parseStatus(typeof status === 'string' ? status : null),
+      planner: runStatus?.learner !== 'ppo-direct',
+      status: runStatus,
       updates: spanUpdates(runUpdates),
       evalPoints: thinEvals(runEvals),
       evalRows: runEvals.slice(-tableRows).reverse(),
@@ -366,6 +386,11 @@ export async function readRlDashboard(): Promise<RlDashboard> {
     };
   } catch (error) {
     console.error('Vampire Survivors RL dashboard read failed:', error);
-    return { ...emptyDashboard, runTitle: originalTitle, available: false };
+    return {
+      ...emptyDashboard,
+      runTitle: runName && requested ? runName : originalTitle,
+      available: false,
+      planner: true,
+    };
   }
 }

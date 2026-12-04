@@ -15,7 +15,7 @@ import {
 
 const title = 'Vampire Survivors RL';
 const description =
-  'A learned policy that steers the Vampire Survivors planner, trained in a Rust port of the game and compared with the planner.';
+  'Policies for Vampire Survivors trained in a Rust port of the game and compared with a hand-written planner.';
 const number = new Intl.NumberFormat('en-US');
 const staleMinutes = 30;
 
@@ -34,8 +34,9 @@ export function meta() {
 
 export const headers = () => ({ 'Cache-Control': 'no-store' });
 
-export async function loader() {
-  return data({ ...(await readRlDashboard()), now: Date.now() }, { headers: headers() });
+export async function loader({ request }: { request: Request }) {
+  const run = new URL(request.url).searchParams.get('run');
+  return data({ ...(await readRlDashboard(run)), now: Date.now() }, { headers: headers() });
 }
 
 function clock(seconds: number | null) {
@@ -185,17 +186,19 @@ type Diagnostic = { key: (typeof learnerMetrics)[number]; label: string; format:
 const diagnostics: Diagnostic[] = [
   { key: 'meanScore', label: 'Return', format: (value) => value.toFixed(0) },
   { key: 'meanSurvival', label: 'Episode length', format: (value) => clock(value) },
+  { key: 'entropyMove', label: 'Move entropy', format: (value) => value.toFixed(2) },
   { key: 'entropyMode', label: 'Mode entropy', format: (value) => value.toFixed(2) },
   { key: 'entropyUpgrade', label: 'Level-up entropy', format: (value) => value.toFixed(2) },
   { key: 'kl', label: 'Approx. KL', format: (value) => value.toFixed(4) },
   { key: 'clipFrac', label: 'Clip fraction', format: (value) => `${(value * 100).toFixed(1)}%` },
+  { key: 'policyLoss', label: 'Policy loss', format: (value) => value.toPrecision(3) },
   { key: 'valueLoss', label: 'Value loss', format: (value) => value.toPrecision(3) },
   { key: 'explainedVariance', label: 'Explained variance', format: (value) => value.toFixed(2) },
   { key: 'decisionsPerSecond', label: 'Decisions per second', format: (value) => number.format(Math.round(value)) },
 ];
 
 /** Small multiples over updates, one scale each, sharing one selected update. */
-function LearningCurves({ updates }: { updates: RlUpdateSpan[] }) {
+function LearningCurves({ updates, planner }: { updates: RlUpdateSpan[]; planner: boolean }) {
   const [selected, select] = useState<number | null>(null);
   const shown = diagnostics.filter((d) => updates.some((update) => update.metrics[d.key] !== undefined));
   if (!updates.length || !shown.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
@@ -300,8 +303,8 @@ function LearningCurves({ updates }: { updates: RlUpdateSpan[] }) {
         />
       </label>
       <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
-        {span(current)} · {number.format(current.games)} games · level-up overrides{' '}
-        {Math.round(current.upgradeOverrideRate * 100)}%
+        {span(current)} · {number.format(current.games)} games
+        {planner ? ` · level-up overrides ${Math.round(current.upgradeOverrideRate * 100)}%` : ''}
         {current.rolloutMin === null ? '' : ` · ${current.rolloutMin} min per update`}
       </p>
     </div>
@@ -370,6 +373,7 @@ export default function VampireSurvivorsRl() {
     studies,
     runTitle,
     available,
+    planner,
     status,
     updates,
     evalPoints,
@@ -399,9 +403,8 @@ export default function VampireSurvivorsRl() {
         <header className="border-4 border-black bg-white p-4 sm:p-6">
           <h1 className="m-0 text-3xl leading-none font-extrabold tracking-tight uppercase sm:text-5xl">{title}</h1>
           <p className="m-0 mt-3 max-w-3xl text-sm sm:text-base">
-            Every 4 seconds the policy picks which planner mode drives, and it can change level-up choices. Training
-            games run in a Rust port of the game, checked frame by frame against the browser game. Greedy play is
-            compared with the reference planner on matched game seeds.
+            Training games run in a Rust port of the game, checked frame by frame against the browser game. Greedy play
+            is compared with the reference planner on matched game seeds.
           </p>
           <Link className={`${buttonClass({ variant: 'secondary', size: 'sm' })} mt-4`} to="/vampire-survivors">
             Bot Lab
@@ -413,7 +416,15 @@ export default function VampireSurvivorsRl() {
             <p className="m-0 p-4 text-sm whitespace-pre-line">{study.summary}</p>
           </Panel>
         ))}
-        <Panel title={runTitle} aside={status && <span className="font-mono text-xs">{ago(status.time, now)}</span>}>
+        <Panel
+          title={runTitle}
+          subtitle={
+            planner
+              ? 'Every 4 seconds the policy picks which planner mode drives, and it can change level-up choices.'
+              : 'The policy moves the character and picks level-ups itself. No planner.'
+          }
+          aside={status && <span className="font-mono text-xs">{ago(status.time, now)}</span>}
+        >
           {!available && (
             <p className="m-0 border-b-2 border-black px-4 py-2 text-sm">Training data is temporarily unavailable.</p>
           )}
@@ -465,7 +476,7 @@ export default function VampireSurvivorsRl() {
           title="Learning curves"
           subtitle="Training games per update. Return is the reward: survival seconds plus small kill and XP bonuses."
         >
-          <LearningCurves updates={updates} />
+          <LearningCurves updates={updates} planner={planner} />
         </Panel>
 
         <Panel
@@ -547,26 +558,30 @@ export default function VampireSurvivorsRl() {
           )}
         </Panel>
 
-        <Panel title="Planner modes" subtitle="Share of game time in each mode">
-          <ModeStrips updates={updates} latestEval={latestEval} />
-        </Panel>
+        {planner && (
+          <Panel title="Planner modes" subtitle="Share of game time in each mode">
+            <ModeStrips updates={updates} latestEval={latestEval} />
+          </Panel>
+        )}
 
-        <Panel title="Level-up overrides" subtitle="Picks that differ from the planner, last 10 updates">
-          {Object.keys(overrides).length ? (
-            <ul className="m-0 grid list-none grid-cols-2 gap-x-6 p-4 text-sm sm:grid-cols-4">
-              {Object.entries(overrides)
-                .sort((a, b) => b[1] - a[1])
-                .map(([name, count]) => (
-                  <li key={name} className="flex justify-between border-b border-gray-200 py-1">
-                    <span>{name}</span>
-                    <span className="font-mono tabular-nums">{count}</span>
-                  </li>
-                ))}
-            </ul>
-          ) : (
-            <p className="m-0 p-4 text-sm">None yet.</p>
-          )}
-        </Panel>
+        {planner && (
+          <Panel title="Level-up overrides" subtitle="Picks that differ from the planner, last 10 updates">
+            {Object.keys(overrides).length ? (
+              <ul className="m-0 grid list-none grid-cols-2 gap-x-6 p-4 text-sm sm:grid-cols-4">
+                {Object.entries(overrides)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([name, count]) => (
+                    <li key={name} className="flex justify-between border-b border-gray-200 py-1">
+                      <span>{name}</span>
+                      <span className="font-mono tabular-nums">{count}</span>
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="m-0 p-4 text-sm">None yet.</p>
+            )}
+          </Panel>
+        )}
 
         <Panel title="Log">
           {events.length ? (
