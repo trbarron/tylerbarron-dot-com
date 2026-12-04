@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
 import { data, Link, useLoaderData, useRevalidator } from 'react-router';
 import { buttonClass } from '~/components/Button';
 import Footer from '~/components/Footer';
@@ -6,7 +6,12 @@ import { Navbar } from '~/components/Navbar';
 import Panel from '~/components/Panel';
 import { usePolling } from '~/hooks/usePolling';
 import { buildMeta } from '~/utils/seo';
-import { readRlDashboard, type RlEval, type RlUpdateSpan } from '~/utils/vampireSurvivors/rl.server';
+import {
+  readRlDashboard,
+  type learnerMetrics,
+  type RlEval,
+  type RlUpdateSpan,
+} from '~/utils/vampireSurvivors/rl.server';
 
 const title = 'Vampire Survivors RL';
 const description =
@@ -49,15 +54,11 @@ function ago(iso: string, now: number) {
   return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} d ago`;
 }
 
-function niceStep(span: number, ticks: number, steps?: number[]) {
+function niceStep(span: number, ticks: number) {
   const raw = span / ticks;
-  if (steps) return steps.find((step) => step >= raw) ?? steps[steps.length - 1];
   const power = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 5, 10].map((m) => m * power).find((step) => step >= raw) ?? raw;
 }
-
-/** Axis steps for mm:ss values. */
-const clockSteps = [15, 30, 60, 120, 300, 600];
 
 type Point = { x: number; y: number; low?: number | null; high?: number | null; label: string };
 
@@ -68,20 +69,18 @@ function LineChart({
   yLabel,
   format,
   reference,
-  steps,
 }: {
   points: Point[];
   name: string;
   yLabel: string;
   format: (value: number) => string;
   reference?: { value: number; label: string };
-  steps?: number[];
 }) {
   const [selected, select] = useState(points.length - 1);
   if (!points.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
   const values = points.flatMap((p) => [p.y, p.low ?? p.y, p.high ?? p.y]);
   if (reference) values.push(reference.value);
-  const step = niceStep(Math.max(1, Math.max(...values) - Math.min(...values)), 4, steps);
+  const step = niceStep(Math.max(1, Math.max(...values) - Math.min(...values)), 4);
   const yMin = Math.floor(Math.min(...values) / step) * step;
   const yMax = Math.max(yMin + step, Math.ceil(Math.max(...values) / step) * step);
   const xMin = points[0].x;
@@ -177,6 +176,138 @@ function LineChart({
   );
 }
 
+const span = (update: RlUpdateSpan) =>
+  update.first === update.last ? `Update ${update.last}` : `Updates ${update.first}–${update.last}`;
+
+type Diagnostic = { key: (typeof learnerMetrics)[number]; label: string; format: (value: number) => string };
+
+/** Standard learner curves, in display order. Only the ones the run reports are drawn. */
+const diagnostics: Diagnostic[] = [
+  { key: 'meanScore', label: 'Return', format: (value) => value.toFixed(0) },
+  { key: 'meanSurvival', label: 'Episode length', format: (value) => clock(value) },
+  { key: 'entropyMode', label: 'Mode entropy', format: (value) => value.toFixed(2) },
+  { key: 'entropyUpgrade', label: 'Level-up entropy', format: (value) => value.toFixed(2) },
+  { key: 'kl', label: 'Approx. KL', format: (value) => value.toFixed(4) },
+  { key: 'clipFrac', label: 'Clip fraction', format: (value) => `${(value * 100).toFixed(1)}%` },
+  { key: 'valueLoss', label: 'Value loss', format: (value) => value.toPrecision(3) },
+  { key: 'explainedVariance', label: 'Explained variance', format: (value) => value.toFixed(2) },
+  { key: 'decisionsPerSecond', label: 'Decisions per second', format: (value) => number.format(Math.round(value)) },
+];
+
+/** Small multiples over updates, one scale each, sharing one selected update. */
+function LearningCurves({ updates }: { updates: RlUpdateSpan[] }) {
+  const [selected, select] = useState<number | null>(null);
+  const shown = diagnostics.filter((d) => updates.some((update) => update.metrics[d.key] !== undefined));
+  if (!updates.length || !shown.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
+  const index = selected === null ? updates.length - 1 : Math.min(selected, updates.length - 1);
+  const current = updates[index];
+  const xMin = updates[0].last;
+  const xMax = Math.max(xMin + 1, updates[updates.length - 1].last);
+  const left = (x: number) => (100 * (x - xMin)) / (xMax - xMin);
+  const pick = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = xMin + ((event.clientX - box.left) / box.width) * (xMax - xMin);
+    select(
+      updates.reduce((best, update, i) => (Math.abs(update.last - x) < Math.abs(updates[best].last - x) ? i : best), 0),
+    );
+  };
+  return (
+    <div className="p-3 sm:p-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((d) => {
+          const points = updates.flatMap((update) => {
+            const value = update.metrics[d.key];
+            return value === undefined ? [] : [{ x: update.last, y: value }];
+          });
+          let low = Math.min(...points.map((point) => point.y));
+          let high = Math.max(...points.map((point) => point.y));
+          if (high - low < 1e-9) {
+            const pad = Math.abs(high) * 0.1 || 1;
+            low -= pad;
+            high += pad;
+          }
+          const bottom = (y: number) => (100 * (y - low)) / (high - low);
+          const value = current.metrics[d.key];
+          const first = points[0];
+          const last = points[points.length - 1];
+          return (
+            <figure key={d.key} className="m-0 border-2 border-black p-3">
+              <figcaption className="flex items-baseline justify-between gap-2">
+                <span className="font-mono text-[10px] uppercase">{d.label}</span>
+                <span className="text-lg font-extrabold tabular-nums">
+                  {value === undefined ? '—' : d.format(value)}
+                </span>
+              </figcaption>
+              <div
+                role="img"
+                aria-label={`${d.label}: ${d.format(first.y)} at update ${first.x}, ${d.format(last.y)} at update ${last.x}; range ${d.format(low)} to ${d.format(high)}`}
+                onPointerMove={pick}
+                onPointerDown={pick}
+                className="relative mt-2 ml-12 h-20 touch-none border-b border-l border-black"
+              >
+                {/* Plot coordinates come from the data. */}
+                {/* eslint-disable react/forbid-dom-props */}
+                <span aria-hidden="true" className="absolute top-0 right-full pr-1 font-mono text-[10px] leading-none">
+                  {d.format(high)}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="absolute right-full bottom-0 pr-1 font-mono text-[10px] leading-none"
+                >
+                  {d.format(low)}
+                </span>
+                <svg
+                  aria-hidden="true"
+                  className="absolute inset-0 size-full overflow-visible"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                >
+                  <polyline
+                    points={points.map((point) => `${left(point.x)},${100 - bottom(point.y)}`).join(' ')}
+                    className="fill-none stroke-black"
+                    strokeWidth={2}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-y-0 border-l border-dashed border-gray-400"
+                  style={{ left: `${left(current.last)}%` }}
+                />
+                {value !== undefined && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute size-2 -translate-x-1/2 translate-y-1/2 border border-white bg-black"
+                    style={{ left: `${left(current.last)}%`, bottom: `${bottom(value)}%` }}
+                  />
+                )}
+                {/* eslint-enable react/forbid-dom-props */}
+              </div>
+            </figure>
+          );
+        })}
+      </div>
+      <label className="mt-4 block font-mono text-xs">
+        Update
+        <input
+          type="range"
+          min={0}
+          max={updates.length - 1}
+          value={index}
+          aria-valuetext={span(current)}
+          onChange={(event) => select(Number(event.target.value))}
+          className="mt-1 block w-full accent-black"
+        />
+      </label>
+      <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
+        {span(current)} · {number.format(current.games)} games · level-up overrides{' '}
+        {Math.round(current.upgradeOverrideRate * 100)}%
+        {current.rolloutMin === null ? '' : ` · ${current.rolloutMin} min per update`}
+      </p>
+    </div>
+  );
+}
+
 function ModeStrips({ updates, latestEval }: { updates: RlUpdateSpan[]; latestEval: RlEval | null }) {
   const modes = Object.keys(modeNames);
   if (!updates.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
@@ -258,8 +389,6 @@ export default function VampireSurvivorsRl() {
   useEffect(() => setNow(Date.now()), [serverNow]);
 
   const stale = status ? (now - Date.parse(status.time)) / 60_000 > staleMinutes : false;
-  const span = (update: RlUpdateSpan) =>
-    update.first === update.last ? `Update ${update.last}` : `Updates ${update.first}–${update.last}`;
   const evalLabel = (entry: RlEval) =>
     `${entry.label} · paired median ${signed(entry.pairedMedian)} (95% CI ${signed(entry.ciLow)} to ${signed(entry.ciHigh)}) · ${entry.wins}–${entry.ties}–${entry.losses} · 15:00 reached ${entry.reach15} vs ${entry.refReach15} · median ${clock(entry.medianSurvival)}`;
 
@@ -330,6 +459,13 @@ export default function VampireSurvivorsRl() {
               </p>
             </div>
           )}
+        </Panel>
+
+        <Panel
+          title="Learning curves"
+          subtitle="Training games per update. Return is the reward: survival seconds plus small kill and XP bonuses."
+        >
+          <LearningCurves updates={updates} />
         </Panel>
 
         <Panel
@@ -409,22 +545,6 @@ export default function VampireSurvivorsRl() {
               </div>
             </details>
           )}
-        </Panel>
-
-        <Panel title="Training games" subtitle="Median survival of sampled games, new seeds each update">
-          <LineChart
-            name="Median survival of training games by update"
-            yLabel="Survival"
-            format={(value) => clock(value)}
-            steps={clockSteps}
-            points={updates
-              .filter((update) => update.medianSurvival !== null)
-              .map((update) => ({
-                x: update.last,
-                y: update.medianSurvival!,
-                label: `${span(update)} · ${update.first === update.last ? '' : 'average '}median ${clock(update.medianSurvival)} · ${number.format(update.games)} games · level-up overrides ${Math.round(update.upgradeOverrideRate * 100)}%${update.rolloutMin === null ? '' : ` · ${update.rolloutMin} min per update`}`,
-              }))}
-          />
         </Panel>
 
         <Panel title="Planner modes" subtitle="Share of game time in each mode">

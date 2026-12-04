@@ -53,7 +53,23 @@ export type RlUpdate = {
   upgradeOverrideRate: number;
   upgradeOverrides: Record<string, number>;
   rolloutMin: number | null;
+  /** Standard learner diagnostics the loop reports, keyed as in `learnerMetrics`. */
+  metrics: Record<string, number>;
 };
+
+/** Learner diagnostics read from each update when present. A learner without a value function reports no value
+ * loss; `decisionsPerSecond` is derived from the decision counts and the update's wall time. */
+export const learnerMetrics = [
+  'meanScore',
+  'meanSurvival',
+  'entropyMode',
+  'entropyUpgrade',
+  'kl',
+  'clipFrac',
+  'valueLoss',
+  'explainedVariance',
+  'decisionsPerSecond',
+] as const;
 
 export type RlStatus = {
   phase: string;
@@ -78,6 +94,7 @@ export type RlUpdateSpan = {
   modeShare: Record<string, number>;
   upgradeOverrideRate: number;
   rolloutMin: number | null;
+  metrics: Record<string, number>;
 };
 
 export type RlDashboard = {
@@ -185,7 +202,22 @@ export function parseUpdate(raw: string): RlUpdate | null {
     upgradeOverrideRate: num(fields.upgradeOverrideRate) ?? 0,
     upgradeOverrides: counts(fields.upgradeOverrides),
     rolloutMin: num(fields.rolloutMin),
+    metrics: updateMetrics(fields),
   };
+}
+
+function updateMetrics(fields: Fields): Record<string, number> {
+  const metrics: Record<string, number> = {};
+  for (const key of learnerMetrics) {
+    const value = num(fields[key]);
+    if (value !== null) metrics[key] = value;
+  }
+  const decisions = Object.values(counts(fields.decisions)).reduce((sum, count) => sum + count, 0);
+  const wallSeconds = (num(fields.rolloutMin) ?? 0) * 60 + (num(fields.trainSec) ?? 0);
+  if (metrics.decisionsPerSecond === undefined && decisions > 0 && wallSeconds > 0) {
+    metrics.decisionsPerSecond = decisions / wallSeconds;
+  }
+  return metrics;
 }
 
 export function parseEval(raw: string): RlEval | null {
@@ -242,6 +274,12 @@ export function spanUpdates(updates: RlUpdate[], limit = chartPoints): RlUpdateS
       ),
       upgradeOverrideRate: round(mean(group.map((update) => update.upgradeOverrideRate)), 3) ?? 0,
       rolloutMin: round(mean(group.flatMap((update) => update.rolloutMin ?? [])), 1),
+      metrics: Object.fromEntries(
+        learnerMetrics.flatMap((key) => {
+          const value = mean(group.flatMap((update) => update.metrics[key] ?? []));
+          return value === null ? [] : [[key, Number(value.toPrecision(4))]];
+        }),
+      ),
     });
   }
   return spans.reverse();

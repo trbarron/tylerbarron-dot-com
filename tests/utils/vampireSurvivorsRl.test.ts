@@ -118,6 +118,7 @@ const update = (n: number, fields: Partial<RlUpdate> = {}): RlUpdate => ({
   upgradeOverrideRate: 0.5,
   upgradeOverrides: {},
   rolloutMin: 0.4,
+  metrics: { kl: 0.002 },
   ...fields,
 });
 
@@ -145,6 +146,38 @@ describe('spanUpdates', () => {
     ]);
     expect(spans[2].medianSurvival).toBe(804.5);
     expect(spans[2].modeShare).toEqual({ lane: 0.667, hunt: 0.333 });
+  });
+});
+
+describe('learner metrics', () => {
+  it('reads standard diagnostics and derives decisions per second', () => {
+    const parsed = parseUpdate(
+      JSON.stringify({
+        update: 3,
+        meanScore: 856.25,
+        kl: 0.0013,
+        clipFrac: 0.0024,
+        entropyMode: 'high',
+        decisions: { mode: 9816, upgrade: 692 },
+        rolloutMin: 0.4,
+        trainSec: 0.1,
+      }),
+    );
+    expect(parsed?.metrics).toEqual({
+      meanScore: 856.25,
+      kl: 0.0013,
+      clipFrac: 0.0024,
+      decisionsPerSecond: 10508 / 24.1,
+    });
+    expect(parseUpdate(JSON.stringify({ update: 4, rolloutMin: 0 }))?.metrics).toEqual({});
+  });
+
+  it('averages each metric over the updates that report it', () => {
+    const [span] = spanUpdates(
+      [update(0, { metrics: { kl: 0.001 } }), update(1, { metrics: { kl: 0.002, valueLoss: 4 } })],
+      1,
+    );
+    expect(span.metrics).toEqual({ kl: 0.0015, valueLoss: 4 });
   });
 });
 
