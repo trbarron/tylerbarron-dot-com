@@ -16,7 +16,7 @@ import {
   type RlRun,
   type RlUpdateSpan,
 } from '~/utils/vampireSurvivors/rl.server';
-import { pointNear, runPoints, type RunAxis } from '~/utils/vampireSurvivors/rlCompare';
+import { pointNear } from '~/utils/vampireSurvivors/rlCompare';
 
 const title = 'Vampire Survivors RL';
 const description =
@@ -52,15 +52,16 @@ function ago(iso: string, now: number) {
   return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} d ago`;
 }
 
-function niceStep(span: number, ticks: number) {
+const minuteSteps = [60, 120, 180, 240, 300, 600, 900];
+
+function niceTimeStep(span: number, ticks: number) {
   const raw = span / ticks;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  return [1, 2, 5, 10].map((m) => m * power).find((step) => step >= raw) ?? raw;
+  return minuteSteps.find((step) => step >= raw) ?? Math.ceil(raw / 600) * 600;
 }
 
-type Point = { x: number; y: number; low?: number | null; high?: number | null; label: string };
+type Point = { x: number; y: number; label: string };
 
-/** One series over updates: a 2px line, square markers you can focus, an optional band and a reference line. */
+/** One series over updates: a 2px line, square markers you can focus, and an optional reference line. */
 function LineChart({
   points,
   name,
@@ -76,10 +77,10 @@ function LineChart({
 }) {
   const [selected, select] = useState(points.length - 1);
   if (!points.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
-  const values = points.flatMap((p) => [p.y, p.low ?? p.y, p.high ?? p.y]);
+  const values = points.map((p) => p.y);
   if (reference) values.push(reference.value);
-  const step = niceStep(Math.max(1, Math.max(...values) - Math.min(...values)), 4);
-  const yMin = Math.floor(Math.min(...values) / step) * step;
+  const step = niceTimeStep(Math.max(60, Math.max(...values) - Math.min(...values)), 4);
+  const yMin = Math.max(0, Math.floor(Math.min(...values) / step) * step);
   const yMax = Math.max(yMin + step, Math.ceil(Math.max(...values) / step) * step);
   const xMin = points[0].x;
   const xMax = Math.max(xMin + 1, points[points.length - 1].x);
@@ -87,21 +88,29 @@ function LineChart({
   const bottom = (y: number) => (100 * (y - yMin)) / (yMax - yMin);
   const ticks = Array.from({ length: Math.round((yMax - yMin) / step) + 1 }, (_, i) => yMin + i * step);
   const xTicks = Array.from(new Set([xMin, Math.round((xMin + xMax) / 2), xMax]));
-  const band = points.every((p) => p.low !== undefined && p.low !== null && p.high !== null && p.high !== undefined)
-    ? [
-        ...points.map((p) => `${left(p.x)},${100 - bottom(p.high!)}`),
-        ...[...points].reverse().map((p) => `${left(p.x)},${100 - bottom(p.low!)}`),
-      ].join(' ')
-    : null;
   const activeIndex = selected < 0 ? points.length - 1 : Math.min(selected, points.length - 1);
   const point = points[activeIndex];
+  const refLabelLeft =
+    reference !== undefined &&
+    Math.abs(points[0].y - reference.value) >= Math.abs(points[points.length - 1].y - reference.value);
+  const refBelow = reference !== undefined && bottom(reference.value) > 85;
+  const pick = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (!box.width) return;
+    const x = xMin + ((event.clientX - box.left) / box.width) * (xMax - xMin);
+    select(points.reduce((best, p, i) => (Math.abs(p.x - x) < Math.abs(points[best].x - x) ? i : best), 0));
+  };
   return (
     <div className="p-3 sm:p-5">
       <p className="m-0 mb-3 font-mono text-xs">{yLabel}</p>
       <div
         role="group"
         aria-label={name}
-        className="relative mx-10 mt-2 h-48 border-b-2 border-l-2 border-black sm:h-60"
+        onPointerMove={(event) => {
+          if (event.pointerType === 'mouse') pick(event);
+        }}
+        onPointerDown={pick}
+        className="relative mx-10 mt-2 h-48 cursor-crosshair border-b-2 border-l-2 border-black sm:h-60"
       >
         {/* Plot coordinates come from the data. */}
         {/* eslint-disable react/forbid-dom-props */}
@@ -131,7 +140,11 @@ function LineChart({
             className="absolute w-full border-t-2 border-dashed border-black"
             style={{ bottom: `${bottom(reference.value)}%` }}
           >
-            <span className="absolute -top-5 right-0 bg-white px-1 font-mono text-[10px]">{reference.label}</span>
+            <span
+              className={`absolute bg-white/90 px-1 font-mono text-[10px] ${refBelow ? 'top-1' : '-top-5'} ${refLabelLeft ? 'left-1.5' : 'right-1.5'}`}
+            >
+              {reference.label}
+            </span>
           </div>
         )}
         <svg
@@ -140,7 +153,6 @@ function LineChart({
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
         >
-          {band && <polygon points={band} className="fill-gray-200" />}
           <polyline
             points={points.map((p) => `${left(p.x)},${100 - bottom(p.y)}`).join(' ')}
             className="fill-none stroke-black"
@@ -155,6 +167,7 @@ function LineChart({
             selected={index === activeIndex}
             onSelect={() => select(index)}
             shape="square"
+            pointerEvents="none"
             left={left(p.x)}
             bottom={bottom(p.y)}
           />
@@ -313,8 +326,6 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const axisNames: Record<RunAxis, string> = { update: 'Updates', hours: 'Game hours' };
-
 function runStatus(run: RlRun, now: number) {
   const state =
     run.phase === 'stopped'
@@ -327,23 +338,31 @@ function runStatus(run: RlRun, now: number) {
 
 /** Every run's greedy evaluations as small multiples on shared axes, each over the other runs in grey. */
 function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | null; now: number }) {
-  const [axis, setAxis] = useState<RunAxis>('update');
   const [selected, select] = useState<number | null>(null);
-  const series = runs.map((run) => ({ run, points: runPoints(run, axis) }));
-  const xs = Array.from(new Set(series.flatMap(({ points }) => points.map((point) => point.x)))).sort((a, b) => a - b);
-  const values = series.flatMap(({ points }) => points.map((point) => point.pairedMedian));
+  const xs = Array.from(new Set(runs.flatMap((run) => run.points.map((point) => point.update)))).sort((a, b) => a - b);
+  const values = runs.flatMap((run) => run.points.map((point) => point.medianSurvival));
   if (!xs.length) return <p className="m-0 p-4 text-sm">No evaluations yet.</p>;
+  let refSurvival: number | null = null;
+  for (let i = runs.length - 1; i >= 0 && refSurvival === null; i--) {
+    const pts = runs[i].points;
+    for (let j = pts.length - 1; j >= 0; j--) {
+      if (pts[j].refMedianSurvival !== null) {
+        refSurvival = pts[j].refMedianSurvival;
+        break;
+      }
+    }
+  }
+  const allValues = refSurvival === null ? values : [...values, refSurvival];
   const index = selected === null ? xs.length - 1 : Math.min(selected, xs.length - 1);
   const xMax = Math.max(1, xs[xs.length - 1]);
-  const step = niceStep(Math.max(1, Math.max(0, ...values) - Math.min(...values)), 4);
-  const yMin = Math.floor(Math.min(...values) / step) * step;
-  const yMax = Math.max(yMin + step, Math.ceil(Math.max(0, ...values) / step) * step);
+  const step = niceTimeStep(Math.max(60, Math.max(...allValues)), 4);
+  const yMin = 0;
+  const yMax = Math.max(step, Math.ceil(Math.max(...allValues) / step) * step);
   const left = (x: number) => (100 * x) / xMax;
   const bottom = (y: number) => (100 * (y - yMin)) / (yMax - yMin);
-  const line = (points: { x: number; pairedMedian: number }[]) =>
-    points.map((point) => `${left(point.x)},${100 - bottom(point.pairedMedian)}`).join(' ');
-  const xLabel = (x: number) =>
-    axis === 'update' ? `Update ${number.format(Math.round(x))}` : `${number.format(Math.round(x))} game hours`;
+  const line = (points: { update: number; medianSurvival: number }[]) =>
+    points.map((point) => `${left(point.update)},${100 - bottom(point.medianSurvival)}`).join(' ');
+  const xLabel = (x: number) => `Update ${number.format(Math.round(x))}`;
   const pick = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - box.left) / box.width) * xMax;
@@ -351,24 +370,9 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
   };
   return (
     <div className="p-3 sm:p-5">
-      <div role="group" aria-label="X axis" className="mb-3 flex gap-2">
-        {(['update', 'hours'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={axis === option}
-            onClick={() => {
-              setAxis(option);
-              select(null);
-            }}
-            className={buttonClass({ variant: axis === option ? 'primary' : 'secondary', size: 'sm' })}
-          >
-            {axisNames[option]}
-          </button>
-        ))}
-      </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {series.map(({ run, points }) => {
+        {runs.map((run) => {
+          const { points } = run;
           const point = selected === null ? (points[points.length - 1] ?? null) : pointNear(points, xs[index]);
           const first = points[0];
           const last = points[points.length - 1];
@@ -382,14 +386,14 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
                 <Link to={`?run=${run.name}`} className="font-mono text-[10px] uppercase">
                   {run.name}
                 </Link>
-                <span className="text-lg font-extrabold tabular-nums">{point ? signed(point.pairedMedian) : '—'}</span>
+                <span className="text-lg font-extrabold tabular-nums">{point ? clock(point.medianSurvival) : '—'}</span>
               </figcaption>
               <p className="m-0 text-xs">{run.title}</p>
               <div
                 role="img"
                 aria-label={
                   first && last
-                    ? `${run.title}: ${signed(first.pairedMedian)} at ${xLabel(first.x)}, ${signed(last.pairedMedian)} at ${xLabel(last.x)}`
+                    ? `${run.title}: ${clock(first.medianSurvival)} at ${xLabel(first.update)}, ${clock(last.medianSurvival)} at ${xLabel(last.update)}`
                     : `${run.title}: no evaluations`
                 }
                 onPointerMove={pick}
@@ -402,31 +406,35 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
                   aria-hidden="true"
                   className="absolute top-0 right-full pr-1 font-mono text-[10px] leading-none whitespace-nowrap"
                 >
-                  {signed(yMax)}
+                  {clock(yMax)}
                 </span>
                 <span
                   aria-hidden="true"
                   className="absolute right-full bottom-0 pr-1 font-mono text-[10px] leading-none whitespace-nowrap"
                 >
-                  {signed(yMin)}
+                  {clock(yMin)}
                 </span>
-                <div
-                  aria-hidden="true"
-                  className="absolute w-full border-t border-dashed border-black"
-                  style={{ bottom: `${bottom(0)}%` }}
-                >
-                  <span className="absolute top-0.5 right-0 font-mono text-[10px] leading-none">Planner</span>
-                </div>
+                {refSurvival !== null && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute w-full border-t border-dashed border-black"
+                    style={{ bottom: `${bottom(refSurvival)}%` }}
+                  >
+                    <span className="absolute top-0.5 right-0 bg-white/90 px-0.5 font-mono text-[10px] leading-none">
+                      Planner
+                    </span>
+                  </div>
+                )}
                 <svg
                   aria-hidden="true"
                   className="absolute inset-0 size-full overflow-visible"
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
                 >
-                  {series.map((other) =>
-                    other.run.name === run.name ? null : (
+                  {runs.map((other) =>
+                    other.name === run.name ? null : (
                       <polyline
-                        key={other.run.name}
+                        key={other.name}
                         points={line(other.points)}
                         className="fill-none stroke-gray-300"
                         strokeWidth={1}
@@ -452,7 +460,7 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
                   <span
                     aria-hidden="true"
                     className="absolute size-2 -translate-x-1/2 translate-y-1/2 border border-white bg-black"
-                    style={{ left: `${left(point.x)}%`, bottom: `${bottom(point.pairedMedian)}%` }}
+                    style={{ left: `${left(point.update)}%`, bottom: `${bottom(point.medianSurvival)}%` }}
                   />
                 )}
                 {/* eslint-enable react/forbid-dom-props */}
@@ -463,7 +471,7 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
               </div>
               <p className="m-0 mt-1 font-mono text-[10px]">
                 {point
-                  ? `${xLabel(point.x)} · median ${clock(point.medianSurvival)} · level ${point.medianLevel ?? '—'}`
+                  ? `${xLabel(point.update)}${point.pairedMedian !== null ? ` · ${signed(point.pairedMedian)} vs planner` : ''} · level ${point.medianLevel ?? '—'}`
                   : 'No evaluation here'}
               </p>
             </figure>
@@ -471,7 +479,7 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
         })}
       </div>
       <label className="mt-4 block font-mono text-xs">
-        {axisNames[axis]}
+        Updates
         <input
           type="range"
           min={0}
@@ -497,7 +505,7 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
                 'Restarts',
                 'Updates',
                 'Game hours',
-                'Best vs planner',
+                'Best',
                 'Latest',
                 'Level',
                 'Status',
@@ -534,8 +542,8 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
                   <td className={cell}>
                     {run.hoursPerUpdate === null ? '—' : number.format(Math.round(run.update * run.hoursPerUpdate))}
                   </td>
-                  <td className={cell}>{run.best ? `${signed(run.best.pairedMedian)} at ${run.best.update}` : '—'}</td>
-                  <td className={cell}>{latest ? signed(latest.pairedMedian) : '—'}</td>
+                  <td className={cell}>{run.best ? `${clock(run.best.medianSurvival)} at ${run.best.update}` : '—'}</td>
+                  <td className={cell}>{latest ? clock(latest.medianSurvival) : '—'}</td>
                   <td className={cell}>{latest?.medianLevel ?? '—'}</td>
                   <td className={cell}>{runStatus(run, now)}</td>
                 </tr>
@@ -572,23 +580,28 @@ export default function VampireSurvivorsRl() {
   useEffect(() => setNow(Date.now()), [serverNow]);
 
   const stale = status ? (now - Date.parse(status.time)) / 60_000 > staleMinutes : false;
+  let refSurvival: number | null = null;
+  for (let i = evalPoints.length - 1; i >= 0; i--) {
+    if (evalPoints[i].refMedianSurvival !== null) {
+      refSurvival = evalPoints[i].refMedianSurvival;
+      break;
+    }
+  }
   const evalLabel = (entry: RlEval) =>
-    `${entry.label} · paired median ${signed(entry.pairedMedian)} (95% CI ${signed(entry.ciLow)} to ${signed(entry.ciHigh)}) · ${entry.wins}–${entry.ties}–${entry.losses} · 15:00 reached ${entry.reach15} vs ${entry.refReach15} · median ${clock(entry.medianSurvival)}`;
+    `${entry.label} · median ${clock(entry.medianSurvival)} (${signed(entry.pairedMedian)} vs planner, 95% CI ${signed(entry.ciLow)} to ${signed(entry.ciHigh)}) · ${entry.wins}–${entry.ties}–${entry.losses} · 15:00 reached ${entry.reach15} vs ${entry.refReach15}`;
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
       <Navbar />
       <main className="font-neo mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4 text-black">
-        <header className="flex flex-col gap-4 border-4 border-black bg-white p-4 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <VampireSurvivorsTitle title={title} />
-            <p className="m-0 mt-3 max-w-3xl text-sm sm:text-base">
-              The bot learns movement and level-up choices with PPO. It trains in a Rust port checked frame by frame
-              against the browser game. I test its greedy policy against the planner on the same seeds.
-            </p>
-          </div>
+        <header className="flex flex-col gap-4 border-4 border-black bg-white p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          <VampireSurvivorsTitle title={title} />
           <Link
-            className={buttonClass({ variant: 'secondary', size: 'sm', className: 'sm:self-start lg:shrink-0' })}
+            className={buttonClass({
+              variant: 'secondary',
+              size: 'sm',
+              className: 'sm:self-start lg:shrink-0 lg:self-auto',
+            })}
             to="/vampire-survivors"
           >
             Bot Lab
@@ -613,7 +626,7 @@ export default function VampireSurvivorsRl() {
                 <Stat label="Phase" value={status.phase} />
                 <Stat label="Update" value={number.format(status.update)} />
                 <Stat label="Games" value={number.format(status.gamesPlayed)} />
-                <Stat label="Best vs planner" value={best ? signed(best.pairedMedian) : '—'} />
+                <Stat label="Best median" value={best ? clock(best.medianSurvival) : '—'} />
               </div>
               <p className="m-0 mt-3 text-sm">{status.detail}</p>
               {status.progress && (
@@ -652,22 +665,19 @@ export default function VampireSurvivorsRl() {
           <LearningCurves updates={updates} />
         </Panel>
 
-        <Panel
-          title="Greedy policy vs planner"
-          subtitle="Median survival difference across 48 matched seeds. Shading shows the 95% confidence interval."
-        >
+        <Panel title="Greedy policy" subtitle="Median survival time across 48 evaluation seeds.">
           <LineChart
-            name="Paired median survival against the reference planner by update"
-            yLabel="Seconds vs planner"
-            format={(value) => `${value > 0 ? '+' : ''}${value}`}
-            reference={{ value: 0, label: 'Planner' }}
+            name="Greedy policy median survival by update"
+            yLabel="Median survival"
+            format={clock}
+            reference={
+              refSurvival !== null ? { value: refSurvival, label: `Planner (${clock(refSurvival)})` } : undefined
+            }
             points={evalPoints
-              .filter((entry) => entry.pairedMedian !== null)
+              .filter((entry) => entry.medianSurvival !== null)
               .map((entry) => ({
                 x: entry.update,
-                y: entry.pairedMedian!,
-                low: entry.ciLow,
-                high: entry.ciHigh,
+                y: entry.medianSurvival!,
                 label: evalLabel(entry),
               }))}
           />
@@ -734,7 +744,7 @@ export default function VampireSurvivorsRl() {
         {runs.length > 1 && (
           <Panel
             title="Runs"
-            subtitle="Greedy policy vs planner for each run on the same 48 seeds. Grey lines are the other runs."
+            subtitle="Median survival for each run on the same 48 seeds. Grey lines are the other runs."
           >
             <RunComparison runs={runs} shown={runName} now={now} />
           </Panel>

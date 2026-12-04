@@ -13,7 +13,7 @@ import {
   type RlEval,
   type RlUpdate,
 } from '~/utils/vampireSurvivors/rl.server';
-import { pointNear, runPoints } from '~/utils/vampireSurvivors/rlCompare';
+import { pointNear } from '~/utils/vampireSurvivors/rlCompare';
 
 describe('Vampire Survivors RL parsers', () => {
   it('reads a status report from the training loop', () => {
@@ -138,8 +138,8 @@ const update = (n: number, fields: Partial<RlUpdate> = {}): RlUpdate => ({
   ...fields,
 });
 
-const evaluation = (n: number, pairedMedian: number | null, set: RlEval['set'] = 'eval') =>
-  parseEval(JSON.stringify({ label: `p${n}`, set, update: n, pairedMedian }))!;
+const evaluation = (n: number, medianSurvival: number | null, set: RlEval['set'] = 'eval') =>
+  parseEval(JSON.stringify({ label: `p${n}`, set, update: n, medianSurvival }))!;
 
 describe('spanUpdates', () => {
   it('keeps one point per update when the run is short', () => {
@@ -220,15 +220,15 @@ describe('learner metrics', () => {
 });
 
 describe('evaluation summaries', () => {
-  it('picks the earliest greedy evaluation with the best paired median', () => {
-    const evals = [evaluation(0, 10), evaluation(8, 40), evaluation(8, 90, 'heldout'), evaluation(16, 40)];
+  it('picks the earliest greedy evaluation with the best median survival', () => {
+    const evals = [evaluation(0, 610), evaluation(8, 840), evaluation(8, 990, 'heldout'), evaluation(16, 840)];
     expect(bestEval(evals)?.update).toBe(8);
     expect(bestEval([evaluation(0, null)])).toBeNull();
   });
 
   it('thins long runs but keeps the first, best and latest greedy evaluations', () => {
-    const evals = Array.from({ length: 50 }, (_, n) => evaluation(n * 8, n === 13 ? 99 : n));
-    const kept = thinEvals([...evals, evaluation(400, 120, 'heldout')], 10);
+    const evals = Array.from({ length: 50 }, (_, n) => evaluation(n * 8, n === 13 ? 999 : 600 + n));
+    const kept = thinEvals([...evals, evaluation(400, 1200, 'heldout')], 10);
     expect(kept.length).toBeLessThanOrEqual(10);
     expect(kept.every((entry) => entry.set === 'eval')).toBe(true);
     expect(kept.map((entry) => entry.update)).toEqual(expect.arrayContaining([0, 104, 392]));
@@ -254,15 +254,15 @@ describe('run comparison', () => {
       },
       ...fields,
     });
-  const evalRow = (update: number, pairedMedian: number | null, set = 'eval') =>
-    JSON.stringify({ set, update, pairedMedian, medianSurvival: 600, medianLevel: 2 });
+  const evalRow = (update: number, medianSurvival: number | null, pairedMedian: number | null = -100, set = 'eval') =>
+    JSON.stringify({ set, update, pairedMedian, medianSurvival, refMedianSurvival: 850, medianLevel: 2 });
 
   it('reads a run with its settings and greedy evaluations', () => {
     const run = parseRun('ppo-direct:v5', status(), [
-      evalRow(40, -745),
-      evalRow(80, -690.5),
-      evalRow(80, -100, 'heldout'),
-      evalRow(120, null),
+      evalRow(40, 520, -330),
+      evalRow(80, 615.5, -234.5),
+      evalRow(80, 900, 50, 'heldout'),
+      evalRow(120, null, null),
       'not json',
     ]);
     expect(run).toMatchObject({
@@ -274,41 +274,31 @@ describe('run comparison', () => {
       levelShaping: 20,
       shapingTerm: 'upgrades',
       restartShare: 0.5,
-      best: { update: 80, pairedMedian: -690.5, medianSurvival: 600, medianLevel: 2 },
+      best: { update: 80, medianSurvival: 615.5, refMedianSurvival: 850, pairedMedian: -234.5, medianLevel: 2 },
     });
     expect(run?.hoursPerUpdate).toBeCloseTo((256 * 128 * 10) / 60 / 3600);
     expect(run?.points.map((point) => point.update)).toEqual([40, 80]);
   });
 
   it('needs a status report but not a config', () => {
-    expect(parseRun('ppo-direct:v1', null, [evalRow(40, -700)])).toBeNull();
+    expect(parseRun('ppo-direct:v1', null, [evalRow(40, 500)])).toBeNull();
     const run = parseRun('ppo-direct:v1', status({ config: null, title: '' }), []);
     expect(run).toMatchObject({ title: 'ppo-direct:v1', hoursPerUpdate: null, levelShaping: null, restartShare: 0 });
-    expect(run && runPoints(run, 'hours')).toEqual([]);
   });
 
   it('thins long runs but keeps the best and latest evaluations', () => {
-    const rows = Array.from({ length: 400 }, (_, i) => evalRow(40 * (i + 1), i === 7 ? -10 : -300));
+    const rows = Array.from({ length: 400 }, (_, i) => evalRow(40 * (i + 1), i === 7 ? 940 : 600));
     const points = parseRun('ppo-direct:v2', status(), rows)!.points;
     expect(points.length).toBeLessThanOrEqual(151);
     expect(points.at(-1)?.update).toBe(16_000);
-    expect(points.some((point) => point.pairedMedian === -10)).toBe(true);
+    expect(points.some((point) => point.medianSurvival === 940)).toBe(true);
     expect(points.map((point) => point.update)).toEqual([...points.map((point) => point.update)].sort((a, b) => a - b));
   });
 
-  it('places evaluations by update or by game hours', () => {
-    const run = parseRun('ppo-direct:v5', status(), [evalRow(40, -745), evalRow(80, -690)])!;
-    expect(runPoints(run, 'update').map((point) => point.x)).toEqual([40, 80]);
-    expect(runPoints(run, 'hours').map((point) => point.x)).toEqual([
-      40 * run.hoursPerUpdate!,
-      80 * run.hoursPerUpdate!,
-    ]);
-  });
-
-  it('finds the evaluation near a position, within half the spacing', () => {
-    const points = [{ x: 40 }, { x: 80 }, { x: 120 }];
-    expect(pointNear(points, 95)).toEqual({ x: 80 });
-    expect(pointNear(points, 140)).toEqual({ x: 120 });
+  it('finds the evaluation near an update, within half the spacing', () => {
+    const points = [{ update: 40 }, { update: 80 }, { update: 120 }];
+    expect(pointNear(points, 95)).toEqual({ update: 80 });
+    expect(pointNear(points, 140)).toEqual({ update: 120 });
     expect(pointNear(points, 141)).toBeNull();
     expect(pointNear(points, 10)).toBeNull();
     expect(pointNear([], 10)).toBeNull();

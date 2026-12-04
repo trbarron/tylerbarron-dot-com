@@ -10,12 +10,13 @@ interface MarkerProps {
   y: number;
   r: number;
   inverted?: boolean;
+  muted?: boolean;
 }
 
-export function Marker({ index, x, y, r, inverted = false }: MarkerProps) {
-  const fill = inverted ? '#fff' : '#000';
+export function Marker({ index, x, y, r, inverted = false, muted = false }: MarkerProps) {
+  const fill = inverted ? '#fff' : muted ? '#737373' : '#000';
   const stroke = inverted ? '#000' : '#fff';
-  const common = { fill, stroke, strokeWidth: 2 };
+  const common = { fill, stroke, strokeWidth: inverted ? 2 : 1.5 };
   switch (SHAPES[index % SHAPES.length]) {
     case 'circle':
       return <circle cx={x} cy={y} r={r} {...common} />;
@@ -43,10 +44,12 @@ export function Swatch({
   index,
   dashed = false,
   inverted = false,
+  muted = false,
 }: {
   index: number;
   dashed?: boolean;
   inverted?: boolean;
+  muted?: boolean;
 }) {
   const w = dashed ? 30 : 14;
   return (
@@ -54,7 +57,7 @@ export function Swatch({
       {dashed && (
         <line x1={1} y1={7} x2={29} y2={7} stroke="#000" strokeWidth={2} strokeDasharray={DASHES[index] || undefined} />
       )}
-      <Marker index={index} x={dashed ? 15 : 7} y={7} r={4.5} inverted={inverted} />
+      <Marker index={index} x={dashed ? 15 : 7} y={7} r={4.5} inverted={inverted} muted={muted} />
     </svg>
   );
 }
@@ -64,13 +67,26 @@ interface ChartPointProps {
   bottom: number;
   shape: (typeof SHAPES)[number];
   inverted?: boolean;
+  muted?: boolean;
+  pointerEvents?: 'auto' | 'none';
   label: string;
   title?: string;
   selected: boolean;
   onSelect: () => void;
 }
 
-export function ChartPoint({ left, bottom, shape, inverted, label, title, selected, onSelect }: ChartPointProps) {
+export function ChartPoint({
+  left,
+  bottom,
+  shape,
+  inverted,
+  muted,
+  pointerEvents = 'auto',
+  label,
+  title,
+  selected,
+  onSelect,
+}: ChartPointProps) {
   return (
     <button
       type="button"
@@ -79,14 +95,14 @@ export function ChartPoint({ left, bottom, shape, inverted, label, title, select
       aria-pressed={selected}
       onClick={onSelect}
       onFocus={onSelect}
-      className={`group absolute grid size-11 -translate-x-1/2 translate-y-1/2 cursor-pointer place-items-center border-0 bg-transparent p-0 outline-none hover:bg-transparent ${selected ? 'z-10' : ''}`}
+      className={`group absolute grid size-11 -translate-x-1/2 translate-y-1/2 cursor-pointer place-items-center border-0 bg-transparent p-0 outline-none hover:bg-transparent ${pointerEvents === 'none' ? 'pointer-events-none' : ''} ${selected ? 'z-10' : ''}`}
       // eslint-disable-next-line react/forbid-dom-props -- position follows the data axes
       style={{ left: `${left}%`, bottom: `${bottom}%` }}
     >
       <span
-        className={`pointer-events-none grid bg-white group-hover:invert group-focus-visible:outline-2 ${selected ? 'ring-1 ring-black' : ''}`}
+        className={`pointer-events-none grid transition-transform duration-100 group-hover:scale-125 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-black ${selected ? 'scale-125 outline-2 outline-offset-1 outline-black' : ''}`}
       >
-        <Swatch index={SHAPES.indexOf(shape)} inverted={inverted} />
+        <Swatch index={SHAPES.indexOf(shape)} inverted={inverted} muted={muted} />
       </span>
     </button>
   );
