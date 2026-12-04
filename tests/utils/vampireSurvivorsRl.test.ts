@@ -199,6 +199,7 @@ describe('learner metrics', () => {
         meanScore: 19.4,
         meanSurvival: 18.7,
         medianSurvival: 18,
+        meanLevel: 1.8,
         entropyMove: 2.02,
         entropyUpgrade: 1.31,
         policyLoss: -0.0041,
@@ -213,6 +214,7 @@ describe('learner metrics', () => {
     expect(parsed.metrics).toEqual({
       meanScore: 19.4,
       meanSurvival: 18.7,
+      meanLevel: 1.8,
       entropyMove: 2.02,
       entropyUpgrade: 1.31,
       kl: 0.014,

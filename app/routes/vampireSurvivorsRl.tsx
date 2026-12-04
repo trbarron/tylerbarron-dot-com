@@ -186,6 +186,7 @@ type Diagnostic = { key: (typeof learnerMetrics)[number]; label: string; format:
 const diagnostics: Diagnostic[] = [
   { key: 'meanScore', label: 'Return', format: (value) => value.toFixed(0) },
   { key: 'meanSurvival', label: 'Episode length', format: (value) => clock(value) },
+  { key: 'meanLevel', label: 'Level reached', format: (value) => value.toFixed(1) },
   { key: 'entropyMove', label: 'Move entropy', format: (value) => value.toFixed(2) },
   { key: 'entropyMode', label: 'Mode entropy', format: (value) => value.toFixed(2) },
   { key: 'entropyUpgrade', label: 'Level-up entropy', format: (value) => value.toFixed(2) },

@@ -63,6 +63,7 @@ export type RlUpdate = {
 export const learnerMetrics = [
   'meanScore',
   'meanSurvival',
+  'meanLevel',
   'entropyMove',
   'entropyMode',
   'entropyUpgrade',
