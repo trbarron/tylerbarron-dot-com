@@ -3,7 +3,8 @@ import { getRedisClient } from '~/utils/redis.server';
 // Written by the direct-control PPO trainer (vs-bot scripts/train/ppo_direct.py). Every value is JSON; lists are
 // appended with RPUSH and trimmed (updates to 2,000, evals to 1,000), so they read oldest first. Each training run
 // writes under its own prefix; `active` ({ prefix, title }) names the run the page shows, and `?run=ppo-<name>:v<n>`
-// shows another PPO run. Study notes are written by hand to the run's `studies` hash.
+// shows another PPO run. Study notes are written by hand to the run's `studies` hash. `runs` is a hash of every PPO run
+// (field = run name such as `ppo-direct:v4`), written by the trainer when a run starts.
 const defaultTitle = 'Training run';
 const runKeys = (run: string) => ({
   status: `${run}:status`,
@@ -12,11 +13,15 @@ const runKeys = (run: string) => ({
   events: `${run}:events`,
   studies: `${run}:studies`,
 });
-export const rlKeys = { active: '{vampire-survivors}:rl:active' };
+export const rlKeys = { active: '{vampire-survivors}:rl:active', runs: '{vampire-survivors}:rl:runs' };
 
 /** Chart points and table rows kept per page load; a run can hold thousands of updates. */
 const chartPoints = 150;
 const tableRows = 40;
+/** Runs read for the comparison, newest first. */
+const maxRuns = 12;
+/** Game frames per second; a run's game hours per update follow from its games, steps and frames per move. */
+const framesPerSecond = 60;
 
 export type RlEval = {
   label: string;
@@ -88,6 +93,8 @@ export type RlUpdateSpan = {
 export type RlDashboard = {
   studies: { id: string; title: string; time: string; summary: string }[];
   runTitle: string;
+  /** The run shown, such as `ppo-direct:v4`. */
+  runName: string | null;
   available: boolean;
   status: RlStatus | null;
   /** The whole run, at most `chartPoints` spans. */
@@ -100,8 +107,36 @@ export type RlDashboard = {
   events: RlEvent[];
 };
 
+/** One greedy evaluation of a run, for the comparison. */
+export type RlRunPoint = {
+  update: number;
+  pairedMedian: number;
+  medianSurvival: number | null;
+  medianLevel: number | null;
+};
+
+/** A PPO run's settings, progress and greedy evaluations, for the comparison across runs. */
+export type RlRun = {
+  name: string;
+  title: string;
+  phase: string;
+  time: string;
+  startedAt: string;
+  update: number;
+  /** Game hours played in training per update, or null when the run did not report its config. */
+  hoursPerUpdate: number | null;
+  framesPerAction: number | null;
+  levelShaping: number | null;
+  shapingTerm: 'level' | 'upgrades';
+  restartShare: number;
+  /** Greedy evaluations with a paired median, at most `chartPoints`. */
+  points: RlRunPoint[];
+  best: RlRunPoint | null;
+};
+
 const emptyDashboard = {
   studies: [],
+  runName: null,
   status: null,
   updates: [],
   evalPoints: [],
@@ -270,6 +305,87 @@ export function runPrefix(name: string | null | undefined): string | null {
   return name && /^ppo-[a-z0-9-]{1,56}:v\d{1,4}$/.test(name) ? `{vampire-survivors}:rl:${name}` : null;
 }
 
+/** A run's status report and evaluations as one comparison entry, or null without a status report. */
+export function parseRun(name: string, rawStatus: string | null, rawEvals: string[]): RlRun | null {
+  const status = parse(rawStatus);
+  if (!status || !time(status.time)) return null;
+  const config: Fields =
+    status.config && typeof status.config === 'object' && !Array.isArray(status.config)
+      ? (status.config as Fields)
+      : {};
+  const games = num(config.numEnvs);
+  const steps = num(config.steps);
+  const frames = num(config.framesPerAction);
+  const evals = rawEvals.flatMap((raw) => {
+    const fields = parse(raw);
+    const pairedMedian = num(fields?.pairedMedian);
+    if (!fields || fields.set !== 'eval' || num(fields.update) === null || pairedMedian === null) return [];
+    return [
+      {
+        update: int(fields.update),
+        pairedMedian,
+        medianSurvival: num(fields.medianSurvival),
+        medianLevel: num(fields.medianLevel),
+      },
+    ];
+  });
+  const size = Math.max(1, Math.ceil(evals.length / chartPoints));
+  const points = evals.filter((_, index) => (evals.length - 1 - index) % size === 0);
+  const best = evals.reduce<RlRunPoint | null>(
+    (top, point) => (top === null || point.pairedMedian > top.pairedMedian ? point : top),
+    null,
+  );
+  if (best && !points.includes(best)) {
+    const after = points.findIndex((point) => point.update > best.update);
+    points.splice(after < 0 ? points.length : after, 0, best);
+  }
+  return {
+    name,
+    title: text(status.title, 80).trim() || name,
+    phase: text(status.phase, 40) || 'unknown',
+    time: time(status.time),
+    startedAt: time(status.startedAt),
+    update: int(status.update),
+    hoursPerUpdate: games && steps && frames ? (games * steps * frames) / framesPerSecond / 3600 : null,
+    framesPerAction: frames,
+    levelShaping: num(config.levelShaping),
+    shapingTerm: config.shapingTerm === 'upgrades' ? 'upgrades' : 'level',
+    restartShare: num(config.restartShare) ?? 0,
+    points,
+    best,
+  };
+}
+
+/** Every registered PPO run with a status report, oldest first. An unreadable registry gives no runs. */
+export async function readRlRuns(): Promise<RlRun[]> {
+  try {
+    const redis = getRedisClient();
+    const names = Object.keys(await redis.hgetall(rlKeys.runs))
+      .filter((name) => runPrefix(name) !== null)
+      .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+      .slice(0, maxRuns);
+    if (!names.length) return [];
+    const multi = redis.multi();
+    for (const name of names) {
+      const keys = runKeys(runPrefix(name)!);
+      multi.get(keys.status).lrange(keys.evals, 0, -1);
+    }
+    const replies = ((await multi.exec()) ?? []).map(([error, value]) => (error ? null : value));
+    const strings = (value: unknown) =>
+      Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+    return names
+      .map((name, i) => {
+        const status = replies[2 * i];
+        return parseRun(name, typeof status === 'string' ? status : null, strings(replies[2 * i + 1]));
+      })
+      .filter(present)
+      .sort((a, b) => Date.parse(a.startedAt || a.time) - Date.parse(b.startedAt || b.time));
+  } catch (error) {
+    console.error('Vampire Survivors RL runs read failed:', error);
+    return [];
+  }
+}
+
 export async function readRlDashboard(runName?: string | null): Promise<RlDashboard> {
   const requested = runPrefix(runName);
   try {
@@ -301,6 +417,7 @@ export async function readRlDashboard(runName?: string | null): Promise<RlDashbo
         })
         .sort((a, b) => Date.parse(b.time) - Date.parse(a.time)),
       runTitle: active?.prefix === run ? active.title : runStatus?.title || runName || defaultTitle,
+      runName: run.slice(run.indexOf(':rl:') + ':rl:'.length),
       available: true,
       status: runStatus,
       updates: spanUpdates(runUpdates),

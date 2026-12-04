@@ -4,6 +4,7 @@ import {
   parseActiveRun,
   parseEval,
   parseEvent,
+  parseRun,
   parseStatus,
   parseUpdate,
   runPrefix,
@@ -12,6 +13,7 @@ import {
   type RlEval,
   type RlUpdate,
 } from '~/utils/vampireSurvivors/rl.server';
+import { pointNear, runPoints } from '~/utils/vampireSurvivors/rlCompare';
 
 describe('Vampire Survivors RL parsers', () => {
   it('reads a status report from the training loop', () => {
@@ -231,5 +233,84 @@ describe('evaluation summaries', () => {
     expect(kept.every((entry) => entry.set === 'eval')).toBe(true);
     expect(kept.map((entry) => entry.update)).toEqual(expect.arrayContaining([0, 104, 392]));
     expect(thinEvals(evals.slice(0, 5), 10)).toHaveLength(5);
+  });
+});
+
+describe('run comparison', () => {
+  const status = (fields: Record<string, unknown> = {}) =>
+    JSON.stringify({
+      phase: 'train',
+      update: 283,
+      time: '2026-12-04T14:09:25Z',
+      startedAt: '2026-12-04T10:38:51Z',
+      title: 'Direct-control PPO, restarts, 10-frame moves (Mac)',
+      config: {
+        numEnvs: 256,
+        steps: 128,
+        framesPerAction: 10,
+        levelShaping: 20,
+        shapingTerm: 'upgrades',
+        restartShare: 0.5,
+      },
+      ...fields,
+    });
+  const evalRow = (update: number, pairedMedian: number | null, set = 'eval') =>
+    JSON.stringify({ set, update, pairedMedian, medianSurvival: 600, medianLevel: 2 });
+
+  it('reads a run with its settings and greedy evaluations', () => {
+    const run = parseRun('ppo-direct:v5', status(), [
+      evalRow(40, -745),
+      evalRow(80, -690.5),
+      evalRow(80, -100, 'heldout'),
+      evalRow(120, null),
+      'not json',
+    ]);
+    expect(run).toMatchObject({
+      name: 'ppo-direct:v5',
+      title: 'Direct-control PPO, restarts, 10-frame moves (Mac)',
+      phase: 'train',
+      update: 283,
+      framesPerAction: 10,
+      levelShaping: 20,
+      shapingTerm: 'upgrades',
+      restartShare: 0.5,
+      best: { update: 80, pairedMedian: -690.5, medianSurvival: 600, medianLevel: 2 },
+    });
+    expect(run?.hoursPerUpdate).toBeCloseTo((256 * 128 * 10) / 60 / 3600);
+    expect(run?.points.map((point) => point.update)).toEqual([40, 80]);
+  });
+
+  it('needs a status report but not a config', () => {
+    expect(parseRun('ppo-direct:v1', null, [evalRow(40, -700)])).toBeNull();
+    const run = parseRun('ppo-direct:v1', status({ config: null, title: '' }), []);
+    expect(run).toMatchObject({ title: 'ppo-direct:v1', hoursPerUpdate: null, levelShaping: null, restartShare: 0 });
+    expect(run && runPoints(run, 'hours')).toEqual([]);
+  });
+
+  it('thins long runs but keeps the best and latest evaluations', () => {
+    const rows = Array.from({ length: 400 }, (_, i) => evalRow(40 * (i + 1), i === 7 ? -10 : -300));
+    const points = parseRun('ppo-direct:v2', status(), rows)!.points;
+    expect(points.length).toBeLessThanOrEqual(151);
+    expect(points.at(-1)?.update).toBe(16_000);
+    expect(points.some((point) => point.pairedMedian === -10)).toBe(true);
+    expect(points.map((point) => point.update)).toEqual([...points.map((point) => point.update)].sort((a, b) => a - b));
+  });
+
+  it('places evaluations by update or by game hours', () => {
+    const run = parseRun('ppo-direct:v5', status(), [evalRow(40, -745), evalRow(80, -690)])!;
+    expect(runPoints(run, 'update').map((point) => point.x)).toEqual([40, 80]);
+    expect(runPoints(run, 'hours').map((point) => point.x)).toEqual([
+      40 * run.hoursPerUpdate!,
+      80 * run.hoursPerUpdate!,
+    ]);
+  });
+
+  it('finds the evaluation near a position, within half the spacing', () => {
+    const points = [{ x: 40 }, { x: 80 }, { x: 120 }];
+    expect(pointNear(points, 95)).toEqual({ x: 80 });
+    expect(pointNear(points, 140)).toEqual({ x: 120 });
+    expect(pointNear(points, 141)).toBeNull();
+    expect(pointNear(points, 10)).toBeNull();
+    expect(pointNear([], 10)).toBeNull();
   });
 });

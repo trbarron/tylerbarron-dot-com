@@ -10,10 +10,13 @@ import { usePolling } from '~/hooks/usePolling';
 import { buildMeta } from '~/utils/seo';
 import {
   readRlDashboard,
+  readRlRuns,
   type learnerMetrics,
   type RlEval,
+  type RlRun,
   type RlUpdateSpan,
 } from '~/utils/vampireSurvivors/rl.server';
+import { pointNear, runPoints, type RunAxis } from '~/utils/vampireSurvivors/rlCompare';
 
 const title = 'Vampire Survivors RL';
 const description =
@@ -29,7 +32,8 @@ export const headers = () => ({ 'Cache-Control': 'no-store' });
 
 export async function loader({ request }: { request: Request }) {
   const run = new URL(request.url).searchParams.get('run');
-  return data({ ...(await readRlDashboard(run)), now: Date.now() }, { headers: headers() });
+  const [dashboard, runs] = await Promise.all([readRlDashboard(run), readRlRuns()]);
+  return data({ ...dashboard, runs, now: Date.now() }, { headers: headers() });
 }
 
 function clock(seconds: number | null) {
@@ -309,10 +313,247 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+const axisNames: Record<RunAxis, string> = { update: 'Updates', hours: 'Game hours' };
+
+function runStatus(run: RlRun, now: number) {
+  const state =
+    run.phase === 'stopped'
+      ? 'Stopped'
+      : (now - Date.parse(run.time)) / 60_000 > staleMinutes
+        ? 'No report'
+        : 'Running';
+  return `${state} · ${ago(run.time, now)}`;
+}
+
+/** Every run's greedy evaluations as small multiples on shared axes, each over the other runs in grey. */
+function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | null; now: number }) {
+  const [axis, setAxis] = useState<RunAxis>('update');
+  const [selected, select] = useState<number | null>(null);
+  const series = runs.map((run) => ({ run, points: runPoints(run, axis) }));
+  const xs = Array.from(new Set(series.flatMap(({ points }) => points.map((point) => point.x)))).sort((a, b) => a - b);
+  const values = series.flatMap(({ points }) => points.map((point) => point.pairedMedian));
+  if (!xs.length) return <p className="m-0 p-4 text-sm">No evaluations yet.</p>;
+  const index = selected === null ? xs.length - 1 : Math.min(selected, xs.length - 1);
+  const xMax = Math.max(1, xs[xs.length - 1]);
+  const step = niceStep(Math.max(1, Math.max(0, ...values) - Math.min(...values)), 4);
+  const yMin = Math.floor(Math.min(...values) / step) * step;
+  const yMax = Math.max(yMin + step, Math.ceil(Math.max(0, ...values) / step) * step);
+  const left = (x: number) => (100 * x) / xMax;
+  const bottom = (y: number) => (100 * (y - yMin)) / (yMax - yMin);
+  const line = (points: { x: number; pairedMedian: number }[]) =>
+    points.map((point) => `${left(point.x)},${100 - bottom(point.pairedMedian)}`).join(' ');
+  const xLabel = (x: number) =>
+    axis === 'update' ? `Update ${number.format(Math.round(x))}` : `${number.format(Math.round(x))} game hours`;
+  const pick = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * xMax;
+    select(xs.reduce((best, value, i) => (Math.abs(value - x) < Math.abs(xs[best] - x) ? i : best), 0));
+  };
+  return (
+    <div className="p-3 sm:p-5">
+      <div role="group" aria-label="X axis" className="mb-3 flex gap-2">
+        {(['update', 'hours'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={axis === option}
+            onClick={() => {
+              setAxis(option);
+              select(null);
+            }}
+            className={buttonClass({ variant: axis === option ? 'primary' : 'secondary', size: 'sm' })}
+          >
+            {axisNames[option]}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {series.map(({ run, points }) => {
+          const point = selected === null ? (points[points.length - 1] ?? null) : pointNear(points, xs[index]);
+          const first = points[0];
+          const last = points[points.length - 1];
+          return (
+            <figure
+              key={run.name}
+              aria-current={run.name === shown ? 'true' : undefined}
+              className={`m-0 border-2 border-black p-3 ${run.name === shown ? 'bg-gray-50' : ''}`}
+            >
+              <figcaption className="flex items-baseline justify-between gap-2">
+                <Link to={`?run=${run.name}`} className="font-mono text-[10px] uppercase">
+                  {run.name}
+                </Link>
+                <span className="text-lg font-extrabold tabular-nums">{point ? signed(point.pairedMedian) : '—'}</span>
+              </figcaption>
+              <p className="m-0 text-xs">{run.title}</p>
+              <div
+                role="img"
+                aria-label={
+                  first && last
+                    ? `${run.title}: ${signed(first.pairedMedian)} at ${xLabel(first.x)}, ${signed(last.pairedMedian)} at ${xLabel(last.x)}`
+                    : `${run.title}: no evaluations`
+                }
+                onPointerMove={pick}
+                onPointerDown={pick}
+                className="relative mt-2 ml-12 h-24 touch-none border-b border-l border-black"
+              >
+                {/* Plot coordinates come from the data. */}
+                {/* eslint-disable react/forbid-dom-props */}
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 right-full pr-1 font-mono text-[10px] leading-none whitespace-nowrap"
+                >
+                  {signed(yMax)}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="absolute right-full bottom-0 pr-1 font-mono text-[10px] leading-none whitespace-nowrap"
+                >
+                  {signed(yMin)}
+                </span>
+                <div
+                  aria-hidden="true"
+                  className="absolute w-full border-t border-dashed border-black"
+                  style={{ bottom: `${bottom(0)}%` }}
+                >
+                  <span className="absolute top-0.5 right-0 font-mono text-[10px] leading-none">Planner</span>
+                </div>
+                <svg
+                  aria-hidden="true"
+                  className="absolute inset-0 size-full overflow-visible"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                >
+                  {series.map((other) =>
+                    other.run.name === run.name ? null : (
+                      <polyline
+                        key={other.run.name}
+                        points={line(other.points)}
+                        className="fill-none stroke-gray-300"
+                        strokeWidth={1}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ),
+                  )}
+                  <polyline
+                    points={line(points)}
+                    className="fill-none stroke-black"
+                    strokeWidth={2}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+                {selected !== null && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-y-0 border-l border-dashed border-gray-400"
+                    style={{ left: `${left(xs[index])}%` }}
+                  />
+                )}
+                {point && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute size-2 -translate-x-1/2 translate-y-1/2 border border-white bg-black"
+                    style={{ left: `${left(point.x)}%`, bottom: `${bottom(point.pairedMedian)}%` }}
+                  />
+                )}
+                {/* eslint-enable react/forbid-dom-props */}
+              </div>
+              <div aria-hidden="true" className="ml-12 flex justify-between font-mono text-[10px] leading-tight">
+                <span>0</span>
+                <span>{number.format(Math.round(xMax))}</span>
+              </div>
+              <p className="m-0 mt-1 font-mono text-[10px]">
+                {point
+                  ? `${xLabel(point.x)} · median ${clock(point.medianSurvival)} · level ${point.medianLevel ?? '—'}`
+                  : 'No evaluation here'}
+              </p>
+            </figure>
+          );
+        })}
+      </div>
+      <label className="mt-4 block font-mono text-xs">
+        {axisNames[axis]}
+        <input
+          type="range"
+          min={0}
+          max={xs.length - 1}
+          value={index}
+          aria-valuetext={xLabel(xs[index])}
+          onChange={(event) => select(Number(event.target.value))}
+          className="mt-1 block w-full accent-black"
+        />
+      </label>
+      <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
+        {selected === null ? 'Latest evaluation of each run' : xLabel(xs[index])}
+      </p>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+      <div className="mt-4 overflow-x-auto border-2 border-black" tabIndex={0} role="region" aria-label="Run table">
+        <table className="w-full border-collapse border-0 text-sm">
+          <thead className={header}>
+            <tr>
+              {[
+                'Run',
+                'Move',
+                'Level shaping',
+                'Restarts',
+                'Updates',
+                'Game hours',
+                'Best vs planner',
+                'Latest',
+                'Level',
+                'Status',
+              ].map((column) => (
+                <th key={column} scope="col" className={cell}>
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {runs.map((run) => {
+              const latest = run.points[run.points.length - 1];
+              return (
+                <tr
+                  key={run.name}
+                  aria-current={run.name === shown ? 'true' : undefined}
+                  className={`border-b border-gray-200 last:border-b-0 ${run.name === shown ? 'bg-gray-50' : ''}`}
+                >
+                  <th
+                    scope="row"
+                    className={`${cell} bg-transparent text-left font-semibold tracking-normal text-black normal-case`}
+                  >
+                    <Link to={`?run=${run.name}`}>{run.name}</Link>
+                  </th>
+                  <td className={cell}>{run.framesPerAction ? `${(run.framesPerAction / 60).toFixed(2)} s` : '—'}</td>
+                  <td className={cell}>
+                    {run.levelShaping
+                      ? `${run.levelShaping} × ${run.shapingTerm === 'upgrades' ? 'upgrades' : 'levels'}`
+                      : 'None'}
+                  </td>
+                  <td className={cell}>{run.restartShare ? `${Math.round(run.restartShare * 100)}%` : 'None'}</td>
+                  <td className={cell}>{number.format(run.update)}</td>
+                  <td className={cell}>
+                    {run.hoursPerUpdate === null ? '—' : number.format(Math.round(run.update * run.hoursPerUpdate))}
+                  </td>
+                  <td className={cell}>{run.best ? `${signed(run.best.pairedMedian)} at ${run.best.update}` : '—'}</td>
+                  <td className={cell}>{latest ? signed(latest.pairedMedian) : '—'}</td>
+                  <td className={cell}>{latest?.medianLevel ?? '—'}</td>
+                  <td className={cell}>{runStatus(run, now)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export default function VampireSurvivorsRl() {
   const {
     studies,
     runTitle,
+    runName,
+    runs,
     available,
     status,
     updates,
@@ -489,6 +730,15 @@ export default function VampireSurvivorsRl() {
             </details>
           )}
         </Panel>
+
+        {runs.length > 1 && (
+          <Panel
+            title="Runs"
+            subtitle="Greedy policy vs planner for each run on the same 48 seeds. Grey lines are the other runs."
+          >
+            <RunComparison runs={runs} shown={runName} now={now} />
+          </Panel>
+        )}
 
         {studies.map((study) => (
           <Panel key={study.id} title={study.title}>
