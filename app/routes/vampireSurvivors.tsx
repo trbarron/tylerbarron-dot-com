@@ -23,6 +23,13 @@ function clock(seconds: number) {
 
 type Score = (typeof snapshot.scores)[number];
 
+/** Bots are black, RL policies grey and humans white diamonds. */
+const markers: Record<string, string> = {
+  bot: 'rounded-full border-white bg-black',
+  rl: 'rounded-full border-white bg-gray-500',
+  human: 'rotate-45 border-black bg-white',
+};
+
 export const headers = () => ({ 'Cache-Control': 'no-store' });
 
 export async function loader() {
@@ -46,6 +53,10 @@ function ScorePlot({ scores }: { scores: Score[] }) {
           <span>
             <span aria-hidden="true" className="mr-1 inline-block size-2 rounded-full bg-black" />
             Bots
+          </span>
+          <span>
+            <span aria-hidden="true" className="mr-1 inline-block size-2 rounded-full bg-gray-500" />
+            RL
           </span>
           <span>
             <span aria-hidden="true" className="mr-1 inline-block size-2 rotate-45 border border-black bg-white" />
@@ -96,7 +107,7 @@ function ScorePlot({ scores }: { scores: Score[] }) {
           >
             <span
               aria-hidden="true"
-              className={`size-2.5 border outline-offset-2 outline-black group-hover:outline-2 group-focus-visible:outline-2 ${entry.kind === 'bot' ? 'rounded-full border-white bg-black' : 'rotate-45 border-black bg-white'} ${index === selected ? 'ring-1 ring-black' : ''}`}
+              className={`size-2.5 border outline-offset-2 outline-black group-hover:outline-2 group-focus-visible:outline-2 ${markers[entry.kind] ?? markers.human} ${index === selected ? 'ring-1 ring-black' : ''}`}
             />
           </button>
         ))}
