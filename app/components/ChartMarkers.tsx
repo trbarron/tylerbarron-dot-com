@@ -1,7 +1,7 @@
 // Identity is never color (the UI is monochrome): each character keeps one marker
 // shape and one line dash everywhere they appear, in the chart, on the map and in tables.
 
-const SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
+export const SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 export const DASHES = ['', '9 5', '2 4', '12 4 2 4'];
 
 interface MarkerProps {
@@ -56,5 +56,38 @@ export function Swatch({
       )}
       <Marker index={index} x={dashed ? 15 : 7} y={7} r={4.5} inverted={inverted} />
     </svg>
+  );
+}
+
+interface ChartPointProps {
+  left: number;
+  bottom: number;
+  shape: (typeof SHAPES)[number];
+  inverted?: boolean;
+  label: string;
+  title?: string;
+  selected: boolean;
+  onSelect: () => void;
+}
+
+export function ChartPoint({ left, bottom, shape, inverted, label, title, selected, onSelect }: ChartPointProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={title}
+      aria-pressed={selected}
+      onClick={onSelect}
+      onFocus={onSelect}
+      className={`group absolute grid size-11 -translate-x-1/2 translate-y-1/2 cursor-pointer place-items-center border-0 bg-transparent p-0 outline-none hover:bg-transparent ${selected ? 'z-10' : ''}`}
+      // eslint-disable-next-line react/forbid-dom-props -- position follows the data axes
+      style={{ left: `${left}%`, bottom: `${bottom}%` }}
+    >
+      <span
+        className={`pointer-events-none grid bg-white group-hover:invert group-focus-visible:outline-2 ${selected ? 'ring-1 ring-black' : ''}`}
+      >
+        <Swatch index={SHAPES.indexOf(shape)} inverted={inverted} />
+      </span>
+    </button>
   );
 }

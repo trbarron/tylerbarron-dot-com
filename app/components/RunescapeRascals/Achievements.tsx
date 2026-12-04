@@ -1,5 +1,5 @@
 import type { Achievement } from '~/utils/runescapeRascals/types';
-import { Swatch } from './markers';
+import { Swatch } from '~/components/ChartMarkers';
 import { ago } from './format';
 
 interface AchievementsProps {

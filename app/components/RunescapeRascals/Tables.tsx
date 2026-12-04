@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Bot, BotMetrics } from '~/utils/runescapeRascals/types';
-import { Swatch } from './markers';
+import { Swatch } from '~/components/ChartMarkers';
 import { SkillIcon } from './SkillIcon';
 import { ago, pct } from './format';
 // Desktop tables put the characters in columns, so they read the same way side by side.
@@ -191,17 +191,17 @@ const METRICS: [string, (m: BotMetrics) => ReactNode, string][] = [
   [
     'New promises kept',
     (m) => (m.commitments.made ? `${m.commitments.done}/${m.commitments.made}` : '–'),
-    'Of promises created in the last 3 hours, how many were resolved as done.',
+    'Promises kept out of all promises made in the last 3 hours.',
   ],
   [
     'Earlier promises kept',
     (m) => String(m.commitments.carriedDone ?? '–'),
-    'Promises created before the reporting window and resolved as done within it.',
+    'Older promises kept in the last 3 hours.',
   ],
   [
     'Earlier promises dropped',
     (m) => String(m.commitments.carriedDropped ?? '–'),
-    'Promises created before the reporting window and dropped within it.',
+    'Older promises dropped in the last 3 hours.',
   ],
   ['New promises dropped', (m) => m.commitments.dropped, ''],
   [

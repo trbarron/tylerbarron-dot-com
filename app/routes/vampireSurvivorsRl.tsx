@@ -1,9 +1,11 @@
 import { useEffect, useState, type PointerEvent } from 'react';
 import { data, Link, useLoaderData, useRevalidator } from 'react-router';
 import { buttonClass } from '~/components/Button';
+import { ChartPoint } from '~/components/ChartMarkers';
 import Footer from '~/components/Footer';
 import { Navbar } from '~/components/Navbar';
 import Panel from '~/components/Panel';
+import VampireSurvivorsTitle from '~/components/VampireSurvivorsTitle';
 import { usePolling } from '~/hooks/usePolling';
 import { buildMeta } from '~/utils/seo';
 import {
@@ -87,7 +89,8 @@ function LineChart({
         ...[...points].reverse().map((p) => `${left(p.x)},${100 - bottom(p.low!)}`),
       ].join(' ')
     : null;
-  const point = points[Math.min(selected, points.length - 1)];
+  const activeIndex = selected < 0 ? points.length - 1 : Math.min(selected, points.length - 1);
+  const point = points[activeIndex];
   return (
     <div className="p-3 sm:p-5">
       <p className="m-0 mb-3 font-mono text-xs">{yLabel}</p>
@@ -142,21 +145,15 @@ function LineChart({
           />
         </svg>
         {points.map((p, index) => (
-          <button
+          <ChartPoint
             key={p.x}
-            type="button"
-            aria-label={p.label}
-            aria-pressed={index === selected}
-            onClick={() => select(index)}
-            onFocus={() => select(index)}
-            className={`group absolute grid size-6 -translate-x-1/2 translate-y-1/2 cursor-pointer place-items-center border-0 bg-transparent p-0 outline-none hover:bg-transparent ${index === selected ? 'z-10' : ''}`}
-            style={{ left: `${left(p.x)}%`, bottom: `${bottom(p.y)}%` }}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-2 border border-white bg-black outline-offset-2 outline-black group-hover:outline-2 group-focus-visible:outline-2 ${index === selected ? 'ring-1 ring-black' : ''}`}
-            />
-          </button>
+            label={p.label}
+            selected={index === activeIndex}
+            onSelect={() => select(index)}
+            shape="square"
+            left={left(p.x)}
+            bottom={bottom(p.y)}
+          />
         ))}
         {/* eslint-enable react/forbid-dom-props */}
       </div>
@@ -341,28 +338,29 @@ export default function VampireSurvivorsRl() {
     <div className="relative z-10 flex min-h-screen flex-col">
       <Navbar />
       <main className="font-neo mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4 text-black">
-        <header className="border-4 border-black bg-white p-4 sm:p-6">
-          <h1 className="m-0 text-3xl leading-none font-extrabold tracking-tight uppercase sm:text-5xl">{title}</h1>
-          <p className="m-0 mt-3 max-w-3xl text-sm sm:text-base">
-            The policy moves the character and picks level-ups itself, trained with PPO. Training games run in a Rust
-            port of the game, checked frame by frame against the browser game. Greedy play is compared with the
-            reference planner on matched game seeds.
-          </p>
-          <Link className={`${buttonClass({ variant: 'secondary', size: 'sm' })} mt-4`} to="/vampire-survivors">
+        <header className="flex flex-col gap-4 border-4 border-black bg-white p-4 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <VampireSurvivorsTitle title={title} />
+            <p className="m-0 mt-3 max-w-3xl text-sm sm:text-base">
+              The bot learns movement and level-up choices with PPO. It trains in a Rust port checked frame by frame
+              against the browser game. I test its greedy policy against the planner on the same seeds.
+            </p>
+          </div>
+          <Link
+            className={buttonClass({ variant: 'secondary', size: 'sm', className: 'sm:self-start lg:shrink-0' })}
+            to="/vampire-survivors"
+          >
             Bot Lab
           </Link>
         </header>
 
-        {studies.map((study) => (
-          <Panel key={study.id} title={study.title}>
-            <p className="m-0 p-4 text-sm whitespace-pre-line">{study.summary}</p>
-          </Panel>
-        ))}
-        <Panel title={runTitle} aside={status && <span className="font-mono text-xs">{ago(status.time, now)}</span>}>
-          {!available && (
-            <p className="m-0 border-b-2 border-black px-4 py-2 text-sm">Training data is temporarily unavailable.</p>
-          )}
-          {available && !status && <p className="m-0 px-4 py-3 text-sm">No training run has reported yet.</p>}
+        <Panel
+          title={runTitle}
+          dark
+          aside={status && <span className="font-mono text-xs">{ago(status.time, now)}</span>}
+        >
+          {!available && <p className="m-0 border-b-2 border-black px-4 py-2 text-sm">Training data is unavailable.</p>}
+          {available && !status && <p className="m-0 px-4 py-3 text-sm">No training reports yet.</p>}
           {status && (
             <div className="p-3 sm:p-5">
               {stale && (
@@ -415,7 +413,7 @@ export default function VampireSurvivorsRl() {
 
         <Panel
           title="Greedy policy vs planner"
-          subtitle="Paired median survival on 48 evaluation seeds; shaded: 95% interval"
+          subtitle="Median survival difference across 48 matched seeds. Shading shows the 95% confidence interval."
         >
           <LineChart
             name="Paired median survival against the reference planner by update"
@@ -492,6 +490,11 @@ export default function VampireSurvivorsRl() {
           )}
         </Panel>
 
+        {studies.map((study) => (
+          <Panel key={study.id} title={study.title}>
+            <p className="m-0 p-4 text-sm whitespace-pre-line">{study.summary}</p>
+          </Panel>
+        ))}
         <Panel title="Log">
           {events.length ? (
             <ol className="m-0 list-none p-0 text-sm">
