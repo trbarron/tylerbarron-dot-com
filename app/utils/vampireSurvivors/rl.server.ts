@@ -1,12 +1,10 @@
 import { getRedisClient } from '~/utils/redis.server';
 
-// Written by the training loops (vs-bot scripts/train/hrl_loop.py, which steers the planner, and ppo_direct.py,
-// which moves the character directly). Every value is JSON; lists are appended with RPUSH and trimmed (updates to
-// 2,000, evals to 1,000), so they read oldest first. Each training run writes under its own prefix; `active`
-// ({ prefix, title }) names the run the page shows, and the page falls back to the original run. `?run=<name>:v<n>`
-// shows another run. Study notes are written by hand to the run's `studies` hash.
-const prefix = '{vampire-survivors}:rl:mac:v1';
-const originalTitle = 'Original training run';
+// Written by the direct-control PPO trainer (vs-bot scripts/train/ppo_direct.py). Every value is JSON; lists are
+// appended with RPUSH and trimmed (updates to 2,000, evals to 1,000), so they read oldest first. Each training run
+// writes under its own prefix; `active` ({ prefix, title }) names the run the page shows, and `?run=ppo-<name>:v<n>`
+// shows another PPO run. Study notes are written by hand to the run's `studies` hash.
+const defaultTitle = 'Training run';
 const runKeys = (run: string) => ({
   status: `${run}:status`,
   updates: `${run}:updates`,
@@ -14,15 +12,11 @@ const runKeys = (run: string) => ({
   events: `${run}:events`,
   studies: `${run}:studies`,
 });
-export const rlKeys = {
-  active: '{vampire-survivors}:rl:active',
-  ...runKeys(prefix),
-};
+export const rlKeys = { active: '{vampire-survivors}:rl:active' };
 
 /** Chart points and table rows kept per page load; a run can hold thousands of updates. */
 const chartPoints = 150;
 const tableRows = 40;
-const overrideUpdates = 10;
 
 export type RlEval = {
   label: string;
@@ -41,7 +35,6 @@ export type RlEval = {
   reach15: number;
   refReach15: number;
   deathsBefore10: number;
-  modeShare: Record<string, number> | null;
 };
 
 export type RlUpdate = {
@@ -50,22 +43,16 @@ export type RlUpdate = {
   games: number;
   medianSurvival: number | null;
   meanScore: number | null;
-  modeShare: Record<string, number>;
-  upgradeOverrideRate: number;
-  upgradeOverrides: Record<string, number>;
-  rolloutMin: number | null;
   /** Standard learner diagnostics the loop reports, keyed as in `learnerMetrics`. */
   metrics: Record<string, number>;
 };
 
-/** Learner diagnostics read from each update when present. A learner without a value function reports no value
- * loss; `decisionsPerSecond` is derived from the decision counts and the update's wall time. */
+/** Learner diagnostics read from each update when present. */
 export const learnerMetrics = [
   'meanScore',
   'meanSurvival',
   'meanLevel',
   'entropyMove',
-  'entropyMode',
   'entropyUpgrade',
   'kl',
   'clipFrac',
@@ -84,9 +71,6 @@ export type RlStatus = {
   gamesPlayed: number;
   gameHours: number;
   progress: { done: number; expected: number } | null;
-  modes: string[];
-  /** `ppo-direct` for direct control; empty for the planner-steering loop. */
-  learner: string;
   title: string;
 };
 
@@ -98,9 +82,6 @@ export type RlUpdateSpan = {
   last: number;
   games: number;
   medianSurvival: number | null;
-  modeShare: Record<string, number>;
-  upgradeOverrideRate: number;
-  rolloutMin: number | null;
   metrics: Record<string, number>;
 };
 
@@ -108,8 +89,6 @@ export type RlDashboard = {
   studies: { id: string; title: string; time: string; summary: string }[];
   runTitle: string;
   available: boolean;
-  /** Whether the run steers the planner, so planner modes and level-up overrides apply. */
-  planner: boolean;
   status: RlStatus | null;
   /** The whole run, at most `chartPoints` spans. */
   updates: RlUpdateSpan[];
@@ -118,9 +97,6 @@ export type RlDashboard = {
   /** The latest evaluations of both seed sets, newest first. */
   evalRows: RlEval[];
   best: RlEval | null;
-  latestEval: RlEval | null;
-  /** Level-up overrides summed over the latest updates. */
-  overrides: Record<string, number>;
   events: RlEvent[];
 };
 
@@ -131,10 +107,8 @@ const emptyDashboard = {
   evalPoints: [],
   evalRows: [],
   best: null,
-  latestEval: null,
-  overrides: {},
   events: [],
-} satisfies Omit<RlDashboard, 'runTitle' | 'available' | 'planner'>;
+} satisfies Omit<RlDashboard, 'runTitle' | 'available'>;
 
 type Fields = Record<string, unknown>;
 
@@ -148,26 +122,6 @@ const time = (value: unknown) => {
   const raw = text(value, 40);
   return raw && !Number.isNaN(Date.parse(raw)) ? raw : '';
 };
-
-function shares(value: unknown): Record<string, number> {
-  if (!value || typeof value !== 'object') return {};
-  return Object.fromEntries(
-    Object.entries(value as Fields).flatMap(([key, share]) => {
-      const parsed = num(share);
-      return parsed === null || key.length > 32 ? [] : [[key, Math.min(1, Math.max(0, parsed))]];
-    }),
-  );
-}
-
-function counts(value: unknown): Record<string, number> {
-  if (!value || typeof value !== 'object') return {};
-  return Object.fromEntries(
-    Object.entries(value as Fields).flatMap(([key, count]) => {
-      const parsed = num(count);
-      return parsed === null || key.length > 32 ? [] : [[key, Math.max(0, Math.round(parsed))]];
-    }),
-  );
-}
 
 function parse(raw: string | null): Fields | null {
   if (!raw) return null;
@@ -194,8 +148,6 @@ export function parseStatus(raw: string | null): RlStatus | null {
     gamesPlayed: int(fields.gamesPlayed),
     gameHours: num(fields.gameHours) ?? 0,
     progress: done !== null && expected ? { done: Math.round(done), expected: Math.round(expected) } : null,
-    modes: Array.isArray(fields.modes) ? fields.modes.filter((mode): mode is string => typeof mode === 'string') : [],
-    learner: text(fields.learner, 40),
     title: text(fields.title, 80).trim(),
   };
 }
@@ -209,10 +161,6 @@ export function parseUpdate(raw: string): RlUpdate | null {
     games: int(fields.games),
     medianSurvival: num(fields.medianSurvival),
     meanScore: num(fields.meanScore),
-    modeShare: shares(fields.modeShare),
-    upgradeOverrideRate: num(fields.upgradeOverrideRate) ?? 0,
-    upgradeOverrides: counts(fields.upgradeOverrides),
-    rolloutMin: num(fields.rolloutMin),
     metrics: updateMetrics(fields),
   };
 }
@@ -222,11 +170,6 @@ function updateMetrics(fields: Fields): Record<string, number> {
   for (const key of learnerMetrics) {
     const value = num(fields[key]);
     if (value !== null) metrics[key] = value;
-  }
-  const decisions = Object.values(counts(fields.decisions)).reduce((sum, count) => sum + count, 0);
-  const wallSeconds = (num(fields.rolloutMin) ?? 0) * 60 + (num(fields.trainSec) ?? 0);
-  if (metrics.decisionsPerSecond === undefined && decisions > 0 && wallSeconds > 0) {
-    metrics.decisionsPerSecond = decisions / wallSeconds;
   }
   return metrics;
 }
@@ -251,7 +194,6 @@ export function parseEval(raw: string): RlEval | null {
     reach15: int(fields.reach15),
     refReach15: int(fields.refReach15),
     deathsBefore10: int(fields.deathsBefore10),
-    modeShare: fields.modeShare ? shares(fields.modeShare) : null,
   };
 }
 
@@ -274,17 +216,11 @@ export function spanUpdates(updates: RlUpdate[], limit = chartPoints): RlUpdateS
   const spans: RlUpdateSpan[] = [];
   for (let end = updates.length; end > 0; end -= size) {
     const group = updates.slice(Math.max(0, end - size), end);
-    const modes = Array.from(new Set(group.flatMap((update) => Object.keys(update.modeShare))));
     spans.push({
       first: group[0].update,
       last: group[group.length - 1].update,
       games: group.reduce((sum, update) => sum + update.games, 0),
       medianSurvival: round(mean(group.flatMap((update) => update.medianSurvival ?? [])), 1),
-      modeShare: Object.fromEntries(
-        modes.map((mode) => [mode, round(mean(group.map((update) => update.modeShare[mode] ?? 0)), 3)!]),
-      ),
-      upgradeOverrideRate: round(mean(group.map((update) => update.upgradeOverrideRate)), 3) ?? 0,
-      rolloutMin: round(mean(group.flatMap((update) => update.rolloutMin ?? [])), 1),
       metrics: Object.fromEntries(
         learnerMetrics.flatMap((key) => {
           const value = mean(group.flatMap((update) => update.metrics[key] ?? []));
@@ -321,14 +257,6 @@ export function thinEvals(evals: RlEval[], limit = chartPoints): RlEval[] {
   return greedy.filter((_, index) => keep.has(index));
 }
 
-function sumOverrides(updates: RlUpdate[]) {
-  const totals: Record<string, number> = {};
-  for (const update of updates.slice(-overrideUpdates)) {
-    for (const [name, count] of Object.entries(update.upgradeOverrides)) totals[name] = (totals[name] ?? 0) + count;
-  }
-  return totals;
-}
-
 /** The run named by the `active` key, if it names a valid run prefix. */
 export function parseActiveRun(raw: string | null): { prefix: string; title: string } | null {
   const fields = parse(raw);
@@ -337,9 +265,9 @@ export function parseActiveRun(raw: string | null): { prefix: string; title: str
   return /^\{vampire-survivors\}:rl:[a-z0-9-]+:v\d+$/.test(run) && title ? { prefix: run, title } : null;
 }
 
-/** The prefix for a `?run=` name such as `ppo-direct:v1`, or null if the name is not a run name. */
+/** The prefix for a `?run=` name such as `ppo-direct:v1`, or null if the name is not a PPO run name. */
 export function runPrefix(name: string | null | undefined): string | null {
-  return name && /^[a-z0-9-]{1,60}:v\d{1,4}$/.test(name) ? `{vampire-survivors}:rl:${name}` : null;
+  return name && /^ppo-[a-z0-9-]{1,56}:v\d{1,4}$/.test(name) ? `{vampire-survivors}:rl:${name}` : null;
 }
 
 export async function readRlDashboard(runName?: string | null): Promise<RlDashboard> {
@@ -347,7 +275,8 @@ export async function readRlDashboard(runName?: string | null): Promise<RlDashbo
   try {
     const redis = getRedisClient();
     const active = parseActiveRun(await redis.get(rlKeys.active));
-    const run = requested ?? active?.prefix ?? prefix;
+    const run = requested ?? active?.prefix;
+    if (!run) return { ...emptyDashboard, runTitle: defaultTitle, available: true };
     const keys = runKeys(run);
     const [status, updates, evals, events, studies] = await redis
       .multi()
@@ -362,9 +291,7 @@ export async function readRlDashboard(runName?: string | null): Promise<RlDashbo
       Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
     const runUpdates = list(updates).map(parseUpdate).filter(present);
     const runEvals = list(evals).map(parseEval).filter(present);
-    const greedy = runEvals.filter((entry) => entry.set === 'eval');
     const runStatus = parseStatus(typeof status === 'string' ? status : null);
-    const fallbackTitle = run === prefix ? originalTitle : runName!;
     return {
       studies: Object.entries(studies ?? {})
         .flatMap(([id, raw]) => {
@@ -373,25 +300,17 @@ export async function readRlDashboard(runName?: string | null): Promise<RlDashbo
           return [{ id, title: text(row.title), time: time(row.time), summary: text(row.summary, 2000) }];
         })
         .sort((a, b) => Date.parse(b.time) - Date.parse(a.time)),
-      runTitle: active?.prefix === run ? active.title : runStatus?.title || fallbackTitle,
+      runTitle: active?.prefix === run ? active.title : runStatus?.title || runName || defaultTitle,
       available: true,
-      planner: runStatus?.learner !== 'ppo-direct',
       status: runStatus,
       updates: spanUpdates(runUpdates),
       evalPoints: thinEvals(runEvals),
       evalRows: runEvals.slice(-tableRows).reverse(),
       best: bestEval(runEvals),
-      latestEval: greedy[greedy.length - 1] ?? null,
-      overrides: sumOverrides(runUpdates),
       events: list(events).map(parseEvent).filter(present).reverse(),
     };
   } catch (error) {
     console.error('Vampire Survivors RL dashboard read failed:', error);
-    return {
-      ...emptyDashboard,
-      runTitle: runName && requested ? runName : originalTitle,
-      available: false,
-      planner: true,
-    };
+    return { ...emptyDashboard, runTitle: requested ? runName! : defaultTitle, available: false };
   }
 }

@@ -17,46 +17,31 @@ describe('Vampire Survivors RL parsers', () => {
   it('reads a status report from the training loop', () => {
     const status = parseStatus(
       JSON.stringify({
-        host: 'mac',
+        host: 'trb-desktop',
         phase: 'rollout',
-        detail: 'p0003: 16 seeds x 4 samples from 140049',
+        detail: 'update 4',
         update: 3,
         time: '2026-11-24T04:00:00Z',
         startedAt: '2026-11-24T03:05:00Z',
         gamesPlayed: 192,
         gameHours: 41.2,
         progress: { done: 20, expected: 64 },
-        modes: ['ref', 'lane'],
-        config: { lr: 0.0003 },
+        learner: 'ppo-direct',
+        title: ' Direct-control PPO ',
+        config: { lr: 0.00025 },
       }),
     );
     expect(status).toEqual({
       phase: 'rollout',
-      detail: 'p0003: 16 seeds x 4 samples from 140049',
+      detail: 'update 4',
       update: 3,
       time: '2026-11-24T04:00:00Z',
       startedAt: '2026-11-24T03:05:00Z',
       gamesPlayed: 192,
       gameHours: 41.2,
       progress: { done: 20, expected: 64 },
-      modes: ['ref', 'lane'],
-      learner: '',
-      title: '',
+      title: 'Direct-control PPO',
     });
-  });
-
-  it('reads the learner and title of a direct-control run', () => {
-    const status = parseStatus(
-      JSON.stringify({
-        phase: 'train',
-        update: 9,
-        time: '2026-12-04T04:00:00Z',
-        learner: 'ppo-direct',
-        title: ' Direct-control PPO ',
-        modes: [],
-      }),
-    );
-    expect(status).toMatchObject({ learner: 'ppo-direct', title: 'Direct-control PPO', modes: [] });
   });
 
   it('drops malformed values instead of failing the page', () => {
@@ -71,18 +56,13 @@ describe('Vampire Survivors RL parsers', () => {
     expect(parseEvent(JSON.stringify({ text: 'no time' }))).toBeNull();
   });
 
-  it('clamps mode shares and keeps nullable statistics', () => {
-    const update = parseUpdate(
-      JSON.stringify({
-        update: 12,
-        time: '2026-11-24T08:00:00Z',
-        games: 64,
-        medianSurvival: 842.5,
-        modeShare: { ref: 1.2, drift: -0.1, lane: 'x' },
-      }),
-    );
-    expect(update?.modeShare).toEqual({ ref: 1, drift: 0 });
-    expect(update?.upgradeOverrides).toEqual({});
+  it('keeps nullable statistics', () => {
+    expect(parseUpdate(JSON.stringify({ update: 12, games: 64, medianSurvival: null }))).toMatchObject({
+      update: 12,
+      games: 64,
+      medianSurvival: null,
+      metrics: {},
+    });
     const evaluation = parseEval(
       JSON.stringify({
         label: 'p0012',
@@ -102,7 +82,6 @@ describe('Vampire Survivors RL parsers', () => {
       ciLow: null,
       ciHigh: 31,
       wins: 26,
-      modeShare: null,
     });
   });
 });
@@ -120,6 +99,7 @@ describe('runPrefix', () => {
       'ppo-direct',
       'ppo-direct:v1:status',
       '{vampire-survivors}:rl:mac:v1',
+      'rust-p0712:v1',
       'PPO:v1',
       'a b:v1',
     ]) {
@@ -152,10 +132,6 @@ const update = (n: number, fields: Partial<RlUpdate> = {}): RlUpdate => ({
   games: 48,
   medianSurvival: 800 + n,
   meanScore: null,
-  modeShare: { lane: 0.5, hunt: 0.5 },
-  upgradeOverrideRate: 0.5,
-  upgradeOverrides: {},
-  rolloutMin: 0.4,
   metrics: { kl: 0.002 },
   ...fields,
 });
@@ -174,7 +150,7 @@ describe('spanUpdates', () => {
 
   it('averages long runs into full spans ending at the latest update', () => {
     const spans = spanUpdates(
-      Array.from({ length: 7 }, (_, n) => update(n, n === 6 ? { medianSurvival: null, modeShare: { lane: 1 } } : {})),
+      Array.from({ length: 7 }, (_, n) => update(n, n === 6 ? { medianSurvival: null } : {})),
       3,
     );
     expect(spans.map((span) => [span.first, span.last, span.games])).toEqual([
@@ -183,7 +159,6 @@ describe('spanUpdates', () => {
       [4, 6, 144],
     ]);
     expect(spans[2].medianSurvival).toBe(804.5);
-    expect(spans[2].modeShare).toEqual({ lane: 0.667, hunt: 0.333 });
   });
 });
 
@@ -224,29 +199,13 @@ describe('learner metrics', () => {
       explainedVariance: 0.71,
       decisionsPerSecond: 3890,
     });
-    expect(parsed.modeShare).toEqual({});
   });
 
-  it('reads standard diagnostics and derives decisions per second', () => {
-    const parsed = parseUpdate(
-      JSON.stringify({
-        update: 3,
-        meanScore: 856.25,
-        kl: 0.0013,
-        clipFrac: 0.0024,
-        entropyMode: 'high',
-        decisions: { mode: 9816, upgrade: 692 },
-        rolloutMin: 0.4,
-        trainSec: 0.1,
-      }),
-    );
-    expect(parsed?.metrics).toEqual({
-      meanScore: 856.25,
-      kl: 0.0013,
-      clipFrac: 0.0024,
-      decisionsPerSecond: 10508 / 24.1,
-    });
-    expect(parseUpdate(JSON.stringify({ update: 4, rolloutMin: 0 }))?.metrics).toEqual({});
+  it('drops metrics that are not finite numbers', () => {
+    expect(
+      parseUpdate(JSON.stringify({ update: 3, kl: 0.0013, valueLoss: 'high', clipFrac: null, entropyMode: 0.7 }))
+        ?.metrics,
+    ).toEqual({ kl: 0.0013 });
   });
 
   it('averages each metric over the updates that report it', () => {
