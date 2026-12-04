@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type PointerEvent } from 'react';
 import { data, Link, useLoaderData } from 'react-router';
 import { buttonClass } from '~/components/Button';
 import { ChartPoint, SHAPES, Swatch } from '~/components/ChartMarkers';
@@ -26,6 +26,7 @@ function clock(seconds: number) {
 type Score = (typeof snapshot.scores)[number];
 
 const shapes: Record<string, (typeof SHAPES)[number]> = { bot: 'circle', rl: 'triangle', human: 'diamond' };
+const layers: Record<string, number> = { bot: 0, rl: 1, human: 2 };
 
 export const headers = () => ({ 'Cache-Control': 'no-store' });
 
@@ -42,18 +43,61 @@ function ScorePlot({ scores }: { scores: Score[] }) {
   const killSteps = [0, 1, 2, 3].map((tick) => tick * killsPerTick);
   const maxSeconds = 240 * minutesPerTick;
   const maxKills = 3 * killsPerTick;
+  const ordered = scores
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => (layers[a.entry.kind] ?? 2) - (layers[b.entry.kind] ?? 2));
+
+  const pick = (event: PointerEvent<HTMLDivElement>, cycleStack: boolean) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (!box.width || !box.height || !scores.length) return;
+    const px = event.clientX - box.left;
+    const py = event.clientY - box.top;
+    const distance = (entry: Score) => {
+      const dx = (entry.time / maxSeconds) * box.width - px;
+      const dy = (1 - entry.kills / maxKills) * box.height - py;
+      return Math.hypot(dx, dy);
+    };
+    let bestIndex = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < scores.length; i++) {
+      const d = distance(scores[i]);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIndex = i;
+      }
+    }
+    if (!cycleStack && bestDist > 28) return;
+    if (cycleStack) {
+      const target = scores[bestIndex];
+      const stacked = scores
+        .map((entry, index) => ({ entry, index }))
+        .filter(({ entry }) => {
+          const dx = ((entry.time - target.time) / maxSeconds) * box.width;
+          const dy = ((entry.kills - target.kills) / maxKills) * box.height;
+          return Math.hypot(dx, dy) <= 6;
+        })
+        .map(({ index }) => index);
+      const current = stacked.indexOf(selected);
+      if (stacked.length > 1 && current >= 0) {
+        select(stacked[(current + 1) % stacked.length]);
+        return;
+      }
+    }
+    select(bestIndex);
+  };
+
   return (
     <div className="p-3 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
         <span>Enemies defeated</span>
         <span className="flex gap-3">
-          <span>
+          <span className="inline-flex items-center gap-1">
             <Swatch index={SHAPES.indexOf('circle')} /> Bots
           </span>
-          <span>
-            <Swatch index={SHAPES.indexOf('triangle')} /> RL
+          <span className="inline-flex items-center gap-1">
+            <Swatch index={SHAPES.indexOf('triangle')} muted /> RL
           </span>
-          <span>
+          <span className="inline-flex items-center gap-1">
             <Swatch index={SHAPES.indexOf('diamond')} inverted /> Humans
           </span>
         </span>
@@ -61,7 +105,11 @@ function ScorePlot({ scores }: { scores: Score[] }) {
       <div
         role="group"
         aria-label="Survival time and enemies defeated by player"
-        className="relative mx-9 mt-4 h-52 border-b-2 border-l-2 border-black sm:h-64"
+        onPointerMove={(event) => {
+          if (event.pointerType === 'mouse') pick(event, false);
+        }}
+        onPointerDown={(event) => pick(event, true)}
+        className="relative mx-9 mt-4 h-52 cursor-crosshair border-b-2 border-l-2 border-black sm:h-64"
       >
         {/* Plot coordinates come from the score data. */}
         {/* eslint-disable react/forbid-dom-props */}
@@ -87,7 +135,7 @@ function ScorePlot({ scores }: { scores: Score[] }) {
             {minutes}:00
           </span>
         ))}
-        {scores.map((entry, index) => (
+        {ordered.map(({ entry, index }) => (
           <ChartPoint
             key={`${entry.kind}:${entry.name}`}
             label={`${entry.name}, ${clock(entry.time)}, ${number.format(entry.kills)} kills`}
@@ -96,6 +144,8 @@ function ScorePlot({ scores }: { scores: Score[] }) {
             onSelect={() => select(index)}
             shape={shapes[entry.kind] ?? 'diamond'}
             inverted={entry.kind === 'human'}
+            muted={entry.kind === 'rl'}
+            pointerEvents="none"
             left={(100 * entry.time) / maxSeconds}
             bottom={(100 * entry.kills) / maxKills}
           />

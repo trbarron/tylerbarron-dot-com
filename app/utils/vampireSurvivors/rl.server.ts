@@ -110,8 +110,9 @@ export type RlDashboard = {
 /** One greedy evaluation of a run, for the comparison. */
 export type RlRunPoint = {
   update: number;
-  pairedMedian: number;
-  medianSurvival: number | null;
+  medianSurvival: number;
+  refMedianSurvival: number | null;
+  pairedMedian: number | null;
   medianLevel: number | null;
 };
 
@@ -129,7 +130,7 @@ export type RlRun = {
   levelShaping: number | null;
   shapingTerm: 'level' | 'upgrades';
   restartShare: number;
-  /** Greedy evaluations with a paired median, at most `chartPoints`. */
+  /** Greedy evaluations with a median survival time, at most `chartPoints`. */
   points: RlRunPoint[];
   best: RlRunPoint | null;
 };
@@ -267,13 +268,13 @@ export function spanUpdates(updates: RlUpdate[], limit = chartPoints): RlUpdateS
   return spans.reverse();
 }
 
-/** The greedy evaluation with the highest paired median; the earliest wins a tie. */
+/** The greedy evaluation with the highest median survival; the earliest wins a tie. */
 export function bestEval(evals: RlEval[]): RlEval | null {
   return evals.reduce<RlEval | null>(
     (top, entry) =>
       entry.set === 'eval' &&
-      entry.pairedMedian !== null &&
-      (top === null || entry.pairedMedian > (top.pairedMedian ?? -Infinity))
+      entry.medianSurvival !== null &&
+      (top === null || entry.medianSurvival > (top.medianSurvival ?? -Infinity))
         ? entry
         : top,
     null,
@@ -318,13 +319,14 @@ export function parseRun(name: string, rawStatus: string | null, rawEvals: strin
   const frames = num(config.framesPerAction);
   const evals = rawEvals.flatMap((raw) => {
     const fields = parse(raw);
-    const pairedMedian = num(fields?.pairedMedian);
-    if (!fields || fields.set !== 'eval' || num(fields.update) === null || pairedMedian === null) return [];
+    const medianSurvival = num(fields?.medianSurvival);
+    if (!fields || fields.set !== 'eval' || num(fields.update) === null || medianSurvival === null) return [];
     return [
       {
         update: int(fields.update),
-        pairedMedian,
-        medianSurvival: num(fields.medianSurvival),
+        medianSurvival,
+        refMedianSurvival: num(fields.refMedianSurvival),
+        pairedMedian: num(fields.pairedMedian),
         medianLevel: num(fields.medianLevel),
       },
     ];
@@ -332,7 +334,7 @@ export function parseRun(name: string, rawStatus: string | null, rawEvals: strin
   const size = Math.max(1, Math.ceil(evals.length / chartPoints));
   const points = evals.filter((_, index) => (evals.length - 1 - index) % size === 0);
   const best = evals.reduce<RlRunPoint | null>(
-    (top, point) => (top === null || point.pairedMedian > top.pairedMedian ? point : top),
+    (top, point) => (top === null || point.medianSurvival > top.medianSurvival ? point : top),
     null,
   );
   if (best && !points.includes(best)) {
