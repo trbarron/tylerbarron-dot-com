@@ -4,12 +4,16 @@ import {
   parseActiveRun,
   parseEval,
   parseEvent,
+  parseReference,
   parseRun,
+  parseSeedRows,
   parseStatus,
+  parseTraceSnapshots,
   parseUpdate,
   runPrefix,
   spanUpdates,
   thinEvals,
+  thinSeedEvals,
   type RlEval,
   type RlUpdate,
 } from '~/utils/vampireSurvivors/rl.server';
@@ -302,5 +306,111 @@ describe('run comparison', () => {
     expect(pointNear(points, 141)).toBeNull();
     expect(pointNear(points, 10)).toBeNull();
     expect(pointNear([], 10)).toBeNull();
+  });
+});
+
+describe('showcase seeds and 48-seed distribution parsers', () => {
+  it('parses compact seed rows and drops malformed entries', () => {
+    expect(parseSeedRows([[411001, 872, 18, 2410, 1620], ['bad'], [411002, 740, 14, 1500]])).toEqual([
+      { seed: 411001, survived: 872, level: 18, kills: 2410, xp: 1620 },
+      { seed: 411002, survived: 740, level: 14, kills: 1500, xp: 0 },
+    ]);
+    expect(parseSeedRows('nope')).toBeNull();
+    expect(parseSeedRows([])).toBeNull();
+  });
+
+  it('parses planner reference with showcase seeds and sorted traces', () => {
+    const ref = parseReference(
+      JSON.stringify({
+        eval: [
+          [411021, 673, 14, 1521, 980],
+          [411017, 910, 20, 4009, 2600],
+        ],
+        showcaseSeeds: [411021, 411017],
+        plannerTraces: {
+          '411021': [
+            [60, 3, 25, 40, 95],
+            [0, 1, 0, 0, 100],
+          ],
+        },
+      }),
+    );
+    expect(ref?.showcaseSeeds).toEqual([411021, 411017]);
+    expect(ref?.eval).toHaveLength(2);
+    expect(ref?.plannerTraces['411021']).toEqual([
+      { t: 0, level: 1, xp: 0, kills: 0, hp: 100 },
+      { t: 60, level: 3, xp: 25, kills: 40, hp: 95 },
+    ]);
+    expect(parseReference(null)).toBeNull();
+    expect(parseReference('not json')).toBeNull();
+  });
+
+  it('merges best/latest trace snapshots with matching milestone updates and thins long histories', () => {
+    const makeSnap = (update: number, survival: number) =>
+      JSON.stringify({
+        update,
+        time: '2026-12-04T20:00:00Z',
+        medianSurvival: survival,
+        seeds: {
+          '411021': [
+            [0, 1, 0, 0, 100],
+            [survival, 15, 1100, 2000, 0],
+          ],
+        },
+      });
+    const hash: Record<string, string> = {
+      u40: makeSnap(40, 720),
+      u200: makeSnap(200, 810),
+      u400: makeSnap(400, 860),
+      u600: makeSnap(600, 935),
+      best: makeSnap(600, 935),
+      u800: makeSnap(800, 890),
+      u1000: makeSnap(1000, 905),
+      u2000: makeSnap(2000, 915),
+      latest: makeSnap(2000, 915),
+      malformed: 'not json',
+    };
+    const snapshots = parseTraceSnapshots(hash, 5);
+    expect(snapshots.length).toBeLessThanOrEqual(5);
+    expect(snapshots.map((s) => s.update)).toEqual([...snapshots.map((s) => s.update)].sort((a, b) => a - b));
+    expect(snapshots[0].update).toBe(40);
+    expect(snapshots.find((s) => s.update === 600)?.isBest).toBe(true);
+    expect(snapshots[snapshots.length - 1]).toMatchObject({ update: 2000, isLatest: true });
+  });
+
+  it('thins per-seed eval checkpoints while ignoring evals without seeds or heldout rows', () => {
+    const evals: RlEval[] = [
+      parseEval(JSON.stringify({ label: 'u40', set: 'eval', update: 40, medianSurvival: 700 }))!,
+      parseEval(
+        JSON.stringify({
+          label: 'u80',
+          set: 'eval',
+          update: 80,
+          medianSurvival: 820,
+          seeds: [[411001, 820, 15, 2000, 1100]],
+        }),
+      )!,
+      parseEval(
+        JSON.stringify({
+          label: 'u120',
+          set: 'heldout',
+          update: 120,
+          medianSurvival: 900,
+          seeds: [[431001, 900, 17, 2500, 1400]],
+        }),
+      )!,
+      parseEval(
+        JSON.stringify({
+          label: 'u160',
+          set: 'eval',
+          update: 160,
+          medianSurvival: 880,
+          seeds: [[411001, 880, 16, 2200, 1250]],
+        }),
+      )!,
+    ];
+    const kept = thinSeedEvals(evals, 10);
+    expect(kept.map((e) => e.update)).toEqual([80, 160]);
+    expect(kept[0].seeds[0]).toEqual({ seed: 411001, survived: 820, level: 15, kills: 2000, xp: 1100 });
   });
 });

@@ -13,10 +13,14 @@ import {
   readRlRuns,
   type learnerMetrics,
   type RlEval,
+  type RlReference,
   type RlRun,
+  type RlSeedEval,
+  type RlSeedResult,
+  type RlTracePoint,
+  type RlTraceSnapshot,
   type RlUpdateSpan,
 } from '~/utils/vampireSurvivors/rl.server';
-import { pointNear } from '~/utils/vampireSurvivors/rlCompare';
 
 const title = 'Vampire Survivors RL';
 const description =
@@ -336,69 +340,172 @@ function runStatus(run: RlRun, now: number) {
   return `${state} · ${ago(run.time, now)}`;
 }
 
-/** Every run's greedy evaluations as small multiples on shared axes, each over the other runs in grey. */
-function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | null; now: number }) {
-  const [selected, select] = useState<number | null>(null);
-  const xs = Array.from(new Set(runs.flatMap((run) => run.points.map((point) => point.update)))).sort((a, b) => a - b);
-  const values = runs.flatMap((run) => run.points.map((point) => point.medianSurvival));
-  if (!xs.length) return <p className="m-0 p-4 text-sm">No evaluations yet.</p>;
-  let refSurvival: number | null = null;
-  for (let i = runs.length - 1; i >= 0 && refSurvival === null; i--) {
-    const pts = runs[i].points;
-    for (let j = pts.length - 1; j >= 0; j--) {
-      if (pts[j].refMedianSurvival !== null) {
-        refSurvival = pts[j].refMedianSurvival;
-        break;
-      }
+type TraceMetric = 'level' | 'xp' | 'kills' | 'hp';
+type ScatterMetric = 'level' | 'kills' | 'xp';
+
+const traceMetrics: { key: TraceMetric; label: string; format: (value: number) => string }[] = [
+  { key: 'level', label: 'Level', format: (value) => String(Math.round(value)) },
+  { key: 'xp', label: 'XP', format: (value) => number.format(Math.round(value)) },
+  { key: 'kills', label: 'Kills', format: (value) => number.format(Math.round(value)) },
+  { key: 'hp', label: 'HP', format: (value) => String(Math.round(value)) },
+];
+
+const scatterMetrics: { key: ScatterMetric; label: string; format: (value: number) => string }[] = [
+  { key: 'level', label: 'Level', format: (value) => String(Math.round(value)) },
+  { key: 'kills', label: 'Kills', format: (value) => number.format(Math.round(value)) },
+  { key: 'xp', label: 'XP', format: (value) => number.format(Math.round(value)) },
+];
+
+const toggleClass = (active: boolean) =>
+  `cursor-pointer border-2 border-black px-2.5 py-1 font-mono text-xs ${
+    active ? 'bg-black text-white' : 'bg-white text-black hover:bg-gray-100'
+  }`;
+
+function niceNumericMax(maxVal: number, minVal = 1) {
+  const target = Math.max(minVal, maxVal);
+  const mag = 10 ** Math.floor(Math.log10(target));
+  const scaled = target / mag;
+  const nice = scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 2.5 ? 2.5 : scaled <= 5 ? 5 : 10;
+  return nice * mag;
+}
+
+function traceTag(snapshot: RlTraceSnapshot) {
+  const tags: string[] = [];
+  if (snapshot.isBest) tags.push('best');
+  if (snapshot.isLatest) tags.push('latest');
+  return `u${number.format(snapshot.update)}${tags.length ? ` (${tags.join(' · ')})` : ''}`;
+}
+
+function pointAtTime(points: RlTracePoint[], t: number): RlTracePoint | null {
+  if (!points.length) return null;
+  let chosen = points[0];
+  for (const pt of points) {
+    if (pt.t <= t) chosen = pt;
+    else break;
+  }
+  return chosen;
+}
+
+/** Six fixed evaluation seeds plotted over in-game survival time across milestone generations vs the planner. */
+function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: RlTraceSnapshot[] }) {
+  const [metric, setMetric] = useState<TraceMetric>('level');
+  const [selectedUpdate, setSelectedUpdate] = useState<number | null>(null);
+  const [hover, setHover] = useState<{ seed: number; t: number } | null>(null);
+
+  const seedList = reference.showcaseSeeds.slice(0, 6);
+  if (!seedList.length || (!traces.length && !Object.keys(reference.plannerTraces).length)) return null;
+
+  const activeTrace =
+    (selectedUpdate !== null ? traces.find((tr) => tr.update === selectedUpdate) : null) ??
+    traces.find((tr) => tr.isLatest) ??
+    traces[traces.length - 1] ??
+    null;
+  const metricDef = traceMetrics.find((m) => m.key === metric) ?? traceMetrics[0];
+  const refBySeed = new Map<number, RlSeedResult>(reference.eval.map((row) => [row.seed, row]));
+
+  const allPoints: RlTracePoint[] = [];
+  for (const seed of seedList) {
+    const key = String(seed);
+    if (reference.plannerTraces[key]) allPoints.push(...reference.plannerTraces[key]);
+    for (const tr of traces) {
+      if (tr.seeds[key]) allPoints.push(...tr.seeds[key]);
     }
   }
-  const allValues = refSurvival === null ? values : [...values, refSurvival];
-  const index = selected === null ? xs.length - 1 : Math.min(selected, xs.length - 1);
-  const xMax = Math.max(1, xs[xs.length - 1]);
-  const step = niceTimeStep(Math.max(60, Math.max(...allValues)), 4);
-  const yMin = 0;
-  const yMax = Math.max(step, Math.ceil(Math.max(...allValues) / step) * step);
-  const left = (x: number) => (100 * x) / xMax;
-  const bottom = (y: number) => (100 * (y - yMin)) / (yMax - yMin);
-  const line = (points: { update: number; medianSurvival: number }[]) =>
-    points.map((point) => `${left(point.update)},${100 - bottom(point.medianSurvival)}`).join(' ');
-  const xLabel = (x: number) => `Update ${number.format(Math.round(x))}`;
-  const pick = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - box.left) / box.width) * xMax;
-    select(xs.reduce((best, value, i) => (Math.abs(value - x) < Math.abs(xs[best] - x) ? i : best), 0));
-  };
+  const maxT = Math.max(600, ...allPoints.map((pt) => pt.t));
+  const xStep = niceTimeStep(maxT, 4);
+  const xMax = Math.max(xStep, Math.ceil(maxT / xStep) * xStep);
+  const maxY = Math.max(metric === 'hp' ? 100 : 1, ...allPoints.map((pt) => pt[metric]));
+  const yMax = niceNumericMax(maxY, metric === 'hp' ? 100 : 5);
+
+  const left = (t: number) => Math.min(100, Math.max(0, (100 * t) / xMax));
+  const bottom = (val: number) => Math.min(100, Math.max(0, (100 * val) / yMax));
+  const polyline = (pts: RlTracePoint[]) => pts.map((pt) => `${left(pt.t)},${100 - bottom(pt[metric])}`).join(' ');
+  const waveMarks = [300, 600, 900].filter((sec) => sec < xMax);
+
+  const hoverSeed = hover?.seed ?? seedList[0];
+  const hoverKey = String(hoverSeed);
+  const hoverRlPts = activeTrace?.seeds[hoverKey] ?? [];
+  const hoverRefPts = reference.plannerTraces[hoverKey] ?? [];
+  const hoverRlPt = hover ? pointAtTime(hoverRlPts, hover.t) : (hoverRlPts[hoverRlPts.length - 1] ?? null);
+  const hoverRefPt = hover ? pointAtTime(hoverRefPts, hover.t) : (hoverRefPts[hoverRefPts.length - 1] ?? null);
+
   return (
     <div className="p-3 sm:p-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {runs.map((run) => {
-          const { points } = run;
-          const point = selected === null ? (points[points.length - 1] ?? null) : pointNear(points, xs[index]);
-          const first = points[0];
-          const last = points[points.length - 1];
-          return (
-            <figure
-              key={run.name}
-              aria-current={run.name === shown ? 'true' : undefined}
-              className={`m-0 border-2 border-black p-3 ${run.name === shown ? 'bg-gray-50' : ''}`}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Y-axis metric">
+          {traceMetrics.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              aria-pressed={metric === m.key}
+              onClick={() => setMetric(m.key)}
+              className={toggleClass(metric === m.key)}
             >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        {traces.length > 0 && (
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Highlighted checkpoint">
+            {traces.map((tr) => {
+              const active = activeTrace?.update === tr.update;
+              return (
+                <button
+                  key={tr.update}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedUpdate(tr.update)}
+                  className={toggleClass(active)}
+                >
+                  {traceTag(tr)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {seedList.map((seed) => {
+          const key = String(seed);
+          const plannerPts = reference.plannerTraces[key] ?? [];
+          const plannerEnd = plannerPts[plannerPts.length - 1] ?? null;
+          const plannerRow = refBySeed.get(seed) ?? null;
+          const activePts = activeTrace?.seeds[key] ?? [];
+          const activeEnd = activePts[activePts.length - 1] ?? null;
+          const pick = (event: PointerEvent<HTMLDivElement>) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            if (!box.width) return;
+            const ratio = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+            setHover({ seed, t: Math.round(ratio * xMax) });
+          };
+          return (
+            <figure key={seed} className="m-0 border-2 border-black p-3">
               <figcaption className="flex items-baseline justify-between gap-2">
-                <Link to={`?run=${run.name}`} className="font-mono text-[10px] uppercase">
-                  {run.name}
-                </Link>
-                <span className="text-lg font-extrabold tabular-nums">{point ? clock(point.medianSurvival) : '—'}</span>
+                <span className="font-mono text-[10px] font-semibold uppercase">Seed {seed}</span>
+                <span className="font-mono text-xs font-extrabold tabular-nums">
+                  {activeEnd
+                    ? `${clock(activeEnd.t)} · ${metricDef.label.toLowerCase()} ${metricDef.format(activeEnd[metric])}`
+                    : '—'}
+                </span>
               </figcaption>
-              <p className="m-0 text-xs">{run.title}</p>
+              <p className="m-0 font-mono text-[10px] text-gray-600">
+                Planner{' '}
+                {plannerRow
+                  ? `${clock(plannerRow.survived)} · lv ${plannerRow.level} · ${number.format(plannerRow.kills)} kills`
+                  : plannerEnd
+                    ? `${clock(plannerEnd.t)} · lv ${plannerEnd.level}`
+                    : '—'}
+              </p>
               <div
                 role="img"
-                aria-label={
-                  first && last
-                    ? `${run.title}: ${clock(first.medianSurvival)} at ${xLabel(first.update)}, ${clock(last.medianSurvival)} at ${xLabel(last.update)}`
-                    : `${run.title}: no evaluations`
-                }
-                onPointerMove={pick}
+                aria-label={`Seed ${seed} ${metricDef.label} over survival time`}
+                onPointerMove={(event) => {
+                  if (event.pointerType === 'mouse') pick(event);
+                }}
                 onPointerDown={pick}
-                className="relative mt-2 ml-12 h-24 touch-none border-b border-l border-black"
+                onPointerLeave={() => setHover(null)}
+                className="relative mt-2 ml-10 h-28 cursor-crosshair touch-none border-b border-l border-black"
               >
                 {/* Plot coordinates come from the data. */}
                 {/* eslint-disable react/forbid-dom-props */}
@@ -406,95 +513,327 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
                   aria-hidden="true"
                   className="absolute top-0 right-full pr-1 font-mono text-[10px] leading-none whitespace-nowrap"
                 >
-                  {clock(yMax)}
+                  {metricDef.format(yMax)}
                 </span>
                 <span
                   aria-hidden="true"
                   className="absolute right-full bottom-0 pr-1 font-mono text-[10px] leading-none whitespace-nowrap"
                 >
-                  {clock(yMin)}
+                  0
                 </span>
-                {refSurvival !== null && (
+                {waveMarks.map((sec) => (
                   <div
+                    key={sec}
                     aria-hidden="true"
-                    className="absolute w-full border-t border-dashed border-black"
-                    style={{ bottom: `${bottom(refSurvival)}%` }}
-                  >
-                    <span className="absolute top-0.5 right-0 bg-white/90 px-0.5 font-mono text-[10px] leading-none">
-                      Planner
-                    </span>
-                  </div>
-                )}
+                    className="absolute inset-y-0 border-l border-dashed border-gray-200"
+                    style={{ left: `${left(sec)}%` }}
+                  />
+                ))}
                 <svg
                   aria-hidden="true"
                   className="absolute inset-0 size-full overflow-visible"
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
                 >
-                  {runs.map((other) =>
-                    other.name === run.name ? null : (
+                  {traces.map((tr, i) => {
+                    if (activeTrace && tr.update === activeTrace.update) return null;
+                    const pts = tr.seeds[key];
+                    if (!pts?.length) return null;
+                    const shade = i >= traces.length - 2 ? 'stroke-gray-400' : 'stroke-gray-300';
+                    return (
                       <polyline
-                        key={other.name}
-                        points={line(other.points)}
-                        className="fill-none stroke-gray-300"
-                        strokeWidth={1}
+                        key={tr.update}
+                        points={polyline(pts)}
+                        className={`fill-none ${shade}`}
+                        strokeWidth={1.25}
                         vectorEffect="non-scaling-stroke"
                       />
-                    ),
+                    );
+                  })}
+                  {plannerPts.length > 0 && (
+                    <polyline
+                      points={polyline(plannerPts)}
+                      className="fill-none stroke-black"
+                      strokeWidth={1.5}
+                      strokeDasharray="4 3"
+                      vectorEffect="non-scaling-stroke"
+                    />
                   )}
-                  <polyline
-                    points={line(points)}
-                    className="fill-none stroke-black"
-                    strokeWidth={2}
-                    vectorEffect="non-scaling-stroke"
-                  />
+                  {activePts.length > 0 && (
+                    <polyline
+                      points={polyline(activePts)}
+                      className="fill-none stroke-black"
+                      strokeWidth={2}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )}
                 </svg>
-                {selected !== null && (
-                  <div
+                {plannerEnd && (
+                  <span
                     aria-hidden="true"
-                    className="absolute inset-y-0 border-l border-dashed border-gray-400"
-                    style={{ left: `${left(xs[index])}%` }}
+                    className="absolute size-2 -translate-x-1/2 translate-y-1/2 rounded-full border border-black bg-white"
+                    style={{ left: `${left(plannerEnd.t)}%`, bottom: `${bottom(plannerEnd[metric])}%` }}
                   />
                 )}
-                {point && (
+                {activeEnd && (
                   <span
                     aria-hidden="true"
                     className="absolute size-2 -translate-x-1/2 translate-y-1/2 border border-white bg-black"
-                    style={{ left: `${left(point.update)}%`, bottom: `${bottom(point.medianSurvival)}%` }}
+                    style={{ left: `${left(activeEnd.t)}%`, bottom: `${bottom(activeEnd[metric])}%` }}
+                  />
+                )}
+                {hover && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-y-0 border-l border-dashed border-gray-500"
+                    style={{ left: `${left(hover.t)}%` }}
                   />
                 )}
                 {/* eslint-enable react/forbid-dom-props */}
               </div>
-              <div aria-hidden="true" className="ml-12 flex justify-between font-mono text-[10px] leading-tight">
-                <span>0</span>
-                <span>{number.format(Math.round(xMax))}</span>
+              <div aria-hidden="true" className="ml-10 flex justify-between font-mono text-[10px] leading-tight">
+                <span>0:00</span>
+                <span>{clock(xMax / 2)}</span>
+                <span>{clock(xMax)}</span>
               </div>
-              <p className="m-0 mt-1 font-mono text-[10px]">
-                {point
-                  ? `${xLabel(point.update)}${point.pairedMedian !== null ? ` · ${signed(point.pairedMedian)} vs planner` : ''} · level ${point.medianLevel ?? '—'}`
-                  : 'No evaluation here'}
-              </p>
             </figure>
           );
         })}
       </div>
-      <label className="mt-4 block font-mono text-xs">
-        Updates
-        <input
-          type="range"
-          min={0}
-          max={xs.length - 1}
-          value={index}
-          aria-valuetext={xLabel(xs[index])}
-          onChange={(event) => select(Number(event.target.value))}
-          className="mt-1 block w-full accent-black"
-        />
-      </label>
-      <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
-        {selected === null ? 'Latest evaluation of each run' : xLabel(xs[index])}
+
+      <p className="m-0 mt-3 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
+        Seed {hoverSeed} · {hover ? `at ${clock(hover.t)}` : 'end of game'}
+        {activeTrace && hoverRlPt
+          ? ` · ${traceTag(activeTrace)}: ${metricDef.format(hoverRlPt[metric])} ${metricDef.label.toLowerCase()} (${clock(hoverRlPt.t)})`
+          : ''}
+        {hoverRefPt
+          ? ` · Planner: ${metricDef.format(hoverRefPt[metric])} ${metricDef.label.toLowerCase()} (${clock(hoverRefPt.t)})`
+          : ''}
       </p>
+    </div>
+  );
+}
+
+/** 48-seed scatter plot: survival time (X) vs toggleable Level / Kills / XP (Y), with checkpoint scrubber. */
+function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; reference: RlReference | null }) {
+  const [metric, setMetric] = useState<ScatterMetric>('level');
+  const [checkpointIndex, setCheckpointIndex] = useState<number | null>(null);
+  const [showPlanner, setShowPlanner] = useState(true);
+  const [selectedSeed, setSelectedSeed] = useState<number | null>(null);
+
+  if (!seedEvals.length) return null;
+
+  const bestIdx = seedEvals.reduce(
+    (best, entry, idx) =>
+      (entry.medianSurvival ?? -Infinity) > (seedEvals[best].medianSurvival ?? -Infinity) ? idx : best,
+    0,
+  );
+  const idx = checkpointIndex === null ? seedEvals.length - 1 : Math.min(checkpointIndex, seedEvals.length - 1);
+  const current = seedEvals[idx];
+  const plannerRows = reference?.eval ?? [];
+  const plannerBySeed = new Map<number, RlSeedResult>(plannerRows.map((row) => [row.seed, row]));
+  const metricDef = scatterMetrics.find((m) => m.key === metric) ?? scatterMetrics[0];
+
+  const allRows = [...seedEvals.flatMap((ev) => ev.seeds), ...plannerRows];
+  const maxT = Math.max(600, ...allRows.map((row) => row.survived));
+  const xStep = niceTimeStep(maxT, 4);
+  const xMax = Math.max(xStep, Math.ceil(maxT / xStep) * xStep);
+  const yMax = niceNumericMax(Math.max(1, ...allRows.map((row) => row[metric])), 5);
+  const yTicks = [0, yMax * 0.25, yMax * 0.5, yMax * 0.75, yMax];
+  const xTicks = Array.from({ length: Math.round(xMax / xStep) + 1 }, (_, i) => i * xStep);
+  const waveMarks: { sec: number; label: string }[] = [
+    { sec: 300, label: '5:00' },
+    { sec: 600, label: '10:00' },
+    { sec: 660, label: '11:00' },
+    { sec: 900, label: '15:00' },
+  ].filter((m) => m.sec < xMax);
+
+  const left = (t: number) => Math.min(100, Math.max(0, (100 * t) / xMax));
+  const bottom = (val: number) => Math.min(100, Math.max(0, (100 * val) / yMax));
+
+  const activeRow =
+    (selectedSeed !== null ? current.seeds.find((row) => row.seed === selectedSeed) : null) ??
+    current.seeds.reduce((top, row) => (row.survived > top.survived ? row : top), current.seeds[0]);
+  const pairedRef = activeRow ? (plannerBySeed.get(activeRow.seed) ?? null) : null;
+
+  return (
+    <div className="p-3 sm:p-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Scatter Y-axis metric">
+          {scatterMetrics.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              aria-pressed={metric === m.key}
+              onClick={() => setMetric(m.key)}
+              className={toggleClass(metric === m.key)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {seedEvals.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-pressed={idx === bestIdx}
+                onClick={() => setCheckpointIndex(bestIdx)}
+                className={toggleClass(idx === bestIdx)}
+              >
+                Best ({seedEvals[bestIdx].label})
+              </button>
+              <button
+                type="button"
+                aria-pressed={idx === seedEvals.length - 1}
+                onClick={() => setCheckpointIndex(seedEvals.length - 1)}
+                className={toggleClass(idx === seedEvals.length - 1)}
+              >
+                Latest ({seedEvals[seedEvals.length - 1].label})
+              </button>
+            </>
+          )}
+          {plannerRows.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={showPlanner}
+              onClick={() => setShowPlanner((prev) => !prev)}
+              className={toggleClass(showPlanner)}
+            >
+              Planner
+            </button>
+          )}
+        </div>
+      </div>
+
+      <p className="m-0 mb-2 font-mono text-xs">{metricDef.label}</p>
+      <div
+        role="group"
+        aria-label={`48-seed scatter: survival time vs ${metricDef.label} at ${current.label}`}
+        className="relative mx-10 mt-2 h-60 border-b-2 border-l-2 border-black"
+      >
+        {/* Plot coordinates come from the data. */}
+        {/* eslint-disable react/forbid-dom-props */}
+        {yTicks.map((tick) => (
+          <div
+            key={tick}
+            aria-hidden="true"
+            className="absolute w-full border-t border-dashed border-gray-200"
+            style={{ bottom: `${bottom(tick)}%` }}
+          >
+            <span className="absolute right-full -translate-y-1/2 pr-2 font-mono text-[10px]">
+              {metricDef.format(tick)}
+            </span>
+          </div>
+        ))}
+        {waveMarks.map((mark) => (
+          <div
+            key={mark.sec}
+            aria-hidden="true"
+            className="absolute inset-y-0 border-l border-dashed border-gray-300"
+            style={{ left: `${left(mark.sec)}%` }}
+          >
+            <span className="absolute top-1 left-1 bg-white/80 font-mono text-[9px] text-gray-500">{mark.label}</span>
+          </div>
+        ))}
+        {xTicks.map((tick) => (
+          <span
+            key={tick}
+            aria-hidden="true"
+            className="absolute top-full mt-1 -translate-x-1/2 font-mono text-[10px]"
+            style={{ left: `${left(tick)}%` }}
+          >
+            {clock(tick)}
+          </span>
+        ))}
+        <svg
+          aria-hidden="true"
+          className="absolute inset-0 size-full overflow-visible"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+        >
+          {showPlanner && activeRow && pairedRef && (
+            <line
+              x1={left(pairedRef.survived)}
+              y1={100 - bottom(pairedRef[metric])}
+              x2={left(activeRow.survived)}
+              y2={100 - bottom(activeRow[metric])}
+              className="stroke-black"
+              strokeWidth={1.5}
+              strokeDasharray="3 2"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+        </svg>
+        {showPlanner &&
+          plannerRows.map((row) => {
+            const isSelected = activeRow?.seed === row.seed;
+            return (
+              <span
+                key={`ref-${row.seed}`}
+                aria-hidden="true"
+                className={`pointer-events-none absolute -translate-x-1/2 translate-y-1/2 rounded-full border bg-white ${
+                  isSelected ? 'z-10 size-3 border-2 border-black' : 'size-2 border-gray-400'
+                }`}
+                style={{ left: `${left(row.survived)}%`, bottom: `${bottom(row[metric])}%` }}
+              />
+            );
+          })}
+        {current.seeds.map((row) => {
+          const isSelected = activeRow?.seed === row.seed;
+          return (
+            <button
+              key={row.seed}
+              type="button"
+              aria-label={`Seed ${row.seed}: ${clock(row.survived)}, level ${row.level}, ${row.kills} kills`}
+              onMouseEnter={() => setSelectedSeed(row.seed)}
+              onFocus={() => setSelectedSeed(row.seed)}
+              onClick={() => setSelectedSeed(row.seed)}
+              className={`absolute -translate-x-1/2 translate-y-1/2 cursor-pointer border p-0 ${
+                isSelected ? 'z-20 size-3 border-white bg-black ring-2 ring-black' : 'size-2 border-white bg-black/85'
+              }`}
+              style={{ left: `${left(row.survived)}%`, bottom: `${bottom(row[metric])}%` }}
+            />
+          );
+        })}
+        {/* eslint-enable react/forbid-dom-props */}
+      </div>
+      <p className="mt-6 mb-2 text-center font-mono text-xs">Survival time</p>
+
+      {seedEvals.length > 1 && (
+        <label className="mt-3 block font-mono text-xs">
+          Checkpoint ({current.label})
+          <input
+            type="range"
+            min={0}
+            max={seedEvals.length - 1}
+            value={idx}
+            aria-valuetext={current.label}
+            onChange={(event) => setCheckpointIndex(Number(event.target.value))}
+            className="mt-1 block w-full accent-black"
+          />
+        </label>
+      )}
+
+      {activeRow && (
+        <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
+          Seed {activeRow.seed} · {current.label}: {clock(activeRow.survived)}, lv {activeRow.level},{' '}
+          {number.format(activeRow.kills)} kills, {number.format(activeRow.xp)} XP
+          {pairedRef
+            ? ` · Planner: ${clock(pairedRef.survived)}, lv ${pairedRef.level}, ${number.format(pairedRef.kills)} kills (${signed(activeRow.survived - pairedRef.survived)})`
+            : ''}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Compact table of training runs for switching or comparing older experiments. */
+function RunHistory({ runs, shown, now }: { runs: RlRun[]; shown: string | null; now: number }) {
+  return (
+    <div className="p-3 sm:p-5">
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <div className="mt-4 overflow-x-auto border-2 border-black" tabIndex={0} role="region" aria-label="Run table">
+      <div className="overflow-x-auto border-2 border-black" tabIndex={0} role="region" aria-label="Run table">
         <table className="w-full border-collapse border-0 text-sm">
           <thead className={header}>
             <tr>
@@ -507,7 +846,7 @@ function RunComparison({ runs, shown, now }: { runs: RlRun[]; shown: string | nu
                 'Game hours',
                 'Best',
                 'Latest',
-                'Level',
+                'Median lvl',
                 'Status',
               ].map((column) => (
                 <th key={column} scope="col" className={cell}>
@@ -569,6 +908,9 @@ export default function VampireSurvivorsRl() {
     evalRows,
     best,
     events,
+    reference,
+    traces,
+    seedEvals,
     now: serverNow,
   } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
@@ -744,12 +1086,30 @@ export default function VampireSurvivorsRl() {
           <LearningCurves updates={updates} />
         </Panel>
 
+        {reference && (traces.length > 0 || Object.keys(reference.plannerTraces).length > 0) && (
+          <Panel
+            title="Showcase seeds"
+            subtitle="Six fixed seeds from the 48-seed eval set over in-game time. Dashed line is the planner; solid black is the selected checkpoint."
+          >
+            <ShowcaseSeeds reference={reference} traces={traces} />
+          </Panel>
+        )}
+
+        {seedEvals.length > 0 && (
+          <Panel
+            title="48-seed distribution"
+            subtitle="Each point is one of the 48 evaluation seeds. Hollow circles are the planner."
+          >
+            <SeedScatter seedEvals={seedEvals} reference={reference} />
+          </Panel>
+        )}
+
         {runs.length > 1 && (
           <Panel
-            title="Runs"
-            subtitle="Median survival for each run on the same 48 seeds. Grey lines are the other runs."
+            title="Run history"
+            subtitle="Previous training runs. Click a run to inspect it. Median lvl is the median character level at game end."
           >
-            <RunComparison runs={runs} shown={runName} now={now} />
+            <RunHistory runs={runs} shown={runName} now={now} />
           </Panel>
         )}
 
