@@ -225,7 +225,14 @@ function parse(raw: string | null): Fields | null {
     const value: unknown = JSON.parse(raw);
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as Fields) : null;
   } catch {
-    return null;
+    try {
+      // Python's json.dumps can emit non-standard Infinity / NaN (e.g. fp16 GradScaler overflow in gradNorm).
+      const sanitized = raw.replace(/([:[,]\s*)(?:-?Infinity|NaN)(?=\s*[,}\]])/g, '$1null');
+      const value: unknown = JSON.parse(sanitized);
+      return value && typeof value === 'object' && !Array.isArray(value) ? (value as Fields) : null;
+    } catch {
+      return null;
+    }
   }
 }
 
