@@ -1,5 +1,13 @@
 import { useEffect, useState, type PointerEvent } from 'react';
-import { data, Link, useLoaderData, useNavigation, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router';
+import {
+  data,
+  Link,
+  useLoaderData,
+  useNavigation,
+  useRevalidator,
+  useSearchParams,
+  type LoaderFunctionArgs,
+} from 'react-router';
 import { buttonClass } from '~/components/Button';
 import { ChartPoint } from '~/components/ChartMarkers';
 import Footer from '~/components/Footer';

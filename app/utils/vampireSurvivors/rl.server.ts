@@ -759,7 +759,10 @@ export function combineRlRuns(
     available: true,
     status: combinedStatus,
     updates: spanUpdates(allUpdates.filter((u) => inWindow(u.update))),
-    evalPoints: thinEvals(allEvals.filter((entry) => inWindow(entry.update))).map((entry) => ({ ...entry, seeds: null })),
+    evalPoints: thinEvals(allEvals.filter((entry) => inWindow(entry.update))).map((entry) => ({
+      ...entry,
+      seeds: null,
+    })),
     evalRows: allEvals
       .slice(-tableRows)
       .reverse()
