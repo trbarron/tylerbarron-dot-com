@@ -391,6 +391,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
   const [metric, setMetric] = useState<TraceMetric>('level');
   const [selectedUpdate, setSelectedUpdate] = useState<number | null>(null);
   const [showPlanner, setShowPlanner] = useState(false);
+  const [showAllMobile, setShowAllMobile] = useState(false);
   const [hover, setHover] = useState<{ seed: number; t: number } | null>(null);
 
   const seedList = reference.showcaseSeeds.slice(0, 6);
@@ -517,7 +518,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {seedList.map((seed) => {
+        {seedList.map((seed, seedIdx) => {
           const key = String(seed);
           const plannerPts = reference.plannerTraces[key] ?? [];
           const plannerEnd = plannerPts[plannerPts.length - 1] ?? null;
@@ -534,7 +535,10 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
             setHover({ seed, t: Math.round(ratio * xMax) });
           };
           return (
-            <figure key={seed} className="m-0 border-2 border-black p-3">
+            <figure
+              key={seed}
+              className={`m-0 border-2 border-black p-3 ${!showAllMobile && seedIdx >= 3 ? 'hidden sm:block' : ''}`}
+            >
               <figcaption className="flex items-baseline justify-between gap-2">
                 <span className="font-mono text-[10px] font-semibold uppercase">Seed {seed}</span>
                 <span className="font-mono text-xs font-extrabold tabular-nums">
@@ -673,6 +677,16 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
           );
         })}
       </div>
+
+      {seedList.length > 3 && (
+        <button
+          type="button"
+          onClick={() => setShowAllMobile((prev) => !prev)}
+          className="mt-3 w-full cursor-pointer border-2 border-black bg-white px-3 py-1.5 font-mono text-xs font-semibold hover:bg-gray-100 sm:hidden"
+        >
+          {showAllMobile ? 'Show fewer seeds' : `Show ${seedList.length - 3} more seeds`}
+        </button>
+      )}
 
       <p className="m-0 mt-3 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
         Seed {hoverSeed} · {hover ? `at ${clock(hover.t)}` : 'end of game'}
@@ -1001,7 +1015,6 @@ export default function VampireSurvivorsRl() {
     updates,
     evalPoints,
     evalRows,
-    best,
     events,
     reference,
     traces,
@@ -1010,6 +1023,7 @@ export default function VampireSurvivorsRl() {
   } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
   const [now, setNow] = useState(serverNow);
+  const [showAllEvents, setShowAllEvents] = useState(false);
   usePolling(async () => {
     await revalidator.revalidate();
     setNow(Date.now());
@@ -1063,7 +1077,7 @@ export default function VampireSurvivorsRl() {
                 <Stat label="Phase" value={status.phase} />
                 <Stat label="Update" value={number.format(status.update)} />
                 <Stat label="Games" value={number.format(status.gamesPlayed)} />
-                <Stat label="Best median" value={best ? clock(best.medianSurvival) : '—'} />
+                <Stat label="Game hours" value={number.format(Math.round(status.gameHours))} />
               </div>
               <p className="m-0 mt-3 text-sm">{status.detail}</p>
               {status.progress && (
@@ -1087,10 +1101,6 @@ export default function VampireSurvivorsRl() {
                   </p>
                 </div>
               )}
-              <p className="m-0 mt-2 font-mono text-xs">
-                {number.format(status.gameHours)} game hours since{' '}
-                {status.startedAt ? new Date(status.startedAt).toISOString().slice(0, 10) : '—'}
-              </p>
             </div>
           )}
         </Panel>
@@ -1202,19 +1212,30 @@ export default function VampireSurvivorsRl() {
         ))}
         <Panel title="Log">
           {events.length ? (
-            <ol className="m-0 list-none p-0 text-sm">
-              {events.map((event) => (
-                <li
-                  key={`${event.time}:${event.text}`}
-                  className="flex gap-3 border-b border-gray-200 px-4 py-2 last:border-b-0"
+            <>
+              <ol className="m-0 list-none p-0 text-sm">
+                {(showAllEvents ? events : events.slice(0, 3)).map((event) => (
+                  <li
+                    key={`${event.time}:${event.text}`}
+                    className="flex gap-3 border-b border-gray-200 px-4 py-2 last:border-b-0"
+                  >
+                    <time className="shrink-0 font-mono text-xs tabular-nums" dateTime={event.time}>
+                      {event.time.slice(5, 16).replace('T', ' ')}
+                    </time>
+                    <span>{event.text}</span>
+                  </li>
+                ))}
+              </ol>
+              {events.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllEvents((prev) => !prev)}
+                  className="w-full cursor-pointer border-t-2 border-black bg-white px-4 py-2 text-left font-mono text-xs font-semibold hover:bg-gray-100"
                 >
-                  <time className="shrink-0 font-mono text-xs tabular-nums" dateTime={event.time}>
-                    {event.time.slice(5, 16).replace('T', ' ')}
-                  </time>
-                  <span>{event.text}</span>
-                </li>
-              ))}
-            </ol>
+                  {showAllEvents ? 'Show fewer' : `Show ${events.length - 3} more`}
+                </button>
+              )}
+            </>
           ) : (
             <p className="m-0 p-4 text-sm">Nothing yet.</p>
           )}
