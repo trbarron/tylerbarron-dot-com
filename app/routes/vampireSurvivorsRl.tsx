@@ -320,6 +320,8 @@ function LearningCurves({ updates }: { updates: RlUpdateSpan[] }) {
 
 const cell = 'border-x-0 border-y border-gray-200 px-3 py-2 whitespace-nowrap tabular-nums';
 const header = 'border-b-2 border-black bg-gray-100 text-left font-mono text-xs uppercase';
+const moreToggle =
+  'font-neo mt-0.5 cursor-pointer border-0 bg-transparent p-0 text-[10px] font-bold tracking-wider text-black uppercase underline underline-offset-2 hover:bg-transparent hover:text-neutral-700';
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -679,13 +681,16 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
       </div>
 
       {seedList.length > 3 && (
-        <button
-          type="button"
-          onClick={() => setShowAllMobile((prev) => !prev)}
-          className="mt-3 w-full cursor-pointer border-2 border-black bg-white px-3 py-1.5 font-mono text-xs font-semibold hover:bg-gray-100 sm:hidden"
-        >
-          {showAllMobile ? 'Show fewer seeds' : `Show ${seedList.length - 3} more seeds`}
-        </button>
+        <div className="mt-2 sm:hidden">
+          <button
+            type="button"
+            aria-expanded={showAllMobile}
+            onClick={() => setShowAllMobile((prev) => !prev)}
+            className={moreToggle}
+          >
+            {showAllMobile ? 'Show fewer' : `Show all ${seedList.length}`}
+          </button>
+        </div>
       )}
 
       <p className="m-0 mt-3 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
@@ -930,14 +935,22 @@ function RunHistory({ runs, shown, now }: { runs: RlRun[]; shown: string | null;
   const earlierCount = runs.filter((run) => run.name !== latestRun?.name).length;
   const viewingEarlier = Boolean(shown && latestRun && shown !== latestRun.name);
   return (
-    <details open={viewingEarlier} className="border-4 border-black bg-white">
-      <summary className="cursor-pointer px-4 py-3 font-mono text-xs font-bold tracking-wider uppercase">
-        Previous runs ({earlierCount})
+    <details open={viewingEarlier} className="group/panel border-4 border-black bg-white">
+      <summary className="group/head flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 hover:bg-black hover:text-white [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block text-sm font-extrabold tracking-wider uppercase">
+            Previous runs <span className="font-mono">{earlierCount}</span>
+          </span>
+          <span className="block text-xs text-neutral-600 group-hover/head:text-white/70">
+            Click a run to inspect it.
+          </span>
+        </span>
+        <span aria-hidden="true" className="text-sm font-bold group-open/panel:rotate-180">
+          ↓
+        </span>
       </summary>
-      <div className="border-t-2 border-black p-3 sm:p-5">
-        <p className="m-0 mb-3 text-xs text-gray-600">
-          Click a run to inspect it. Median lvl is the median character level at game end.
-        </p>
+      <div className="border-t-4 border-black p-3 sm:p-5">
+        <p className="m-0 mb-3 text-xs text-neutral-600">Median lvl is the median character level at game end.</p>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
         <div className="overflow-x-auto border-2 border-black" tabIndex={0} role="region" aria-label="Run table">
           <table className="w-full border-collapse border-0 text-sm">
@@ -1125,10 +1138,22 @@ export default function VampireSurvivorsRl() {
               }))}
           />
           {evalRows.length > 0 && (
-            <details className="border-t-2 border-black">
-              <summary className="cursor-pointer px-4 py-2 text-sm font-semibold">Evaluations</summary>
-              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Evaluation table">
+            <details className="group/evals border-t-2 border-black">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-extrabold tracking-wider uppercase hover:bg-black hover:text-white [&::-webkit-details-marker]:hidden">
+                <span>
+                  Evaluations <span className="font-mono">{evalRows.length}</span>
+                </span>
+                <span aria-hidden="true" className="text-sm font-bold group-open/evals:rotate-180">
+                  ↓
+                </span>
+              </summary>
+              <div
+                className="overflow-x-auto border-t-2 border-black"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabIndex={0}
+                role="region"
+                aria-label="Evaluation table"
+              >
                 <table className="w-full border-collapse border-0 text-sm">
                   <thead className={header}>
                     <tr>
@@ -1227,13 +1252,16 @@ export default function VampireSurvivorsRl() {
                 ))}
               </ol>
               {events.length > 3 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllEvents((prev) => !prev)}
-                  className="w-full cursor-pointer border-t-2 border-black bg-white px-4 py-2 text-left font-mono text-xs font-semibold hover:bg-gray-100"
-                >
-                  {showAllEvents ? 'Show fewer' : `Show ${events.length - 3} more`}
-                </button>
+                <div className="px-4 pb-3">
+                  <button
+                    type="button"
+                    aria-expanded={showAllEvents}
+                    onClick={() => setShowAllEvents((prev) => !prev)}
+                    className={moreToggle}
+                  >
+                    {showAllEvents ? 'Show fewer' : `Show all ${events.length}`}
+                  </button>
+                </div>
               )}
             </>
           ) : (
