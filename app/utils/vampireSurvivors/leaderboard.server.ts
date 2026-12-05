@@ -3,8 +3,6 @@ import { getRedisClient } from '~/utils/redis.server';
 
 const ranksKey = '{vampire-survivors}:leaderboard:v1:ranks';
 const resultsKey = '{vampire-survivors}:leaderboard:v1:results';
-// Each RL training run's best evaluation game (vs-bot scripts/train/ppo_direct.py): field = run name, value = JSON.
-const rlEntriesKey = '{vampire-survivors}:rl:entries';
 const maxKills = 100_000;
 
 export type RecorderScore = {
@@ -37,32 +35,6 @@ export function parseRecorderScore(value: unknown): RecorderScore | null {
     return null;
   }
   return { name, seed, time, level, kills };
-}
-
-/** One RL run's best game. Its seed must be known so the game can be replayed. */
-export function parseRlEntry(raw: string) {
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  const score = parseRecorderScore(value);
-  if (!score || score.seed === null) return null;
-  const mode = (value as Record<string, unknown>).mode;
-  return {
-    ...score,
-    kind: 'rl',
-    mode: typeof mode === 'string' && mode.trim() && mode.length <= 40 ? mode.trim() : 'RL',
-  };
-}
-
-export async function listRlEntries() {
-  const entries = await getRedisClient().hgetall(rlEntriesKey);
-  return Object.values(entries).flatMap((raw) => {
-    const entry = parseRlEntry(raw);
-    return entry ? [entry] : [];
-  });
 }
 
 export function playerKey(name: string) {
@@ -113,20 +85,16 @@ export async function readLeaderboard() {
       const key = playerKey(score.name);
       const old = humans.get(key);
       if (!old || score.time > old.time || (score.time === old.time && score.kills > old.kills)) {
-        humans.set(key, { ...score, kind: 'human', mode: 'Recorder · self-reported' });
+        humans.set(key, { ...score, kind: 'human', mode: 'Recorder · self-reported', median: null, reached21: null });
       }
     }
   } catch (error) {
     leaderboardAvailable = false;
     console.error('Vampire Survivors leaderboard read failed:', error);
   }
-  let rl: Awaited<ReturnType<typeof listRlEntries>> = [];
-  try {
-    rl = await listRlEntries();
-  } catch (error) {
-    console.error('Vampire Survivors RL entries read failed:', error);
-  }
-  const scores = [...snapshot.scores.filter((score) => score.kind === 'bot'), ...rl, ...humans.values()].sort(
+  // Bots and RL agents are curated in the snapshot: one game on the shared Bot Lab seed where possible, plus the
+  // median over 192 fresh seeds.
+  const scores = [...snapshot.scores.filter((score) => score.kind !== 'human'), ...humans.values()].sort(
     (a, b) => b.time - a.time || b.kills - a.kills,
   );
   return { scores, leaderboardAvailable };

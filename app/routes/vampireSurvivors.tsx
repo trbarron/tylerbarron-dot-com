@@ -156,6 +156,7 @@ function ScorePlot({ scores }: { scores: Score[] }) {
       <p className="m-0 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
         {score.name} · {clock(score.time)} · {number.format(score.kills)} kills · level {score.level} · seed{' '}
         {score.seed ?? 'unknown'}
+        {score.median !== null && ` · median ${clock(score.median)} over 192 seeds`}
       </p>
     </div>
   );
@@ -185,7 +186,11 @@ export default function VampireSurvivors() {
           </div>
         </header>
 
-        <Panel title="High scores" dark>
+        <Panel
+          title="High scores"
+          subtitle="RL agents and the current planner bot each play one game on seed 81404."
+          dark
+        >
           {!leaderboardAvailable && (
             <p className="m-0 border-b px-4 py-2 text-sm">Live player scores are unavailable.</p>
           )}
@@ -198,7 +203,17 @@ export default function VampireSurvivors() {
               <table className="w-full border-collapse border-0 text-sm">
                 <thead className={header}>
                   <tr>
-                    {['Rank', 'Player', 'Time', 'Kills', 'Level', 'Seed', 'Mode'].map((column) => (
+                    {[
+                      'Rank',
+                      'Player',
+                      'Time',
+                      'Kills',
+                      'Level',
+                      'Seed',
+                      'Mode',
+                      'Median, 192 seeds',
+                      'Reached 21:00',
+                    ].map((column) => (
                       <th key={column} scope="col" className={cell}>
                         {column}
                       </th>
@@ -222,6 +237,8 @@ export default function VampireSurvivors() {
                       <td className={cell}>{score.level}</td>
                       <td className={cell}>{score.seed ?? '—'}</td>
                       <td className={cell}>{score.mode}</td>
+                      <td className={cell}>{score.median === null ? '—' : clock(score.median)}</td>
+                      <td className={cell}>{score.reached21 === null ? '—' : `${score.reached21} of 192`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -230,7 +247,7 @@ export default function VampireSurvivors() {
           </details>
         </Panel>
 
-        <Panel title="Bot run">
+        <Panel title="Bot run" subtitle="Direct PPO v8 · update 720 on seed 81404: 20:34, level 22, 3,776 kills.">
           <iframe
             className="block aspect-video w-full bg-black"
             src={`https://www.youtube.com/embed/${snapshot.youtubeId}`}
