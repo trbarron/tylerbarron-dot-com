@@ -10,11 +10,10 @@ import { usePolling } from '~/hooks/usePolling';
 import { buildMeta } from '~/utils/seo';
 import {
   readRlDashboard,
-  readRlRuns,
   type learnerMetrics,
   type RlEval,
   type RlReference,
-  type RlRun,
+  type RlRunBoundary,
   type RlSeedEval,
   type RlSeedResult,
   type RlTracePoint,
@@ -34,10 +33,9 @@ export function meta() {
 
 export const headers = () => ({ 'Cache-Control': 'no-store' });
 
-export async function loader({ request }: { request: Request }) {
-  const run = new URL(request.url).searchParams.get('run');
-  const [dashboard, runs] = await Promise.all([readRlDashboard(run), readRlRuns()]);
-  return data({ ...dashboard, runs, now: Date.now() }, { headers: headers() });
+export async function loader() {
+  const dashboard = await readRlDashboard();
+  return data({ ...dashboard, now: Date.now() }, { headers: headers() });
 }
 
 function clock(seconds: number | null) {
@@ -72,12 +70,14 @@ function LineChart({
   yLabel,
   format,
   reference,
+  boundaries = [],
 }: {
   points: Point[];
   name: string;
   yLabel: string;
   format: (value: number) => string;
   reference?: { value: number; label: string };
+  boundaries?: RlRunBoundary[];
 }) {
   const [selected, select] = useState(points.length - 1);
   if (!points.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
@@ -92,6 +92,22 @@ function LineChart({
   const bottom = (y: number) => (100 * (y - yMin)) / (yMax - yMin);
   const ticks = Array.from({ length: Math.round((yMax - yMin) / step) + 1 }, (_, i) => yMin + i * step);
   const xTicks = Array.from(new Set([xMin, Math.round((xMin + xMax) / 2), xMax]));
+  const visibleBoundaries = boundaries.filter((b) => b.update > xMin && b.update < xMax);
+  const labelledDesktop = new Set<string>();
+  const labelledMobile = new Set<string>();
+  let lastDesktopPct = -10;
+  let lastMobilePct = -10;
+  for (const b of visibleBoundaries) {
+    const pct = left(b.update);
+    if (pct - lastDesktopPct >= 4.5) {
+      labelledDesktop.add(b.label);
+      lastDesktopPct = pct;
+    }
+    if (pct - lastMobilePct >= 9) {
+      labelledMobile.add(b.label);
+      lastMobilePct = pct;
+    }
+  }
   const activeIndex = selected < 0 ? points.length - 1 : Math.min(selected, points.length - 1);
   const point = points[activeIndex];
   const refLabelLeft =
@@ -128,6 +144,26 @@ function LineChart({
             <span className="absolute right-full -translate-y-1/2 pr-2 font-mono text-[10px]">{format(tick)}</span>
           </div>
         ))}
+        {visibleBoundaries.map((b) => {
+          const pct = left(b.update);
+          const nearRight = pct > 92;
+          return (
+            <div
+              key={b.label}
+              aria-hidden="true"
+              className="absolute inset-y-0 border-l border-dashed border-gray-300"
+              style={{ left: `${pct}%` }}
+            >
+              {labelledDesktop.has(b.label) && (
+                <span
+                  className={`absolute top-0.5 bg-white/90 px-0.5 font-mono text-[9px] text-gray-500 ${nearRight ? 'right-1' : 'left-1'} ${labelledMobile.has(b.label) ? '' : 'hidden sm:inline'}`}
+                >
+                  {b.label}
+                </span>
+              )}
+            </div>
+          );
+        })}
         {xTicks.map((x) => (
           <span
             key={x}
@@ -135,7 +171,7 @@ function LineChart({
             className="absolute top-full mt-1 -translate-x-1/2 font-mono text-[10px]"
             style={{ left: `${left(x)}%` }}
           >
-            {x}
+            {number.format(x)}
           </span>
         ))}
         {reference && (
@@ -187,7 +223,18 @@ function LineChart({
 }
 
 const span = (update: RlUpdateSpan) =>
-  update.first === update.last ? `Update ${update.last}` : `Updates ${update.first}–${update.last}`;
+  update.first === update.last
+    ? `Update ${number.format(update.last)}`
+    : `Updates ${number.format(update.first)}–${number.format(update.last)}`;
+
+function versionAt(boundaries: RlRunBoundary[], update: number): string | null {
+  let found: string | null = null;
+  for (const b of boundaries) {
+    if (b.update <= update) found = b.label;
+    else break;
+  }
+  return found;
+}
 
 type Diagnostic = { key: (typeof learnerMetrics)[number]; label: string; format: (value: number) => string };
 
@@ -207,7 +254,7 @@ const diagnostics: Diagnostic[] = [
 ];
 
 /** Small multiples over updates, one scale each, sharing one selected update. */
-function LearningCurves({ updates }: { updates: RlUpdateSpan[] }) {
+function LearningCurves({ updates, boundaries = [] }: { updates: RlUpdateSpan[]; boundaries?: RlRunBoundary[] }) {
   const [selected, select] = useState<number | null>(null);
   const shown = diagnostics.filter((d) => updates.some((update) => update.metrics[d.key] !== undefined));
   if (!updates.length || !shown.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
@@ -216,6 +263,8 @@ function LearningCurves({ updates }: { updates: RlUpdateSpan[] }) {
   const xMin = updates[0].last;
   const xMax = Math.max(xMin + 1, updates[updates.length - 1].last);
   const left = (x: number) => (100 * (x - xMin)) / (xMax - xMin);
+  const visibleBoundaries = boundaries.filter((b) => b.update > xMin && b.update < xMax);
+  const currentVer = boundaries.length > 1 ? versionAt(boundaries, current.last) : null;
   const pick = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const x = xMin + ((event.clientX - box.left) / box.width) * (xMax - xMin);
@@ -268,6 +317,14 @@ function LearningCurves({ updates }: { updates: RlUpdateSpan[] }) {
                 >
                   {d.format(low)}
                 </span>
+                {visibleBoundaries.map((b) => (
+                  <div
+                    key={b.label}
+                    aria-hidden="true"
+                    className="absolute inset-y-0 border-l border-dashed border-gray-200"
+                    style={{ left: `${left(b.update)}%` }}
+                  />
+                ))}
                 <svg
                   aria-hidden="true"
                   className="absolute inset-0 size-full overflow-visible"
@@ -312,6 +369,7 @@ function LearningCurves({ updates }: { updates: RlUpdateSpan[] }) {
         />
       </label>
       <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
+        {currentVer ? `${currentVer} · ` : ''}
         {span(current)} · {number.format(current.games)} games
       </p>
     </div>
@@ -330,16 +388,6 @@ function Stat({ label, value }: { label: string; value: string }) {
       <p className="m-0 mt-1 text-xl font-extrabold tabular-nums sm:text-2xl">{value}</p>
     </div>
   );
-}
-
-function runStatus(run: RlRun, now: number) {
-  const state =
-    run.phase === 'stopped'
-      ? 'Stopped'
-      : (now - Date.parse(run.time)) / 60_000 > staleMinutes
-        ? 'No report'
-        : 'Running';
-  return `${state} · ${ago(run.time, now)}`;
 }
 
 type TraceMetric = 'level' | 'xp' | 'kills' | 'hp';
@@ -371,11 +419,13 @@ function niceNumericMax(maxVal: number, minVal = 1) {
   return nice * mag;
 }
 
+const traceName = (snapshot: RlTraceSnapshot) => snapshot.label ?? `u${number.format(snapshot.update)}`;
+
 function traceTag(snapshot: RlTraceSnapshot) {
   const tags: string[] = [];
   if (snapshot.isBest) tags.push('best');
   if (snapshot.isLatest) tags.push('latest');
-  return `u${number.format(snapshot.update)}${tags.length ? ` (${tags.join(' · ')})` : ''}`;
+  return `${traceName(snapshot)}${tags.length ? ` (${tags.join(' · ')})` : ''}`;
 }
 
 function pointAtTime(points: RlTracePoint[], t: number): RlTracePoint | null {
@@ -499,7 +549,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
               <span className="block h-0.5 w-4 bg-gray-400" />
               <span className="block size-1.5 bg-gray-400" />
             </span>
-            <span>Other: {otherTraces.map((tr) => `u${number.format(tr.update)}`).join(', ')}</span>
+            <span>Other: {otherTraces.map((tr) => traceName(tr)).join(', ')}</span>
           </span>
         )}
         {plannerVisible && hasPlannerTraces && (
@@ -552,7 +602,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
               {(compareTrace || (plannerVisible && (plannerRow || plannerEnd))) && (
                 <p className="m-0 font-mono text-[10px] text-gray-600">
                   {compareTrace && compareEnd
-                    ? `u${number.format(compareTrace.update)} ${clock(compareEnd.t)} · ${metricDef.label.toLowerCase()} ${metricDef.format(compareEnd[metric])}`
+                    ? `${traceName(compareTrace)} ${clock(compareEnd.t)} · ${metricDef.label.toLowerCase()} ${metricDef.format(compareEnd[metric])}`
                     : ''}
                   {compareTrace && compareEnd && plannerVisible && (plannerRow || plannerEnd) ? ' · ' : ''}
                   {plannerVisible && (plannerRow || plannerEnd)
@@ -702,7 +752,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
           const pts = tr.seeds[hoverKey] ?? [];
           const pt = hover ? pointAtTime(pts, hover.t) : (pts[pts.length - 1] ?? null);
           return pt
-            ? ` · u${number.format(tr.update)}: ${metricDef.format(pt[metric])} ${metricDef.label.toLowerCase()} (${clock(pt.t)})`
+            ? ` · ${traceName(tr)}: ${metricDef.format(pt[metric])} ${metricDef.label.toLowerCase()} (${clock(pt.t)})`
             : '';
         })}
         {plannerVisible && hoverRefPt
@@ -929,91 +979,10 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
   );
 }
 
-/** Previous training runs collapsed behind a spoiler by default (auto-open when viewing an earlier run). */
-function RunHistory({ runs, shown, now }: { runs: RlRun[]; shown: string | null; now: number }) {
-  const latestRun = runs[runs.length - 1];
-  const viewingEarlier = Boolean(shown && latestRun && shown !== latestRun.name);
-  return (
-    <details open={viewingEarlier} className="group/panel border-4 border-black bg-white">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-extrabold tracking-wider uppercase hover:bg-black hover:text-white [&::-webkit-details-marker]:hidden">
-        <span>Previous runs</span>
-        <span aria-hidden="true" className="text-sm font-bold group-open/panel:rotate-180">
-          ↓
-        </span>
-      </summary>
-      <div className="border-t-4 border-black p-3 sm:p-5">
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-        <div className="overflow-x-auto border-2 border-black" tabIndex={0} role="region" aria-label="Run table">
-          <table className="w-full border-collapse border-0 text-sm">
-            <thead className={header}>
-              <tr>
-                {[
-                  'Run',
-                  'Move',
-                  'Level shaping',
-                  'Restarts',
-                  'Updates',
-                  'Game hours',
-                  'Best',
-                  'Latest',
-                  'Median lvl',
-                  'Status',
-                ].map((column) => (
-                  <th key={column} scope="col" className={cell}>
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((run) => {
-                const latest = run.points[run.points.length - 1];
-                return (
-                  <tr
-                    key={run.name}
-                    aria-current={run.name === shown ? 'true' : undefined}
-                    className={`border-b border-gray-200 last:border-b-0 ${run.name === shown ? 'bg-gray-50' : ''}`}
-                  >
-                    <th
-                      scope="row"
-                      className={`${cell} bg-transparent text-left font-semibold tracking-normal text-black normal-case`}
-                    >
-                      <Link to={`?run=${run.name}`}>{run.name}</Link>
-                    </th>
-                    <td className={cell}>{run.framesPerAction ? `${(run.framesPerAction / 60).toFixed(2)} s` : '—'}</td>
-                    <td className={cell}>
-                      {run.levelShaping
-                        ? `${run.levelShaping} × ${run.shapingTerm === 'upgrades' ? 'upgrades' : 'levels'}`
-                        : 'None'}
-                    </td>
-                    <td className={cell}>{run.restartShare ? `${Math.round(run.restartShare * 100)}%` : 'None'}</td>
-                    <td className={cell}>{number.format(run.update)}</td>
-                    <td className={cell}>
-                      {run.hoursPerUpdate === null ? '—' : number.format(Math.round(run.update * run.hoursPerUpdate))}
-                    </td>
-                    <td className={cell}>
-                      {run.best ? `${clock(run.best.medianSurvival)} at ${run.best.update}` : '—'}
-                    </td>
-                    <td className={cell}>{latest ? clock(latest.medianSurvival) : '—'}</td>
-                    <td className={cell}>{latest?.medianLevel ?? '—'}</td>
-                    <td className={cell}>{runStatus(run, now)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </details>
-  );
-}
-
 export default function VampireSurvivorsRl() {
   const {
     studies,
     runTitle,
-    runName,
-    runs,
     available,
     status,
     updates,
@@ -1023,6 +992,7 @@ export default function VampireSurvivorsRl() {
     reference,
     traces,
     seedEvals,
+    boundaries,
     now: serverNow,
   } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
@@ -1079,7 +1049,7 @@ export default function VampireSurvivorsRl() {
               )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Stat label="Phase" value={status.phase} />
-                <Stat label="Update" value={number.format(status.update)} />
+                <Stat label="Updates" value={number.format(status.update)} />
                 <Stat label="Games" value={number.format(status.gamesPlayed)} />
                 <Stat label="Game hours" value={number.format(Math.round(status.gameHours))} />
               </div>
@@ -1116,6 +1086,7 @@ export default function VampireSurvivorsRl() {
             name="Median survival time by training update"
             yLabel="Median survival"
             format={clock}
+            boundaries={boundaries}
             reference={
               refSurvival !== null ? { value: refSurvival, label: `Planner (${clock(refSurvival)})` } : undefined
             }
@@ -1203,7 +1174,7 @@ export default function VampireSurvivorsRl() {
           title="Learning curves"
           subtitle="Training games per update. Return is the reward: survival seconds plus small kill and XP bonuses."
         >
-          <LearningCurves updates={updates} />
+          <LearningCurves updates={updates} boundaries={boundaries} />
         </Panel>
 
         {reference && (traces.length > 0 || Object.keys(reference.plannerTraces).length > 0) && (
@@ -1218,8 +1189,6 @@ export default function VampireSurvivorsRl() {
           </Panel>
         )}
 
-        {runs.length > 1 && <RunHistory runs={runs} shown={runName} now={now} />}
-
         {studies.map((study) => (
           <Panel key={study.id} title={study.title}>
             <p className="m-0 p-4 text-sm whitespace-pre-line">{study.summary}</p>
@@ -1231,12 +1200,13 @@ export default function VampireSurvivorsRl() {
               <ol className="m-0 list-none p-0 text-sm">
                 {(showAllEvents ? events : events.slice(0, 3)).map((event) => (
                   <li
-                    key={`${event.time}:${event.text}`}
+                    key={`${event.version ?? ''}:${event.time}:${event.text}`}
                     className="flex gap-3 border-b border-gray-200 px-4 py-2 last:border-b-0"
                   >
                     <time className="shrink-0 font-mono text-xs tabular-nums" dateTime={event.time}>
                       {event.time.slice(5, 16).replace('T', ' ')}
                     </time>
+                    {event.version && <span className="shrink-0 font-mono text-xs font-bold">{event.version}</span>}
                     <span>{event.text.replace(/,\s*[+-]?\d+(?:\.\d+)?\s*s\s+against\s+the\s+planner/g, '')}</span>
                   </li>
                 ))}

@@ -49,11 +49,19 @@ export type RlTracePoint = {
 /** One checkpoint's trajectories across the showcase seeds. */
 export type RlTraceSnapshot = {
   update: number;
+  label?: string;
   time: string;
   medianSurvival: number | null;
   isBest: boolean;
   isLatest: boolean;
   seeds: Record<string, RlTracePoint[]>;
+};
+
+/** Marks where each training version starts on the cumulative update axis. */
+export type RlRunBoundary = {
+  label: string;
+  title: string;
+  update: number;
 };
 
 /** Planner baseline on the 48 evaluation seeds plus trajectories on the 6 showcase seeds. */
@@ -130,7 +138,7 @@ export type RlStatus = {
   title: string;
 };
 
-export type RlEvent = { time: string; text: string };
+export type RlEvent = { time: string; text: string; version?: string };
 
 /** Consecutive updates averaged into one chart point. */
 export type RlUpdateSpan = {
@@ -162,6 +170,8 @@ export type RlDashboard = {
   traces: RlTraceSnapshot[];
   /** Greedy evaluations that include per-seed outcomes, thinned to `maxSeedEvals`, oldest first. */
   seedEvals: RlSeedEval[];
+  /** Where each version (v1, v2, ...) starts on the cumulative update axis. */
+  boundaries: RlRunBoundary[];
 };
 
 /** One greedy evaluation of a run, for the comparison. */
@@ -204,6 +214,7 @@ const emptyDashboard = {
   reference: null,
   traces: [],
   seedEvals: [],
+  boundaries: [],
 } satisfies Omit<RlDashboard, 'runTitle' | 'available'>;
 
 type Fields = Record<string, unknown>;
@@ -592,63 +603,225 @@ export async function readRlRuns(): Promise<RlRun[]> {
   }
 }
 
-export async function readRlDashboard(runName?: string | null): Promise<RlDashboard> {
-  const requested = runPrefix(runName);
+export type RlRunBundle = {
+  name: string;
+  status: RlStatus | null;
+  updates: RlUpdate[];
+  evals: RlEval[];
+  events: RlEvent[];
+  studies: { id: string; title: string; time: string; summary: string }[];
+  reference: RlReference | null;
+  traces: RlTraceSnapshot[];
+};
+
+const shortVersion = (name: string) => name.match(/:(v\d+)$/)?.[1] ?? name;
+const updateFmt = new Intl.NumberFormat('en-US');
+
+/** Stitches multiple sequential PPO versions (v1..vN) onto one continuous cumulative update axis. */
+export function combineRlRuns(bundles: RlRunBundle[], active?: { prefix: string; title: string } | null): RlDashboard {
+  const ordered = [...bundles]
+    .filter((b) => b.status || b.updates.length || b.evals.length || b.events.length || b.traces.length)
+    .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+  if (!ordered.length) return { ...emptyDashboard, runTitle: active?.title || defaultTitle, available: true };
+
+  const multi = ordered.length > 1;
+  const boundaries: RlRunBoundary[] = [];
+  const allUpdates: RlUpdate[] = [];
+  const allEvals: RlEval[] = [];
+  const allEvents: RlEvent[] = [];
+  const allTraces: RlTraceSnapshot[] = [];
+  const allStudies: { id: string; title: string; time: string; summary: string }[] = [];
+  let reference: RlReference | null = null;
+
+  let offset = 0;
+  let totalUpdates = 0;
+  let totalGames = 0;
+  let totalHours = 0;
+  let earliestStart = '';
+
+  for (const bundle of ordered) {
+    const ver = shortVersion(bundle.name);
+    const title = bundle.status?.title || bundle.name;
+    boundaries.push({ label: ver, title, update: offset });
+
+    const maxUpdate = Math.max(
+      bundle.status?.update ?? 0,
+      bundle.updates.length ? bundle.updates[bundle.updates.length - 1].update : 0,
+      bundle.evals.reduce((hi, entry) => Math.max(hi, entry.update), 0),
+    );
+
+    if (bundle.status) {
+      totalUpdates += bundle.status.update;
+      totalGames += bundle.status.gamesPlayed;
+      totalHours += bundle.status.gameHours;
+      if (
+        bundle.status.startedAt &&
+        (!earliestStart || Date.parse(bundle.status.startedAt) < Date.parse(earliestStart))
+      ) {
+        earliestStart = bundle.status.startedAt;
+      }
+    }
+
+    for (const u of bundle.updates) {
+      allUpdates.push({ ...u, update: u.update + offset });
+    }
+    for (const entry of bundle.evals) {
+      const baseLabel = entry.label || `u${entry.update}`;
+      allEvals.push({
+        ...entry,
+        update: entry.update + offset,
+        label: multi ? `${ver} ${baseLabel}` : baseLabel,
+      });
+    }
+    for (const ev of bundle.events) {
+      allEvents.push(multi ? { ...ev, version: ver } : ev);
+    }
+    for (const tr of bundle.traces) {
+      allTraces.push({
+        ...tr,
+        update: tr.update + offset,
+        label: multi ? `${ver} u${updateFmt.format(tr.update)}` : `u${updateFmt.format(tr.update)}`,
+        isBest: false,
+        isLatest: false,
+      });
+    }
+    for (const study of bundle.studies) {
+      allStudies.push({ ...study, id: `${bundle.name}:${study.id}` });
+    }
+    if (bundle.reference) reference = bundle.reference;
+    offset += maxUpdate;
+  }
+
+  // Deduplicate merged traces by cumulative update, recompute global best & latest, and thin to `maxTraceCurves`.
+  const traceByUpdate = new Map<number, RlTraceSnapshot>();
+  for (const tr of allTraces) traceByUpdate.set(tr.update, tr);
+  const sortedTraces = Array.from(traceByUpdate.values()).sort((a, b) => a.update - b.update);
+  if (sortedTraces.length) {
+    let bestIdx = 0;
+    let bestMed = sortedTraces[0].medianSurvival ?? -Infinity;
+    for (let i = 1; i < sortedTraces.length; i++) {
+      const med = sortedTraces[i].medianSurvival ?? -Infinity;
+      if (med > bestMed) {
+        bestMed = med;
+        bestIdx = i;
+      }
+    }
+    sortedTraces[bestIdx].isBest = true;
+    sortedTraces[sortedTraces.length - 1].isLatest = true;
+  }
+  let traces = sortedTraces;
+  if (sortedTraces.length > maxTraceCurves) {
+    const keep = new Set<number>([0, sortedTraces.length - 1]);
+    const bestIdx = sortedTraces.findIndex((s) => s.isBest);
+    if (bestIdx >= 0) keep.add(bestIdx);
+    const remaining = maxTraceCurves - keep.size;
+    for (let i = 1; i <= remaining; i++) {
+      keep.add(Math.round((i * (sortedTraces.length - 1)) / (remaining + 1)));
+    }
+    traces = sortedTraces.filter((_, idx) => keep.has(idx));
+  }
+
+  const activeName = active?.prefix ? active.prefix.slice(active.prefix.indexOf(':rl:') + ':rl:'.length) : null;
+  const activeBundle = (activeName ? ordered.find((b) => b.name === activeName) : null) ?? ordered[ordered.length - 1];
+  const baseStatus = activeBundle.status ?? [...ordered].reverse().find((b) => b.status)?.status ?? null;
+  const combinedStatus: RlStatus | null = baseStatus
+    ? {
+        ...baseStatus,
+        update: totalUpdates,
+        gamesPlayed: totalGames,
+        gameHours: totalHours,
+        startedAt: earliestStart || baseStatus.startedAt,
+      }
+    : null;
+
+  return {
+    studies: allStudies.sort((a, b) => Date.parse(b.time) - Date.parse(a.time)),
+    runTitle: active?.title || activeBundle.status?.title || defaultTitle,
+    runName: activeBundle.name,
+    available: true,
+    status: combinedStatus,
+    updates: spanUpdates(allUpdates),
+    evalPoints: thinEvals(allEvals).map((entry) => ({ ...entry, seeds: null })),
+    evalRows: allEvals
+      .slice(-tableRows)
+      .reverse()
+      .map((entry) => ({ ...entry, seeds: null })),
+    best: bestEval(allEvals),
+    events: allEvents.sort((a, b) => Date.parse(b.time) - Date.parse(a.time)).slice(0, 40),
+    reference,
+    traces,
+    seedEvals: thinSeedEvals(allEvals),
+    boundaries,
+  };
+}
+
+export async function readRlDashboard(): Promise<RlDashboard> {
   try {
     const redis = getRedisClient();
-    const active = parseActiveRun(await redis.get(rlKeys.active));
-    const run = requested ?? active?.prefix;
-    if (!run) return { ...emptyDashboard, runTitle: defaultTitle, available: true };
-    const keys = runKeys(run);
-    const [status, updates, evals, events, studies, rawReference, rawTraces] = await redis
-      .multi()
-      .get(keys.status)
-      .lrange(keys.updates, 0, -1)
-      .lrange(keys.evals, 0, -1)
-      .lrange(keys.events, -40, -1)
-      .hgetall(keys.studies)
-      .get(keys.reference)
-      .hgetall(keys.traces)
-      .exec()
-      .then((replies) => (replies ?? []).map(([error, value]) => (error ? null : value)));
+    const [rawActive, rawRunsHash] = await Promise.all([redis.get(rlKeys.active), redis.hgetall(rlKeys.runs)]);
+    const active = parseActiveRun(rawActive);
+    const nameSet = new Set(Object.keys(rawRunsHash ?? {}).filter((name) => runPrefix(name) !== null));
+    if (active) {
+      const activeName = active.prefix.slice(active.prefix.indexOf(':rl:') + ':rl:'.length);
+      if (runPrefix(activeName)) nameSet.add(activeName);
+    }
+    const names = Array.from(nameSet)
+      .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+      .slice(-maxRuns);
+    if (!names.length) return { ...emptyDashboard, runTitle: active?.title || defaultTitle, available: true };
+
+    const multi = redis.multi();
+    for (const name of names) {
+      const keys = runKeys(runPrefix(name)!);
+      multi
+        .get(keys.status)
+        .lrange(keys.updates, 0, -1)
+        .lrange(keys.evals, 0, -1)
+        .lrange(keys.events, -40, -1)
+        .hgetall(keys.studies)
+        .get(keys.reference)
+        .hgetall(keys.traces);
+    }
+    const replies = ((await multi.exec()) ?? []).map(([error, value]) => (error ? null : value));
     const list = (value: unknown) =>
       Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-    const runUpdates = list(updates).map(parseUpdate).filter(present);
-    const runEvals = list(evals).map(parseEval).filter(present);
-    const runStatus = parseStatus(typeof status === 'string' ? status : null);
-    const reference = parseReference(typeof rawReference === 'string' ? rawReference : null);
-    const tracesHash =
-      rawTraces && typeof rawTraces === 'object' && !Array.isArray(rawTraces)
-        ? (rawTraces as Record<string, string>)
-        : null;
-    const traces = parseTraceSnapshots(tracesHash);
-    const seedEvals = thinSeedEvals(runEvals);
-    return {
-      studies: Object.entries(studies ?? {})
-        .flatMap(([id, raw]) => {
+
+    const bundles: RlRunBundle[] = names.map((name, i) => {
+      const base = i * 7;
+      const rawStatus = replies[base];
+      const rawUpdates = replies[base + 1];
+      const rawEvals = replies[base + 2];
+      const rawEvents = replies[base + 3];
+      const rawStudies = replies[base + 4];
+      const rawReference = replies[base + 5];
+      const rawTraces = replies[base + 6];
+      const studiesObj =
+        rawStudies && typeof rawStudies === 'object' && !Array.isArray(rawStudies)
+          ? (rawStudies as Record<string, string>)
+          : {};
+      const tracesObj =
+        rawTraces && typeof rawTraces === 'object' && !Array.isArray(rawTraces)
+          ? (rawTraces as Record<string, string>)
+          : null;
+      return {
+        name,
+        status: parseStatus(typeof rawStatus === 'string' ? rawStatus : null),
+        updates: list(rawUpdates).map(parseUpdate).filter(present),
+        evals: list(rawEvals).map(parseEval).filter(present),
+        events: list(rawEvents).map(parseEvent).filter(present),
+        studies: Object.entries(studiesObj).flatMap(([id, raw]) => {
           const row = typeof raw === 'string' ? parse(raw) : null;
           if (!row || !text(row.title) || !time(row.time) || !text(row.summary)) return [];
           return [{ id, title: text(row.title), time: time(row.time), summary: text(row.summary, 2000) }];
-        })
-        .sort((a, b) => Date.parse(b.time) - Date.parse(a.time)),
-      runTitle: active?.prefix === run ? active.title : runStatus?.title || runName || defaultTitle,
-      runName: run.slice(run.indexOf(':rl:') + ':rl:'.length),
-      available: true,
-      status: runStatus,
-      updates: spanUpdates(runUpdates),
-      evalPoints: thinEvals(runEvals).map((entry) => ({ ...entry, seeds: null })),
-      evalRows: runEvals
-        .slice(-tableRows)
-        .reverse()
-        .map((entry) => ({ ...entry, seeds: null })),
-      best: bestEval(runEvals),
-      events: list(events).map(parseEvent).filter(present).reverse(),
-      reference,
-      traces,
-      seedEvals,
-    };
+        }),
+        reference: parseReference(typeof rawReference === 'string' ? rawReference : null),
+        traces: parseTraceSnapshots(tracesObj, 20),
+      };
+    });
+
+    return combineRlRuns(bundles, active);
   } catch (error) {
     console.error('Vampire Survivors RL dashboard read failed:', error);
-    return { ...emptyDashboard, runTitle: requested ? runName! : defaultTitle, available: false };
+    return { ...emptyDashboard, runTitle: defaultTitle, available: false };
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestEval,
+  combineRlRuns,
   parseActiveRun,
   parseEval,
   parseEvent,
@@ -15,6 +16,7 @@ import {
   thinEvals,
   thinSeedEvals,
   type RlEval,
+  type RlRunBundle,
   type RlUpdate,
 } from '~/utils/vampireSurvivors/rl.server';
 import { pointNear } from '~/utils/vampireSurvivors/rlCompare';
@@ -415,5 +417,95 @@ describe('showcase seeds and 48-seed distribution parsers', () => {
     const kept = thinSeedEvals(evals, 10);
     expect(kept.map((e) => e.update)).toEqual([80, 160]);
     expect(kept[0].seeds[0]).toEqual({ seed: 411001, survived: 820, level: 15, kills: 2000, xp: 1100 });
+  });
+
+  it('stitches sequential versions onto one continuous cumulative timeline', () => {
+    const bundles: RlRunBundle[] = [
+      {
+        name: 'ppo-direct:v7',
+        status: parseStatus(
+          JSON.stringify({
+            phase: 'train',
+            update: 40,
+            time: '2026-12-05T12:30:00Z',
+            startedAt: '2026-12-05T12:20:00Z',
+            gamesPlayed: 200,
+            gameHours: 50,
+            title: 'Direct-control PPO, u3160 baseline',
+          }),
+        ),
+        updates: [parseUpdate(JSON.stringify({ update: 40, games: 200, meanSurvival: 1000 }))!],
+        evals: [
+          parseEval(
+            JSON.stringify({
+              label: 'u40',
+              set: 'eval',
+              update: 40,
+              time: '2026-12-05T12:29:00Z',
+              medianSurvival: 1017,
+              seeds: [[411001, 1017, 20, 3000, 2000]],
+            }),
+          )!,
+        ],
+        events: [parseEvent(JSON.stringify({ time: '2026-12-05T12:29:00Z', text: 'new best v7' }))!],
+        studies: [],
+        reference: null,
+        traces: parseTraceSnapshots({
+          latest: JSON.stringify({ update: 40, medianSurvival: 1017, seeds: { 411001: [[0, 1, 0, 0, 100]] } }),
+        }),
+      },
+      {
+        name: 'ppo-direct:v6',
+        status: parseStatus(
+          JSON.stringify({
+            phase: 'stopped',
+            update: 1000,
+            time: '2026-12-05T08:00:00Z',
+            startedAt: '2026-12-04T15:00:00Z',
+            gamesPlayed: 5000,
+            gameHours: 1200,
+            title: 'Direct-control PPO, imitation warm start',
+          }),
+        ),
+        updates: [parseUpdate(JSON.stringify({ update: 500, games: 2500, meanSurvival: 900 }))!],
+        evals: [
+          parseEval(
+            JSON.stringify({
+              label: 'u600',
+              set: 'eval',
+              update: 600,
+              time: '2026-12-05T04:00:00Z',
+              medianSurvival: 1208,
+              seeds: [[411001, 1208, 22, 3400, 2600]],
+            }),
+          )!,
+        ],
+        events: [parseEvent(JSON.stringify({ time: '2026-12-05T04:00:00Z', text: 'new best v6' }))!],
+        studies: [],
+        reference: null,
+        traces: parseTraceSnapshots({
+          best: JSON.stringify({ update: 600, medianSurvival: 1208, seeds: { 411001: [[0, 1, 0, 0, 100]] } }),
+        }),
+      },
+    ];
+    const combined = combineRlRuns(bundles, {
+      prefix: '{vampire-survivors}:rl:ppo-direct:v7',
+      title: 'Direct-control PPO, u3160 baseline',
+    });
+    expect(combined.status).toMatchObject({ phase: 'train', update: 1040, gamesPlayed: 5200, gameHours: 1250 });
+    expect(combined.boundaries).toEqual([
+      { label: 'v6', title: 'Direct-control PPO, imitation warm start', update: 0 },
+      { label: 'v7', title: 'Direct-control PPO, u3160 baseline', update: 1000 },
+    ]);
+    expect(combined.evalPoints.map((e) => ({ label: e.label, update: e.update }))).toEqual([
+      { label: 'v6 u600', update: 600 },
+      { label: 'v7 u40', update: 1040 },
+    ]);
+    expect(combined.best?.label).toBe('v6 u600');
+    expect(combined.traces.map((t) => ({ label: t.label, isBest: t.isBest, isLatest: t.isLatest }))).toEqual([
+      { label: 'v6 u600', isBest: true, isLatest: false },
+      { label: 'v7 u40', isBest: false, isLatest: true },
+    ]);
+    expect(combined.events.map((e) => `${e.version}:${e.text}`)).toEqual(['v7:new best v7', 'v6:new best v6']);
   });
 });
