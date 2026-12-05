@@ -212,6 +212,9 @@ describe('learner metrics', () => {
       parseUpdate(JSON.stringify({ update: 3, kl: 0.0013, valueLoss: 'high', clipFrac: null, entropyMode: 0.7 }))
         ?.metrics,
     ).toEqual({ kl: 0.0013 });
+    expect(parseUpdate('{"update": 2022, "games": 52, "kl": 0.0127, "gradNorm": Infinity}')?.metrics).toEqual({
+      kl: 0.0127,
+    });
   });
 
   it('averages each metric over the updates that report it', () => {

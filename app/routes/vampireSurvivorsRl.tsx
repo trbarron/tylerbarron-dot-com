@@ -320,6 +320,8 @@ function LearningCurves({ updates }: { updates: RlUpdateSpan[] }) {
 
 const cell = 'border-x-0 border-y border-gray-200 px-3 py-2 whitespace-nowrap tabular-nums';
 const header = 'border-b-2 border-black bg-gray-100 text-left font-mono text-xs uppercase';
+const moreToggle =
+  'font-neo mt-0.5 cursor-pointer border-0 bg-transparent p-0 text-[10px] font-bold tracking-wider text-black uppercase underline underline-offset-2 hover:bg-transparent hover:text-neutral-700';
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -386,27 +388,32 @@ function pointAtTime(points: RlTracePoint[], t: number): RlTracePoint | null {
   return chosen;
 }
 
-/** Six fixed evaluation seeds plotted over in-game survival time across milestone generations vs the planner. */
+/** Six fixed evaluation seeds plotted over in-game survival time across milestone generations. */
 function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: RlTraceSnapshot[] }) {
   const [metric, setMetric] = useState<TraceMetric>('level');
   const [selectedUpdate, setSelectedUpdate] = useState<number | null>(null);
+  const [showPlanner, setShowPlanner] = useState(false);
+  const [showAllMobile, setShowAllMobile] = useState(false);
   const [hover, setHover] = useState<{ seed: number; t: number } | null>(null);
 
   const seedList = reference.showcaseSeeds.slice(0, 6);
-  if (!seedList.length || (!traces.length && !Object.keys(reference.plannerTraces).length)) return null;
+  const hasPlannerTraces = Object.keys(reference.plannerTraces).length > 0;
+  if (!seedList.length || (!traces.length && !hasPlannerTraces)) return null;
 
   const activeTrace =
     (selectedUpdate !== null ? traces.find((tr) => tr.update === selectedUpdate) : null) ??
     traces.find((tr) => tr.isLatest) ??
     traces[traces.length - 1] ??
     null;
+  const otherTraces = activeTrace ? traces.filter((tr) => tr.update !== activeTrace.update) : [];
+  const plannerVisible = showPlanner || !traces.length;
   const metricDef = traceMetrics.find((m) => m.key === metric) ?? traceMetrics[0];
   const refBySeed = new Map<number, RlSeedResult>(reference.eval.map((row) => [row.seed, row]));
 
   const allPoints: RlTracePoint[] = [];
   for (const seed of seedList) {
     const key = String(seed);
-    if (reference.plannerTraces[key]) allPoints.push(...reference.plannerTraces[key]);
+    if (plannerVisible && reference.plannerTraces[key]) allPoints.push(...reference.plannerTraces[key]);
     for (const tr of traces) {
       if (tr.seeds[key]) allPoints.push(...tr.seeds[key]);
     }
@@ -431,7 +438,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
 
   return (
     <div className="p-3 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1" role="group" aria-label="Y-axis metric">
           {traceMetrics.map((m) => (
             <button
@@ -445,34 +452,84 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
             </button>
           ))}
         </div>
-        {traces.length > 0 && (
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Highlighted checkpoint">
-            {traces.map((tr) => {
-              const active = activeTrace?.update === tr.update;
-              return (
-                <button
-                  key={tr.update}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSelectedUpdate(tr.update)}
-                  className={toggleClass(active)}
-                >
-                  {traceTag(tr)}
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Checkpoint and reference toggles">
+          {traces.map((tr) => {
+            const active = activeTrace?.update === tr.update;
+            return (
+              <button
+                key={tr.update}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedUpdate(tr.update)}
+                className={toggleClass(active)}
+              >
+                {traceTag(tr)}
+              </button>
+            );
+          })}
+          {hasPlannerTraces && traces.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={showPlanner}
+              onClick={() => setShowPlanner((prev) => !prev)}
+              className={toggleClass(showPlanner)}
+            >
+              Show planner
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div
+        aria-label="Chart legend"
+        className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-2 border-black bg-gray-50 px-3 py-1.5 font-mono text-[11px]"
+      >
+        {activeTrace && (
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-flex items-center">
+              <span className="block h-0.5 w-4 bg-black" />
+              <span className="block size-1.5 bg-black" />
+            </span>
+            <span className="font-semibold">{traceTag(activeTrace)}</span>
+          </span>
+        )}
+        {otherTraces.length > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-gray-600">
+            <span aria-hidden="true" className="inline-flex items-center">
+              <span className="block h-0.5 w-4 bg-gray-400" />
+              <span className="block size-1.5 bg-gray-400" />
+            </span>
+            <span>Other: {otherTraces.map((tr) => `u${number.format(tr.update)}`).join(', ')}</span>
+          </span>
+        )}
+        {plannerVisible && hasPlannerTraces && (
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-flex items-center">
+              <span className="block w-4 border-t-2 border-dashed border-black" />
+              <span className="block size-1.5 rounded-full border border-black bg-white" />
+            </span>
+            <span>Planner</span>
+          </span>
+        )}
+        {waveMarks.length > 0 && (
+          <span className="inline-flex items-center gap-1.5 text-gray-500">
+            <span aria-hidden="true" className="block h-3 border-l border-dashed border-gray-400" />
+            <span>{waveMarks.map(clock).join(' · ')}</span>
+          </span>
         )}
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {seedList.map((seed) => {
+        {seedList.map((seed, seedIdx) => {
           const key = String(seed);
           const plannerPts = reference.plannerTraces[key] ?? [];
           const plannerEnd = plannerPts[plannerPts.length - 1] ?? null;
           const plannerRow = refBySeed.get(seed) ?? null;
           const activePts = activeTrace?.seeds[key] ?? [];
           const activeEnd = activePts[activePts.length - 1] ?? null;
+          const compareTrace = otherTraces[0] ?? null;
+          const comparePts = compareTrace?.seeds[key] ?? [];
+          const compareEnd = comparePts[comparePts.length - 1] ?? null;
           const pick = (event: PointerEvent<HTMLDivElement>) => {
             const box = event.currentTarget.getBoundingClientRect();
             if (!box.width) return;
@@ -480,7 +537,10 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
             setHover({ seed, t: Math.round(ratio * xMax) });
           };
           return (
-            <figure key={seed} className="m-0 border-2 border-black p-3">
+            <figure
+              key={seed}
+              className={`m-0 border-2 border-black p-3 ${!showAllMobile && seedIdx >= 3 ? 'hidden sm:block' : ''}`}
+            >
               <figcaption className="flex items-baseline justify-between gap-2">
                 <span className="font-mono text-[10px] font-semibold uppercase">Seed {seed}</span>
                 <span className="font-mono text-xs font-extrabold tabular-nums">
@@ -489,14 +549,21 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
                     : '—'}
                 </span>
               </figcaption>
-              <p className="m-0 font-mono text-[10px] text-gray-600">
-                Planner{' '}
-                {plannerRow
-                  ? `${clock(plannerRow.survived)} · lv ${plannerRow.level} · ${number.format(plannerRow.kills)} kills`
-                  : plannerEnd
-                    ? `${clock(plannerEnd.t)} · lv ${plannerEnd.level}`
-                    : '—'}
-              </p>
+              {(compareTrace || (plannerVisible && (plannerRow || plannerEnd))) && (
+                <p className="m-0 font-mono text-[10px] text-gray-600">
+                  {compareTrace && compareEnd
+                    ? `u${number.format(compareTrace.update)} ${clock(compareEnd.t)} · ${metricDef.label.toLowerCase()} ${metricDef.format(compareEnd[metric])}`
+                    : ''}
+                  {compareTrace && compareEnd && plannerVisible && (plannerRow || plannerEnd) ? ' · ' : ''}
+                  {plannerVisible && (plannerRow || plannerEnd)
+                    ? `Planner ${
+                        plannerRow
+                          ? `${clock(plannerRow.survived)} · lv ${plannerRow.level}`
+                          : `${clock(plannerEnd!.t)} · lv ${plannerEnd!.level}`
+                      }`
+                    : ''}
+                </p>
+              )}
               <div
                 role="img"
                 aria-label={`Seed ${seed} ${metricDef.label} over survival time`}
@@ -535,11 +602,10 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
                 >
-                  {traces.map((tr, i) => {
-                    if (activeTrace && tr.update === activeTrace.update) return null;
+                  {otherTraces.map((tr, i) => {
                     const pts = tr.seeds[key];
                     if (!pts?.length) return null;
-                    const shade = i >= traces.length - 2 ? 'stroke-gray-400' : 'stroke-gray-300';
+                    const shade = i >= otherTraces.length - 1 ? 'stroke-gray-400' : 'stroke-gray-300';
                     return (
                       <polyline
                         key={tr.update}
@@ -550,7 +616,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
                       />
                     );
                   })}
-                  {plannerPts.length > 0 && (
+                  {plannerVisible && plannerPts.length > 0 && (
                     <polyline
                       points={polyline(plannerPts)}
                       className="fill-none stroke-black"
@@ -568,7 +634,20 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
                     />
                   )}
                 </svg>
-                {plannerEnd && (
+                {otherTraces.map((tr) => {
+                  const pts = tr.seeds[key];
+                  const end = pts?.[pts.length - 1];
+                  if (!end) return null;
+                  return (
+                    <span
+                      key={`end-${tr.update}`}
+                      aria-hidden="true"
+                      className="absolute size-1.5 -translate-x-1/2 translate-y-1/2 bg-gray-400"
+                      style={{ left: `${left(end.t)}%`, bottom: `${bottom(end[metric])}%` }}
+                    />
+                  );
+                })}
+                {plannerVisible && plannerEnd && (
                   <span
                     aria-hidden="true"
                     className="absolute size-2 -translate-x-1/2 translate-y-1/2 rounded-full border border-black bg-white"
@@ -601,12 +680,32 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
         })}
       </div>
 
+      {seedList.length > 3 && (
+        <div className="mt-2 sm:hidden">
+          <button
+            type="button"
+            aria-expanded={showAllMobile}
+            onClick={() => setShowAllMobile((prev) => !prev)}
+            className={moreToggle}
+          >
+            {showAllMobile ? 'Show fewer' : `Show all ${seedList.length}`}
+          </button>
+        </div>
+      )}
+
       <p className="m-0 mt-3 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
         Seed {hoverSeed} · {hover ? `at ${clock(hover.t)}` : 'end of game'}
         {activeTrace && hoverRlPt
           ? ` · ${traceTag(activeTrace)}: ${metricDef.format(hoverRlPt[metric])} ${metricDef.label.toLowerCase()} (${clock(hoverRlPt.t)})`
           : ''}
-        {hoverRefPt
+        {otherTraces.map((tr) => {
+          const pts = tr.seeds[hoverKey] ?? [];
+          const pt = hover ? pointAtTime(pts, hover.t) : (pts[pts.length - 1] ?? null);
+          return pt
+            ? ` · u${number.format(tr.update)}: ${metricDef.format(pt[metric])} ${metricDef.label.toLowerCase()} (${clock(pt.t)})`
+            : '';
+        })}
+        {plannerVisible && hoverRefPt
           ? ` · Planner: ${metricDef.format(hoverRefPt[metric])} ${metricDef.label.toLowerCase()} (${clock(hoverRefPt.t)})`
           : ''}
       </p>
@@ -618,7 +717,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
 function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; reference: RlReference | null }) {
   const [metric, setMetric] = useState<ScatterMetric>('level');
   const [checkpointIndex, setCheckpointIndex] = useState<number | null>(null);
-  const [showPlanner, setShowPlanner] = useState(true);
+  const [showPlanner, setShowPlanner] = useState(false);
   const [selectedSeed, setSelectedSeed] = useState<number | null>(null);
 
   if (!seedEvals.length) return null;
@@ -634,7 +733,9 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
   const plannerBySeed = new Map<number, RlSeedResult>(plannerRows.map((row) => [row.seed, row]));
   const metricDef = scatterMetrics.find((m) => m.key === metric) ?? scatterMetrics[0];
 
-  const allRows = [...seedEvals.flatMap((ev) => ev.seeds), ...plannerRows];
+  const allRows = showPlanner
+    ? [...seedEvals.flatMap((ev) => ev.seeds), ...plannerRows]
+    : seedEvals.flatMap((ev) => ev.seeds);
   const maxT = Math.max(600, ...allRows.map((row) => row.survived));
   const xStep = niceTimeStep(maxT, 4);
   const xMax = Math.max(xStep, Math.ceil(maxT / xStep) * xStep);
@@ -700,7 +801,7 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
               onClick={() => setShowPlanner((prev) => !prev)}
               className={toggleClass(showPlanner)}
             >
-              Planner
+              Show planner
             </button>
           )}
         </div>
@@ -819,7 +920,7 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
         <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
           Seed {activeRow.seed} · {current.label}: {clock(activeRow.survived)}, lv {activeRow.level},{' '}
           {number.format(activeRow.kills)} kills, {number.format(activeRow.xp)} XP
-          {pairedRef
+          {showPlanner && pairedRef
             ? ` · Planner: ${clock(pairedRef.survived)}, lv ${pairedRef.level}, ${number.format(pairedRef.kills)} kills (${signed(activeRow.survived - pairedRef.survived)})`
             : ''}
         </p>
@@ -828,70 +929,91 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
   );
 }
 
-/** Compact table of training runs for switching or comparing older experiments. */
+/** Previous training runs collapsed behind a spoiler by default (auto-open when viewing an earlier run). */
 function RunHistory({ runs, shown, now }: { runs: RlRun[]; shown: string | null; now: number }) {
+  const latestRun = runs[runs.length - 1];
+  const earlierCount = runs.filter((run) => run.name !== latestRun?.name).length;
+  const viewingEarlier = Boolean(shown && latestRun && shown !== latestRun.name);
   return (
-    <div className="p-3 sm:p-5">
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <div className="overflow-x-auto border-2 border-black" tabIndex={0} role="region" aria-label="Run table">
-        <table className="w-full border-collapse border-0 text-sm">
-          <thead className={header}>
-            <tr>
-              {[
-                'Run',
-                'Move',
-                'Level shaping',
-                'Restarts',
-                'Updates',
-                'Game hours',
-                'Best',
-                'Latest',
-                'Median lvl',
-                'Status',
-              ].map((column) => (
-                <th key={column} scope="col" className={cell}>
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {runs.map((run) => {
-              const latest = run.points[run.points.length - 1];
-              return (
-                <tr
-                  key={run.name}
-                  aria-current={run.name === shown ? 'true' : undefined}
-                  className={`border-b border-gray-200 last:border-b-0 ${run.name === shown ? 'bg-gray-50' : ''}`}
-                >
-                  <th
-                    scope="row"
-                    className={`${cell} bg-transparent text-left font-semibold tracking-normal text-black normal-case`}
-                  >
-                    <Link to={`?run=${run.name}`}>{run.name}</Link>
+    <details open={viewingEarlier} className="group/panel border-4 border-black bg-white">
+      <summary className="group/head flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 hover:bg-black hover:text-white [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block text-sm font-extrabold tracking-wider uppercase">
+            Previous runs <span className="font-mono">{earlierCount}</span>
+          </span>
+          <span className="block text-xs text-neutral-600 group-hover/head:text-white/70">
+            Click a run to inspect it.
+          </span>
+        </span>
+        <span aria-hidden="true" className="text-sm font-bold group-open/panel:rotate-180">
+          ↓
+        </span>
+      </summary>
+      <div className="border-t-4 border-black p-3 sm:p-5">
+        <p className="m-0 mb-3 text-xs text-neutral-600">Median lvl is the median character level at game end.</p>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+        <div className="overflow-x-auto border-2 border-black" tabIndex={0} role="region" aria-label="Run table">
+          <table className="w-full border-collapse border-0 text-sm">
+            <thead className={header}>
+              <tr>
+                {[
+                  'Run',
+                  'Move',
+                  'Level shaping',
+                  'Restarts',
+                  'Updates',
+                  'Game hours',
+                  'Best',
+                  'Latest',
+                  'Median lvl',
+                  'Status',
+                ].map((column) => (
+                  <th key={column} scope="col" className={cell}>
+                    {column}
                   </th>
-                  <td className={cell}>{run.framesPerAction ? `${(run.framesPerAction / 60).toFixed(2)} s` : '—'}</td>
-                  <td className={cell}>
-                    {run.levelShaping
-                      ? `${run.levelShaping} × ${run.shapingTerm === 'upgrades' ? 'upgrades' : 'levels'}`
-                      : 'None'}
-                  </td>
-                  <td className={cell}>{run.restartShare ? `${Math.round(run.restartShare * 100)}%` : 'None'}</td>
-                  <td className={cell}>{number.format(run.update)}</td>
-                  <td className={cell}>
-                    {run.hoursPerUpdate === null ? '—' : number.format(Math.round(run.update * run.hoursPerUpdate))}
-                  </td>
-                  <td className={cell}>{run.best ? `${clock(run.best.medianSurvival)} at ${run.best.update}` : '—'}</td>
-                  <td className={cell}>{latest ? clock(latest.medianSurvival) : '—'}</td>
-                  <td className={cell}>{latest?.medianLevel ?? '—'}</td>
-                  <td className={cell}>{runStatus(run, now)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {runs.map((run) => {
+                const latest = run.points[run.points.length - 1];
+                return (
+                  <tr
+                    key={run.name}
+                    aria-current={run.name === shown ? 'true' : undefined}
+                    className={`border-b border-gray-200 last:border-b-0 ${run.name === shown ? 'bg-gray-50' : ''}`}
+                  >
+                    <th
+                      scope="row"
+                      className={`${cell} bg-transparent text-left font-semibold tracking-normal text-black normal-case`}
+                    >
+                      <Link to={`?run=${run.name}`}>{run.name}</Link>
+                    </th>
+                    <td className={cell}>{run.framesPerAction ? `${(run.framesPerAction / 60).toFixed(2)} s` : '—'}</td>
+                    <td className={cell}>
+                      {run.levelShaping
+                        ? `${run.levelShaping} × ${run.shapingTerm === 'upgrades' ? 'upgrades' : 'levels'}`
+                        : 'None'}
+                    </td>
+                    <td className={cell}>{run.restartShare ? `${Math.round(run.restartShare * 100)}%` : 'None'}</td>
+                    <td className={cell}>{number.format(run.update)}</td>
+                    <td className={cell}>
+                      {run.hoursPerUpdate === null ? '—' : number.format(Math.round(run.update * run.hoursPerUpdate))}
+                    </td>
+                    <td className={cell}>
+                      {run.best ? `${clock(run.best.medianSurvival)} at ${run.best.update}` : '—'}
+                    </td>
+                    <td className={cell}>{latest ? clock(latest.medianSurvival) : '—'}</td>
+                    <td className={cell}>{latest?.medianLevel ?? '—'}</td>
+                    <td className={cell}>{runStatus(run, now)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </details>
   );
 }
 
@@ -906,7 +1028,6 @@ export default function VampireSurvivorsRl() {
     updates,
     evalPoints,
     evalRows,
-    best,
     events,
     reference,
     traces,
@@ -915,6 +1036,7 @@ export default function VampireSurvivorsRl() {
   } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
   const [now, setNow] = useState(serverNow);
+  const [showAllEvents, setShowAllEvents] = useState(false);
   usePolling(async () => {
     await revalidator.revalidate();
     setNow(Date.now());
@@ -968,7 +1090,7 @@ export default function VampireSurvivorsRl() {
                 <Stat label="Phase" value={status.phase} />
                 <Stat label="Update" value={number.format(status.update)} />
                 <Stat label="Games" value={number.format(status.gamesPlayed)} />
-                <Stat label="Best median" value={best ? clock(best.medianSurvival) : '—'} />
+                <Stat label="Game hours" value={number.format(Math.round(status.gameHours))} />
               </div>
               <p className="m-0 mt-3 text-sm">{status.detail}</p>
               {status.progress && (
@@ -992,10 +1114,6 @@ export default function VampireSurvivorsRl() {
                   </p>
                 </div>
               )}
-              <p className="m-0 mt-2 font-mono text-xs">
-                {number.format(status.gameHours)} game hours since{' '}
-                {status.startedAt ? new Date(status.startedAt).toISOString().slice(0, 10) : '—'}
-              </p>
             </div>
           )}
         </Panel>
@@ -1020,10 +1138,22 @@ export default function VampireSurvivorsRl() {
               }))}
           />
           {evalRows.length > 0 && (
-            <details className="border-t-2 border-black">
-              <summary className="cursor-pointer px-4 py-2 text-sm font-semibold">Evaluations</summary>
-              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Evaluation table">
+            <details className="group/evals border-t-2 border-black">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-extrabold tracking-wider uppercase hover:bg-black hover:text-white [&::-webkit-details-marker]:hidden">
+                <span>
+                  Evaluations <span className="font-mono">{evalRows.length}</span>
+                </span>
+                <span aria-hidden="true" className="text-sm font-bold group-open/evals:rotate-180">
+                  ↓
+                </span>
+              </summary>
+              <div
+                className="overflow-x-auto border-t-2 border-black"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabIndex={0}
+                role="region"
+                aria-label="Evaluation table"
+              >
                 <table className="w-full border-collapse border-0 text-sm">
                   <thead className={header}>
                     <tr>
@@ -1087,31 +1217,18 @@ export default function VampireSurvivorsRl() {
         </Panel>
 
         {reference && (traces.length > 0 || Object.keys(reference.plannerTraces).length > 0) && (
-          <Panel
-            title="Showcase seeds"
-            subtitle="Six fixed seeds from the 48-seed eval set over in-game time. Dashed line is the planner; solid black is the selected checkpoint."
-          >
+          <Panel title="Showcase seeds" subtitle="Six fixed seeds from the 48-seed eval set over in-game time.">
             <ShowcaseSeeds reference={reference} traces={traces} />
           </Panel>
         )}
 
         {seedEvals.length > 0 && (
-          <Panel
-            title="48-seed distribution"
-            subtitle="Each point is one of the 48 evaluation seeds. Hollow circles are the planner."
-          >
+          <Panel title="48-seed distribution" subtitle="Each point is one of the 48 evaluation seeds.">
             <SeedScatter seedEvals={seedEvals} reference={reference} />
           </Panel>
         )}
 
-        {runs.length > 1 && (
-          <Panel
-            title="Run history"
-            subtitle="Previous training runs. Click a run to inspect it. Median lvl is the median character level at game end."
-          >
-            <RunHistory runs={runs} shown={runName} now={now} />
-          </Panel>
-        )}
+        {runs.length > 1 && <RunHistory runs={runs} shown={runName} now={now} />}
 
         {studies.map((study) => (
           <Panel key={study.id} title={study.title}>
@@ -1120,19 +1237,33 @@ export default function VampireSurvivorsRl() {
         ))}
         <Panel title="Log">
           {events.length ? (
-            <ol className="m-0 list-none p-0 text-sm">
-              {events.map((event) => (
-                <li
-                  key={`${event.time}:${event.text}`}
-                  className="flex gap-3 border-b border-gray-200 px-4 py-2 last:border-b-0"
-                >
-                  <time className="shrink-0 font-mono text-xs tabular-nums" dateTime={event.time}>
-                    {event.time.slice(5, 16).replace('T', ' ')}
-                  </time>
-                  <span>{event.text}</span>
-                </li>
-              ))}
-            </ol>
+            <>
+              <ol className="m-0 list-none p-0 text-sm">
+                {(showAllEvents ? events : events.slice(0, 3)).map((event) => (
+                  <li
+                    key={`${event.time}:${event.text}`}
+                    className="flex gap-3 border-b border-gray-200 px-4 py-2 last:border-b-0"
+                  >
+                    <time className="shrink-0 font-mono text-xs tabular-nums" dateTime={event.time}>
+                      {event.time.slice(5, 16).replace('T', ' ')}
+                    </time>
+                    <span>{event.text}</span>
+                  </li>
+                ))}
+              </ol>
+              {events.length > 3 && (
+                <div className="px-4 pb-3">
+                  <button
+                    type="button"
+                    aria-expanded={showAllEvents}
+                    onClick={() => setShowAllEvents((prev) => !prev)}
+                    className={moreToggle}
+                  >
+                    {showAllEvents ? 'Show fewer' : `Show all ${events.length}`}
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <p className="m-0 p-4 text-sm">Nothing yet.</p>
           )}
