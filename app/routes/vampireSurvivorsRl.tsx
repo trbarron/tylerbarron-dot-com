@@ -12,18 +12,15 @@ import {
   readRlDashboard,
   type learnerMetrics,
   type RlEval,
-  type RlReference,
   type RlRunBoundary,
   type RlSeedEval,
-  type RlSeedResult,
   type RlTracePoint,
   type RlTraceSnapshot,
   type RlUpdateSpan,
 } from '~/utils/vampireSurvivors/rl.server';
 
 const title = 'Vampire Survivors RL';
-const description =
-  'A Vampire Survivors policy trained with PPO in a Rust port of the game and compared with a hand-written planner.';
+const description = 'A Vampire Survivors policy trained with PPO in a Rust port of the game.';
 const number = new Intl.NumberFormat('en-US');
 const staleMinutes = 30;
 
@@ -44,8 +41,6 @@ function clock(seconds: number | null) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-const signed = (seconds: number | null) => (seconds === null ? '—' : `${seconds > 0 ? '+' : ''}${seconds} s`);
-
 function ago(iso: string, now: number) {
   const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
   if (minutes < 1) return 'just now';
@@ -63,26 +58,23 @@ function niceTimeStep(span: number, ticks: number) {
 
 type Point = { x: number; y: number; label: string };
 
-/** One series over updates: a 2px line, square markers you can focus, and an optional reference line. */
+/** One series over updates: a 2px line and square markers you can focus. */
 function LineChart({
   points,
   name,
   yLabel,
   format,
-  reference,
   boundaries = [],
 }: {
   points: Point[];
   name: string;
   yLabel: string;
   format: (value: number) => string;
-  reference?: { value: number; label: string };
   boundaries?: RlRunBoundary[];
 }) {
   const [selected, select] = useState(points.length - 1);
   if (!points.length) return <p className="m-0 p-4 text-sm">No data yet.</p>;
   const values = points.map((p) => p.y);
-  if (reference) values.push(reference.value);
   const step = niceTimeStep(Math.max(60, Math.max(...values) - Math.min(...values)), 4);
   const yMin = Math.max(0, Math.floor(Math.min(...values) / step) * step);
   const yMax = Math.max(yMin + step, Math.ceil(Math.max(...values) / step) * step);
@@ -110,10 +102,6 @@ function LineChart({
   }
   const activeIndex = selected < 0 ? points.length - 1 : Math.min(selected, points.length - 1);
   const point = points[activeIndex];
-  const refLabelLeft =
-    reference !== undefined &&
-    Math.abs(points[0].y - reference.value) >= Math.abs(points[points.length - 1].y - reference.value);
-  const refBelow = reference !== undefined && bottom(reference.value) > 85;
   const pick = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     if (!box.width) return;
@@ -174,19 +162,6 @@ function LineChart({
             {number.format(x)}
           </span>
         ))}
-        {reference && (
-          <div
-            aria-hidden="true"
-            className="absolute w-full border-t-2 border-dashed border-black"
-            style={{ bottom: `${bottom(reference.value)}%` }}
-          >
-            <span
-              className={`absolute bg-white/90 px-1 font-mono text-[10px] ${refBelow ? 'top-1' : '-top-5'} ${refLabelLeft ? 'left-1.5' : 'right-1.5'}`}
-            >
-              {reference.label}
-            </span>
-          </div>
-        )}
         <svg
           aria-hidden="true"
           className="absolute inset-0 size-full overflow-visible"
@@ -439,16 +414,14 @@ function pointAtTime(points: RlTracePoint[], t: number): RlTracePoint | null {
 }
 
 /** Six fixed evaluation seeds plotted over in-game survival time across milestone generations. */
-function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: RlTraceSnapshot[] }) {
+function ShowcaseSeeds({ seeds, traces }: { seeds: number[]; traces: RlTraceSnapshot[] }) {
   const [metric, setMetric] = useState<TraceMetric>('level');
   const [selectedUpdate, setSelectedUpdate] = useState<number | null>(null);
-  const [showPlanner, setShowPlanner] = useState(false);
   const [showAllMobile, setShowAllMobile] = useState(false);
   const [hover, setHover] = useState<{ seed: number; t: number } | null>(null);
 
-  const seedList = reference.showcaseSeeds.slice(0, 6);
-  const hasPlannerTraces = Object.keys(reference.plannerTraces).length > 0;
-  if (!seedList.length || (!traces.length && !hasPlannerTraces)) return null;
+  const seedList = (seeds.length ? seeds : Object.keys(traces[0]?.seeds ?? {}).map(Number)).slice(0, 6);
+  if (!seedList.length || !traces.length) return null;
 
   const activeTrace =
     (selectedUpdate !== null ? traces.find((tr) => tr.update === selectedUpdate) : null) ??
@@ -456,14 +429,11 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
     traces[traces.length - 1] ??
     null;
   const otherTraces = activeTrace ? traces.filter((tr) => tr.update !== activeTrace.update) : [];
-  const plannerVisible = showPlanner || !traces.length;
   const metricDef = traceMetrics.find((m) => m.key === metric) ?? traceMetrics[0];
-  const refBySeed = new Map<number, RlSeedResult>(reference.eval.map((row) => [row.seed, row]));
 
   const allPoints: RlTracePoint[] = [];
   for (const seed of seedList) {
     const key = String(seed);
-    if (plannerVisible && reference.plannerTraces[key]) allPoints.push(...reference.plannerTraces[key]);
     for (const tr of traces) {
       if (tr.seeds[key]) allPoints.push(...tr.seeds[key]);
     }
@@ -482,9 +452,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
   const hoverSeed = hover?.seed ?? seedList[0];
   const hoverKey = String(hoverSeed);
   const hoverRlPts = activeTrace?.seeds[hoverKey] ?? [];
-  const hoverRefPts = reference.plannerTraces[hoverKey] ?? [];
   const hoverRlPt = hover ? pointAtTime(hoverRlPts, hover.t) : (hoverRlPts[hoverRlPts.length - 1] ?? null);
-  const hoverRefPt = hover ? pointAtTime(hoverRefPts, hover.t) : (hoverRefPts[hoverRefPts.length - 1] ?? null);
 
   return (
     <div className="p-3 sm:p-5">
@@ -502,7 +470,7 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Checkpoint and reference toggles">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Checkpoint selection">
           {traces.map((tr) => {
             const active = activeTrace?.update === tr.update;
             return (
@@ -517,16 +485,6 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
               </button>
             );
           })}
-          {hasPlannerTraces && traces.length > 0 && (
-            <button
-              type="button"
-              aria-pressed={showPlanner}
-              onClick={() => setShowPlanner((prev) => !prev)}
-              className={toggleClass(showPlanner)}
-            >
-              Show planner
-            </button>
-          )}
         </div>
       </div>
 
@@ -552,15 +510,6 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
             <span>Other: {otherTraces.map((tr) => traceName(tr)).join(', ')}</span>
           </span>
         )}
-        {plannerVisible && hasPlannerTraces && (
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-flex items-center">
-              <span className="block w-4 border-t-2 border-dashed border-black" />
-              <span className="block size-1.5 rounded-full border border-black bg-white" />
-            </span>
-            <span>Planner</span>
-          </span>
-        )}
         {waveMarks.length > 0 && (
           <span className="inline-flex items-center gap-1.5 text-gray-500">
             <span aria-hidden="true" className="block h-3 border-l border-dashed border-gray-400" />
@@ -572,9 +521,6 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {seedList.map((seed, seedIdx) => {
           const key = String(seed);
-          const plannerPts = reference.plannerTraces[key] ?? [];
-          const plannerEnd = plannerPts[plannerPts.length - 1] ?? null;
-          const plannerRow = refBySeed.get(seed) ?? null;
           const activePts = activeTrace?.seeds[key] ?? [];
           const activeEnd = activePts[activePts.length - 1] ?? null;
           const compareTrace = otherTraces[0] ?? null;
@@ -599,19 +545,9 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
                     : '—'}
                 </span>
               </figcaption>
-              {(compareTrace || (plannerVisible && (plannerRow || plannerEnd))) && (
+              {compareTrace && compareEnd && (
                 <p className="m-0 font-mono text-[10px] text-gray-600">
-                  {compareTrace && compareEnd
-                    ? `${traceName(compareTrace)} ${clock(compareEnd.t)} · ${metricDef.label.toLowerCase()} ${metricDef.format(compareEnd[metric])}`
-                    : ''}
-                  {compareTrace && compareEnd && plannerVisible && (plannerRow || plannerEnd) ? ' · ' : ''}
-                  {plannerVisible && (plannerRow || plannerEnd)
-                    ? `Planner ${
-                        plannerRow
-                          ? `${clock(plannerRow.survived)} · lv ${plannerRow.level}`
-                          : `${clock(plannerEnd!.t)} · lv ${plannerEnd!.level}`
-                      }`
-                    : ''}
+                  {`${traceName(compareTrace)} ${clock(compareEnd.t)} · ${metricDef.label.toLowerCase()} ${metricDef.format(compareEnd[metric])}`}
                 </p>
               )}
               <div
@@ -666,15 +602,6 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
                       />
                     );
                   })}
-                  {plannerVisible && plannerPts.length > 0 && (
-                    <polyline
-                      points={polyline(plannerPts)}
-                      className="fill-none stroke-black"
-                      strokeWidth={1.5}
-                      strokeDasharray="4 3"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  )}
                   {activePts.length > 0 && (
                     <polyline
                       points={polyline(activePts)}
@@ -697,13 +624,6 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
                     />
                   );
                 })}
-                {plannerVisible && plannerEnd && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute size-2 -translate-x-1/2 translate-y-1/2 rounded-full border border-black bg-white"
-                    style={{ left: `${left(plannerEnd.t)}%`, bottom: `${bottom(plannerEnd[metric])}%` }}
-                  />
-                )}
                 {activeEnd && (
                   <span
                     aria-hidden="true"
@@ -755,19 +675,15 @@ function ShowcaseSeeds({ reference, traces }: { reference: RlReference; traces: 
             ? ` · ${traceName(tr)}: ${metricDef.format(pt[metric])} ${metricDef.label.toLowerCase()} (${clock(pt.t)})`
             : '';
         })}
-        {plannerVisible && hoverRefPt
-          ? ` · Planner: ${metricDef.format(hoverRefPt[metric])} ${metricDef.label.toLowerCase()} (${clock(hoverRefPt.t)})`
-          : ''}
       </p>
     </div>
   );
 }
 
 /** 48-seed scatter plot: survival time (X) vs toggleable Level / Kills / XP (Y), with checkpoint scrubber. */
-function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; reference: RlReference | null }) {
+function SeedScatter({ seedEvals }: { seedEvals: RlSeedEval[] }) {
   const [metric, setMetric] = useState<ScatterMetric>('level');
   const [checkpointIndex, setCheckpointIndex] = useState<number | null>(null);
-  const [showPlanner, setShowPlanner] = useState(false);
   const [selectedSeed, setSelectedSeed] = useState<number | null>(null);
 
   if (!seedEvals.length) return null;
@@ -779,13 +695,9 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
   );
   const idx = checkpointIndex === null ? seedEvals.length - 1 : Math.min(checkpointIndex, seedEvals.length - 1);
   const current = seedEvals[idx];
-  const plannerRows = reference?.eval ?? [];
-  const plannerBySeed = new Map<number, RlSeedResult>(plannerRows.map((row) => [row.seed, row]));
   const metricDef = scatterMetrics.find((m) => m.key === metric) ?? scatterMetrics[0];
 
-  const allRows = showPlanner
-    ? [...seedEvals.flatMap((ev) => ev.seeds), ...plannerRows]
-    : seedEvals.flatMap((ev) => ev.seeds);
+  const allRows = seedEvals.flatMap((ev) => ev.seeds);
   const maxT = Math.max(600, ...allRows.map((row) => row.survived));
   const xStep = niceTimeStep(maxT, 4);
   const xMax = Math.max(xStep, Math.ceil(maxT / xStep) * xStep);
@@ -805,7 +717,6 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
   const activeRow =
     (selectedSeed !== null ? current.seeds.find((row) => row.seed === selectedSeed) : null) ??
     current.seeds.reduce((top, row) => (row.survived > top.survived ? row : top), current.seeds[0]);
-  const pairedRef = activeRow ? (plannerBySeed.get(activeRow.seed) ?? null) : null;
 
   return (
     <div className="p-3 sm:p-5">
@@ -823,38 +734,26 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-1">
-          {seedEvals.length > 1 && (
-            <>
-              <button
-                type="button"
-                aria-pressed={idx === bestIdx}
-                onClick={() => setCheckpointIndex(bestIdx)}
-                className={toggleClass(idx === bestIdx)}
-              >
-                Best ({seedEvals[bestIdx].label})
-              </button>
-              <button
-                type="button"
-                aria-pressed={idx === seedEvals.length - 1}
-                onClick={() => setCheckpointIndex(seedEvals.length - 1)}
-                className={toggleClass(idx === seedEvals.length - 1)}
-              >
-                Latest ({seedEvals[seedEvals.length - 1].label})
-              </button>
-            </>
-          )}
-          {plannerRows.length > 0 && (
+        {seedEvals.length > 1 && (
+          <div className="flex flex-wrap gap-1">
             <button
               type="button"
-              aria-pressed={showPlanner}
-              onClick={() => setShowPlanner((prev) => !prev)}
-              className={toggleClass(showPlanner)}
+              aria-pressed={idx === bestIdx}
+              onClick={() => setCheckpointIndex(bestIdx)}
+              className={toggleClass(idx === bestIdx)}
             >
-              Show planner
+              Best ({seedEvals[bestIdx].label})
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              aria-pressed={idx === seedEvals.length - 1}
+              onClick={() => setCheckpointIndex(seedEvals.length - 1)}
+              className={toggleClass(idx === seedEvals.length - 1)}
+            >
+              Latest ({seedEvals[seedEvals.length - 1].label})
+            </button>
+          </div>
+        )}
       </div>
 
       <p className="m-0 mb-2 font-mono text-xs">{metricDef.label}</p>
@@ -897,39 +796,6 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
             {clock(tick)}
           </span>
         ))}
-        <svg
-          aria-hidden="true"
-          className="absolute inset-0 size-full overflow-visible"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-        >
-          {showPlanner && activeRow && pairedRef && (
-            <line
-              x1={left(pairedRef.survived)}
-              y1={100 - bottom(pairedRef[metric])}
-              x2={left(activeRow.survived)}
-              y2={100 - bottom(activeRow[metric])}
-              className="stroke-black"
-              strokeWidth={1.5}
-              strokeDasharray="3 2"
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-        </svg>
-        {showPlanner &&
-          plannerRows.map((row) => {
-            const isSelected = activeRow?.seed === row.seed;
-            return (
-              <span
-                key={`ref-${row.seed}`}
-                aria-hidden="true"
-                className={`pointer-events-none absolute -translate-x-1/2 translate-y-1/2 rounded-full border bg-white ${
-                  isSelected ? 'z-10 size-3 border-2 border-black' : 'size-2 border-gray-400'
-                }`}
-                style={{ left: `${left(row.survived)}%`, bottom: `${bottom(row[metric])}%` }}
-              />
-            );
-          })}
         {current.seeds.map((row) => {
           const isSelected = activeRow?.seed === row.seed;
           return (
@@ -970,9 +836,6 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
         <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
           Seed {activeRow.seed} · {current.label}: {clock(activeRow.survived)}, lv {activeRow.level},{' '}
           {number.format(activeRow.kills)} kills, {number.format(activeRow.xp)} XP
-          {showPlanner && pairedRef
-            ? ` · Planner: ${clock(pairedRef.survived)}, lv ${pairedRef.level}, ${number.format(pairedRef.kills)} kills (${signed(activeRow.survived - pairedRef.survived)})`
-            : ''}
         </p>
       )}
     </div>
@@ -1005,15 +868,8 @@ export default function VampireSurvivorsRl() {
   useEffect(() => setNow(Date.now()), [serverNow]);
 
   const stale = status ? (now - Date.parse(status.time)) / 60_000 > staleMinutes : false;
-  let refSurvival: number | null = null;
-  for (let i = evalPoints.length - 1; i >= 0; i--) {
-    if (evalPoints[i].refMedianSurvival !== null) {
-      refSurvival = evalPoints[i].refMedianSurvival;
-      break;
-    }
-  }
   const evalLabel = (entry: RlEval) =>
-    `${entry.label} · median ${clock(entry.medianSurvival)} (${signed(entry.pairedMedian)} vs planner, 95% CI ${signed(entry.ciLow)} to ${signed(entry.ciHigh)}) · ${entry.wins}–${entry.ties}–${entry.losses} · 15:00 reached ${entry.reach15} vs ${entry.refReach15}`;
+    `${entry.label} · median ${clock(entry.medianSurvival)} · 15:00 reached ${entry.reach15} · died before 10:00: ${entry.deathsBefore10}`;
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
@@ -1087,9 +943,6 @@ export default function VampireSurvivorsRl() {
             yLabel="Median survival"
             format={clock}
             boundaries={boundaries}
-            reference={
-              refSurvival !== null ? { value: refSurvival, label: `Planner (${clock(refSurvival)})` } : undefined
-            }
             points={evalPoints
               .filter((entry) => entry.medianSurvival !== null)
               .map((entry) => ({
@@ -1118,16 +971,7 @@ export default function VampireSurvivorsRl() {
                 <table className="w-full border-collapse border-0 text-sm">
                   <thead className={header}>
                     <tr>
-                      {[
-                        'Policy',
-                        'Seeds',
-                        'Median',
-                        'Paired median',
-                        '95% CI',
-                        'W–T–L',
-                        '15:00',
-                        'Died before 10:00',
-                      ].map((column) => (
+                      {['Policy', 'Seeds', 'Median', '15:00', 'Died before 10:00'].map((column) => (
                         <th key={column} scope="col" className={cell}>
                           {column}
                         </th>
@@ -1147,19 +991,8 @@ export default function VampireSurvivorsRl() {
                           {entry.label}
                         </th>
                         <td className={cell}>{entry.set === 'heldout' ? 'Held out' : 'Evaluation'}</td>
-                        <td className={cell}>
-                          {clock(entry.medianSurvival)} vs {clock(entry.refMedianSurvival)}
-                        </td>
-                        <td className={cell}>{signed(entry.pairedMedian)}</td>
-                        <td className={cell}>
-                          {signed(entry.ciLow)} to {signed(entry.ciHigh)}
-                        </td>
-                        <td className={cell}>
-                          {entry.wins}–{entry.ties}–{entry.losses}
-                        </td>
-                        <td className={cell}>
-                          {entry.reach15} vs {entry.refReach15}
-                        </td>
+                        <td className={cell}>{clock(entry.medianSurvival)}</td>
+                        <td className={cell}>{entry.reach15}</td>
                         <td className={cell}>{entry.deathsBefore10}</td>
                       </tr>
                     ))}
@@ -1177,15 +1010,15 @@ export default function VampireSurvivorsRl() {
           <LearningCurves updates={updates} boundaries={boundaries} />
         </Panel>
 
-        {reference && (traces.length > 0 || Object.keys(reference.plannerTraces).length > 0) && (
+        {traces.length > 0 && (
           <Panel title="Showcase seeds" subtitle="Six fixed seeds from the 48-seed eval set over in-game time.">
-            <ShowcaseSeeds reference={reference} traces={traces} />
+            <ShowcaseSeeds seeds={reference?.showcaseSeeds ?? []} traces={traces} />
           </Panel>
         )}
 
         {seedEvals.length > 0 && (
           <Panel title="48-seed distribution" subtitle="Each point is one of the 48 evaluation seeds.">
-            <SeedScatter seedEvals={seedEvals} reference={reference} />
+            <SeedScatter seedEvals={seedEvals} />
           </Panel>
         )}
 
