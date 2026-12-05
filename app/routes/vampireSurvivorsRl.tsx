@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent } from 'react';
-import { data, Link, useLoaderData, useRevalidator } from 'react-router';
+import { data, Link, useLoaderData, useNavigation, useRevalidator, useSearchParams, type LoaderFunctionArgs } from 'react-router';
 import { buttonClass } from '~/components/Button';
 import { ChartPoint } from '~/components/ChartMarkers';
 import Footer from '~/components/Footer';
@@ -11,6 +11,7 @@ import { buildMeta } from '~/utils/seo';
 import {
   readRlDashboard,
   type learnerMetrics,
+  type RlAxis,
   type RlEval,
   type RlRunBoundary,
   type RlSeedEval,
@@ -18,6 +19,7 @@ import {
   type RlTraceSnapshot,
   type RlUpdateSpan,
 } from '~/utils/vampireSurvivors/rl.server';
+import { parseWindow, windowParams, windowSizes, type RlWindow } from '~/utils/vampireSurvivors/rlWindow';
 
 const title = 'Vampire Survivors RL';
 const description = 'A Vampire Survivors policy trained with PPO in a Rust port of the game.';
@@ -30,9 +32,10 @@ export function meta() {
 
 export const headers = () => ({ 'Cache-Control': 'no-store' });
 
-export async function loader() {
-  const dashboard = await readRlDashboard();
-  return data({ ...dashboard, now: Date.now() }, { headers: headers() });
+export async function loader({ request }: LoaderFunctionArgs) {
+  const range = parseWindow(new URL(request.url).searchParams);
+  const dashboard = await readRlDashboard(range);
+  return data({ ...dashboard, range, now: Date.now() }, { headers: headers() });
 }
 
 function clock(seconds: number | null) {
@@ -346,6 +349,60 @@ function LearningCurves({ updates, boundaries = [] }: { updates: RlUpdateSpan[];
       <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
         {currentVer ? `${currentVer} · ` : ''}
         {span(current)} · {number.format(current.games)} games
+      </p>
+    </div>
+  );
+}
+
+/** Size buttons and a slider that moves the charted window of updates along the whole timeline. */
+function UpdateWindow({ axis, range }: { axis: RlAxis; range: RlWindow }) {
+  const [params, setParams] = useSearchParams();
+  const loading = useNavigation().state === 'loading';
+  const [end, setEnd] = useState(axis.to);
+  useEffect(() => setEnd(axis.to), [axis.to]);
+  const size = range.size;
+  const sliding = size !== null && axis.latest - axis.first + 1 > size;
+  const go = (next: RlWindow) => setParams(windowParams(params, next), { preventScrollReset: true, replace: true });
+  const commit = () => {
+    if (end !== axis.to) go({ size, end: end >= axis.latest ? null : end });
+  };
+  const from = sliding ? Math.max(axis.first, end - size + 1) : axis.first;
+  const to = sliding ? end : axis.latest;
+  return (
+    <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-end sm:gap-5 sm:p-5">
+      <div role="group" aria-label="Window size" className="flex shrink-0 gap-2">
+        {[...windowSizes, null].map((option) => (
+          <button
+            key={option ?? 'all'}
+            type="button"
+            aria-pressed={size === option}
+            className={toggleClass(size === option)}
+            onClick={() => go({ size: option, end: option === null ? null : range.end })}
+          >
+            {option === null ? 'All' : number.format(option)}
+          </button>
+        ))}
+      </div>
+      {sliding && (
+        <label className="block min-w-0 flex-1 font-mono text-xs">
+          Window position
+          <input
+            type="range"
+            min={axis.first + size - 1}
+            max={axis.latest}
+            value={end}
+            aria-valuetext={`Updates ${number.format(from)} to ${number.format(to)}`}
+            onChange={(event) => setEnd(Number(event.target.value))}
+            onPointerUp={commit}
+            onKeyUp={commit}
+            onBlur={commit}
+            className="mt-1 block w-full accent-black"
+          />
+        </label>
+      )}
+      <p className="m-0 shrink-0 font-mono text-xs tabular-nums" aria-live="polite">
+        {number.format(from)}–{number.format(to)} of {number.format(axis.latest)}
+        {loading ? ' · loading' : ''}
       </p>
     </div>
   );
@@ -856,6 +913,8 @@ export default function VampireSurvivorsRl() {
     traces,
     seedEvals,
     boundaries,
+    axis,
+    range,
     now: serverNow,
   } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
@@ -933,6 +992,12 @@ export default function VampireSurvivorsRl() {
             </div>
           )}
         </Panel>
+
+        {status && (
+          <Panel title="Updates shown" subtitle="Applies to the two charts below.">
+            <UpdateWindow axis={axis} range={range} />
+          </Panel>
+        )}
 
         <Panel
           title="Median survival time"

@@ -1,4 +1,5 @@
 import { getRedisClient } from '~/utils/redis.server';
+import type { RlWindow } from '~/utils/vampireSurvivors/rlWindow';
 
 // Written by the direct-control PPO trainer (vs-bot scripts/train/ppo_direct.py). Every value is JSON; lists are
 // appended with RPUSH and trimmed (updates to 2,000, evals to 1,000), so they read oldest first. Each training run
@@ -156,9 +157,9 @@ export type RlDashboard = {
   runName: string | null;
   available: boolean;
   status: RlStatus | null;
-  /** The whole run, at most `chartPoints` spans. */
+  /** The updates in the window, at most `chartPoints` spans. */
   updates: RlUpdateSpan[];
-  /** Greedy evaluations for the chart, thinned to at most `chartPoints` and always keeping the best and latest. */
+  /** Greedy evaluations in the window, thinned to at most `chartPoints`, always keeping the first, best and latest. */
   evalPoints: RlEval[];
   /** The latest evaluations of both seed sets, newest first. */
   evalRows: RlEval[];
@@ -172,7 +173,12 @@ export type RlDashboard = {
   seedEvals: RlSeedEval[];
   /** Where each version (v1, v2, ...) starts on the cumulative update axis. */
   boundaries: RlRunBoundary[];
+  /** The cumulative update axis and the window of it that `updates` and `evalPoints` cover. */
+  axis: RlAxis;
 };
+
+/** First and latest update of the whole timeline, and the window charted (`from` exclusive, `to` inclusive). */
+export type RlAxis = { first: number; latest: number; from: number; to: number };
 
 /** One greedy evaluation of a run, for the comparison. */
 export type RlRunPoint = {
@@ -215,6 +221,7 @@ const emptyDashboard = {
   traces: [],
   seedEvals: [],
   boundaries: [],
+  axis: { first: 0, latest: 0, from: 0, to: 0 },
 } satisfies Omit<RlDashboard, 'runTitle' | 'available'>;
 
 type Fields = Record<string, unknown>;
@@ -617,8 +624,13 @@ export type RlRunBundle = {
 const shortVersion = (name: string) => name.match(/:(v\d+)$/)?.[1] ?? name;
 const updateFmt = new Intl.NumberFormat('en-US');
 
-/** Stitches multiple sequential PPO versions (v1..vN) onto one continuous cumulative update axis. */
-export function combineRlRuns(bundles: RlRunBundle[], active?: { prefix: string; title: string } | null): RlDashboard {
+/** Stitches multiple sequential PPO versions (v1..vN) onto one continuous cumulative update axis. The charts'
+ * updates and evaluations cover only `range` of it; the table, best evaluation and log cover everything. */
+export function combineRlRuns(
+  bundles: RlRunBundle[],
+  active?: { prefix: string; title: string } | null,
+  range: RlWindow = { size: null, end: null },
+): RlDashboard {
   const ordered = [...bundles]
     .filter((b) => b.status || b.updates.length || b.evals.length || b.events.length || b.traces.length)
     .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
@@ -721,6 +733,12 @@ export function combineRlRuns(bundles: RlRunBundle[], active?: { prefix: string;
     traces = sortedTraces.filter((_, idx) => keep.has(idx));
   }
 
+  const latest = Math.max(allUpdates.at(-1)?.update ?? 0, ...allEvals.map((entry) => entry.update));
+  const first = Math.min(allUpdates[0]?.update ?? latest, ...allEvals.map((entry) => entry.update));
+  const to = range.end === null ? latest : Math.min(latest, Math.max(first, range.end));
+  const from = range.size === null ? first - 1 : Math.max(first - 1, to - range.size);
+  const inWindow = (update: number) => update > from && update <= to;
+
   const activeName = active?.prefix ? active.prefix.slice(active.prefix.indexOf(':rl:') + ':rl:'.length) : null;
   const activeBundle = (activeName ? ordered.find((b) => b.name === activeName) : null) ?? ordered[ordered.length - 1];
   const baseStatus = activeBundle.status ?? [...ordered].reverse().find((b) => b.status)?.status ?? null;
@@ -740,8 +758,8 @@ export function combineRlRuns(bundles: RlRunBundle[], active?: { prefix: string;
     runName: activeBundle.name,
     available: true,
     status: combinedStatus,
-    updates: spanUpdates(allUpdates),
-    evalPoints: thinEvals(allEvals).map((entry) => ({ ...entry, seeds: null })),
+    updates: spanUpdates(allUpdates.filter((u) => inWindow(u.update))),
+    evalPoints: thinEvals(allEvals.filter((entry) => inWindow(entry.update))).map((entry) => ({ ...entry, seeds: null })),
     evalRows: allEvals
       .slice(-tableRows)
       .reverse()
@@ -752,10 +770,11 @@ export function combineRlRuns(bundles: RlRunBundle[], active?: { prefix: string;
     traces,
     seedEvals: thinSeedEvals(allEvals),
     boundaries,
+    axis: { first, latest, from, to },
   };
 }
 
-export async function readRlDashboard(): Promise<RlDashboard> {
+export async function readRlDashboard(range?: RlWindow): Promise<RlDashboard> {
   try {
     const redis = getRedisClient();
     const [rawActive, rawRunsHash] = await Promise.all([redis.get(rlKeys.active), redis.hgetall(rlKeys.runs)]);
@@ -819,7 +838,7 @@ export async function readRlDashboard(): Promise<RlDashboard> {
       };
     });
 
-    return combineRlRuns(bundles, active);
+    return combineRlRuns(bundles, active, range);
   } catch (error) {
     console.error('Vampire Survivors RL dashboard read failed:', error);
     return { ...emptyDashboard, runTitle: defaultTitle, available: false };

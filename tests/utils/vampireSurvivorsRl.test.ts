@@ -20,6 +20,7 @@ import {
   type RlUpdate,
 } from '~/utils/vampireSurvivors/rl.server';
 import { pointNear } from '~/utils/vampireSurvivors/rlCompare';
+import { parseWindow, windowParams } from '~/utils/vampireSurvivors/rlWindow';
 
 describe('Vampire Survivors RL parsers', () => {
   it('reads a status report from the training loop', () => {
@@ -507,5 +508,55 @@ describe('showcase seeds and 48-seed distribution parsers', () => {
       { label: 'v7 u40', isBest: false, isLatest: true },
     ]);
     expect(combined.events.map((e) => `${e.version}:${e.text}`)).toEqual(['v7:new best v7', 'v6:new best v6']);
+  });
+});
+
+describe('update window', () => {
+  const bundle = (name: string, last: number): RlRunBundle => ({
+    name,
+    status: null,
+    updates: Array.from({ length: last }, (_, i) => update(i + 1)),
+    evals: Array.from({ length: last / 40 }, (_, i) => evaluation((i + 1) * 40, 900 + i)),
+    events: [],
+    studies: [],
+    reference: null,
+    traces: [],
+  });
+  const bundles = [bundle('ppo-direct:v1', 2000), bundle('ppo-direct:v2', 1200)];
+
+  it('reads the window from the URL and falls back to the latest 1,000 updates', () => {
+    expect(parseWindow(new URLSearchParams(''))).toEqual({ size: 1000, end: null });
+    expect(parseWindow(new URLSearchParams('window=250&end=1800'))).toEqual({ size: 250, end: 1800 });
+    expect(parseWindow(new URLSearchParams('window=all&end=1800'))).toEqual({ size: null, end: null });
+    expect(parseWindow(new URLSearchParams('window=37&end=-4'))).toEqual({ size: 1000, end: null });
+  });
+
+  it('leaves defaults out of the URL and keeps other params', () => {
+    const params = new URLSearchParams('run=ppo-direct:v2&window=250&end=900');
+    expect(windowParams(params, { size: 1000, end: null }).toString()).toBe('run=ppo-direct%3Av2');
+    expect(windowParams(params, { size: null, end: 900 }).toString()).toBe('run=ppo-direct%3Av2&window=all');
+    expect(windowParams(params, { size: 4000, end: 1500 }).toString()).toBe('run=ppo-direct%3Av2&window=4000&end=1500');
+  });
+
+  it('charts only the updates and evaluations in the window', () => {
+    const latest = combineRlRuns(bundles, null, { size: 1000, end: null });
+    expect(latest.axis).toEqual({ first: 1, latest: 3200, from: 2200, to: 3200 });
+    expect(latest.updates[0].first).toBe(2201);
+    expect(latest.updates.at(-1)?.last).toBe(3200);
+    expect(latest.evalPoints[0].update).toBe(2240);
+    expect(latest.evalPoints.at(-1)?.update).toBe(3200);
+
+    const earlier = combineRlRuns(bundles, null, { size: 250, end: 1000 });
+    expect(earlier.axis).toEqual({ first: 1, latest: 3200, from: 750, to: 1000 });
+    expect(earlier.updates.map((span) => span.last - span.first + 1).reduce((a, b) => a + b, 0)).toBe(250);
+    expect(earlier.evalPoints.map((entry) => entry.update)).toEqual([760, 800, 840, 880, 920, 960, 1000]);
+    expect(earlier.evalRows[0].update).toBe(3200);
+  });
+
+  it('clamps an end past the latest update and shows everything without a size', () => {
+    expect(combineRlRuns(bundles, null, { size: 1000, end: 9999 }).axis.to).toBe(3200);
+    const all = combineRlRuns(bundles, null, { size: null, end: null });
+    expect(all.axis).toEqual({ first: 1, latest: 3200, from: 0, to: 3200 });
+    expect(all.updates[0].first).toBe(1);
   });
 });
