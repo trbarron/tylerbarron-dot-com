@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRecorderScore, parseRlEntry } from '~/utils/vampireSurvivors/leaderboard.server';
+import { parseRecorderScore } from '~/utils/vampireSurvivors/leaderboard.server';
 
 describe('parseRecorderScore', () => {
   const score = { name: 'Josh', time: 900, level: 23, kills: 3656 };
@@ -17,35 +17,5 @@ describe('parseRecorderScore', () => {
     for (const seed of [0, -1, 1.5, '81101', 2147483647]) {
       expect(parseRecorderScore({ ...score, seed })).toBeNull();
     }
-  });
-});
-
-describe('parseRlEntry', () => {
-  const entry = {
-    name: 'rl-ppo-direct-v2-u400',
-    seed: 411016,
-    time: 812,
-    level: 14,
-    kills: 2210,
-    run: 'ppo-direct:v2',
-  };
-
-  it('reads an RL run entry as an RL score with its mode', () => {
-    expect(parseRlEntry(JSON.stringify({ ...entry, mode: 'RL · Rust simulator' }))).toEqual({
-      name: 'rl-ppo-direct-v2-u400',
-      seed: 411016,
-      time: 812,
-      level: 14,
-      kills: 2210,
-      kind: 'rl',
-      mode: 'RL · Rust simulator',
-    });
-    expect(parseRlEntry(JSON.stringify(entry))?.mode).toBe('RL');
-  });
-
-  it('rejects entries without a seed and malformed values', () => {
-    expect(parseRlEntry(JSON.stringify({ ...entry, seed: null }))).toBeNull();
-    expect(parseRlEntry(JSON.stringify({ ...entry, time: 0 }))).toBeNull();
-    expect(parseRlEntry('not json')).toBeNull();
   });
 });

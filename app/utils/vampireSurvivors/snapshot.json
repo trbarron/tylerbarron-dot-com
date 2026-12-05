@@ -1,7 +1,29 @@
 {
-  "updatedOn": "2026-11-21",
-  "youtubeId": "Ml9jCvCpy1E",
+  "updatedOn": "2026-12-05",
+  "youtubeId": "2ps4RJsS9W8",
   "scores": [
+    {
+      "name": "Direct PPO v7 · u560",
+      "kind": "rl",
+      "mode": "Seed 81404",
+      "seed": 81404,
+      "time": 1236,
+      "level": 24,
+      "kills": 4134,
+      "median": 1215,
+      "reached21": 26
+    },
+    {
+      "name": "Direct PPO v8 · u720",
+      "kind": "rl",
+      "mode": "Seed 81404",
+      "seed": 81404,
+      "time": 1234,
+      "level": 22,
+      "kills": 3776,
+      "median": 1248.5,
+      "reached21": 92
+    },
     {
       "name": "Tyler",
       "kind": "human",
@@ -9,313 +31,64 @@
       "seed": 1658771697,
       "time": 1225,
       "level": 28,
-      "kills": 4432
+      "kills": 4432,
+      "median": null,
+      "reached21": null
     },
     {
-      "name": "wbce-three-lane-r140-chest",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 95045,
-      "time": 952,
+      "name": "Direct PPO v6 · u3160",
+      "kind": "rl",
+      "mode": "Seed 81404",
+      "seed": 81404,
+      "time": 1211,
       "level": 16,
-      "kills": 2333
+      "kills": 2216,
+      "median": 1174,
+      "reached21": 5
+    },
+    {
+      "name": "Planner-steering RL p0700",
+      "kind": "rl",
+      "mode": "Seed 81404",
+      "seed": 81404,
+      "time": 912,
+      "level": 17,
+      "kills": 2540,
+      "median": 887.5,
+      "reached21": 0
     },
     {
       "name": "route-swing-safe-chests",
       "kind": "bot",
-      "mode": "Headless",
+      "mode": "Best game",
       "seed": 81603,
       "time": 912,
       "level": 16,
-      "kills": 2421
-    },
-    {
-      "name": "route-swing-focus-three",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82308,
-      "time": 911,
-      "level": 18,
-      "kills": 3085
-    },
-    {
-      "name": "route-swing-strong-safe",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 81201,
-      "time": 910,
-      "level": 18,
-      "kills": 2614
-    },
-    {
-      "name": "route-swing-xp-detour",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82307,
-      "time": 908,
-      "level": 18,
-      "kills": 2729
-    },
-    {
-      "name": "route-swing-gem-return",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82705,
-      "time": 907,
-      "level": 18,
-      "kills": 3122
-    },
-    {
-      "name": "route-swing-wand-bible-spinach-five",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82802,
-      "time": 879,
-      "level": 20,
-      "kills": 3209
-    },
-    {
-      "name": "route-swing-wand-bible-spinach",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82802,
-      "time": 879,
-      "level": 20,
-      "kills": 3209
-    },
-    {
-      "name": "route-swing-rare-drops",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82312,
-      "time": 877,
-      "level": 19,
-      "kills": 2819
-    },
-    {
-      "name": "route-swing-wand-bible-laurel",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82806,
-      "time": 875,
-      "level": 17,
-      "kills": 2426
-    },
-    {
-      "name": "route-swing-knife-late",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82316,
-      "time": 874,
-      "level": 20,
-      "kills": 2884
-    },
-    {
-      "name": "route-swing-wand-over-knife",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82316,
-      "time": 874,
-      "level": 20,
-      "kills": 2884
-    },
-    {
-      "name": "route-swing-whip-two",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82207,
-      "time": 874,
-      "level": 17,
-      "kills": 2493
-    },
-    {
-      "name": "route-swing-safe-roast",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82312,
-      "time": 872,
-      "level": 18,
-      "kills": 2742
-    },
-    {
-      "name": "route-swing-bible-wand",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82801,
-      "time": 867,
-      "level": 18,
-      "kills": 2802
-    },
-    {
-      "name": "route-swing-wand-bible",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82801,
-      "time": 867,
-      "level": 18,
-      "kills": 2802
-    },
-    {
-      "name": "route-swing-wall-clear-exit",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82308,
-      "time": 858,
-      "level": 20,
-      "kills": 2884
-    },
-    {
-      "name": "route-swing-separated-strikes",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82307,
-      "time": 858,
-      "level": 23,
-      "kills": 2740
-    },
-    {
-      "name": "route-swing-wall-aware",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82301,
-      "time": 858,
-      "level": 20,
-      "kills": 2491
-    },
-    {
-      "name": "route-swing-escape-wide",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 81907,
-      "time": 856,
-      "level": 17,
-      "kills": 2693
-    },
-    {
-      "name": "route-swing-max-three",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82705,
-      "time": 856,
-      "level": 17,
-      "kills": 2586
-    },
-    {
-      "name": "route-swing-wand-laurel",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82404,
-      "time": 855,
-      "level": 15,
-      "kills": 2268
-    },
-    {
-      "name": "route-swing-wall-reduced",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82302,
-      "time": 854,
-      "level": 17,
-      "kills": 2513
-    },
-    {
-      "name": "route-swing-santa-water",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82204,
-      "time": 851,
-      "level": 18,
-      "kills": 2878
-    },
-    {
-      "name": "route-swing-wand-knife",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82401,
-      "time": 849,
-      "level": 18,
-      "kills": 2593
-    },
-    {
-      "name": "route-swing-escape-linear",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 81907,
-      "time": 847,
-      "level": 18,
-      "kills": 2536
-    },
-    {
-      "name": "route-swing-water-wand",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82401,
-      "time": 837,
-      "level": 20,
-      "kills": 3591
-    },
-    {
-      "name": "route-swing-escape-quadratic",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 81907,
-      "time": 816,
-      "level": 18,
-      "kills": 2467
-    },
-    {
-      "name": "route-swing-safe-vacuum",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82705,
-      "time": 795,
-      "level": 17,
-      "kills": 2383
-    },
-    {
-      "name": "route-swing-escape-12",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 81707,
-      "time": 787,
-      "level": 16,
-      "kills": 1988
+      "kills": 2421,
+      "median": null,
+      "reached21": null
     },
     {
       "name": "route-damage-2x",
       "kind": "bot",
-      "mode": "Headless",
+      "mode": "Best game",
       "seed": 81002,
       "time": 787,
       "level": 16,
-      "kills": 1911
+      "kills": 1911,
+      "median": null,
+      "reached21": null
     },
     {
-      "name": "route-damage-2x-emergency",
+      "name": "wbce-three-lane-r140",
       "kind": "bot",
-      "mode": "Headless",
-      "seed": 308,
-      "time": 784,
+      "mode": "Seed 81404",
+      "seed": 81404,
+      "time": 693,
       "level": 15,
-      "kills": 1673
-    },
-    {
-      "name": "route-swing-focus-two",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 81608,
-      "time": 767,
-      "level": 18,
-      "kills": 2495
-    },
-    {
-      "name": "route-swing-wand-water",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82401,
-      "time": 739,
-      "level": 17,
-      "kills": 2306
+      "kills": 1731,
+      "median": 843.5,
+      "reached21": 0
     },
     {
       "name": "Josh",
@@ -324,79 +97,31 @@
       "seed": null,
       "time": 682,
       "level": 13,
-      "kills": 1127
-    },
-    {
-      "name": "route-swing-wand-axe",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82402,
-      "time": 671,
-      "level": 15,
-      "kills": 1528
+      "kills": 1127,
+      "median": null,
+      "reached21": null
     },
     {
       "name": "kiter",
       "kind": "bot",
-      "mode": "Headless",
+      "mode": "Best game",
       "seed": 81103,
       "time": 670,
       "level": 3,
-      "kills": 146
-    },
-    {
-      "name": "planner-atk",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 32,
-      "time": 666,
-      "level": 7,
-      "kills": 438
-    },
-    {
-      "name": "route-swing-wand-spinach",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 82401,
-      "time": 665,
-      "level": 14,
-      "kills": 1561
-    },
-    {
-      "name": "route-damage-2x-four-segments",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 81008,
-      "time": 664,
-      "level": 11,
-      "kills": 1121
-    },
-    {
-      "name": "route-fires",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 31,
-      "time": 600,
-      "level": 8,
-      "kills": 582
-    },
-    {
-      "name": "route-damage-2x-one-segment",
-      "kind": "bot",
-      "mode": "Headless",
-      "seed": 81002,
-      "time": 481,
-      "level": 9,
-      "kills": 546
+      "kills": 146,
+      "median": null,
+      "reached21": null
     },
     {
       "name": "planner-route",
       "kind": "bot",
-      "mode": "Headless",
+      "mode": "Best game",
       "seed": 32,
       "time": 326,
       "level": 7,
-      "kills": 484
+      "kills": 484,
+      "median": null,
+      "reached21": null
     }
   ]
 }
