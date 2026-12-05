@@ -932,25 +932,16 @@ function SeedScatter({ seedEvals, reference }: { seedEvals: RlSeedEval[]; refere
 /** Previous training runs collapsed behind a spoiler by default (auto-open when viewing an earlier run). */
 function RunHistory({ runs, shown, now }: { runs: RlRun[]; shown: string | null; now: number }) {
   const latestRun = runs[runs.length - 1];
-  const earlierCount = runs.filter((run) => run.name !== latestRun?.name).length;
   const viewingEarlier = Boolean(shown && latestRun && shown !== latestRun.name);
   return (
     <details open={viewingEarlier} className="group/panel border-4 border-black bg-white">
-      <summary className="group/head flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 hover:bg-black hover:text-white [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0">
-          <span className="block text-sm font-extrabold tracking-wider uppercase">
-            Previous runs <span className="font-mono">{earlierCount}</span>
-          </span>
-          <span className="block text-xs text-neutral-600 group-hover/head:text-white/70">
-            Click a run to inspect it.
-          </span>
-        </span>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-extrabold tracking-wider uppercase hover:bg-black hover:text-white [&::-webkit-details-marker]:hidden">
+        <span>Previous runs</span>
         <span aria-hidden="true" className="text-sm font-bold group-open/panel:rotate-180">
           ↓
         </span>
       </summary>
       <div className="border-t-4 border-black p-3 sm:p-5">
-        <p className="m-0 mb-3 text-xs text-neutral-600">Median lvl is the median character level at game end.</p>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
         <div className="overflow-x-auto border-2 border-black" tabIndex={0} role="region" aria-label="Run table">
           <table className="w-full border-collapse border-0 text-sm">
@@ -1092,9 +1083,8 @@ export default function VampireSurvivorsRl() {
                 <Stat label="Games" value={number.format(status.gamesPlayed)} />
                 <Stat label="Game hours" value={number.format(Math.round(status.gameHours))} />
               </div>
-              <p className="m-0 mt-3 text-sm">{status.detail}</p>
               {status.progress && (
-                <div className="mt-2">
+                <div className="mt-3">
                   <div
                     role="progressbar"
                     aria-label="Games finished in this step"
@@ -1247,7 +1237,7 @@ export default function VampireSurvivorsRl() {
                     <time className="shrink-0 font-mono text-xs tabular-nums" dateTime={event.time}>
                       {event.time.slice(5, 16).replace('T', ' ')}
                     </time>
-                    <span>{event.text}</span>
+                    <span>{event.text.replace(/,\s*[+-]?\d+(?:\.\d+)?\s*s\s+against\s+the\s+planner/g, '')}</span>
                   </li>
                 ))}
               </ol>
