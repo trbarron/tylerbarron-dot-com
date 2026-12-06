@@ -107,7 +107,6 @@ export type RlEval = {
   losses: number;
   reach15: number;
   refReach15: number;
-  deathsBefore10: number;
   seeds: RlSeedResult[] | null;
 };
 
@@ -466,7 +465,6 @@ export function parseEval(raw: string): RlEval | null {
     losses: int(fields.losses),
     reach15: int(fields.reach15),
     refReach15: int(fields.refReach15),
-    deathsBefore10: int(fields.deathsBefore10),
     seeds: parseSeedRows(fields.seeds),
   };
 }
