@@ -1,4 +1,4 @@
-import { useEffect, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   data,
   Link,
@@ -27,7 +27,7 @@ import {
   type RlTraceSnapshot,
   type RlUpdateSpan,
 } from '~/utils/vampireSurvivors/rl.server';
-import { parseWindow, windowParams, windowSizes, type RlWindow } from '~/utils/vampireSurvivors/rlWindow';
+import { parseWindow, windowParams, type RlWindow } from '~/utils/vampireSurvivors/rlWindow';
 
 const title = 'Vampire Survivors RL';
 const description = 'A Vampire Survivors policy trained with PPO in a Rust port of the game.';
@@ -167,10 +167,10 @@ function LineChart({
           <span
             key={x}
             aria-hidden="true"
-            className="absolute top-full mt-1 -translate-x-1/2 font-mono text-[10px]"
+            className="absolute top-full mt-1 -translate-x-1/2 font-mono text-[10px] whitespace-nowrap"
             style={{ left: `${left(x)}%` }}
           >
-            {number.format(x)}
+            {boundaries.length ? versionUpdate(boundaries, x) : number.format(x)}
           </span>
         ))}
         <svg
@@ -208,18 +208,49 @@ function LineChart({
   );
 }
 
-const span = (update: RlUpdateSpan) =>
-  update.first === update.last
-    ? `Update ${number.format(update.last)}`
-    : `Updates ${number.format(update.first)}–${number.format(update.last)}`;
-
-function versionAt(boundaries: RlRunBoundary[], update: number): string | null {
-  let found: string | null = null;
+/** A cumulative update as its version's own number, like `v8 u2920` (an update that ends a version belongs to it). */
+function versionUpdate(boundaries: RlRunBoundary[], update: number): string {
+  let base: RlRunBoundary | null = null;
   for (const b of boundaries) {
-    if (b.update <= update) found = b.label;
+    if (b.update < update || (base === null && b.update <= update)) base = b;
     else break;
   }
-  return found;
+  return base ? `${base.label} u${update - base.update}` : `u${update}`;
+}
+
+/** `v8 u2915–u2920`, or `v7 u950–v8 u20` across versions. */
+function versionRange(boundaries: RlRunBoundary[], from: number, to: number): string {
+  const a = versionUpdate(boundaries, from);
+  const b = versionUpdate(boundaries, to);
+  if (from === to) return a;
+  const [va] = a.split(' ');
+  const [vb, ub] = b.split(' ');
+  return va === vb && ub ? `${a}–${ub}` : `${a}–${b}`;
+}
+
+/** Checkpoint names as the page writes them: `v8-u2280` becomes `v8 u2280`. */
+const checkpointName = (text: string) => text.replace(/\bv(\d+)-u(\d+)\b/g, 'v$1 u$2');
+
+/** Log text in the page's formats: checkpoint names, and survival in m:ss. */
+const tidyEvent = (text: string) =>
+  checkpointName(
+    text
+      .replace(/,\s*[+-]?\d+(?:\.\d+)?\s*s\s+against\s+the\s+planner/g, '')
+      .replace(/\bupdate (\d+)\b/g, 'u$1')
+      .replace(
+        /\b(mean|median) (\d+(?:\.\d+)?) s\b/g,
+        (_, kind: string, sec: string) => `${kind} ${clock(Number(sec))}`,
+      ),
+  );
+
+/** `+3.6 s [−40.1, +48.0] vs v8 u2280`: the paired mean (and its interval when recorded) against the benchmark. */
+function versus(entry: RlEval) {
+  const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}`;
+  const interval =
+    entry.meanCiLow !== null && entry.meanCiHigh !== null
+      ? ` [${signed(entry.meanCiLow)}, ${signed(entry.meanCiHigh)}]`
+      : '';
+  return `${signed(entry.pairedMean ?? 0)} s${interval} vs ${checkpointName(entry.benchmark ?? 'planner')}`;
 }
 
 type Diagnostic = { key: (typeof learnerMetrics)[number]; label: string; format: (value: number) => string };
@@ -250,7 +281,6 @@ function LearningCurves({ updates, boundaries = [] }: { updates: RlUpdateSpan[];
   const xMax = Math.max(xMin + 1, updates[updates.length - 1].last);
   const left = (x: number) => (100 * (x - xMin)) / (xMax - xMin);
   const visibleBoundaries = boundaries.filter((b) => b.update > xMin && b.update < xMax);
-  const currentVer = boundaries.length > 1 ? versionAt(boundaries, current.last) : null;
   const pick = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const x = xMin + ((event.clientX - box.left) / box.width) * (xMax - xMin);
@@ -349,69 +379,121 @@ function LearningCurves({ updates, boundaries = [] }: { updates: RlUpdateSpan[];
           min={0}
           max={updates.length - 1}
           value={index}
-          aria-valuetext={span(current)}
+          aria-valuetext={versionRange(boundaries, current.first, current.last)}
           onChange={(event) => select(Number(event.target.value))}
           className="mt-1 block w-full accent-black"
         />
       </label>
       <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
-        {currentVer ? `${currentVer} · ` : ''}
-        {span(current)} · {number.format(current.games)} games
+        {versionRange(boundaries, current.first, current.last)} · {number.format(current.games)} games
       </p>
     </div>
   );
 }
 
-/** Size buttons and a slider that moves the charted window of updates along the whole timeline. */
-function UpdateWindow({ axis, range }: { axis: RlAxis; range: RlWindow }) {
+function UpdateWindow({ axis, range, boundaries }: { axis: RlAxis; range: RlWindow; boundaries: RlRunBoundary[] }) {
   const [params, setParams] = useSearchParams();
   const loading = useNavigation().state === 'loading';
-  const [end, setEnd] = useState(axis.to);
-  useEffect(() => setEnd(axis.to), [axis.to]);
-  const size = range.size;
-  const sliding = size !== null && axis.latest - axis.first + 1 > size;
+  const [draft, setDraft] = useState<[number, number] | null>(null);
+  const [from, to] = draft ?? [axis.from, axis.to];
+  const drag = useRef<{ x: number; width: number; from: number; to: number } | null>(null);
+  const span = Math.max(1, axis.latest - axis.first);
+  const percent = (n: number) => (100 * (n - axis.first)) / span;
   const go = (next: RlWindow) => setParams(windowParams(params, next), { preventScrollReset: true, replace: true });
+  useEffect(() => setDraft(null), [axis.from, axis.to, params]);
   const commit = () => {
-    if (end !== axis.to) go({ size, end: end >= axis.latest ? null : end });
+    if (draft && (from !== axis.from || to !== axis.to))
+      go({ size: to - from + 1, end: to === axis.latest ? null : to });
+    else setDraft(null);
   };
-  const from = sliding ? Math.max(axis.first, end - size + 1) : axis.first;
-  const to = sliding ? end : axis.latest;
   return (
-    <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-end sm:gap-5 sm:p-5">
-      <div role="group" aria-label="Window size" className="flex shrink-0 gap-2">
-        {[...windowSizes, null].map((option) => (
-          <button
-            key={option ?? 'all'}
-            type="button"
-            aria-pressed={size === option}
-            className={toggleClass(size === option)}
-            onClick={() => go({ size: option, end: option === null ? null : range.end })}
-          >
-            {option === null ? 'All' : number.format(option)}
-          </button>
-        ))}
+    <div className="p-3 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="m-0 font-mono text-xs" aria-live="polite">
+          {versionRange(boundaries, from, to)}
+          {loading ? ' · loading' : ''}
+        </p>
+        <button
+          type="button"
+          className={toggleClass(range.size === null)}
+          onClick={() => {
+            setDraft(null);
+            go({ size: null, end: null });
+          }}
+        >
+          All
+        </button>
       </div>
-      {sliding && (
-        <label className="block min-w-0 flex-1 font-mono text-xs">
-          Window position
-          <input
-            type="range"
-            min={axis.first + size - 1}
-            max={axis.latest}
-            value={end}
-            aria-valuetext={`Updates ${number.format(from)} to ${number.format(to)}`}
-            onChange={(event) => setEnd(Number(event.target.value))}
-            onPointerUp={commit}
-            onKeyUp={commit}
-            onBlur={commit}
-            className="mt-1 block w-full accent-black"
-          />
-        </label>
-      )}
-      <p className="m-0 shrink-0 font-mono text-xs tabular-nums" aria-live="polite">
-        {number.format(from)}–{number.format(to)} of {number.format(axis.latest)}
-        {loading ? ' · loading' : ''}
-      </p>
+      <div className="relative mx-3 mt-2 h-12">
+        <div className="absolute inset-x-0 top-4 h-2 bg-gray-200" />
+        {/* eslint-disable react/forbid-dom-props */}
+        <div
+          aria-hidden="true"
+          className="absolute top-1 h-8 cursor-grab touch-none border-y-[12px] border-transparent bg-black bg-clip-padding active:cursor-grabbing"
+          style={{ left: percent(from) + '%', right: 100 - percent(to) + '%' }}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { x: e.clientX, width: e.currentTarget.parentElement!.clientWidth, from, to };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d) return;
+            const shift = Math.max(
+              axis.first - d.from,
+              Math.min(axis.latest - d.to, Math.round(((e.clientX - d.x) * span) / d.width)),
+            );
+            setDraft([d.from + shift, d.to + shift]);
+          }}
+          onPointerUp={() => {
+            drag.current = null;
+            commit();
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+            setDraft(null);
+          }}
+        />
+        {(['start', 'end'] as const).map((edge) => {
+          const start = edge === 'start',
+            value = start ? from : to;
+          return (
+            <input
+              key={edge}
+              type="range"
+              aria-label={'Window ' + edge}
+              aria-valuetext={versionRange(boundaries, value, value)}
+              min={axis.first}
+              max={axis.latest}
+              value={value}
+              className="pointer-events-none absolute top-1 h-8 appearance-none bg-transparent focus:outline-none [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:cursor-ew-resize [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-7 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:cursor-ew-resize [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-black [&::-webkit-slider-thumb]:bg-white focus-visible:[&::-webkit-slider-thumb]:ring-2"
+              style={{
+                left: -10,
+                width: 'calc(100% + 20px)',
+                zIndex: start && from === to && to === axis.latest ? 2 : 1,
+              }}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                setDraft(start ? [Math.min(n, to), to] : [from, Math.max(from, n)]);
+              }}
+              onKeyUp={commit}
+              onPointerUp={commit}
+              onBlur={commit}
+            />
+          );
+        })}
+        {boundaries
+          .filter((b) => b.update >= axis.first && b.update <= axis.latest)
+          .map((b) => (
+            <span
+              key={b.label}
+              className="absolute top-8 border-l border-gray-400 pl-1 font-mono text-xs"
+              style={{ left: percent(b.update) + '%' }}
+            >
+              {b.label}
+            </span>
+          ))}
+        {/* eslint-enable react/forbid-dom-props */}
+      </div>
     </div>
   );
 }
@@ -458,6 +540,9 @@ function niceNumericMax(maxVal: number, minVal = 1) {
   const nice = scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 2.5 ? 2.5 : scaled <= 5 ? 5 : 10;
   return nice * mag;
 }
+
+/** The waves where most games end: minute 20 and the 26:00 flower wave. */
+const wallMarks = [1200, 1560];
 
 const traceName = (snapshot: RlTraceSnapshot) => snapshot.label ?? `u${number.format(snapshot.update)}`;
 
@@ -512,7 +597,7 @@ function ShowcaseSeeds({ seeds, traces }: { seeds: number[]; traces: RlTraceSnap
   const left = (t: number) => Math.min(100, Math.max(0, (100 * t) / xMax));
   const bottom = (val: number) => Math.min(100, Math.max(0, (100 * val) / yMax));
   const polyline = (pts: RlTracePoint[]) => pts.map((pt) => `${left(pt.t)},${100 - bottom(pt[metric])}`).join(' ');
-  const waveMarks = [300, 600, 900].filter((sec) => sec < xMax);
+  const waveMarks = wallMarks.filter((sec) => sec < xMax);
 
   const hoverSeed = hover?.seed ?? seedList[0];
   const hoverKey = String(hoverSeed);
@@ -746,18 +831,14 @@ function ShowcaseSeeds({ seeds, traces }: { seeds: number[]; traces: RlTraceSnap
 }
 
 /** 48-seed scatter plot: survival time (X) vs toggleable Level / Kills / XP (Y), with checkpoint scrubber. */
-function SeedScatter({ seedEvals }: { seedEvals: RlSeedEval[] }) {
+function SeedScatter({ seedEvals, bestUpdate }: { seedEvals: RlSeedEval[]; bestUpdate: number | null }) {
   const [metric, setMetric] = useState<ScatterMetric>('level');
   const [checkpointIndex, setCheckpointIndex] = useState<number | null>(null);
   const [selectedSeed, setSelectedSeed] = useState<number | null>(null);
 
   if (!seedEvals.length) return null;
 
-  const bestIdx = seedEvals.reduce(
-    (best, entry, idx) =>
-      (entry.meanSurvival ?? -Infinity) > (seedEvals[best].meanSurvival ?? -Infinity) ? idx : best,
-    0,
-  );
+  const bestIdx = seedEvals.findIndex((entry) => entry.update === bestUpdate);
   const idx = checkpointIndex === null ? seedEvals.length - 1 : Math.min(checkpointIndex, seedEvals.length - 1);
   const current = seedEvals[idx];
   const metricDef = scatterMetrics.find((m) => m.key === metric) ?? scatterMetrics[0];
@@ -769,12 +850,7 @@ function SeedScatter({ seedEvals }: { seedEvals: RlSeedEval[] }) {
   const yMax = niceNumericMax(Math.max(1, ...allRows.map((row) => row[metric])), 5);
   const yTicks = [0, yMax * 0.25, yMax * 0.5, yMax * 0.75, yMax];
   const xTicks = Array.from({ length: Math.round(xMax / xStep) + 1 }, (_, i) => i * xStep);
-  const waveMarks: { sec: number; label: string }[] = [
-    { sec: 300, label: '5:00' },
-    { sec: 600, label: '10:00' },
-    { sec: 660, label: '11:00' },
-    { sec: 900, label: '15:00' },
-  ].filter((m) => m.sec < xMax);
+  const waveMarks = wallMarks.filter((sec) => sec < xMax).map((sec) => ({ sec, label: clock(sec) }));
 
   const left = (t: number) => Math.min(100, Math.max(0, (100 * t) / xMax));
   const bottom = (val: number) => Math.min(100, Math.max(0, (100 * val) / yMax));
@@ -801,14 +877,16 @@ function SeedScatter({ seedEvals }: { seedEvals: RlSeedEval[] }) {
         </div>
         {seedEvals.length > 1 && (
           <div className="flex flex-wrap gap-1">
-            <button
-              type="button"
-              aria-pressed={idx === bestIdx}
-              onClick={() => setCheckpointIndex(bestIdx)}
-              className={toggleClass(idx === bestIdx)}
-            >
-              Best ({seedEvals[bestIdx].label})
-            </button>
+            {bestIdx >= 0 && (
+              <button
+                type="button"
+                aria-pressed={idx === bestIdx}
+                onClick={() => setCheckpointIndex(bestIdx)}
+                className={toggleClass(idx === bestIdx)}
+              >
+                Best ({seedEvals[bestIdx].label})
+              </button>
+            )}
             <button
               type="button"
               aria-pressed={idx === seedEvals.length - 1}
@@ -920,6 +998,7 @@ export default function VampireSurvivorsRl() {
     reference,
     traces,
     seedEvals,
+    bestUpdate,
     boundaries,
     axis,
     range,
@@ -934,9 +1013,11 @@ export default function VampireSurvivorsRl() {
   }, 60_000);
   useEffect(() => setNow(Date.now()), [serverNow]);
 
+  const allVersions =
+    boundaries.length > 1 ? `, ${boundaries[0].label}–${boundaries[boundaries.length - 1].label}` : '';
   const stale = status ? (now - Date.parse(status.time)) / 60_000 > staleMinutes : false;
   const evalLabel = (entry: RlEval) =>
-    `${entry.label} · mean ${clock(entry.meanSurvival)} · median ${clock(entry.medianSurvival)}`;
+    `${entry.label} · mean ${clock(entry.meanSurvival)}${entry.pairedMean === null ? '' : ` · ${versus(entry)}`}`;
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
@@ -957,7 +1038,7 @@ export default function VampireSurvivorsRl() {
         </header>
 
         <Panel
-          title={runTitle}
+          title={checkpointName(runTitle)}
           dark
           aside={status && <span className="font-mono text-xs">{ago(status.time, now)}</span>}
         >
@@ -972,9 +1053,9 @@ export default function VampireSurvivorsRl() {
               )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Stat label="Phase" value={status.phase} />
-                <Stat label="Updates" value={number.format(status.update)} />
-                <Stat label="Games" value={number.format(status.gamesPlayed)} />
-                <Stat label="Game hours" value={number.format(Math.round(status.gameHours))} />
+                <Stat label="Update" value={versionUpdate(boundaries, axis.latest)} />
+                <Stat label={`Games${allVersions}`} value={number.format(status.gamesPlayed)} />
+                <Stat label={`Game hours${allVersions}`} value={number.format(Math.round(status.gameHours))} />
               </div>
               {status.progress && (
                 <div className="mt-3">
@@ -1003,7 +1084,7 @@ export default function VampireSurvivorsRl() {
 
         {status && (
           <Panel title="Updates shown" subtitle="Applies to the two charts below.">
-            <UpdateWindow axis={axis} range={range} />
+            <UpdateWindow axis={axis} range={range} boundaries={boundaries} />
           </Panel>
         )}
 
@@ -1044,7 +1125,7 @@ export default function VampireSurvivorsRl() {
                 <table className="w-full border-collapse border-0 text-sm">
                   <thead className={header}>
                     <tr>
-                      {['Policy', 'Seeds', 'Mean', 'Median'].map((column) => (
+                      {['Policy', 'Seed set', 'Mean', 'Vs benchmark', 'Wins–losses'].map((column) => (
                         <th key={column} scope="col" className={cell}>
                           {column}
                         </th>
@@ -1065,7 +1146,10 @@ export default function VampireSurvivorsRl() {
                         </th>
                         <td className={cell}>{entry.set === 'heldout' ? 'Held out' : 'Evaluation'}</td>
                         <td className={cell}>{clock(entry.meanSurvival)}</td>
-                        <td className={cell}>{clock(entry.medianSurvival)}</td>
+                        <td className={cell}>{entry.pairedMean === null ? '—' : versus(entry)}</td>
+                        <td className={cell}>
+                          {entry.wins}–{entry.losses}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1083,14 +1167,14 @@ export default function VampireSurvivorsRl() {
         </Panel>
 
         {traces.length > 0 && (
-          <Panel title="Showcase seeds" subtitle="Six fixed seeds from the 48-seed eval set over in-game time.">
+          <Panel title="Showcase seeds" subtitle="Six of the 48 evaluation seeds, over game time.">
             <ShowcaseSeeds seeds={reference?.showcaseSeeds ?? []} traces={traces} />
           </Panel>
         )}
 
         {seedEvals.length > 0 && (
           <Panel title="48-seed distribution" subtitle="Each point is one of the 48 evaluation seeds.">
-            <SeedScatter seedEvals={seedEvals} />
+            <SeedScatter seedEvals={seedEvals} bestUpdate={bestUpdate} />
           </Panel>
         )}
 
@@ -1112,7 +1196,7 @@ export default function VampireSurvivorsRl() {
                       {event.time.slice(5, 16).replace('T', ' ')}
                     </time>
                     {event.version && <span className="shrink-0 font-mono text-xs font-bold">{event.version}</span>}
-                    <span>{event.text.replace(/,\s*[+-]?\d+(?:\.\d+)?\s*s\s+against\s+the\s+planner/g, '')}</span>
+                    <span>{tidyEvent(event.text)}</span>
                   </li>
                 ))}
               </ol>

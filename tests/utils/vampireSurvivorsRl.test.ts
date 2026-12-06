@@ -38,6 +38,7 @@ describe('Vampire Survivors RL parsers', () => {
         learner: 'ppo-direct',
         title: ' Direct-control PPO ',
         config: { lr: 0.00025 },
+        best: { label: 'u40', update: 40, meanSurvival: 1400, pairedMean: 3.6 },
       }),
     );
     expect(status).toEqual({
@@ -50,7 +51,11 @@ describe('Vampire Survivors RL parsers', () => {
       gameHours: 41.2,
       progress: { done: 20, expected: 64 },
       title: 'Direct-control PPO',
+      best: { label: 'u40', update: 40 },
     });
+    expect(
+      parseStatus(JSON.stringify({ time: '2026-11-24T04:00:00Z', best: { label: 'v8-u2280', update: null } }))?.best,
+    ).toEqual({ label: 'v8-u2280', update: null });
   });
 
   it('drops malformed values instead of failing the page', () => {
@@ -535,7 +540,7 @@ describe('update window', () => {
     expect(parseWindow(new URLSearchParams(''))).toEqual({ size: 1000, end: null });
     expect(parseWindow(new URLSearchParams('window=250&end=1800'))).toEqual({ size: 250, end: 1800 });
     expect(parseWindow(new URLSearchParams('window=all&end=1800'))).toEqual({ size: null, end: null });
-    expect(parseWindow(new URLSearchParams('window=37&end=-4'))).toEqual({ size: 1000, end: null });
+    expect(parseWindow(new URLSearchParams('window=37&end=-4'))).toEqual({ size: 37, end: null });
   });
 
   it('leaves defaults out of the URL and keeps other params', () => {
@@ -565,5 +570,49 @@ describe('update window', () => {
     const all = combineRlRuns(bundles, null, { size: null, end: null });
     expect(all.axis).toEqual({ first: 1, latest: 3200, from: 0, to: 3200 });
     expect(all.updates[0].first).toBe(1);
+  });
+});
+
+describe('the best checkpoint is the one training keeps', () => {
+  const bundle = (best: Record<string, unknown> | null) => ({
+    name: 'ppo-direct:v8',
+    status: parseStatus(
+      JSON.stringify({ phase: 'train', update: 90, time: '2026-12-06T02:00:00Z', title: 'v8', best }),
+    ),
+    updates: [],
+    evals: [40, 80].map((update) =>
+      parseEval(
+        JSON.stringify({
+          label: `u${update}`,
+          set: 'eval',
+          update,
+          meanSurvival: update === 40 ? 1400 : 1500,
+          pairedMean: update === 40 ? 3.6 : -20,
+          benchmark: 'v8-u20',
+          seeds: [[411001, 1500, 30, 5000, 7000]],
+        }),
+      )!,
+    ),
+    events: [],
+    studies: [],
+    reference: null,
+    traces: parseTraceSnapshots({
+      u40: JSON.stringify({ update: 40, seeds: { 411001: [[0, 1, 0, 0, 100]] } }),
+      latest: JSON.stringify({ update: 80, seeds: { 411001: [[0, 1, 0, 0, 100]] } }),
+    }),
+  });
+
+  it('follows the trainer, not the highest raw mean', () => {
+    const combined = combineRlRuns([bundle({ label: 'u40', update: 40 })]);
+    expect(combined.best?.update).toBe(40);
+    expect(combined.bestUpdate).toBe(40);
+    expect(combined.traces.find((t) => t.isBest)?.update).toBe(40);
+    expect(combined.best?.benchmark).toBe('v8-u20');
+  });
+
+  it('reads a benchmark best by its name, and falls back to the highest mean without one', () => {
+    expect(combineRlRuns([bundle({ label: 'v8-u40', update: null })]).bestUpdate).toBe(40);
+    const fallback = combineRlRuns([bundle(null)]);
+    expect(fallback.best?.update).toBe(80);
   });
 });
