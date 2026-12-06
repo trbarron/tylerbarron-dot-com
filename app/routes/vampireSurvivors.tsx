@@ -156,7 +156,7 @@ function ScorePlot({ scores }: { scores: Score[] }) {
       <p className="m-0 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
         {score.name} · {clock(score.time)} · {number.format(score.kills)} kills · level {score.level} · seed{' '}
         {score.seed ?? 'unknown'}
-        {score.median !== null && ` · median ${clock(score.median)} over 192 seeds`}
+        {score.mean !== null && ` · mean ${clock(score.mean)} over 192 seeds`}
       </p>
     </div>
   );
@@ -211,7 +211,7 @@ export default function VampireSurvivors() {
                       'Level',
                       'Seed',
                       'Mode',
-                      'Median, 192 seeds',
+                      'Mean, 192 seeds',
                       'Reached 21:00',
                     ].map((column) => (
                       <th key={column} scope="col" className={cell}>
@@ -237,7 +237,7 @@ export default function VampireSurvivors() {
                       <td className={cell}>{score.level}</td>
                       <td className={cell}>{score.seed ?? '—'}</td>
                       <td className={cell}>{score.mode}</td>
-                      <td className={cell}>{score.median === null ? '—' : clock(score.median)}</td>
+                      <td className={cell}>{score.mean === null ? '—' : clock(score.mean)}</td>
                       <td className={cell}>{score.reached21 === null ? '—' : `${score.reached21} of 192`}</td>
                     </tr>
                   ))}

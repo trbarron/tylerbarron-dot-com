@@ -53,6 +53,8 @@ export type RlTraceSnapshot = {
   label?: string;
   time: string;
   medianSurvival: number | null;
+  /** Mean survival of the evaluation at this update, the measure training selects by. */
+  meanSurvival: number | null;
   isBest: boolean;
   isLatest: boolean;
   seeds: Record<string, RlTracePoint[]>;
@@ -78,6 +80,7 @@ export type RlSeedEval = {
   update: number;
   time: string;
   medianSurvival: number | null;
+  meanSurvival: number | null;
   pairedMedian: number | null;
   seeds: RlSeedResult[];
 };
@@ -88,6 +91,12 @@ export type RlEval = {
   update: number;
   time: string;
   pairs: number;
+  /** Mean survival over the seeds: what training selects checkpoints by (paired against its benchmark). */
+  meanSurvival: number | null;
+  refMeanSurvival: number | null;
+  pairedMean: number | null;
+  meanCiLow: number | null;
+  meanCiHigh: number | null;
   medianSurvival: number | null;
   refMedianSurvival: number | null;
   pairedMedian: number | null;
@@ -392,6 +401,7 @@ export function parseTraceSnapshots(
       update: u,
       time: time(fields?.time) || existing?.time || '',
       medianSurvival: num(fields?.medianSurvival) ?? existing?.medianSurvival ?? null,
+      meanSurvival: num(fields?.meanSurvival) ?? existing?.meanSurvival ?? null,
       isBest,
       isLatest,
       seeds,
@@ -426,6 +436,7 @@ export function thinSeedEvals(evals: RlEval[], limit = maxSeedEvals): RlSeedEval
     update: entry.update,
     time: entry.time,
     medianSurvival: entry.medianSurvival,
+    meanSurvival: entry.meanSurvival,
     pairedMedian: entry.pairedMedian,
     seeds: entry.seeds,
   }));
@@ -440,6 +451,11 @@ export function parseEval(raw: string): RlEval | null {
     update: int(fields.update),
     time: time(fields.time),
     pairs: int(fields.pairs),
+    meanSurvival: num(fields.meanSurvival),
+    refMeanSurvival: num(fields.refMeanSurvival),
+    pairedMean: num(fields.pairedMean),
+    meanCiLow: num(fields.meanCiLow),
+    meanCiHigh: num(fields.meanCiHigh),
     medianSurvival: num(fields.medianSurvival),
     refMedianSurvival: num(fields.refMedianSurvival),
     pairedMedian: num(fields.pairedMedian),
@@ -490,13 +506,14 @@ export function spanUpdates(updates: RlUpdate[], limit = chartPoints): RlUpdateS
   return spans.reverse();
 }
 
-/** The greedy evaluation with the highest median survival; the earliest wins a tie. */
+/** The greedy evaluation with the highest mean survival, as training selects; the earliest wins a tie. All runs
+ * evaluate on the same seeds, so means compare across runs. */
 export function bestEval(evals: RlEval[]): RlEval | null {
   return evals.reduce<RlEval | null>(
     (top, entry) =>
       entry.set === 'eval' &&
-      entry.medianSurvival !== null &&
-      (top === null || entry.medianSurvival > (top.medianSurvival ?? -Infinity))
+      entry.meanSurvival !== null &&
+      (top === null || entry.meanSurvival > (top.meanSurvival ?? -Infinity))
         ? entry
         : top,
     null,
@@ -688,9 +705,15 @@ export function combineRlRuns(
     for (const ev of bundle.events) {
       allEvents.push(multi ? { ...ev, version: ver } : ev);
     }
+    const evalMeans = new Map(
+      bundle.evals.flatMap((entry) =>
+        entry.set === 'eval' && entry.meanSurvival !== null ? [[entry.update, entry.meanSurvival]] : [],
+      ),
+    );
     for (const tr of bundle.traces) {
       allTraces.push({
         ...tr,
+        meanSurvival: tr.meanSurvival ?? evalMeans.get(tr.update) ?? null,
         update: tr.update + offset,
         label: multi ? `${ver} u${updateFmt.format(tr.update)}` : `u${updateFmt.format(tr.update)}`,
         isBest: false,
@@ -710,11 +733,11 @@ export function combineRlRuns(
   const sortedTraces = Array.from(traceByUpdate.values()).sort((a, b) => a.update - b.update);
   if (sortedTraces.length) {
     let bestIdx = 0;
-    let bestMed = sortedTraces[0].medianSurvival ?? -Infinity;
+    let bestMean = sortedTraces[0].meanSurvival ?? -Infinity;
     for (let i = 1; i < sortedTraces.length; i++) {
-      const med = sortedTraces[i].medianSurvival ?? -Infinity;
-      if (med > bestMed) {
-        bestMed = med;
+      const value = sortedTraces[i].meanSurvival ?? -Infinity;
+      if (value > bestMean) {
+        bestMean = value;
         bestIdx = i;
       }
     }

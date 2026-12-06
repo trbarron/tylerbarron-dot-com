@@ -145,8 +145,8 @@ const update = (n: number, fields: Partial<RlUpdate> = {}): RlUpdate => ({
   ...fields,
 });
 
-const evaluation = (n: number, medianSurvival: number | null, set: RlEval['set'] = 'eval') =>
-  parseEval(JSON.stringify({ label: `p${n}`, set, update: n, medianSurvival }))!;
+const evaluation = (n: number, meanSurvival: number | null, set: RlEval['set'] = 'eval', medianSurvival = 0) =>
+  parseEval(JSON.stringify({ label: `p${n}`, set, update: n, meanSurvival, medianSurvival }))!;
 
 describe('spanUpdates', () => {
   it('keeps one point per update when the run is short', () => {
@@ -230,8 +230,13 @@ describe('learner metrics', () => {
 });
 
 describe('evaluation summaries', () => {
-  it('picks the earliest greedy evaluation with the best median survival', () => {
-    const evals = [evaluation(0, 610), evaluation(8, 840), evaluation(8, 990, 'heldout'), evaluation(16, 840)];
+  it('picks the earliest greedy evaluation with the best mean survival, as training does', () => {
+    const evals = [
+      evaluation(0, 610, 'eval', 1500),
+      evaluation(8, 840),
+      evaluation(8, 990, 'heldout'),
+      evaluation(16, 840),
+    ];
     expect(bestEval(evals)?.update).toBe(8);
     expect(bestEval([evaluation(0, null)])).toBeNull();
   });
@@ -443,6 +448,7 @@ describe('showcase seeds and 48-seed distribution parsers', () => {
               set: 'eval',
               update: 40,
               time: '2026-12-05T12:29:00Z',
+              meanSurvival: 1017,
               medianSurvival: 1017,
               seeds: [[411001, 1017, 20, 3000, 2000]],
             }),
@@ -476,6 +482,7 @@ describe('showcase seeds and 48-seed distribution parsers', () => {
               set: 'eval',
               update: 600,
               time: '2026-12-05T04:00:00Z',
+              meanSurvival: 1208,
               medianSurvival: 1208,
               seeds: [[411001, 1208, 22, 3400, 2600]],
             }),
