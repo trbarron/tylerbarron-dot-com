@@ -1,6 +1,6 @@
 export default function VampireSurvivorsTitle({ title }: { title: string }) {
   return (
-    <h1 className="m-0 flex items-center gap-3 text-3xl leading-none font-extrabold tracking-tight uppercase sm:gap-4 sm:text-5xl">
+    <h1 className="m-0 flex items-center gap-3 text-3xl leading-none font-extrabold tracking-tight text-balance uppercase sm:gap-4 sm:text-5xl lg:text-4xl">
       <svg aria-hidden="true" viewBox="0 0 32 24" className="size-9 shrink-0 sm:size-12" shapeRendering="crispEdges">
         <path
           fill="currentColor"

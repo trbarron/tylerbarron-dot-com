@@ -97,6 +97,8 @@ export type RlEval = {
   pairedMean: number | null;
   meanCiLow: number | null;
   meanCiHigh: number | null;
+  /** What the paired numbers compare against: a checkpoint name like `v8-u2280`, or `planner`. */
+  benchmark: string | null;
   medianSurvival: number | null;
   refMedianSurvival: number | null;
   pairedMedian: number | null;
@@ -145,6 +147,9 @@ export type RlStatus = {
   gameHours: number;
   progress: { done: number; expected: number } | null;
   title: string;
+  /** The checkpoint training keeps as its best: an update of this run, or the benchmark (`update` null, `label`
+   * like `v8-u2280`). */
+  best: { label: string; update: number | null } | null;
 };
 
 export type RlEvent = { time: string; text: string; version?: string };
@@ -171,7 +176,10 @@ export type RlDashboard = {
   evalPoints: RlEval[];
   /** The latest evaluations of both seed sets, newest first. */
   evalRows: RlEval[];
+  /** The evaluation of the checkpoint training keeps as its best (falls back to the highest mean). */
   best: RlEval | null;
+  /** Its update on the cumulative axis, also when that checkpoint has no evaluation in this run's list. */
+  bestUpdate: number | null;
   events: RlEvent[];
   /** Planner baseline on the 48 eval seeds and 6 showcase seeds, when reported. */
   reference: RlReference | null;
@@ -224,6 +232,7 @@ const emptyDashboard = {
   evalPoints: [],
   evalRows: [],
   best: null,
+  bestUpdate: null,
   events: [],
   reference: null,
   traces: [],
@@ -278,7 +287,16 @@ export function parseStatus(raw: string | null): RlStatus | null {
     gameHours: num(fields.gameHours) ?? 0,
     progress: done !== null && expected ? { done: Math.round(done), expected: Math.round(expected) } : null,
     title: text(fields.title, 80).trim(),
+    best: parseBest(fields.best),
   };
+}
+
+function parseBest(raw: unknown): RlStatus['best'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const fields = raw as Fields;
+  const update = num(fields.update);
+  const label = text(fields.label, 40);
+  return label || update !== null ? { label, update: update === null ? null : Math.round(update) } : null;
 }
 
 export function parseUpdate(raw: string): RlUpdate | null {
@@ -423,13 +441,13 @@ export function parseTraceSnapshots(
   return ordered.filter((_, idx) => keep.has(idx));
 }
 
-export function thinSeedEvals(evals: RlEval[], limit = maxSeedEvals): RlSeedEval[] {
+export function thinSeedEvals(evals: RlEval[], limit = maxSeedEvals, best?: RlEval | null): RlSeedEval[] {
   const withSeeds = evals.filter(
     (entry): entry is RlEval & { seeds: RlSeedResult[] } =>
       entry.set === 'eval' && entry.seeds !== null && entry.seeds.length > 0,
   );
   if (!withSeeds.length) return [];
-  const kept = thinEvals(withSeeds, limit) as (RlEval & { seeds: RlSeedResult[] })[];
+  const kept = thinEvals(withSeeds, limit, best) as (RlEval & { seeds: RlSeedResult[] })[];
   return kept.map((entry) => ({
     label: entry.label,
     update: entry.update,
@@ -455,6 +473,7 @@ export function parseEval(raw: string): RlEval | null {
     pairedMean: num(fields.pairedMean),
     meanCiLow: num(fields.meanCiLow),
     meanCiHigh: num(fields.meanCiHigh),
+    benchmark: text(fields.benchmark, 40) || null,
     medianSurvival: num(fields.medianSurvival),
     refMedianSurvival: num(fields.refMedianSurvival),
     pairedMedian: num(fields.pairedMedian),
@@ -519,14 +538,14 @@ export function bestEval(evals: RlEval[]): RlEval | null {
 }
 
 /** At most `limit` greedy evaluations spread evenly over the run, always keeping the first, best and latest. */
-export function thinEvals(evals: RlEval[], limit = chartPoints): RlEval[] {
+export function thinEvals(evals: RlEval[], limit = chartPoints, keepBest?: RlEval | null): RlEval[] {
   const greedy = evals.filter((entry) => entry.set === 'eval');
   if (greedy.length <= limit) return greedy;
   const keep = new Set(
     Array.from({ length: limit - 1 }, (_, i) => Math.round((i * (greedy.length - 1)) / (limit - 2))),
   );
-  const best = bestEval(greedy);
-  if (best) keep.add(greedy.indexOf(best));
+  const best = keepBest === undefined ? bestEval(greedy) : keepBest;
+  if (best && greedy.includes(best)) keep.add(greedy.indexOf(best));
   return greedy.filter((_, index) => keep.has(index));
 }
 
@@ -637,7 +656,18 @@ export type RlRunBundle = {
 };
 
 const shortVersion = (name: string) => name.match(/:(v\d+)$/)?.[1] ?? name;
-const updateFmt = new Intl.NumberFormat('en-US');
+
+/** The cumulative update of the active run's best checkpoint: its own update, or for a benchmark (`v8-u2280`) the
+ * named version's offset plus that update. Null when the run reports no best. */
+function trainerBestUpdate(bundle: RlRunBundle, boundaries: RlRunBoundary[]): number | null {
+  const reported = bundle.status?.best;
+  if (!reported) return null;
+  const own = boundaries.find((b) => b.label === shortVersion(bundle.name));
+  if (reported.update !== null) return own ? own.update + reported.update : null;
+  const named = /^(v\d+)-u(\d+)$/.exec(reported.label);
+  const base = named ? boundaries.find((b) => b.label === named[1]) : null;
+  return named && base ? base.update + Number(named[2]) : null;
+}
 
 /** Stitches multiple sequential PPO versions (v1..vN) onto one continuous cumulative update axis. The charts'
  * updates and evaluations cover only `range` of it; the table, best evaluation and log cover everything. */
@@ -713,7 +743,7 @@ export function combineRlRuns(
         ...tr,
         meanSurvival: tr.meanSurvival ?? evalMeans.get(tr.update) ?? null,
         update: tr.update + offset,
-        label: multi ? `${ver} u${updateFmt.format(tr.update)}` : `u${updateFmt.format(tr.update)}`,
+        label: multi ? `${ver} u${tr.update}` : `u${tr.update}`,
         isBest: false,
         isLatest: false,
       });
@@ -725,21 +755,24 @@ export function combineRlRuns(
     offset += maxUpdate;
   }
 
-  // Deduplicate merged traces by cumulative update, recompute global best & latest, and thin to `maxTraceCurves`.
+  const activeName = active?.prefix ? active.prefix.slice(active.prefix.indexOf(':rl:') + ':rl:'.length) : null;
+  const activeBundle = (activeName ? ordered.find((b) => b.name === activeName) : null) ?? ordered[ordered.length - 1];
+
+  // The best is the checkpoint the active run's trainer keeps (its paired mean against the benchmark), so the page
+  // and training agree. Without one, fall back to the evaluation with the highest mean.
+  const bestUpdate = trainerBestUpdate(activeBundle, boundaries);
+  const best =
+    bestUpdate === null
+      ? bestEval(allEvals)
+      : (allEvals.find((entry) => entry.set === 'eval' && entry.update === bestUpdate) ?? null);
+
+  // Deduplicate merged traces by cumulative update, mark best & latest, and thin to `maxTraceCurves`.
   const traceByUpdate = new Map<number, RlTraceSnapshot>();
   for (const tr of allTraces) traceByUpdate.set(tr.update, tr);
   const sortedTraces = Array.from(traceByUpdate.values()).sort((a, b) => a.update - b.update);
   if (sortedTraces.length) {
-    let bestIdx = 0;
-    let bestMean = sortedTraces[0].meanSurvival ?? -Infinity;
-    for (let i = 1; i < sortedTraces.length; i++) {
-      const value = sortedTraces[i].meanSurvival ?? -Infinity;
-      if (value > bestMean) {
-        bestMean = value;
-        bestIdx = i;
-      }
-    }
-    sortedTraces[bestIdx].isBest = true;
+    const bestTrace = sortedTraces.find((tr) => tr.update === (bestUpdate ?? best?.update));
+    if (bestTrace) bestTrace.isBest = true;
     sortedTraces[sortedTraces.length - 1].isLatest = true;
   }
   let traces = sortedTraces;
@@ -760,8 +793,6 @@ export function combineRlRuns(
   const from = range.size === null ? first - 1 : Math.max(first - 1, to - range.size);
   const inWindow = (update: number) => update > from && update <= to;
 
-  const activeName = active?.prefix ? active.prefix.slice(active.prefix.indexOf(':rl:') + ':rl:'.length) : null;
-  const activeBundle = (activeName ? ordered.find((b) => b.name === activeName) : null) ?? ordered[ordered.length - 1];
   const baseStatus = activeBundle.status ?? [...ordered].reverse().find((b) => b.status)?.status ?? null;
   const combinedStatus: RlStatus | null = baseStatus
     ? {
@@ -780,7 +811,11 @@ export function combineRlRuns(
     available: true,
     status: combinedStatus,
     updates: spanUpdates(allUpdates.filter((u) => inWindow(u.update))),
-    evalPoints: thinEvals(allEvals.filter((entry) => inWindow(entry.update))).map((entry) => ({
+    evalPoints: thinEvals(
+      allEvals.filter((entry) => inWindow(entry.update)),
+      chartPoints,
+      best,
+    ).map((entry) => ({
       ...entry,
       seeds: null,
     })),
@@ -788,11 +823,12 @@ export function combineRlRuns(
       .slice(-tableRows)
       .reverse()
       .map((entry) => ({ ...entry, seeds: null })),
-    best: bestEval(allEvals),
+    best,
+    bestUpdate: bestUpdate ?? best?.update ?? null,
     events: allEvents.sort((a, b) => Date.parse(b.time) - Date.parse(a.time)).slice(0, 40),
     reference,
     traces,
-    seedEvals: thinSeedEvals(allEvals),
+    seedEvals: thinSeedEvals(allEvals, maxSeedEvals, best),
     boundaries,
     axis: { first, latest, from, to },
   };

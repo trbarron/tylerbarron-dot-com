@@ -37,11 +37,11 @@ export async function loader() {
 function ScorePlot({ scores }: { scores: Score[] }) {
   const [selected, select] = useState(0);
   const score = scores[selected] ?? scores[0];
-  const minutesPerTick = Math.ceil(Math.max(960, ...scores.map((entry) => entry.time)) / 240);
   const killsPerTick = 1000 * Math.ceil(Math.max(3000, ...scores.map((entry) => entry.kills)) / 3000);
-  const survivalSteps = [0, 1, 2, 3, 4].map((tick) => tick * minutesPerTick);
+  // Games end by 30:00, so the axis always spans the whole game.
+  const survivalSteps = [0, 5, 10, 15, 20, 25, 30];
   const killSteps = [0, 1, 2, 3].map((tick) => tick * killsPerTick);
-  const maxSeconds = 240 * minutesPerTick;
+  const maxSeconds = 1800;
   const maxKills = 3 * killsPerTick;
   const ordered = scores
     .map((entry, index) => ({ entry, index }))
@@ -187,7 +187,11 @@ export default function VampireSurvivors() {
           </div>
         </header>
 
-        <Panel title="High scores" subtitle="Agents: mean over 192 fresh seeds. Humans and older bots: one game." dark>
+        <Panel
+          title="High scores"
+          subtitle="Agents: mean over 192 fresh seeds (451001–451192). Humans and older bots: one game."
+          dark
+        >
           {!leaderboardAvailable && (
             <p className="m-0 border-b px-4 py-2 text-sm">Live player scores are unavailable.</p>
           )}
@@ -210,6 +214,7 @@ export default function VampireSurvivors() {
                       'Seed',
                       'Seed 81404',
                       'Reached 21:00',
+                      'Reached 26:00',
                     ].map((column) => (
                       <th key={column} scope="col" className={cell}>
                         {column}
@@ -233,9 +238,10 @@ export default function VampireSurvivors() {
                       <td className={cell}>{number.format(score.kills)}</td>
                       <td className={cell}>{score.level}</td>
                       <td className={cell}>{score.mode}</td>
-                      <td className={cell}>{score.seedGame ? '451001–451192' : (score.seed ?? '—')}</td>
+                      <td className={cell}>{score.seedGame ? '—' : (score.seed ?? '—')}</td>
                       <td className={cell}>{score.seedGame ? clock(score.seedGame.time) : '—'}</td>
                       <td className={cell}>{score.reached21 === null ? '—' : `${score.reached21} of 192`}</td>
+                      <td className={cell}>{score.reached26 === null ? '—' : `${score.reached26} of 192`}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -85,7 +85,14 @@ export async function readLeaderboard() {
       const key = playerKey(score.name);
       const old = humans.get(key);
       if (!old || score.time > old.time || (score.time === old.time && score.kills > old.kills)) {
-        humans.set(key, { ...score, kind: 'human', mode: 'Recorder · self-reported', reached21: null, seedGame: null });
+        humans.set(key, {
+          ...score,
+          kind: 'human',
+          mode: 'Self-reported',
+          reached21: null,
+          reached26: null,
+          seedGame: null,
+        });
       }
     }
   } catch (error) {

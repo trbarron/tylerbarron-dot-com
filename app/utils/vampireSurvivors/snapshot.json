@@ -11,6 +11,7 @@
       "level": 29.3,
       "kills": 5031,
       "reached21": 149,
+      "reached26": 135,
       "seedGame": {
         "seed": 81404,
         "time": 1214,
@@ -27,6 +28,7 @@
       "level": 26.0,
       "kills": 4323,
       "reached21": 92,
+      "reached26": 35,
       "seedGame": {
         "seed": 81404,
         "time": 1234,
@@ -43,6 +45,7 @@
       "level": 28,
       "kills": 4432,
       "reached21": null,
+      "reached26": null,
       "seedGame": null
     },
     {
@@ -54,6 +57,7 @@
       "level": 22.6,
       "kills": 3608,
       "reached21": 26,
+      "reached26": 1,
       "seedGame": {
         "seed": 81404,
         "time": 1236,
@@ -70,6 +74,7 @@
       "level": 19.5,
       "kills": 2844,
       "reached21": 5,
+      "reached26": 0,
       "seedGame": {
         "seed": 81404,
         "time": 1211,
@@ -86,6 +91,7 @@
       "level": 16,
       "kills": 2421,
       "reached21": null,
+      "reached26": null,
       "seedGame": null
     },
     {
@@ -97,6 +103,7 @@
       "level": 15.3,
       "kills": 2179,
       "reached21": 0,
+      "reached26": 0,
       "seedGame": {
         "seed": 81404,
         "time": 912,
@@ -113,6 +120,7 @@
       "level": 17.4,
       "kills": 2462,
       "reached21": 0,
+      "reached26": 0,
       "seedGame": {
         "seed": 81404,
         "time": 693,
@@ -129,6 +137,7 @@
       "level": 16,
       "kills": 1911,
       "reached21": null,
+      "reached26": null,
       "seedGame": null
     },
     {
@@ -140,6 +149,7 @@
       "level": 13,
       "kills": 1127,
       "reached21": null,
+      "reached26": null,
       "seedGame": null
     },
     {
@@ -151,6 +161,7 @@
       "level": 3,
       "kills": 146,
       "reached21": null,
+      "reached26": null,
       "seedGame": null
     },
     {
@@ -162,6 +173,7 @@
       "level": 7,
       "kills": 484,
       "reached21": null,
+      "reached26": null,
       "seedGame": null
     }
   ]
