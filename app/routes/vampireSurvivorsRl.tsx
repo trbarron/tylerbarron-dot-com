@@ -1,4 +1,4 @@
-import { useEffect, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   data,
   Link,
@@ -27,7 +27,7 @@ import {
   type RlTraceSnapshot,
   type RlUpdateSpan,
 } from '~/utils/vampireSurvivors/rl.server';
-import { parseWindow, windowParams, windowSizes, type RlWindow } from '~/utils/vampireSurvivors/rlWindow';
+import { parseWindow, windowParams, type RlWindow } from '~/utils/vampireSurvivors/rlWindow';
 
 const title = 'Vampire Survivors RL';
 const description = 'A Vampire Survivors policy trained with PPO in a Rust port of the game.';
@@ -391,56 +391,109 @@ function LearningCurves({ updates, boundaries = [] }: { updates: RlUpdateSpan[];
   );
 }
 
-/** Size buttons and a slider that moves the charted window of updates along the whole timeline. */
 function UpdateWindow({ axis, range, boundaries }: { axis: RlAxis; range: RlWindow; boundaries: RlRunBoundary[] }) {
   const [params, setParams] = useSearchParams();
   const loading = useNavigation().state === 'loading';
-  const [end, setEnd] = useState(axis.to);
-  useEffect(() => setEnd(axis.to), [axis.to]);
-  const size = range.size;
-  const sliding = size !== null && axis.latest - axis.first + 1 > size;
+  const [draft, setDraft] = useState<[number, number] | null>(null);
+  const [from, to] = draft ?? [axis.from, axis.to];
+  const drag = useRef<{ x: number; width: number; from: number; to: number } | null>(null);
+  const span = Math.max(1, axis.latest - axis.first);
+  const percent = (n: number) => (100 * (n - axis.first)) / span;
   const go = (next: RlWindow) => setParams(windowParams(params, next), { preventScrollReset: true, replace: true });
+  useEffect(() => setDraft(null), [axis.from, axis.to, params]);
   const commit = () => {
-    if (end !== axis.to) go({ size, end: end >= axis.latest ? null : end });
+    if (draft && (from !== axis.from || to !== axis.to))
+      go({ size: to - from + 1, end: to === axis.latest ? null : to });
+    else setDraft(null);
   };
-  const from = sliding ? Math.max(axis.first, end - size + 1) : axis.first;
-  const to = sliding ? end : axis.latest;
   return (
-    <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-end sm:gap-5 sm:p-5">
-      <div role="group" aria-label="Window size" className="flex shrink-0 gap-2">
-        {[...windowSizes, null].map((option) => (
-          <button
-            key={option ?? 'all'}
-            type="button"
-            aria-pressed={size === option}
-            className={toggleClass(size === option)}
-            onClick={() => go({ size: option, end: option === null ? null : range.end })}
-          >
-            {option === null ? 'All' : number.format(option)}
-          </button>
-        ))}
+    <div className="p-3 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="m-0 font-mono text-xs" aria-live="polite">
+          {versionRange(boundaries, from, to)}
+          {loading ? ' · loading' : ''}
+        </p>
+        <button
+          type="button"
+          className={toggleClass(range.size === null)}
+          onClick={() => {
+            setDraft(null);
+            go({ size: null, end: null });
+          }}
+        >
+          All
+        </button>
       </div>
-      {sliding && (
-        <label className="block min-w-0 flex-1 font-mono text-xs">
-          Window position
-          <input
-            type="range"
-            min={axis.first + size - 1}
-            max={axis.latest}
-            value={end}
-            aria-valuetext={versionRange(boundaries, from, to)}
-            onChange={(event) => setEnd(Number(event.target.value))}
-            onPointerUp={commit}
-            onKeyUp={commit}
-            onBlur={commit}
-            className="mt-1 block w-full accent-black"
-          />
-        </label>
-      )}
-      <p className="m-0 shrink-0 font-mono text-xs tabular-nums" aria-live="polite">
-        {versionRange(boundaries, from, to)}
-        {loading ? ' · loading' : ''}
-      </p>
+      <div className="relative mx-3 mt-2 h-12">
+        <div className="absolute inset-x-0 top-4 h-2 bg-gray-200" />
+        {/* eslint-disable react/forbid-dom-props */}
+        <div
+          aria-hidden="true"
+          className="absolute top-1 h-8 cursor-grab touch-none border-y-[12px] border-transparent bg-black bg-clip-padding active:cursor-grabbing"
+          style={{ left: percent(from) + '%', right: 100 - percent(to) + '%' }}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { x: e.clientX, width: e.currentTarget.parentElement!.clientWidth, from, to };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d) return;
+            const shift = Math.max(
+              axis.first - d.from,
+              Math.min(axis.latest - d.to, Math.round(((e.clientX - d.x) * span) / d.width)),
+            );
+            setDraft([d.from + shift, d.to + shift]);
+          }}
+          onPointerUp={() => {
+            drag.current = null;
+            commit();
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+            setDraft(null);
+          }}
+        />
+        {(['start', 'end'] as const).map((edge) => {
+          const start = edge === 'start',
+            value = start ? from : to;
+          return (
+            <input
+              key={edge}
+              type="range"
+              aria-label={'Window ' + edge}
+              aria-valuetext={versionRange(boundaries, value, value)}
+              min={axis.first}
+              max={axis.latest}
+              value={value}
+              className="pointer-events-none absolute top-1 h-8 appearance-none bg-transparent focus:outline-none [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:cursor-ew-resize [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-7 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:cursor-ew-resize [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-black [&::-webkit-slider-thumb]:bg-white focus-visible:[&::-webkit-slider-thumb]:ring-2"
+              style={{
+                left: -10,
+                width: 'calc(100% + 20px)',
+                zIndex: start && from === to && to === axis.latest ? 2 : 1,
+              }}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                setDraft(start ? [Math.min(n, to), to] : [from, Math.max(from, n)]);
+              }}
+              onKeyUp={commit}
+              onPointerUp={commit}
+              onBlur={commit}
+            />
+          );
+        })}
+        {boundaries
+          .filter((b) => b.update >= axis.first && b.update <= axis.latest)
+          .map((b) => (
+            <span
+              key={b.label}
+              className="absolute top-8 border-l border-gray-400 pl-1 font-mono text-xs"
+              style={{ left: percent(b.update) + '%' }}
+            >
+              {b.label}
+            </span>
+          ))}
+        {/* eslint-enable react/forbid-dom-props */}
+      </div>
     </div>
   );
 }

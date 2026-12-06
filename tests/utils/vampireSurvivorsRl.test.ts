@@ -540,7 +540,7 @@ describe('update window', () => {
     expect(parseWindow(new URLSearchParams(''))).toEqual({ size: 1000, end: null });
     expect(parseWindow(new URLSearchParams('window=250&end=1800'))).toEqual({ size: 250, end: 1800 });
     expect(parseWindow(new URLSearchParams('window=all&end=1800'))).toEqual({ size: null, end: null });
-    expect(parseWindow(new URLSearchParams('window=37&end=-4'))).toEqual({ size: 1000, end: null });
+    expect(parseWindow(new URLSearchParams('window=37&end=-4'))).toEqual({ size: 37, end: null });
   });
 
   it('leaves defaults out of the URL and keeps other params', () => {
