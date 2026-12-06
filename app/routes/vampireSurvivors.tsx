@@ -154,9 +154,10 @@ function ScorePlot({ scores }: { scores: Score[] }) {
       </div>
       <p className="mt-6 mb-2 text-center font-mono text-xs">Survival time</p>
       <p className="m-0 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
-        {score.name} · {clock(score.time)} · {number.format(score.kills)} kills · level {score.level} · seed{' '}
-        {score.seed ?? 'unknown'}
-        {score.mean !== null && ` · mean ${clock(score.mean)} over 192 seeds`}
+        {score.name} · {clock(score.time)} · {number.format(score.kills)} kills · level {score.level} ·{' '}
+        {score.seedGame
+          ? `mean of 192 seeds · seed ${score.seedGame.seed}: ${clock(score.seedGame.time)}`
+          : `${score.mode.toLowerCase()} · seed ${score.seed ?? 'unknown'}`}
       </p>
     </div>
   );
@@ -186,11 +187,7 @@ export default function VampireSurvivors() {
           </div>
         </header>
 
-        <Panel
-          title="High scores"
-          subtitle="RL agents and the current planner bot each play one game on seed 81404."
-          dark
-        >
+        <Panel title="High scores" subtitle="Agents: mean over 192 fresh seeds. Humans and older bots: one game." dark>
           {!leaderboardAvailable && (
             <p className="m-0 border-b px-4 py-2 text-sm">Live player scores are unavailable.</p>
           )}
@@ -206,12 +203,12 @@ export default function VampireSurvivors() {
                     {[
                       'Rank',
                       'Player',
-                      'Time',
+                      'Survival',
                       'Kills',
                       'Level',
+                      'Measured',
                       'Seed',
-                      'Mode',
-                      'Mean, 192 seeds',
+                      'Seed 81404',
                       'Reached 21:00',
                     ].map((column) => (
                       <th key={column} scope="col" className={cell}>
@@ -235,9 +232,9 @@ export default function VampireSurvivors() {
                       <td className={cell}>{clock(score.time)}</td>
                       <td className={cell}>{number.format(score.kills)}</td>
                       <td className={cell}>{score.level}</td>
-                      <td className={cell}>{score.seed ?? '—'}</td>
                       <td className={cell}>{score.mode}</td>
-                      <td className={cell}>{score.mean === null ? '—' : clock(score.mean)}</td>
+                      <td className={cell}>{score.seedGame ? '451001–451192' : (score.seed ?? '—')}</td>
+                      <td className={cell}>{score.seedGame ? clock(score.seedGame.time) : '—'}</td>
                       <td className={cell}>{score.reached21 === null ? '—' : `${score.reached21} of 192`}</td>
                     </tr>
                   ))}

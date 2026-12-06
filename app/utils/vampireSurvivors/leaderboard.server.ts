@@ -85,15 +85,15 @@ export async function readLeaderboard() {
       const key = playerKey(score.name);
       const old = humans.get(key);
       if (!old || score.time > old.time || (score.time === old.time && score.kills > old.kills)) {
-        humans.set(key, { ...score, kind: 'human', mode: 'Recorder · self-reported', mean: null, reached21: null });
+        humans.set(key, { ...score, kind: 'human', mode: 'Recorder · self-reported', reached21: null, seedGame: null });
       }
     }
   } catch (error) {
     leaderboardAvailable = false;
     console.error('Vampire Survivors leaderboard read failed:', error);
   }
-  // Bots and RL agents are curated in the snapshot: one game on the shared Bot Lab seed where possible, plus the
-  // mean survival over 192 fresh seeds (the measure training selects by).
+  // Bots and RL agents are curated in the snapshot. Agents the Rust simulator runs show their means over 192 fresh
+  // seeds (mean survival is what training selects by) plus their game on the Bot Lab seed; the rest show one game.
   const scores = [...snapshot.scores.filter((score) => score.kind !== 'human'), ...humans.values()].sort(
     (a, b) => b.time - a.time || b.kills - a.kills,
   );
