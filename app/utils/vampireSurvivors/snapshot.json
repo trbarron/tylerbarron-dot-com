@@ -1,28 +1,38 @@
 {
-  "updatedOn": "2026-12-05",
+  "updatedOn": "2026-12-06",
   "youtubeId": "2ps4RJsS9W8",
   "scores": [
     {
-      "name": "Direct PPO v7 · u560",
+      "name": "Direct PPO v8 · u2280",
       "kind": "rl",
-      "mode": "Seed 81404",
-      "seed": 81404,
-      "time": 1236,
-      "level": 24,
-      "kills": 4134,
-      "mean": 1196.8,
-      "reached21": 26
+      "mode": "Mean of 192 seeds",
+      "seed": null,
+      "time": 1478.5,
+      "level": 29.3,
+      "kills": 5031,
+      "reached21": 149,
+      "seedGame": {
+        "seed": 81404,
+        "time": 1214,
+        "level": 28,
+        "kills": 4594
+      }
     },
     {
       "name": "Direct PPO v8 · u720",
       "kind": "rl",
-      "mode": "Seed 81404",
-      "seed": 81404,
-      "time": 1234,
-      "level": 22,
-      "kills": 3776,
-      "mean": 1344.2,
-      "reached21": 92
+      "mode": "Mean of 192 seeds",
+      "seed": null,
+      "time": 1344.2,
+      "level": 26.0,
+      "kills": 4323,
+      "reached21": 92,
+      "seedGame": {
+        "seed": 81404,
+        "time": 1234,
+        "level": 22,
+        "kills": 3776
+      }
     },
     {
       "name": "Tyler",
@@ -32,30 +42,40 @@
       "time": 1225,
       "level": 28,
       "kills": 4432,
-      "mean": null,
-      "reached21": null
+      "reached21": null,
+      "seedGame": null
+    },
+    {
+      "name": "Direct PPO v7 · u560",
+      "kind": "rl",
+      "mode": "Mean of 192 seeds",
+      "seed": null,
+      "time": 1196.8,
+      "level": 22.6,
+      "kills": 3608,
+      "reached21": 26,
+      "seedGame": {
+        "seed": 81404,
+        "time": 1236,
+        "level": 24,
+        "kills": 4134
+      }
     },
     {
       "name": "Direct PPO v6 · u3160",
       "kind": "rl",
-      "mode": "Seed 81404",
-      "seed": 81404,
-      "time": 1211,
-      "level": 16,
-      "kills": 2216,
-      "mean": 1082.2,
-      "reached21": 5
-    },
-    {
-      "name": "Planner-steering RL p0700",
-      "kind": "rl",
-      "mode": "Seed 81404",
-      "seed": 81404,
-      "time": 912,
-      "level": 17,
-      "kills": 2540,
-      "mean": 864.5,
-      "reached21": 0
+      "mode": "Mean of 192 seeds",
+      "seed": null,
+      "time": 1082.2,
+      "level": 19.5,
+      "kills": 2844,
+      "reached21": 5,
+      "seedGame": {
+        "seed": 81404,
+        "time": 1211,
+        "level": 16,
+        "kills": 2216
+      }
     },
     {
       "name": "route-swing-safe-chests",
@@ -65,8 +85,40 @@
       "time": 912,
       "level": 16,
       "kills": 2421,
-      "mean": null,
-      "reached21": null
+      "reached21": null,
+      "seedGame": null
+    },
+    {
+      "name": "Planner-steering RL p0700",
+      "kind": "rl",
+      "mode": "Mean of 192 seeds",
+      "seed": null,
+      "time": 864.5,
+      "level": 15.3,
+      "kills": 2179,
+      "reached21": 0,
+      "seedGame": {
+        "seed": 81404,
+        "time": 912,
+        "level": 17,
+        "kills": 2540
+      }
+    },
+    {
+      "name": "wbce-three-lane-r140",
+      "kind": "bot",
+      "mode": "Mean of 192 seeds",
+      "seed": null,
+      "time": 798.6,
+      "level": 17.4,
+      "kills": 2462,
+      "reached21": 0,
+      "seedGame": {
+        "seed": 81404,
+        "time": 693,
+        "level": 15,
+        "kills": 1731
+      }
     },
     {
       "name": "route-damage-2x",
@@ -76,19 +128,8 @@
       "time": 787,
       "level": 16,
       "kills": 1911,
-      "mean": null,
-      "reached21": null
-    },
-    {
-      "name": "wbce-three-lane-r140",
-      "kind": "bot",
-      "mode": "Seed 81404",
-      "seed": 81404,
-      "time": 693,
-      "level": 15,
-      "kills": 1731,
-      "mean": 798.6,
-      "reached21": 0
+      "reached21": null,
+      "seedGame": null
     },
     {
       "name": "Josh",
@@ -98,8 +139,8 @@
       "time": 682,
       "level": 13,
       "kills": 1127,
-      "mean": null,
-      "reached21": null
+      "reached21": null,
+      "seedGame": null
     },
     {
       "name": "kiter",
@@ -109,8 +150,8 @@
       "time": 670,
       "level": 3,
       "kills": 146,
-      "mean": null,
-      "reached21": null
+      "reached21": null,
+      "seedGame": null
     },
     {
       "name": "planner-route",
@@ -120,8 +161,8 @@
       "time": 326,
       "level": 7,
       "kills": 484,
-      "mean": null,
-      "reached21": null
+      "reached21": null,
+      "seedGame": null
     }
   ]
 }
