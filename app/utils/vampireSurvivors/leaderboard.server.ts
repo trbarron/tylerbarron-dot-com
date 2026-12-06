@@ -85,7 +85,7 @@ export async function readLeaderboard() {
       const key = playerKey(score.name);
       const old = humans.get(key);
       if (!old || score.time > old.time || (score.time === old.time && score.kills > old.kills)) {
-        humans.set(key, { ...score, kind: 'human', mode: 'Recorder · self-reported', median: null, reached21: null });
+        humans.set(key, { ...score, kind: 'human', mode: 'Recorder · self-reported', mean: null, reached21: null });
       }
     }
   } catch (error) {
@@ -93,7 +93,7 @@ export async function readLeaderboard() {
     console.error('Vampire Survivors leaderboard read failed:', error);
   }
   // Bots and RL agents are curated in the snapshot: one game on the shared Bot Lab seed where possible, plus the
-  // median over 192 fresh seeds.
+  // mean survival over 192 fresh seeds (the measure training selects by).
   const scores = [...snapshot.scores.filter((score) => score.kind !== 'human'), ...humans.values()].sort(
     (a, b) => b.time - a.time || b.kills - a.kills,
   );

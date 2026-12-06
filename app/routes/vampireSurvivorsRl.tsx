@@ -755,7 +755,7 @@ function SeedScatter({ seedEvals }: { seedEvals: RlSeedEval[] }) {
 
   const bestIdx = seedEvals.reduce(
     (best, entry, idx) =>
-      (entry.medianSurvival ?? -Infinity) > (seedEvals[best].medianSurvival ?? -Infinity) ? idx : best,
+      (entry.meanSurvival ?? -Infinity) > (seedEvals[best].meanSurvival ?? -Infinity) ? idx : best,
     0,
   );
   const idx = checkpointIndex === null ? seedEvals.length - 1 : Math.min(checkpointIndex, seedEvals.length - 1);
@@ -936,7 +936,7 @@ export default function VampireSurvivorsRl() {
 
   const stale = status ? (now - Date.parse(status.time)) / 60_000 > staleMinutes : false;
   const evalLabel = (entry: RlEval) =>
-    `${entry.label} · median ${clock(entry.medianSurvival)} · 15:00 reached ${entry.reach15} · died before 10:00: ${entry.deathsBefore10}`;
+    `${entry.label} · mean ${clock(entry.meanSurvival)} · median ${clock(entry.medianSurvival)} · died before 10:00: ${entry.deathsBefore10}`;
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
@@ -1008,19 +1008,19 @@ export default function VampireSurvivorsRl() {
         )}
 
         <Panel
-          title="Median survival time"
-          subtitle="Each checkpoint plays the same 48 seeds using its highest-scoring action at each decision."
+          title="Mean survival time"
+          subtitle="Each checkpoint plays the same 48 seeds using its highest-scoring action at each decision. Training keeps the checkpoint with the highest mean."
         >
           <LineChart
-            name="Median survival time by training update"
-            yLabel="Median survival"
+            name="Mean survival time by training update"
+            yLabel="Mean survival"
             format={clock}
             boundaries={boundaries}
             points={evalPoints
-              .filter((entry) => entry.medianSurvival !== null)
+              .filter((entry) => entry.meanSurvival !== null)
               .map((entry) => ({
                 x: entry.update,
-                y: entry.medianSurvival!,
+                y: entry.meanSurvival!,
                 label: evalLabel(entry),
               }))}
           />
@@ -1044,7 +1044,7 @@ export default function VampireSurvivorsRl() {
                 <table className="w-full border-collapse border-0 text-sm">
                   <thead className={header}>
                     <tr>
-                      {['Policy', 'Seeds', 'Median', '15:00', 'Died before 10:00'].map((column) => (
+                      {['Policy', 'Seeds', 'Mean', 'Median', 'Died before 10:00'].map((column) => (
                         <th key={column} scope="col" className={cell}>
                           {column}
                         </th>
@@ -1064,8 +1064,8 @@ export default function VampireSurvivorsRl() {
                           {entry.label}
                         </th>
                         <td className={cell}>{entry.set === 'heldout' ? 'Held out' : 'Evaluation'}</td>
+                        <td className={cell}>{clock(entry.meanSurvival)}</td>
                         <td className={cell}>{clock(entry.medianSurvival)}</td>
-                        <td className={cell}>{entry.reach15}</td>
                         <td className={cell}>{entry.deathsBefore10}</td>
                       </tr>
                     ))}

@@ -10,7 +10,7 @@
       "time": 1236,
       "level": 24,
       "kills": 4134,
-      "median": 1215,
+      "mean": 1196.8,
       "reached21": 26
     },
     {
@@ -21,7 +21,7 @@
       "time": 1234,
       "level": 22,
       "kills": 3776,
-      "median": 1248.5,
+      "mean": 1344.2,
       "reached21": 92
     },
     {
@@ -32,7 +32,7 @@
       "time": 1225,
       "level": 28,
       "kills": 4432,
-      "median": null,
+      "mean": null,
       "reached21": null
     },
     {
@@ -43,7 +43,7 @@
       "time": 1211,
       "level": 16,
       "kills": 2216,
-      "median": 1174,
+      "mean": 1082.2,
       "reached21": 5
     },
     {
@@ -54,7 +54,7 @@
       "time": 912,
       "level": 17,
       "kills": 2540,
-      "median": 887.5,
+      "mean": 864.5,
       "reached21": 0
     },
     {
@@ -65,7 +65,7 @@
       "time": 912,
       "level": 16,
       "kills": 2421,
-      "median": null,
+      "mean": null,
       "reached21": null
     },
     {
@@ -76,7 +76,7 @@
       "time": 787,
       "level": 16,
       "kills": 1911,
-      "median": null,
+      "mean": null,
       "reached21": null
     },
     {
@@ -87,7 +87,7 @@
       "time": 693,
       "level": 15,
       "kills": 1731,
-      "median": 843.5,
+      "mean": 798.6,
       "reached21": 0
     },
     {
@@ -98,7 +98,7 @@
       "time": 682,
       "level": 13,
       "kills": 1127,
-      "median": null,
+      "mean": null,
       "reached21": null
     },
     {
@@ -109,7 +109,7 @@
       "time": 670,
       "level": 3,
       "kills": 146,
-      "median": null,
+      "mean": null,
       "reached21": null
     },
     {
@@ -120,7 +120,7 @@
       "time": 326,
       "level": 7,
       "kills": 484,
-      "median": null,
+      "mean": null,
       "reached21": null
     }
   ]
