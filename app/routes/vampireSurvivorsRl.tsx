@@ -936,7 +936,7 @@ export default function VampireSurvivorsRl() {
 
   const stale = status ? (now - Date.parse(status.time)) / 60_000 > staleMinutes : false;
   const evalLabel = (entry: RlEval) =>
-    `${entry.label} · mean ${clock(entry.meanSurvival)} · median ${clock(entry.medianSurvival)} · died before 10:00: ${entry.deathsBefore10}`;
+    `${entry.label} · mean ${clock(entry.meanSurvival)} · median ${clock(entry.medianSurvival)}`;
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
@@ -1044,7 +1044,7 @@ export default function VampireSurvivorsRl() {
                 <table className="w-full border-collapse border-0 text-sm">
                   <thead className={header}>
                     <tr>
-                      {['Policy', 'Seeds', 'Mean', 'Median', 'Died before 10:00'].map((column) => (
+                      {['Policy', 'Seeds', 'Mean', 'Median'].map((column) => (
                         <th key={column} scope="col" className={cell}>
                           {column}
                         </th>
@@ -1066,7 +1066,6 @@ export default function VampireSurvivorsRl() {
                         <td className={cell}>{entry.set === 'heldout' ? 'Held out' : 'Evaluation'}</td>
                         <td className={cell}>{clock(entry.meanSurvival)}</td>
                         <td className={cell}>{clock(entry.medianSurvival)}</td>
-                        <td className={cell}>{entry.deathsBefore10}</td>
                       </tr>
                     ))}
                   </tbody>
