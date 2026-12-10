@@ -89,7 +89,8 @@ export default function CollaborativeCheckmate() {
     [game?.log, errors, clockOffset],
   );
 
-  const timeRemaining = game?.deadline ? Math.max(0, (game.deadline + clockOffset - Date.now()) / 1000) : 0;
+  // As of the latest response; the Timer counts down from there and resyncs on the next poll.
+  const timeRemaining = game?.deadline ? Math.max(0, (game.deadline - game.serverNow) / 1000) : 0;
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
