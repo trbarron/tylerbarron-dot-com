@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import {
   data,
   Link,
@@ -394,13 +394,16 @@ function LearningCurves({ updates, boundaries = [] }: { updates: RlUpdateSpan[];
 function UpdateWindow({ axis, range, boundaries }: { axis: RlAxis; range: RlWindow; boundaries: RlRunBoundary[] }) {
   const [params, setParams] = useSearchParams();
   const loading = useNavigation().state === 'loading';
-  const [draft, setDraft] = useState<[number, number] | null>(null);
+  // A drag in progress belongs to the window it started on: a new window (URL or data) drops it.
+  const windowKey = `${axis.from}:${axis.to}:${params.toString()}`;
+  const [held, setHeld] = useState<{ key: string; range: [number, number] } | null>(null);
+  const draft = held && held.key === windowKey ? held.range : null;
+  const setDraft = (range: [number, number] | null) => setHeld(range && { key: windowKey, range });
   const [from, to] = draft ?? [axis.from, axis.to];
   const drag = useRef<{ x: number; width: number; from: number; to: number } | null>(null);
   const span = Math.max(1, axis.latest - axis.first);
   const percent = (n: number) => (100 * (n - axis.first)) / span;
   const go = (next: RlWindow) => setParams(windowParams(params, next), { preventScrollReset: true, replace: true });
-  useEffect(() => setDraft(null), [axis.from, axis.to, params]);
   const commit = () => {
     if (draft && (from !== axis.from || to !== axis.to))
       go({ size: to - from + 1, end: to === axis.latest ? null : to });
@@ -1005,13 +1008,14 @@ export default function VampireSurvivorsRl() {
     now: serverNow,
   } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
-  const [now, setNow] = useState(serverNow);
+  const [polledAt, setPolledAt] = useState(serverNow);
+  // The later of the last poll and the latest loader response (a new window loads fresh data).
+  const now = Math.max(polledAt, serverNow);
   const [showAllEvents, setShowAllEvents] = useState(false);
   usePolling(async () => {
     await revalidator.revalidate();
-    setNow(Date.now());
+    setPolledAt(Date.now());
   }, 60_000);
-  useEffect(() => setNow(Date.now()), [serverNow]);
 
   const allVersions =
     boundaries.length > 1 ? `, ${boundaries[0].label}–${boundaries[boundaries.length - 1].label}` : '';
