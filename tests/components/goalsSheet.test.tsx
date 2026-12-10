@@ -1,0 +1,113 @@
+/**
+ * SSR render tests for GoalsSheet (GoalsReview and GoalsBoard).
+ * Verifies collapsed-by-default transcript drawers for image-first years,
+ * scorecard tallies for structured reviews, and prev/next series navigation.
+ */
+
+import { describe, it, expect } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import type { ReactElement } from 'react';
+
+import { GoalsBoard, GoalsReview } from '~/components/GoalsSheet';
+
+const render = (el: ReactElement) => renderToString(<MemoryRouter>{el}</MemoryRouter>).replace(/<!-- -->/g, '');
+
+const sampleCategories = [
+  {
+    title: 'Personal',
+    groups: [
+      {
+        title: 'Projects',
+        items: [
+          { text: 'Ship a cool project', status: 'done' as const, notes: 'Shipped it' },
+          { text: 'Guest on a podcast', status: 'missed' as const },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Physical',
+    groups: [
+      {
+        title: 'Diet',
+        items: [{ text: 'Make perfect Pad See Ew', status: 'partial' as const, notes: 'Close enough' }],
+      },
+    ],
+  },
+];
+
+describe('GoalsReview', () => {
+  it('renders original image first with a collapsed transcript drawer by default', () => {
+    const html = render(
+      <GoalsReview
+        year="2024"
+        originalImage={{
+          src: '/images/posts/2024GoalsReview/2024-review.webp',
+          alt: 'Original annotated 2024 goals review',
+        }}
+        categories={sampleCategories}
+      />,
+    );
+
+    expect(html).toContain('/images/posts/2024GoalsReview/2024-review.webp');
+    expect(html).toContain('Full-size image ↗');
+    expect(html).toContain('+ Read transcript');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('3 GOALS · 1 DONE · 1 PARTIAL · 1 MISSED');
+    // Transcript body stays collapsed on initial render
+    expect(html).not.toContain('Ship a cool project');
+    // Series footer links adjacent years
+    expect(html).toContain('2023 Goals Review');
+    expect(html).toContain('2025 Goals Review');
+  });
+
+  it('renders scorecard filters, tallies, PDF link, and verdict for structured reviews', () => {
+    const html = render(
+      <GoalsReview
+        year="2025"
+        originalUrl="/images/posts/2025GoalsReview/2025-review.pdf"
+        originalLabel="Original PDF"
+        verdict="Solid B year."
+        categories={sampleCategories}
+      />,
+    );
+
+    expect(html).toContain('Original PDF ↗');
+    expect(html).toContain('Ship a cool project');
+    expect(html).toContain('Solid B year.');
+    expect(html).toContain('✓ Done');
+    expect(html).toContain('~ Partial');
+    expect(html).toContain('× Missed');
+    expect(html).toContain('2024 Goals Review');
+    expect(html).toContain('2026 Goals');
+  });
+});
+
+describe('GoalsBoard', () => {
+  it('renders forward-looking goals with category counts and previous year link', () => {
+    const html = render(
+      <GoalsBoard
+        year="2026"
+        categories={[
+          {
+            title: 'Personal',
+            groups: [
+              {
+                title: 'Projects',
+                items: [{ text: 'Learn to DJ', children: ['Record a 30 minute set'] }],
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(html).toContain('LIVE');
+    expect(html).toContain('1 GOAL');
+    expect(html).toContain('Learn to DJ');
+    expect(html).toContain('Record a 30 minute set');
+    expect(html).toContain('2025 Goals Review');
+    expect(html).not.toContain('Next Year →');
+  });
+});

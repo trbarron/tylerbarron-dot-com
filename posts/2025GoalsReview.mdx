@@ -17,10 +17,8 @@ import { GoalsReview } from '../app/components/GoalsSheet';
     </>
   }
   originalUrl="/images/posts/2025GoalsReview/2025-review.pdf"
-  originalLabel="Original 2025 review (PDF)"
+  originalLabel="Original PDF"
   verdict="Overall I am giving myself a B. I think I generally followed the goals and while I came up short on a lot of them I also had some quality achievements. I'm happy with this year and my individual growth"
-  nextYearHref="/blog/2026Goals"
-  nextYearLabel="2026 Goals"
   categories={[
     {
       title: 'Personal',
@@ -44,7 +42,7 @@ import { GoalsReview } from '../app/components/GoalsSheet';
             {
               text: 'Write 6 articles to post to my blog',
               status: 'done',
-              notes: 'This is number six!',
+              notes: 'This is going to be number six!',
             },
           ],
         },
@@ -59,8 +57,12 @@ import { GoalsReview } from '../app/components/GoalsSheet';
             {
               text: 'Add to the chess community with a project (Collaborative Checkmate? Writing on the atomic chess betting? Helping with the chess club?)',
               status: 'done',
-              notes:
-                'I made Collaborative Checkmate and added leaderboards to Chesser Guesser. I did some work on armageddon chess betting',
+              notes: (
+                <>
+                  I made <Link to="/collaborative-checkmate">Collaborative Checkmate</Link> and added leaderboards to{' '}
+                  <Link to="/chesser-guesser">Chesser Guesser</Link>
+                </>
+              ),
             },
           ],
         },
@@ -104,15 +106,15 @@ import { GoalsReview } from '../app/components/GoalsSheet';
             {
               text: 'Navigate creating a good work:life balance with my added responsibilities and workload',
               status: 'missed',
-              notes: 'Unfortunately I failed here.',
+              notes: 'I tried! I failed.',
             },
           ],
         },
       ],
       sectionNotes: [
-        'Overall I think I turned myself into a pretty good manager. I was proud of the team that I had build and the work that I was doing. A majority of this improvement came through soft skills, which was born from reading, LLMing and working with my professional coach',
-        "A lot of my coworkers cosigned this -- mentioning that I was a much stronger manager compared to when I'd started. I feel really good about the growth I'd made here.",
-        "That being said, I'm excited to be an IC again. I'm really jazzed to jump into AI tooling and hone my craft through building things",
+        'Overall I think I turned myself into a pretty good manager. I was proud of the team that I had build and the work that I was doing. I did a lot of soft skill improvements and a lot of introspection. I also met and messaged with a professional coach throughout the year',
+        "A lot of my coworkers confirmed this -- mentioning that I was a much stronger manager compared to when I'd started. I feel really good about the growth I'd made here.",
+        "That being said, I'm excited to be an IC again. I'm really jazzed to jump into AI tooling and hone my craft on building things",
       ],
     },
     {

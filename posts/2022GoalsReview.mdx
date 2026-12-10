@@ -4,28 +4,14 @@ date: 2022-12-31
 wide: true
 ---
 
-import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
+import { GoalsReview } from '../app/components/GoalsSheet';
 
-<GoalsYearNav
-  currentYear="2022"
-  aside={
-    <a
-      href="/images/posts/2022GoalsReview/2022-review.webp"
-      className="inline-flex min-h-11 items-center border-2 border-black bg-white px-3 font-mono text-xs font-bold tracking-wider text-black uppercase no-underline transition-colors duration-100 hover:bg-black hover:text-white"
-    >
-      Full-size image ↗
-    </a>
-  }
-/>
-
-[![Original annotated 2022 goals review. Open full-size image.](/images/posts/2022GoalsReview/2022-review.webp)](/images/posts/2022GoalsReview/2022-review.webp)
-
-<details>
-<summary>Read the transcript</summary>
-<div className="p-3">
 <GoalsReview
   year="2022"
-  showYearNav={false}
+  originalImage={{
+    src: '/images/posts/2022GoalsReview/2022-review.webp',
+    alt: 'Original annotated 2022 goals review',
+  }}
   categories={[
     {
       title: 'Personal',
@@ -37,7 +23,7 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
               status: 'missed',
             },
             {
-              text: "Make a content I'm proud of. 4 of em? YouTube, interactive stuff, particularly good streams.",
+              text: "Make a content I'm proud of. 4 of em? yt, interactive stuff, particularly good streams.",
               status: 'missed',
             },
             {
@@ -59,7 +45,7 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
               status: 'done',
             },
             {
-              text: 'Think deeply about stuff more regularly. Just a little Sunday habit. Pick 3–4 questions.',
+              text: 'Think deeply about stuff more regularly. Just a little Sunday habit. Pick 3–4 questions from this.',
               status: 'partial',
               notes: 'lol forgot about this',
             },
@@ -88,20 +74,30 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
       title: 'Physical',
       groups: [
         {
+          title: 'Overall Fitness',
           items: [
             { text: 'Start practicing for a tri, aka practice swimming.', status: 'missed' },
             { text: 'Yoga or normal gym or swimming once a week.', status: 'partial' },
-            { text: 'Marathon. Sub 4 hours was the time goal.', status: 'done' },
           ],
+        },
+        {
+          title: 'Running',
+          items: [{ text: 'Marathon — sub 4 hours.', status: 'done' }],
           groupNote:
             "Climbed and did yoga, but not to crazy levels. V happy I did the marathon (just not sub 4 hrs). The training I did for that was more demanding than I'd expected it to be",
         },
         {
+          title: 'Climbing',
           items: [
             {
               text: 'Do two V6s in one session. Basically this would prove to myself that I am a V6er.',
               status: 'missed',
             },
+          ],
+        },
+        {
+          title: 'Diet',
+          items: [
             {
               text: "Stay veggie, baby. Don't eat too many Impossible Whoppers.",
               status: 'done',
@@ -113,5 +109,3 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
     },
   ]}
 />
-</div>
-</details>
