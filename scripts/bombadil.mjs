@@ -7,6 +7,7 @@
  *   npm run bombadil -- blunder-watch                       (2 minutes, stops at the first violation)
  *   npm run bombadil -- blunder-watch --time-limit 10m
  *   npm run bombadil -- blunder-watch --headed              (watch it)
+ *   npm run bombadil -- blunder-watch --headed --no-scroll  (demo mode: disable Bombadil scroll actions)
  *
  * The specification is tests/bombadil/<feature>.ts; the data comes from the
  * feature's journey module (its `seed` export). The trace is written to
@@ -28,21 +29,81 @@ import { readCaptureConfig } from './lib/pr-screenshots.mjs';
 import { startScratchRedis, stopScratchRedis } from './lib/scratch-redis.mjs';
 
 const argv = process.argv.slice(2);
+const VALUE_FLAGS = new Set(['--time-limit', '--local', '--out', '--width', '--height']);
 const flag = (name, fallback) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : fallback;
 };
 
 const root = path.resolve(import.meta.dirname, '..');
-const name = argv.find((a, i) => !a.startsWith('--') && !argv[i - 1]?.startsWith('--'));
+const name = argv.find((a, i) => !a.startsWith('--') && !VALUE_FLAGS.has(argv[i - 1]));
 if (!name) {
-  console.error('Usage: npm run bombadil -- <feature> [--time-limit 2m] [--headed] [--out <dir>]');
+  console.error(
+    'Usage: npm run bombadil -- <feature> [--time-limit 2m] [--headed] [--no-scroll] [--width 1280] [--height 900] [--out <dir>]',
+  );
   process.exit(1);
 }
+const noScroll = argv.includes('--no-scroll');
 const specification = path.join(root, 'tests', 'bombadil', `${name}.ts`);
 if (!fs.existsSync(specification)) {
   console.error(`No specification at ${path.relative(root, specification)}.`);
   process.exit(1);
+}
+
+/**
+ * Wrap a specification for demo mode (`--no-scroll`):
+ *  - drops ScrollUp and ScrollDown from every exported ActionGenerator so
+ *    Bombadil never randomly scrolls around the page while demoing `--headed`
+ *  - once per page load (tracked on `window`), scrolls the first off-screen
+ *    button in <main> into view so controls below the fold remain clickable
+ */
+function writeNoScrollSpec(specPath, dir) {
+  const source = fs.readFileSync(specPath, 'utf-8');
+  const names = new Set();
+  for (const m of source.matchAll(/^\s*export\s+(?:const|let|var|function)\s+(\w+)/gm)) names.add(m[1]);
+  for (const m of source.matchAll(/^\s*export\s*\{([^}]+)\}/gm)) {
+    for (const part of m[1].split(',')) {
+      const alias = part
+        .trim()
+        .split(/\s+as\s+/)
+        .at(-1)
+        ?.trim();
+      if (alias && /^\w+$/.test(alias)) names.add(alias);
+    }
+  }
+  const importPath = JSON.stringify(specPath);
+  const lines = [
+    `import * as spec from ${importPath};`,
+    `import { ActionGenerator, isAction } from '@antithesishq/bombadil/actions';`,
+    `import { actions, extract, registerCustomAction } from '@antithesishq/bombadil/browser';`,
+    `const initialFrameY = extract((state) => {`,
+    `  const w = state.window as Window & { __bombadilFramed?: boolean };`,
+    `  if (w.__bombadilFramed) return null;`,
+    `  const vh = state.window.innerHeight;`,
+    `  const buttons = Array.from(state.document.querySelectorAll('main button'))`,
+    `    .map((el) => el.getBoundingClientRect())`,
+    `    .filter((r) => r.width > 0 && r.height > 0);`,
+    `  if (!buttons.length || buttons.some((r) => r.top >= 0 && r.bottom <= vh)) return null;`,
+    `  return Math.max(0, Math.ceil(state.window.scrollY + buttons[0].bottom - vh + 24));`,
+    `});`,
+    `const frameMainControls = registerCustomAction('frameMainControls', async (_doc, win, y: number) => {`,
+    `  (win as Window & { __bombadilFramed?: boolean }).__bombadilFramed = true;`,
+    `  win.scrollTo(0, y);`,
+    `});`,
+    `export const frameMainOnce = actions(() =>`,
+    `  initialFrameY.current !== null ? [frameMainControls(initialFrameY.current)] : [],`,
+    `);`,
+    `const dropScroll = <T>(v: T): T =>`,
+    `  v instanceof ActionGenerator`,
+    `    ? (v`,
+    `        .filter((a) => !isAction(a, 'ScrollUp') && !isAction(a, 'ScrollDown'))`,
+    `        .when(() => initialFrameY.current === null) as T)`,
+    `    : v;`,
+    ...[...names].map((n) => `export const ${n} = dropScroll(spec.${n});`),
+  ];
+  const wrapper = path.join(dir, `${name}.no-scroll.ts`);
+  fs.writeFileSync(wrapper, `${lines.join('\n')}\n`);
+  return wrapper;
 }
 
 const feature = await loadFeature(root, name);
@@ -54,10 +115,12 @@ const trace = path.join(out, `${name}.bin`);
 
 let redis = null;
 let server = null;
+let tempSpec = null;
 const cleanup = () => {
   stopDevServer(server);
   stopScratchRedis(redis);
-  server = redis = null;
+  if (tempSpec) fs.rmSync(tempSpec, { force: true });
+  server = redis = tempSpec = null;
 };
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.on(signal, () => {
@@ -84,6 +147,8 @@ try {
   await warmUp(browser, origin, feature);
   await browser.close();
 
+  const specFile = noScroll ? (tempSpec = writeNoScrollSpec(specification, out)) : specification;
+
   const args = [
     'browser',
     'test',
@@ -91,9 +156,9 @@ try {
     '--time-limit',
     flag('time-limit', '2m'),
     '--width',
-    '1280',
+    flag('width', '1280'),
     '--height',
-    '900',
+    flag('height', '900'),
     // Coverage instrumentation of script files only: rewriting inline scripts
     // (the gtag snippet) changes what React hydrates and reads as a mismatch.
     '--instrument-javascript',
@@ -106,7 +171,7 @@ try {
     '--output-path-overwrite',
     ...(argv.includes('--headed') ? [] : ['--headless']),
     `${origin}${feature.route}`,
-    specification,
+    specFile,
   ];
   console.log(`bombadil ${args.join(' ')}`);
   // Bombadil drives the Chromium that Playwright already installed.
