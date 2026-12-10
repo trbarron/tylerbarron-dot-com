@@ -40,12 +40,12 @@ Keep related information close together. Use borders to distinguish groups.
 - Never use for UI labels or prose
 
 **Type scale (prose context):**
-- `h1`: 4xl–6xl, weight 800, uppercase, tracked tight, 4px bottom border
-- `h2`: 3xl–5xl, weight 800, uppercase
-- `h3`: 2xl–4xl, weight 700, uppercase
-- `h4`: xl–3xl, weight 700, uppercase
-- Body: 17–18px, weight 500, line-height 1.5
-- Blockquote: 20px, weight 600, line-height 1.4
+- `h1`: 3xl–5xl, weight 800, uppercase, tracked tight, 4px bottom border
+- `h2`: 2xl–28px (`lg:text-[1.75rem]`), weight 800, uppercase
+- `h3`: lg–xl, weight 700, uppercase
+- `h4`: base–lg, weight 700, uppercase
+- Body: 17–18px, weight 500, line-height 1.6
+- Blockquote: 16–17px, weight 500, line-height 1.5
 
 ---
 
@@ -148,9 +148,9 @@ Messages about state, such as a failed load, a rejected submission or an inactiv
 - Hover: background shifts to Obsidian (`#171717`), text becomes white, border-color matches background
 
 ### Blockquotes
-- Left border: 8px solid black
+- Left border: 4px on phones, 8px on `sm+` (`border-l-4 sm:border-l-8`), solid black
 - Background: `#F5F5F5`
-- Font: 20px, weight 600, line-height 1.4
+- Font: 16–17px, weight 500, line-height 1.5
 - No quotation mark pseudo-elements
 
 ### Inline Code

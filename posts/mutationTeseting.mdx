@@ -3,7 +3,7 @@ title: "Mutation Testing"
 date: 2026-02-19
 ---
 
-### The Problem with Code Coverage
+## The Problem with Code Coverage
 
 You write tests. You get high code coverage. You feel great. But code coverage only tells you what code ran - not whether your tests actually verified anything. You could hit every line and still have assertions that would pass no matter what the code did.
 
@@ -11,11 +11,11 @@ Mutation testing attempts to address this. It introduces small code changes ("mu
 
 I'd been running [mutmut](https://mutmut.readthedocs.io/) on my small app, [cat tracker](/cat-tracker). It worked, but my problem was scale. 468 mutants were generated, 156 survived. The old workflow was manual: browse the mutants, pick one, write a test, rerun. Most survivors were noise and would require me to filter them out
 
-### What Meta Did
+## What Meta Did
 
 While I was looking into this I found a paper Meta published with their approach: [Mutation-Guided LLM-based Test Generation](https://engineering.fb.com/2025/02/05/security/revolutionizing-software-testing-llm-powered-bug-catchers-meta-ach/). Their system, ACH (Automated Compliance Hardening), closes the loop entirely. Mutate code, have an LLM decide if the mutation matters, have an LLM write the test, verify the test kills the mutant, repeat. Pretty cool
 
-### The Closed Loop
+## The Closed Loop
 
 To accomplish this I built [mutation-agent](https://github.com/trbarron/mutation-agent), a tool that automates the full pipeline. Here's what it does:
 
@@ -35,7 +35,7 @@ Mutate → Triage → If valid, Generate Test → Verify → (loop) Fix → Veri
 
 **Step 6: Commit** If this works we can create a PR that describes what took place and what it addresses.
 
-### Using It
+## Using It
 
 The tool is at [mutation-agent](https://github.com/trbarron/mutation-agent). Point it at any Python file with an existing test file:
 
@@ -52,7 +52,7 @@ python -m mutation_agent --source-file my_module.py --test-file test_my_module.p
 
 It works with any Python project. The prompts are generic — no project-specific knowledge baked in. The LLM reads your source code and existing tests and figures out what to mock and assert.
 
-### Should You Use It?
+## Should You Use It?
 
 For code that has decent test coverage and is important to your system this is a powerful tool. It finds real gaps in your code. 
 

@@ -127,11 +127,11 @@ export default function BlogPost() {
         <article
           className={`mx-auto mb-8 ${containerWidth} bg-white/95 backdrop-blur-sm ${isWide ? 'px-3.5 py-6 sm:px-6 sm:py-8 lg:px-10' : 'px-6 py-8 lg:px-12'}`}
         >
-          <header className={isWide ? 'mb-6 pb-2' : 'mb-8 pb-8'}>
-            <h1 className="font-neo mb-4 text-center text-4xl leading-none font-extrabold tracking-tight text-black lg:mb-6 lg:text-6xl">
+          <header className="mb-6 pb-2">
+            <h1 className="font-neo mb-4 text-center text-3xl leading-[1.05] font-extrabold tracking-tight text-black lg:mb-5 lg:text-5xl">
               {frontmatter.title.toUpperCase()}
             </h1>
-            <div className="font-neo mb-4 text-center text-lg font-semibold tracking-wide text-black lg:mb-6">
+            <div className="font-neo mb-4 text-center text-sm font-semibold tracking-wider text-neutral-700 lg:mb-6 lg:text-base">
               {new Date(frontmatter.date)
                 .toLocaleDateString('en-US', {
                   year: 'numeric',
