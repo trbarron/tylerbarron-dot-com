@@ -9,7 +9,13 @@
 
 import postsIndex from 'virtual:posts-index';
 
-export type Frontmatter = { title: string; date: string; type?: string; subtitle?: string } & Record<string, unknown>;
+export type Frontmatter = {
+  title: string;
+  date: string;
+  type?: string;
+  subtitle?: string;
+  readingMinutes?: number;
+} & Record<string, unknown>;
 
 export interface PostMeta {
   slug: string;
@@ -17,6 +23,7 @@ export interface PostMeta {
   date: string;
   type?: string;
   subtitle?: string;
+  readingMinutes?: number;
   /** `unlisted: true` frontmatter: reachable by URL, but absent from every list. */
   unlisted: boolean;
 }
@@ -30,6 +37,7 @@ function toMeta(slug: string, frontmatter: Frontmatter): PostMeta {
     date: frontmatter.date,
     type: frontmatter.type,
     subtitle: frontmatter.subtitle,
+    readingMinutes: typeof frontmatter.readingMinutes === 'number' ? frontmatter.readingMinutes : undefined,
     unlisted: frontmatter.unlisted === true || frontmatter.unlisted === 'true',
   };
 }

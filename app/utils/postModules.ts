@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentPropsWithoutRef, ComponentType } from 'react';
 
 /**
  * The post bodies: one lazily imported module per post, so each is its own
@@ -7,8 +7,12 @@ import type { ComponentType } from 'react';
  * to it, or while hydrating it).
  */
 
+export interface MdxComponents {
+  pre?: ComponentType<ComponentPropsWithoutRef<'pre'>>;
+}
+
 interface PostModule {
-  default: ComponentType;
+  default: ComponentType<{ components?: MdxComponents }>;
 }
 
 const MODULES = import.meta.glob<PostModule>('../../posts/*.mdx');
