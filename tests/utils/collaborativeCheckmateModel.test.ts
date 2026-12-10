@@ -2,8 +2,11 @@
  * Model check of Collaborative Checkmate's rules: fast-check drives random
  * interleavings of players joining, switching seats, readying, submitting and
  * locking moves, dropping out, the clock moving, and the server advancing the
- * game, then checks the invariants below after every step. A failure prints
- * the shortest sequence of steps that breaks one.
+ * game, then checks the invariants below after every step, and what each step
+ * may change. A failure prints the shortest sequence of steps that breaks one.
+ *
+ * tests/mutations/collaborativeCheckmate.mjs breaks the rules on purpose, one
+ * bug at a time; `npm run test:mutations` shows this check catches every one.
  *
  * The handwritten cases in collaborativeCheckmateRules.test.ts pin specific
  * behavior; this file checks the properties that should hold in every state.
@@ -86,7 +89,9 @@ function toAction(world: World, kind: Extract<Step, { kind: 'act' }>): PlayerAct
     // Mostly legal moves, sometimes an illegal one to exercise the rejection.
     const legal = position(world.game.moves).moves({ verbose: true });
     if (!legal.length || kind.pick % 10 === 0) return { type: 'submit_move', move: 'a1a1' };
-    return { type: 'submit_move', move: legal[kind.pick % legal.length].lan };
+    // Sometimes a mating move when there is one, so games reach their end.
+    const mate = kind.pick % 10 === 1 ? legal.find((m) => m.san.endsWith('#')) : undefined;
+    return { type: 'submit_move', move: (mate ?? legal[kind.pick % legal.length]).lan };
   }
   return { type: kind.action };
 }
@@ -165,6 +170,17 @@ function checkInvariants(game: Game) {
     if (sel) expect(legal.has(sel)).toBe(true);
   }
 
+  // Only the team to move holds picks.
+  const moving =
+    game.phase === GamePhase.TEAM1_SELECTION || game.phase === GamePhase.TEAM1_COMPUTING
+      ? 't1'
+      : game.phase === GamePhase.TEAM2_SELECTION || game.phase === GamePhase.TEAM2_COMPUTING
+        ? 't2'
+        : null;
+  for (const s of SEATS) {
+    if (!s.startsWith(moving ?? '-')) expect(game.seats[s].selection, `${s} holds a pick out of turn`).toBeNull();
+  }
+
   // Phase bookkeeping.
   expect(game.result !== null).toBe(game.phase === GamePhase.COOLDOWN);
   if (game.phase === GamePhase.SETUP) expect(game.moves).toHaveLength(0);
@@ -179,13 +195,71 @@ function checkInvariants(game: Game) {
   expect(game.log.length).toBeLessThanOrEqual(80);
 }
 
-/** Half the runs start from a game four players have already started, so play states get explored too. */
-async function opening(started: boolean): Promise<World> {
+/** Promises about what one step may change, checked against the state before it. */
+function checkTransition(before: World, after: World, s: Step) {
+  const [prev, next] = [before.game, after.game];
+
+  // Play starts only with all four seats filled and ready.
+  if (prev.phase === GamePhase.SETUP && next.phase !== GamePhase.SETUP) {
+    for (const seat of SEATS) expect(next.seats[seat], `${seat} at the start`).toMatchObject({ ready: true });
+    for (const seat of SEATS) expect(next.seats[seat].player, `${seat} at the start`).not.toBeNull();
+  }
+
+  // Once started, a player who is ready stays ready (until they leave).
+  if (prev.phase !== GamePhase.SETUP) {
+    for (const seat of SEATS) {
+      const [a, b] = [prev.seats[seat], next.seats[seat]];
+      if (a.player && a.player === b.player && a.ready)
+        expect(b.ready, `${a.player} un-readied after the start`).toBe(true);
+    }
+  }
+
+  if (s.kind !== 'act') return;
+  const player = PLAYERS[s.player];
+
+  // A ready player can't move to another seat.
+  const seatBefore = SEATS.find((seat) => prev.seats[seat].player === player);
+  if (seatBefore && prev.seats[seatBefore].ready) {
+    expect(next.seats[seatBefore].player, `${player} left a seat they were ready in`).toBe(player);
+  }
+
+  // Once the clock has run out, no player action changes a pick or a lock-in.
+  if (prev.deadline !== null && before.now >= prev.deadline) {
+    for (const seat of SEATS) {
+      expect(
+        { selection: next.seats[seat].selection, lockedIn: next.seats[seat].lockedIn },
+        `${seat} changed its pick after time ran out`,
+      ).toEqual({ selection: prev.seats[seat].selection, lockedIn: prev.seats[seat].lockedIn });
+    }
+  }
+}
+
+type Opening = 'setup' | 'started' | 'mate-in-one';
+
+/**
+ * Runs start from an empty table, a game four players have started (so play
+ * states get explored), or Black to move with mate in one (so games end).
+ */
+async function opening(kind: Opening): Promise<World> {
   let world: World = { game: newGame('g', false, T0), now: T0, seen: {} };
-  if (!started) return world;
+  if (kind === 'setup') return world;
   for (const player of [0, 1, 2, 3]) world = await run(world, { kind: 'join', player });
   for (const player of [0, 1, 2, 3]) world = await run(world, { kind: 'act', player, action: 'ready', pick: 0 });
-  return run(world, { kind: 'server', judge: 0, random: 0 });
+  world = await run(world, { kind: 'server', judge: 0, random: 0 });
+  if (kind === 'started') return world;
+  // 1. f3 e5 2. g4, and both Black players have locked in Qh4#: the next
+  // server step ends the game, unless the steps before it get in the way.
+  const mating = { selection: 'd8h4', lockedIn: true };
+  const { seats } = world.game;
+  return {
+    ...world,
+    game: {
+      ...world.game,
+      moves: ['f2f3', 'e7e5', 'g2g4'],
+      phase: GamePhase.TEAM2_SELECTION,
+      seats: { ...seats, t2p1: { ...seats.t2p1, ...mating }, t2p2: { ...seats.t2p2, ...mating } },
+    },
+  };
 }
 
 describe('Collaborative Checkmate model', () => {
@@ -194,14 +268,16 @@ describe('Collaborative Checkmate model', () => {
     let mostMoves = 0;
     await fc.assert(
       fc.asyncProperty(
-        fc.boolean(),
+        fc.constantFrom<Opening>('setup', 'started', 'mate-in-one'),
         fc.array(step, { minLength: 1, maxLength: 100, size: 'max' }),
-        async (started, steps) => {
-          let world = await opening(started);
+        async (start, steps) => {
+          let world = await opening(start);
           checkInvariants(world.game);
           for (const s of steps) {
+            const before = world;
             world = await run(world, s);
             checkInvariants(world.game);
+            checkTransition(before, world, s);
             reached.add(world.game.phase);
           }
           mostMoves = Math.max(mostMoves, world.game.moves.length);
@@ -210,9 +286,11 @@ describe('Collaborative Checkmate model', () => {
       // Each step replays the game with chess.js, so runs are kept few enough for `npm test`.
       { numRuns: 100 },
     );
-    // Guard against a generator that never leaves setup, which would pass vacuously.
+    // Guard against a generator that never leaves setup or never finishes a game,
+    // which would pass vacuously.
     expect(reached).toContain(GamePhase.TEAM1_SELECTION);
     expect(reached).toContain(GamePhase.TEAM2_SELECTION);
+    expect(reached).toContain(GamePhase.COOLDOWN);
     expect(mostMoves).toBeGreaterThanOrEqual(6);
   }, 30_000);
 
