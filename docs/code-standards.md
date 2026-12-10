@@ -51,7 +51,7 @@ export default function ComponentName({ title, children, onClick }: ComponentPro
 
 ### Effects
 
-A component never calls `useEffect` or `useLayoutEffect` itself: the `local/effects-in-hooks` lint rule (in `eslint.config.js`) allows them only inside a function named `use…`. Most effects aren't needed at all:
+A component never calls `useEffect` or `useLayoutEffect` itself: the `local/effects-in-hooks` lint rule (in `eslint.config.js`) allows them only inside a function named `use…`. An `eslint-disable` comment for it fails `npm run lint` too (`scripts/check-lint-disables.mjs`). Most effects aren't needed at all:
 
 - A value computed from props or state: derive it while rendering.
 - Work caused by a click or a submit: do it in the event handler.
