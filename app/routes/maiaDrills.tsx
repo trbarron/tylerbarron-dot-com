@@ -82,7 +82,8 @@ function settingsParts(settings: Deck['settings']): string[] {
   return [`+${settings.delta} rating`, describeThreshold(settings), `depth ${settings.depth}`];
 }
 
-function FavoritesList() {
+/** The favorite decks, with progress queued in this browser sent up first. */
+function useFavoriteDecks() {
   const [decks, setDecks] = useState<DeckSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,6 +112,11 @@ function FavoritesList() {
       cancelled = true;
     };
   }, []);
+  return { decks, error };
+}
+
+function FavoritesList() {
+  const { decks, error } = useFavoriteDecks();
 
   if (error) return <Notice>{error}</Notice>;
   if (!decks) return <p className="font-neo text-sm text-gray-600">Loading…</p>;
@@ -253,9 +259,8 @@ function DeckView({
   );
 }
 
-export default function MaiaDrills() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const deckId = searchParams.get('deck');
+/** Load the deck named in the URL, with its progress (sending up any queued in this browser). */
+function useDeck(deckId: string | null) {
   // Kept with the id they belong to, so opening another deck shows it loading, not the last one.
   const [loaded, setLoaded] = useState<{ id: string; deck: Deck } | null>(null);
   const deck = loaded && loaded.id === deckId ? loaded.deck : null;
@@ -263,11 +268,9 @@ export default function MaiaDrills() {
   const [completed, setCompleted] = useState<Set<string>>(() => new Set());
   const [failed, setFailed] = useState<{ id: string; message: string } | null>(null);
   const loadError = failed && failed.id === deckId ? failed.message : null;
-  /** The deck being drilled: opening another deck ends the drill. */
-  const [drillingId, setDrillingId] = useState<string | null>(null);
-  const drilling = drillingId !== null && drillingId === deckId;
   /** Bumped to refetch the deck after new games were added to it. */
   const [reloads, setReloads] = useState(0);
+  const reload = () => setReloads((n) => n + 1);
 
   useEffect(() => {
     if (!deckId) return;
@@ -293,6 +296,17 @@ export default function MaiaDrills() {
       cancelled = true;
     };
   }, [deckId, reloads]);
+
+  return { deck, loadError, completed, setCompleted, setLoaded, reload };
+}
+
+export default function MaiaDrills() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deckId = searchParams.get('deck');
+  const { deck, loadError, completed, setCompleted, setLoaded, reload } = useDeck(deckId);
+  /** The deck being drilled: opening another deck ends the drill. */
+  const [drillingId, setDrillingId] = useState<string | null>(null);
+  const drilling = drillingId !== null && drillingId === deckId;
 
   const handleBuilt = async (built: Omit<Deck, 'createdAt'>) => {
     const res = await fetch('/api/maiaDrills/decks', {
@@ -369,7 +383,7 @@ export default function MaiaDrills() {
                   setDrillingId(deckId);
                 }}
                 onFavoriteChange={(favorite) => setLoaded({ id: deckId, deck: { ...deck, favorite } })}
-                onUpdated={() => setReloads((n) => n + 1)}
+                onUpdated={reload}
               />
             </Panel>
           )
