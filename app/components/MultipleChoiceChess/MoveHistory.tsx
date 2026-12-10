@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import type { MoveHistoryEntry } from '~/utils/multipleChoiceChess/types';
 import RankBadge from './RankBadge';
 import SanText from './SanText';
@@ -11,16 +11,19 @@ interface MoveHistoryProps {
   isGameActive: boolean;
 }
 
+/** Scroll `ref` to the bottom whenever `length` grows, while `follow` is set. */
+function useScrollToEnd(ref: RefObject<HTMLElement | null>, length: number, follow: boolean) {
+  useEffect(() => {
+    const el = ref.current;
+    if (follow && el) el.scrollTop = el.scrollHeight;
+  }, [ref, length, follow]);
+}
+
 export default function MoveHistory({ history, viewingIndex, onSelectMove, isGameActive }: MoveHistoryProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Auto-scroll to the latest move when a new move appears, but not while the
-  // user is browsing earlier history.
-  useEffect(() => {
-    if (viewingIndex !== null) return;
-    const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [history.length, viewingIndex]);
+  // Follow the latest move, but not while the user is browsing earlier history.
+  useScrollToEnd(scrollRef, history.length, viewingIndex === null);
 
   if (history.length === 0) return null;
 

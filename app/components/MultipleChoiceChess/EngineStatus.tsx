@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useNow } from '~/hooks/useNow';
 
 interface EngineStatusProps {
   phase: 'loading' | 'thinking' | 'opponent';
@@ -8,13 +8,8 @@ interface EngineStatusProps {
 const ELAPSED_THRESHOLD_MS = 20_000;
 
 export default function EngineStatus({ phase, since }: EngineStatusProps) {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (phase !== 'opponent' || since === undefined) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [phase, since]);
+  const timing = phase === 'opponent' && since !== undefined;
+  const now = useNow(timing ? 1000 : null, since ?? 0);
 
   const baseMessages = {
     loading: 'Loading engine...',
@@ -22,7 +17,7 @@ export default function EngineStatus({ phase, since }: EngineStatusProps) {
     opponent: 'Opponent is choosing...',
   };
 
-  const elapsedMs = phase === 'opponent' && since !== undefined ? now - since : 0;
+  const elapsedMs = timing ? now - since : 0;
   const showElapsed = elapsedMs >= ELAPSED_THRESHOLD_MS;
 
   return (
