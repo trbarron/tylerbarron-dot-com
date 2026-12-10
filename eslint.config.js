@@ -140,6 +140,8 @@ export default tseslint.config(
 
       // Project rules from AGENTS.md, enforced here so they don't depend on
       // anyone reading it. Each message names the fix.
+      // These, local/*, and the React Compiler rules above can't be disabled by
+      // a comment: scripts/check-lint-disables.mjs (part of npm run lint) fails.
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {

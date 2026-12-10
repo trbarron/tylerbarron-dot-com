@@ -20,7 +20,7 @@
     "format:check": "prettier --check .",
     "dev": "react-router dev",
     "dev:arc": "npm run build:arc && arc sandbox -e testing",
-    "lint": "eslint --cache --cache-location ./node_modules/.cache/eslint .",
+    "lint": "eslint --cache --cache-location ./node_modules/.cache/eslint . && node scripts/check-lint-disables.mjs",
     "check:og": "node scripts/check-og-images.mjs",
     "check:design": "node scripts/check-design.mjs",
     "prepare": "husky",
