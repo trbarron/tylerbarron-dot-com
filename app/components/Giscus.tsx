@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 // giscus config. The repo + node IDs are public (they ship in the page markup).
 // repo-id and category-id come from https://giscus.app after enabling GitHub
@@ -21,7 +21,12 @@ interface GiscusProps {
  */
 export default function Giscus({ term }: GiscusProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  useGiscusThread(containerRef, term);
+  return <div ref={containerRef} className="giscus" />;
+}
 
+/** Load the giscus script into `container`, again whenever `term` changes. */
+function useGiscusThread(containerRef: RefObject<HTMLDivElement | null>, term: string) {
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !GISCUS_CATEGORY_ID) return;
@@ -54,7 +59,5 @@ export default function Giscus({ term }: GiscusProps) {
     return () => {
       container.innerHTML = '';
     };
-  }, [term]);
-
-  return <div ref={containerRef} className="giscus" />;
+  }, [containerRef, term]);
 }

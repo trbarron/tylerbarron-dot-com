@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { preload } from 'react-dom';
 import { portraitUrl } from '~/utils/runescapeRascals/imageUrls';
 import type { Bot } from '~/utils/runescapeRascals/types';
 
@@ -23,11 +24,10 @@ export default function PortraitViewer({ bot, assetBase, onClose }: PortraitView
   const turn = (to: number) => setAngle(((Math.round(to) % views) + views) % views);
 
   // Every view is fetched once, up front, so turning never waits on the network.
-  useEffect(() => {
-    if (views < 2 || !assetBase) return;
+  // React dedupes preloads, so calling this on each render is free.
+  if (views > 1 && assetBase)
     for (const kind of ['head', 'body'] as const)
-      for (let a = 0; a < views; a++) new Image().src = portraitUrl(bot, kind, a, assetBase);
-  }, [bot, views, assetBase]);
+      for (let a = 0; a < views; a++) preload(portraitUrl(bot, kind, a, assetBase), { as: 'image' });
 
   const src = (kind: 'head' | 'body') =>
     views > 1 && assetBase ? portraitUrl(bot, kind, angle, assetBase) : staticUrl(bot, kind);

@@ -1,6 +1,5 @@
 // The primary input during playback — large fixed button on mobile, Space key on desktop.
 
-import { useEffect, useRef } from 'react';
 import { useFlash } from '~/hooks/useFlash';
 
 type FeedbackState = 'idle' | 'correct' | 'false_positive';
@@ -21,26 +20,15 @@ interface BlunderButtonProps {
 }
 
 function TimerBar({ durationMs, moveKey }: { durationMs: number; moveKey: number }) {
-  const barRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = barRef.current;
-    if (!el) return;
-
-    // Reset to full width, then shrink to zero
-    el.style.transition = 'none';
-    el.style.width = '100%';
-
-    // Force reflow so the reset takes effect before the transition starts
-    void el.offsetHeight;
-
-    el.style.transition = `width ${durationMs}ms linear`;
-    el.style.width = '0%';
-  }, [durationMs, moveKey]);
-
+  // A new key per move remounts the bar, which restarts the animation from full.
   return (
     <div className="absolute right-0 bottom-0 left-0 h-1.5">
-      <div ref={barRef} className="h-full bg-black opacity-30" />
+      <div
+        key={`${moveKey}-${durationMs}`}
+        className="animate-drain h-full bg-black opacity-30"
+        // eslint-disable-next-line react/forbid-dom-props -- the duration changes per move
+        style={{ animationDuration: `${durationMs}ms` }}
+      />
     </div>
   );
 }

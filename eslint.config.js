@@ -6,6 +6,45 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import importPlugin from 'eslint-plugin-import';
 import globals from 'globals';
 
+/**
+ * Effects live in named custom hooks, never directly in a component. Most
+ * effects in a component body are state that should be derived, or work
+ * that belongs in an event handler; the rest sync with something outside
+ * React, and a hook's name says what (useWindowEvent, useChessgroundSync).
+ */
+const EFFECT_HOOKS = new Set(['useEffect', 'useLayoutEffect']);
+const effectsInHooks = {
+  meta: {
+    type: 'problem',
+    messages: {
+      notInHook:
+        '{{effect}} belongs in a custom hook (a function named use…; shared ones go in app/hooks/), not in {{owner}}. First check whether it is needed at all: derive the value while rendering; do the work in the event handler; reset state with a `key`; read browser storage with useStoredValue; poll with usePolling; tick with useNow; listen to window events with useWindowEvent; measure an element with a ref callback; reach a callback’s latest version with useEffectEvent. An effect is for keeping something outside React in sync (a widget, a subscription, a request), and the hook’s name says which. See docs/code-standards.md (Effects).',
+    },
+    schema: [],
+  },
+  create(context) {
+    const effectName = (callee) =>
+      callee.type === 'Identifier'
+        ? callee.name
+        : callee.type === 'MemberExpression' && callee.property.type === 'Identifier'
+          ? callee.property.name
+          : null;
+    return {
+      CallExpression(node) {
+        const effect = effectName(node.callee);
+        if (!EFFECT_HOOKS.has(effect)) return;
+        const fn = context.sourceCode
+          .getAncestors(node)
+          .reverse()
+          .find((a) => a.type.endsWith('FunctionExpression') || a.type === 'FunctionDeclaration');
+        const name = fn?.id?.name ?? (fn?.parent?.type === 'VariableDeclarator' ? fn.parent.id.name : undefined);
+        if (name && /^use[A-Z0-9]/.test(name)) return;
+        context.report({ node, messageId: 'notInHook', data: { effect, owner: name ?? 'an unnamed function' } });
+      },
+    };
+  },
+};
+
 export default tseslint.config(
   // Replaces the old `--ignore-path .gitignore`: build artifacts, generated
   // posts, and deploy output are not linted.
@@ -35,6 +74,7 @@ export default tseslint.config(
       'react-hooks': reactHooks,
       'jsx-a11y': jsxA11y,
       import: importPlugin,
+      local: { rules: { 'effects-in-hooks': effectsInHooks } },
     },
     languageOptions: {
       parserOptions: { ecmaFeatures: { jsx: true } },
@@ -75,6 +115,7 @@ export default tseslint.config(
       'react-hooks/globals': 'error',
       'react-hooks/use-memo': 'error',
       'react-hooks/error-boundaries': 'error',
+      'local/effects-in-hooks': 'error',
 
       'react/no-unescaped-entities': 'off',
       'react/prop-types': 'off',

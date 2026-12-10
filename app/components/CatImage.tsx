@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 
-const ImageDisplay = () => {
+/** The latest camera frame, fetched once in the browser. */
+function useCameraImage() {
   const [imageData, setImageData] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [timestamp, setTimestamp] = useState('');
@@ -34,6 +35,11 @@ const ImageDisplay = () => {
       cancelled = true;
     };
   }, []);
+  return { imageData, isLoading, timestamp, error };
+}
+
+const ImageDisplay = () => {
+  const { imageData, isLoading, timestamp, error } = useCameraImage();
 
   // Skeleton during SSR and while the camera image fetches. The camera
   // produces 4:3 frames, so the placeholder reserves the same footprint to

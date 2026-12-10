@@ -49,6 +49,41 @@ const NO_SELECTABLE = {};
 const NO_DRAWABLE = {};
 const NO_SHAPES: DrawShape[] = [];
 
+/** Pick up what other devices completed since the deck was opened. */
+function useOtherDevicesProgress(deckId: string, setCompleted: Dispatch<SetStateAction<Set<string>>>) {
+  useEffect(() => {
+    let cancelled = false;
+    void fetchCompleted(deckId).then((ids) => {
+      if (ids && !cancelled) setCompleted(withPending(deckId, ids));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [deckId, setCompleted]);
+}
+
+/**
+ * Score moves with Stockfish at `depth`: null if the engine fails. The engine
+ * loads on first use and stops when the drill closes.
+ */
+function useMoveScorer(depth: number) {
+  const engineRef = useRef<StockfishPool | null>(null);
+  useEffect(() => () => engineRef.current?.terminate(), []);
+
+  return async (fen: string, moves: string[]): Promise<Map<string, number> | null> => {
+    if (!engineRef.current) {
+      const { StockfishPool } = await import('~/utils/maiaDrills/stockfishPool');
+      engineRef.current = new StockfishPool(1);
+    }
+    try {
+      await engineRef.current.ready();
+      return await engineRef.current.score(fen, moves, depth);
+    } catch {
+      return null;
+    }
+  };
+}
+
 export default function Drill({ deckId, deck, completed, setCompleted, onExit }: DrillProps) {
   // The queue is built once, from the progress at the start; later completions
   // (here or elsewhere) shape the next round. A new deck remounts this (keyed by id).
@@ -61,20 +96,9 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
   const [session, setSession] = useState({ attempted: 0, correct: 0 });
   /** Chose to keep drilling a cleared deck; cleared again by a reset. */
   const [reviewing, setReviewing] = useState(false);
-  const engineRef = useRef<StockfishPool | null>(null);
 
-  useEffect(() => {
-    // Pick up what other devices completed since the deck was opened.
-    let cancelled = false;
-    void fetchCompleted(deckId).then((ids) => {
-      if (ids && !cancelled) setCompleted(withPending(deckId, ids));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [deckId, setCompleted]);
-
-  useEffect(() => () => engineRef.current?.terminate(), []);
+  useOtherDevicesProgress(deckId, setCompleted);
+  const scoreMoves = useMoveScorer(deck.settings.depth);
 
   const card = queue.length ? deck.cards[queue[0]] : null;
 
@@ -96,19 +120,6 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
     },
     [card, deckId, setCompleted],
   );
-
-  const scoreMoves = async (fen: string, moves: string[]): Promise<Map<string, number> | null> => {
-    if (!engineRef.current) {
-      const { StockfishPool } = await import('~/utils/maiaDrills/stockfishPool');
-      engineRef.current = new StockfishPool(1);
-    }
-    try {
-      await engineRef.current.ready();
-      return await engineRef.current.score(fen, moves, deck.settings.depth);
-    } catch {
-      return null;
-    }
-  };
 
   const handleMove = async (from: string, to: string) => {
     if (!card || answer || checking) return;
@@ -138,14 +149,6 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
     if (outcome.kind === 'retry') setMisses(outcome.misses);
     else record(scores ? withSearchEvals(outcome.answer, card, scores) : outcome.answer);
   };
-
-  // The board rebuilds itself whenever its onMove changes identity, which on
-  // every render made a miss flash the board. It gets one stable callback.
-  const moveRef = useRef(handleMove);
-  useEffect(() => {
-    moveRef.current = handleMove;
-  });
-  const onBoardMove = useCallback((from: string, to: string) => void moveRef.current(from, to), []);
 
   const reveal = () => record(revealAnswer(misses));
 
@@ -257,7 +260,7 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
                 resetKey={`${session.attempted}-${misses.length}`}
                 orientation={orientation}
                 playableColor={orientation}
-                onMove={onBoardMove}
+                onMove={(from, to) => void handleMove(from, to)}
                 autoShapes={NO_SHAPES}
                 events={NO_EVENTS}
                 selectable={NO_SELECTABLE}

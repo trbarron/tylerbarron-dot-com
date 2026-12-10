@@ -1,4 +1,5 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, lazy, Suspense } from 'react';
+import { useWindowEvent } from '~/hooks/useWindowEvent';
 import { useLoaderData, ScrollRestoration, type LinksFunction } from 'react-router';
 import { getRedisClient } from '~/utils/redis.server';
 import { buildMeta } from '~/utils/seo';
@@ -170,30 +171,23 @@ export default function BlunderWatch() {
   // Played on an earlier visit today (this visit's game, once started, shows its own results).
   const alreadyPlayed = !!game && !!storedResult && playback.phase === 'pregame';
 
-  // Prevent spacebar from scrolling the page and trigger game flag
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        const target = e.target as HTMLElement;
-        if (
-          target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'BUTTON' ||
-          target.isContentEditable
-        ) {
-          return;
-        }
-        e.preventDefault();
-
-        // If playing, spacebar triggers the blunder flag
-        if (playback.phase === 'playing' && playback.currentMoveIndex >= 0 && !playback.hasFlaggedCurrentMove) {
-          playback.flagCurrentMove();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [playback]);
+  // Space flags the current move (and doesn't scroll the page), unless a control has focus.
+  useWindowEvent('keydown', (e) => {
+    if (e.code !== 'Space') return;
+    const target = e.target as HTMLElement;
+    if (
+      target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'BUTTON' ||
+      target.isContentEditable
+    ) {
+      return;
+    }
+    e.preventDefault();
+    if (playback.phase === 'playing' && playback.currentMoveIndex >= 0 && !playback.hasFlaggedCurrentMove) {
+      playback.flagCurrentMove();
+    }
+  });
 
   const handleUsernameSubmit = (newUsername: string) => {
     saveUsername(newUsername);

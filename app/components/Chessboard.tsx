@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback } from 'react';
+import { useRef, useEffect, useEffectEvent, useState, useCallback } from 'react';
 import { useIsClient } from '~/hooks/useNow';
 import { Chessground } from 'chessground';
 import { Chess, type Square } from 'chess.js';
@@ -70,35 +70,50 @@ const NO_SELECTABLE: NonNullable<ChessboardProps['selectable']> = {};
  * The chessground board every chess tool uses. It's built once per mount (and
  * again only when viewOnly changes); other prop changes are applied with
  * chessground's set(), so moves animate and a drag in progress survives a parent
- * re-render. Handlers are read through a ref for the same reason.
+ * re-render. Handlers are Effect Events for the same reason.
  */
-export default function Chessboard({
-  initialFen = 'start',
-  movable = true,
-  viewOnly = false,
-  allowDrawing = true,
-  playableColor = 'both',
-  orientation = 'white',
-  onMove,
-  animated = true,
-  animationDuration = 200,
-  highlightMoves = true,
-  lastMove,
-  autoShapes,
-  draggable = true,
-  selectable = NO_SELECTABLE,
-  events = NO_EVENTS,
-  drawable = NO_DRAWABLE,
-  resetKey,
-  ref: externalRef,
-}: ChessboardProps) {
+export default function Chessboard({ ref: externalRef, ...props }: ChessboardProps) {
   const internalRef = useRef<HTMLDivElement>(null);
+  // Use the external ref if provided, otherwise use internal
+  const ref = (externalRef as React.RefObject<HTMLDivElement>) || internalRef;
+  const isClient = useChessground(ref, externalRef as React.RefObject<Api | null> | undefined, props);
+
+  return (
+    <div className="mx-auto w-full max-w-2xl">
+      <div ref={ref} className={`aspect-square w-full ${!isClient ? 'min-h-[400px]' : ''}`} />
+    </div>
+  );
+}
+
+/** Build chessground into `ref` on the client and keep it in step with the props. Returns whether it's built yet. */
+function useChessground(
+  ref: React.RefObject<HTMLDivElement | null>,
+  // The caller's ref, if any, also gets the chessground instance.
+  apiRef: React.RefObject<Api | null> | undefined,
+  {
+    initialFen = 'start',
+    movable = true,
+    viewOnly = false,
+    allowDrawing = true,
+    playableColor = 'both',
+    orientation = 'white',
+    onMove,
+    animated = true,
+    animationDuration = 200,
+    highlightMoves = true,
+    lastMove,
+    autoShapes,
+    draggable = true,
+    selectable = NO_SELECTABLE,
+    events = NO_EVENTS,
+    drawable = NO_DRAWABLE,
+    resetKey,
+  }: Omit<ChessboardProps, 'ref'>,
+): boolean {
   const [chess] = useState(new Chess(normalizeFen(initialFen)));
   const cgRef = useRef<Api | undefined>(undefined);
   const isClient = useIsClient();
 
-  // Use the external ref if provided, otherwise use internal
-  const ref = (externalRef as React.RefObject<HTMLDivElement>) || internalRef;
   const shapes = autoShapes ?? drawable.autoShapes ?? NO_SHAPES;
 
   const calcMovable = useCallback(() => {
@@ -154,12 +169,13 @@ export default function Chessboard({
     [calcMovable, chess, highlightMoves, onMove],
   );
 
-  // Latest handlers, so chessground's events never need re-binding. A caller's
-  // events.move replaces the built-in move handling, as it always has.
-  const handlers = useRef({ handleMove, events });
-  useEffect(() => {
-    handlers.current = { handleMove, events };
-  });
+  // Chessground's events always reach the latest handlers without re-binding.
+  // A caller's events.move replaces the built-in move handling, as it always has.
+  const onBoardMove = useEffectEvent((orig: Key, dest: Key, capturedPiece?: Piece) =>
+    events.move ? events.move(orig, dest, capturedPiece) : handleMove(orig, dest),
+  );
+  const onBoardSelect = useEffectEvent((key: Key) => events.select?.(key));
+  const onBoardChange = useEffectEvent(() => events.change?.());
 
   // Build the board once. Everything that can change later is applied by the effects below.
   useEffect(() => {
@@ -175,12 +191,9 @@ export default function Chessboard({
       lastMove: lastMove as Key[],
       movable: calcMovable(),
       events: {
-        move: (orig: Key, dest: Key, capturedPiece?: Piece) =>
-          handlers.current.events.move
-            ? handlers.current.events.move(orig, dest, capturedPiece)
-            : handlers.current.handleMove(orig, dest),
-        select: (key: Key) => handlers.current.events.select?.(key),
-        change: () => handlers.current.events.change?.(),
+        move: (orig: Key, dest: Key, capturedPiece?: Piece) => onBoardMove(orig, dest, capturedPiece),
+        select: (key: Key) => onBoardSelect(key),
+        change: () => onBoardChange(),
       },
       animation: { enabled: animated, duration: animationDuration },
       highlight: { lastMove: highlightMoves, check: highlightMoves },
@@ -192,9 +205,7 @@ export default function Chessboard({
     cgRef.current = Chessground(ref.current, config);
 
     // If external ref provided, expose the chessground instance
-    if (externalRef && cgRef.current) {
-      (externalRef as React.MutableRefObject<Api | null>).current = cgRef.current;
-    }
+    if (apiRef) apiRef.current = cgRef.current;
 
     return () => {
       if (cgRef.current) {
@@ -206,7 +217,7 @@ export default function Chessboard({
     // chessground only binds its mouse and touch handlers when a board is built interactive,
     // so turning viewOnly off needs a fresh board.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isClient, ref, externalRef, viewOnly]);
+  }, [isClient, ref, apiRef, viewOnly]);
 
   // Position: a new FEN, last move, or reset. Setting the FEN in place lets chessground animate it.
   useEffect(() => {
@@ -248,9 +259,5 @@ export default function Chessboard({
     cgRef.current?.set({ drawable: { autoShapes: shapes } });
   }, [shapes]);
 
-  return (
-    <div className="mx-auto w-full max-w-2xl">
-      <div ref={ref} className={`aspect-square w-full ${!isClient ? 'min-h-[400px]' : ''}`} />
-    </div>
-  );
+  return isClient;
 }

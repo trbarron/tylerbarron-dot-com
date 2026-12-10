@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 
 // The site's modal, as specified in DESIGN.md ("Dialogs"). Built on the native
 // <dialog>, so showModal() gives it Escape, a focus trap, and an inert page
@@ -23,6 +23,16 @@ export interface DialogProps {
   children: ReactNode;
 }
 
+/** Show the native dialog as a modal while `open`, and close it after. */
+function useModal(ref: RefObject<HTMLDialogElement | null>, open: boolean) {
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [ref, open]);
+}
+
 /**
  * @example
  * <Dialog open={confirming} onClose={() => setConfirming(false)} title="Resign this game?" size="sm">
@@ -34,12 +44,7 @@ export default function Dialog({ open, onClose, title, subtitle, size = 'md', ch
   const pressedBackdrop = useRef(false);
   const titleId = useId();
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+  useModal(ref, open);
 
   return (
     <dialog

@@ -14,20 +14,8 @@ interface TrophyModelProps {
   autoRotate?: boolean;
 }
 
-/**
- * Rotating 3D trophy. The <model-viewer> web component is imported client-side
- * only (never in an SSR chunk — keeps it out of the Lambda bundle, same reason
- * Video.tsx defers), so the server and first client render show a lightweight
- * placeholder of identical size (no layout shift), then the live viewer swaps in.
- *
- * Model: public/images/models/trophy.glb, served from the CDN. Replace that file
- * to change the trophy — no code change here.
- */
-export default function TrophyModel({
-  className = 'block h-full w-full',
-  alt = 'Camel Up Cup champion trophy',
-  autoRotate = true,
-}: TrophyModelProps) {
+/** True once the <model-viewer> element is defined (client-side import). */
+function useModelViewer(): boolean {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -43,6 +31,24 @@ export default function TrophyModel({
       cancelled = true;
     };
   }, []);
+  return ready;
+}
+
+/**
+ * Rotating 3D trophy. The <model-viewer> web component is imported client-side
+ * only (never in an SSR chunk — keeps it out of the Lambda bundle, same reason
+ * Video.tsx defers), so the server and first client render show a lightweight
+ * placeholder of identical size (no layout shift), then the live viewer swaps in.
+ *
+ * Model: public/images/models/trophy.glb, served from the CDN. Replace that file
+ * to change the trophy — no code change here.
+ */
+export default function TrophyModel({
+  className = 'block h-full w-full',
+  alt = 'Camel Up Cup champion trophy',
+  autoRotate = true,
+}: TrophyModelProps) {
+  const ready = useModelViewer();
 
   if (!ready) {
     return (

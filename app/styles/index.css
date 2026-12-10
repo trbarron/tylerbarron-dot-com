@@ -113,6 +113,17 @@
       transform: translateX(100%);
     }
   }
+
+  /* A bar that empties left to right; set animation-duration where it's used. */
+  --animate-drain: drain linear forwards;
+  @keyframes drain {
+    from {
+      width: 100%;
+    }
+    to {
+      width: 0%;
+    }
+  }
 }
 
 @layer base {

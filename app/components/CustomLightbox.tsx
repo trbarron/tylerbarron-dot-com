@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useScrollLock } from '~/hooks/useScrollLock';
+import { useWindowEvent } from '~/hooks/useWindowEvent';
 import Button from '~/components/Button';
 
 interface Photo {
@@ -16,37 +17,6 @@ interface CustomLightboxProps {
 }
 
 export default function CustomLightbox({ open, close, photos, currentIndex, setCurrentIndex }: CustomLightboxProps) {
-  // Handle keyboard navigation
-  useEffect(() => {
-    if (!open) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      switch (e.key) {
-        case 'Escape':
-          close();
-          break;
-        case 'ArrowLeft':
-          setCurrentIndex(currentIndex > 0 ? currentIndex - 1 : photos.length - 1);
-          break;
-        case 'ArrowRight':
-          setCurrentIndex(currentIndex < photos.length - 1 ? currentIndex + 1 : 0);
-          break;
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    document.body.style.overflow = 'hidden'; // Prevent background scroll
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'unset';
-    };
-  }, [open, currentIndex, photos.length, close, setCurrentIndex]);
-
-  if (!open) return null;
-
-  const currentPhoto = photos[currentIndex];
-
   const goToPrevious = () => {
     setCurrentIndex(currentIndex > 0 ? currentIndex - 1 : photos.length - 1);
   };
@@ -54,6 +24,21 @@ export default function CustomLightbox({ open, close, photos, currentIndex, setC
   const goToNext = () => {
     setCurrentIndex(currentIndex < photos.length - 1 ? currentIndex + 1 : 0);
   };
+
+  useScrollLock(open);
+  useWindowEvent(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft') goToPrevious();
+      else if (e.key === 'ArrowRight') goToNext();
+    },
+    { enabled: open, target: 'document' },
+  );
+
+  if (!open) return null;
+
+  const currentPhoto = photos[currentIndex];
 
   return (
     <div

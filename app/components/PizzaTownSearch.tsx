@@ -3,7 +3,7 @@
 // A combobox in the ARIA sense: the input owns a listbox of suggestions and
 // arrow keys move through them.
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import Button from '~/components/Button';
 import { TextField } from '~/components/Field';
@@ -32,6 +32,20 @@ interface Props {
   onTown: (town: Town | null) => void;
 }
 
+/** Look up a shared link's town once, on arrival. */
+function useLinkedTown(linked: string | null, onFound: (town: Town) => void, onHint: (hint: string) => void) {
+  const found = useEffectEvent(onFound);
+  const hint = useEffectEvent(onHint);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !linked) return;
+    opened.current = true;
+    findBySlug(linked)
+      .then((town) => (town ? found(town) : hint(`Couldn’t find “${linked}”. Try searching for it.`)))
+      .catch(() => hint('Couldn’t load the town list. Try again in a moment.'));
+  }, [linked]);
+}
+
 export default function PizzaTownSearch({ town, onTown }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState('');
@@ -45,18 +59,14 @@ export default function PizzaTownSearch({ town, onTown }: Props) {
 
   // A shared link: open its town once, on arrival.
   const linked = searchParams.get('town');
-  const opened = useRef(false);
-  useEffect(() => {
-    if (opened.current || !linked) return;
-    opened.current = true;
-    findBySlug(linked)
-      .then((found) => {
-        if (!found) return setHint(`Couldn’t find “${linked}”. Try searching for it.`);
-        onTown(found);
-        setQuery(found.label);
-      })
-      .catch(() => setHint('Couldn’t load the town list. Try again in a moment.'));
-  }, [linked, onTown]);
+  useLinkedTown(
+    linked,
+    (found) => {
+      onTown(found);
+      setQuery(found.label);
+    },
+    setHint,
+  );
 
   const search = (value: string) => {
     setQuery(value);

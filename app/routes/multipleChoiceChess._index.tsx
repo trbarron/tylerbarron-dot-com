@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useEffectEvent, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
@@ -19,6 +19,18 @@ export function meta() {
 interface AvailableGame {
   game_id: string;
   created_at: number;
+}
+
+/**
+ * Join the game named in ?join= once, on arrival. Not a loader: that would
+ * let link previews take seats.
+ */
+function useJoinFromLink(join: (code: string) => void) {
+  const onJoin = useEffectEvent(join);
+  useEffect(() => {
+    const joinCode = new URLSearchParams(window.location.search).get('join');
+    if (joinCode) onJoin(joinCode);
+  }, []);
 }
 
 export default function MultipleChoiceChessLobby() {
@@ -84,12 +96,7 @@ export default function MultipleChoiceChessLobby() {
     [navigate],
   );
 
-  useEffect(() => {
-    const joinCode = new URLSearchParams(window.location.search).get('join');
-    if (!joinCode) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- joins the game named in ?join= once on arrival; a loader would let link previews take seats
-    void joinByCode(joinCode);
-  }, [joinByCode]);
+  useJoinFromLink((code) => void joinByCode(code));
 
   const formatTimeSince = (ts: number) => {
     const diff = Math.max(0, Math.floor((fetchedAt - ts) / 1000));
