@@ -10,15 +10,24 @@
  *   npm run verify -- --route /chesser-guesser --click "text=Start" --wait "[data-board]"
  *   npm run verify -- --route /blunder-watch --env-file ../other/.env   (pages that read Redis)
  *
+ *   npm run verify -- --journey chesser-guesser              (drive a feature, scripts/journeys/)
+ *   npm run verify -- --journey chesser-guesser/ranked-day
+ *   npm run verify -- --doctor                               (read-only: can verification run here?)
+ *
  * Exit code 1 when any check fails. Routes and what each page does: docs/feature-map.md.
+ * Journeys and how to drive each feature: .claude/skills/verify-page/features/.
  *
  * Options
  *   --route <path>        page to check (repeatable; default /)
  *   --widths <list>       viewport widths (default from pr-screenshots.config.json: 1280,390)
+ *   --journey <name>      run a feature's journeys, or one as feature/journey (repeatable).
+ *                         Journeys that write data get a scratch Redis and their own dev
+ *                         server (default port 5199), never the database in .env.
+ *   --doctor              check the browser, redis-server, the checkout and the port; start nothing
  *   --click <selector>    click after load, in order (repeatable); errors after clicking count too
  *   --wait <selector>     wait for this to be visible before checking (default: config readySelector)
  *   --local <url>         dev server origin (default: config localUrl)
- *   --reuse-server        use a server already answering at --local
+ *   --reuse-server        use a server already answering at --local (--doctor says whether it is this checkout)
  *   --env-file <path>     lend the dev server only the config's envKeys (REDIS_URL…) from this file
  *   --out <dir>           where screenshots go (default: $TMPDIR/verify-page/<branch>)
  *   --json                print the report as JSON
@@ -30,6 +39,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { startDevServer, stopDevServer } from './lib/dev-server.mjs';
+import { doctor } from './lib/doctor.mjs';
+import { loadFeature, runJourney } from './lib/journeys.mjs';
+import { settle, watchPage } from './lib/page-watch.mjs';
+import { startScratchRedis, stopScratchRedis } from './lib/scratch-redis.mjs';
 import { readCaptureConfig, captureWidths, widthLabel, readyForCapture } from './lib/pr-screenshots.mjs';
 
 const argv = process.argv.slice(2);
@@ -41,11 +54,12 @@ const flags = (name) => argv.flatMap((a, i) => (a === `--${name}` ? [argv[i + 1]
 
 const root = path.resolve(import.meta.dirname, '..');
 const config = readCaptureConfig(root);
-const routes = flags('route').length ? flags('route') : ['/'];
+const journeySpecs = flags('journey');
+const routes = flags('route').length ? flags('route') : journeySpecs.length ? [] : ['/'];
 const widths = captureWidths(flag('widths', config.widths ?? [1280, 390]));
 const clicks = flags('click');
 const waitFor = flag('wait', config.readySelector);
-const local = flag('local', config.localUrl).replace(/\/$/, '');
+let local = flag('local', config.localUrl).replace(/\/$/, '');
 const branch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: root }).toString().trim().replace(/\//g, '-');
 const out = flag('out', path.join(os.tmpdir(), 'verify-page', branch));
 const asJson = argv.includes('--json');
@@ -59,9 +73,6 @@ if (envFile) {
     if (m && keys.includes(m[1])) env[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
   }
 }
-
-// Noise from the dev toolchain, not the page.
-const IGNORED_CONSOLE = [/\[vite\]/i, /React DevTools/i, /Download the React DevTools/i];
 
 /** What a crawler gets: the HTML must be complete without JavaScript. */
 async function checkServerRender(route) {
@@ -79,38 +90,21 @@ async function checkServerRender(route) {
 
 async function checkInBrowser(browser, route, width) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
-  const problems = [];
-  page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`));
-  page.on('console', (msg) => {
-    if (msg.type() !== 'error') return;
-    const text = msg.text();
-    if (!IGNORED_CONSOLE.some((re) => re.test(text))) problems.push(`console.error: ${text.slice(0, 300)}`);
-  });
-  page.on('response', (response) => {
-    const url = new URL(response.url());
-    if (url.origin === local && response.status() >= 400) problems.push(`HTTP ${response.status()} ${url.pathname}`);
-  });
-  page.on('requestfailed', (request) => {
-    const url = new URL(request.url());
-    const reason = request.failure()?.errorText ?? '';
-    if (url.origin === local && !/ERR_ABORTED/.test(reason)) problems.push(`request failed: ${url.pathname} ${reason}`);
-  });
+  const problems = watchPage(page, local);
 
   const response = await page.goto(local + route, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   if (!response?.ok()) problems.push(`page returned HTTP ${response?.status() ?? 'unknown'}`);
-  // Let client-side requests (leaderboards, data files) finish so their failures are seen.
-  const settle = () => page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   try {
     // Wait for the client code to load and hydrate before readyForCapture
     // touches the DOM (it sets images to eager loading); changing attributes
     // first shows up as a hydration mismatch that isn't the page's fault.
     await page.waitForLoadState('load');
-    await settle();
+    await settle(page);
     await readyForCapture(page, waitFor);
     for (const selector of clicks) {
       await page.locator(selector).first().click({ timeout: 10_000 });
       await readyForCapture(page);
-      await settle();
+      await settle(page);
     }
   } catch (error) {
     problems.push(error.message.split('\n')[0]);
@@ -129,13 +123,33 @@ async function checkInBrowser(browser, route, width) {
   return { problems, screenshot };
 }
 
+if (argv.includes('--doctor')) {
+  const checks = await doctor({ root, origin: local });
+  const mark = { ok: '✓', warn: '!', fail: '✗' };
+  if (asJson) console.log(JSON.stringify({ ok: !checks.some((c) => c.status === 'fail'), checks }, null, 2));
+  else for (const c of checks) console.log(`${mark[c.status]} ${c.label}: ${c.detail}`);
+  process.exit(checks.some((c) => c.status === 'fail') ? 1 : 0);
+}
+
+const features = [];
+for (const spec of journeySpecs) features.push(await loadFeature(root, spec));
+const needsRedis = features.some((f) => f.redis);
+if (needsRedis) {
+  if (argv.includes('--reuse-server'))
+    throw new Error('Journeys that write data start their own dev server on a scratch Redis; drop --reuse-server.');
+  // A port of its own, so a dev server you already run on the usual one doesn't block this.
+  if (!flag('local')) local = 'http://localhost:5199';
+}
+
 let server = null;
 let browser = null;
+let redis = null;
 const cleanup = async () => {
-  const [b, s] = [browser, server];
-  browser = server = null;
+  const [b, s, r] = [browser, server, redis];
+  browser = server = redis = null;
   await b?.close().catch(() => {});
   stopDevServer(s);
+  stopScratchRedis(r);
 };
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.once(signal, () => {
@@ -143,7 +157,15 @@ for (const signal of ['SIGINT', 'SIGTERM'])
   });
 
 const report = [];
+const journeyResults = [];
 try {
+  if (needsRedis) {
+    redis = await startScratchRedis({ onSpawn: (child) => (redis = { process: child }) });
+    // The app reads REDIS_URL before REDIS_TLS_URL; drop the latter so nothing can fall through to production.
+    env.REDIS_URL = redis.url;
+    delete env.REDIS_TLS_URL;
+    if (!asJson) console.log(`scratch Redis at ${redis.url}`);
+  }
   await startDevServer({
     root,
     origin: local,
@@ -164,18 +186,43 @@ try {
       report.push({ route, check: `browser ${widthLabel(width)}`, problems, screenshot });
     }
   }
+  for (const feature of features)
+    for (const name of feature.selected)
+      for (const width of widths) {
+        const result = await runJourney({ browser, origin: local, feature, name, width, out, redis });
+        journeyResults.push(result);
+        if (!asJson) printJourney(result);
+      }
 } finally {
   await cleanup();
 }
 
+function printJourney({ journey, width, steps, problems, dir }) {
+  const ok = steps.every((s) => s.ok) && !problems.length;
+  console.log(`${ok ? '✓' : '✗'} ${journey} at ${widthLabel(width)}  (${dir})`);
+  for (const s of steps) {
+    console.log(`    ${s.ok ? '✓' : '✗'} ${s.title}`);
+    if (!s.ok) console.log(s.error.replace(/^/gm, '        '));
+  }
+  for (const p of problems) console.log(`    ✗ ${p}`);
+}
+
 const failed = report.filter((r) => r.problems.length);
+const failedJourneys = journeyResults.filter((j) => j.problems.length || j.steps.some((s) => !s.ok));
 if (asJson) {
-  console.log(JSON.stringify({ ok: !failed.length, results: report }, null, 2));
+  console.log(
+    JSON.stringify(
+      { ok: !failed.length && !failedJourneys.length, results: report, journeys: journeyResults },
+      null,
+      2,
+    ),
+  );
 } else {
   for (const r of report) {
     console.log(`${r.problems.length ? '✗' : '✓'} ${r.route} — ${r.check}${r.screenshot ? `  (${r.screenshot})` : ''}`);
     for (const p of r.problems) console.log(`    ${p}`);
   }
-  console.log(failed.length ? `\n${failed.length} check(s) failed.` : '\nAll checks passed.');
+  const failures = failed.length + failedJourneys.length;
+  console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');
 }
-process.exitCode = failed.length ? 1 : 0;
+process.exitCode = failed.length || failedJourneys.length ? 1 : 0;

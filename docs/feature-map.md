@@ -1,6 +1,6 @@
 # Feature map
 
-Every page a visitor can open, described from their side: what the page is for, the named parts of the page (use these names when talking about it), and what it needs to show real content. Check any page with `npm run verify -- --route <path>` (see `.claude/skills/verify-page/SKILL.md`).
+Every page a visitor can open, described from their side: what the page is for, the named parts of the page (use these names when talking about it), and what it needs to show real content. Check any page with `npm run verify -- --route <path>` (see `.claude/skills/verify-page/SKILL.md`). Features with runnable user journeys are listed in `.claude/skills/verify-page/features/README.md`.
 
 `tests/unit/featureMap.test.ts` fails when a page route in `app/routes.ts` has no section here. Add the section in the same PR as the route.
 
@@ -56,7 +56,7 @@ Write-up of how the cat tracker was built. Data: static.
 
 ## /chesser-guesser
 
-Guess the engine eval of a position. Board, eval guess control, **Daily Leaderboard**, **About Chesser Guesser**, **Error Loading Puzzles** state. Data: Redis (puzzles, leaderboard); polls the leaderboard every minute.
+Guess the engine eval of a position. Journeys: `npm run verify -- --journey chesser-guesser`. Board, eval guess control, **Daily Leaderboard**, **About Chesser Guesser**, **Error Loading Puzzles** state. Data: Redis (puzzles, leaderboard); polls the leaderboard every minute.
 
 ## /collaborative-checkmate
 

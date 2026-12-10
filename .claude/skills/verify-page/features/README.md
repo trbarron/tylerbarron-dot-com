@@ -1,0 +1,39 @@
+# Features with journeys
+
+How to drive each interactive feature of the site and what proves it works. Every page route is in `docs/feature-map.md`; this directory goes deeper for the features worth driving end to end. Each feature here has a runnable journey file in `scripts/journeys/`.
+
+## Baseline preconditions
+
+- `npm run verify -- --doctor` shows no `✗`.
+- Dependencies installed (`npm ci`) and Playwright's Chromium present (`npx playwright install chromium`).
+- `redis-server` on PATH for journeys marked **scratch Redis**. They never use `.env`'s database.
+- Network access for the outside services a journey lists (the doctor checks them).
+
+## Driving conventions
+
+- Run journeys through `npm run verify -- --journey <feature>[/<journey>]`, not by hand: the runner gives each journey an empty database, a fresh browser profile and screenshots.
+- One `step()` is one thing a user does plus what they then see. Name it in plain words ("Enter a username: the first puzzle loads").
+- Find elements by role and visible text. Reach for CSS only where the page has no accessible name (chessground's `cg-board`), and say so in a comment.
+- Data a journey writes is checked in Redis as well as on screen. Seed what makes results predictable (a known daily puzzle set) rather than asserting loosely.
+- Default widths are 1280 and 390. A journey must pass at both.
+
+## Proof and skip reporting
+
+Report each journey as **passed**, **failed** (step name and the first lines of the error, plus the screenshot path), or **skipped** (with why: a doctor `✗`, an outside service down). "Passed" requires every step to pass and no page problems. A journey you did not run is skipped, not passed.
+
+## Feature entry contract
+
+Each `<feature>.md`: an H1, one paragraph saying what the feature is for, then exactly these sections:
+
+- `## Sub-features`: the parts a user can use, each with the journey that covers it (or "not covered").
+- `## How to get to it (user POV)`: the clicks from the site's front door.
+- `## Driving it with npm run verify`: starts with `Preconditions:`; then one bullet per journey step, pairing the action, the exact command (or the step in the journey file) and the observable result.
+- `## Gotchas`: timing, data and known open findings.
+
+Change the journey file and its feature file in the same commit.
+
+## Features
+
+| Feature | Route | Journeys | Writes data |
+|---|---|---|---|
+| [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-day` | scratch Redis |
