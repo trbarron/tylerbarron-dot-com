@@ -63,6 +63,18 @@ export default tseslint.config(
       // React Hooks recommended (set explicitly for version stability).
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
+      // React Compiler checks (eslint-plugin-react-hooks v7) for the patterns
+      // agents get wrong most. The fix is in each message; react.dev's "You
+      // Might Not Need an Effect" covers the effect ones.
+      'react-hooks/set-state-in-effect': 'error', // derive it, key it, or move it to the event handler
+      'react-hooks/set-state-in-render': 'error',
+      'react-hooks/static-components': 'error', // components defined inside components remount every render
+      'react-hooks/purity': 'error', // no Date.now()/Math.random() while rendering
+      'react-hooks/refs': 'error', // no ref.current while rendering
+      'react-hooks/immutability': 'error',
+      'react-hooks/globals': 'error',
+      'react-hooks/use-memo': 'error',
+      'react-hooks/error-boundaries': 'error',
 
       'react/no-unescaped-entities': 'off',
       'react/prop-types': 'off',
