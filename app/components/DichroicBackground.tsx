@@ -334,7 +334,7 @@ function createProgram(
 
 export default function DichroicBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const startTimeRef = useRef<number>(Date.now());
+  const startTimeRef = useRef(0);
 
   /*
    * The effect is opt-in: the page is pure white until a visitor asks for it.
@@ -372,6 +372,7 @@ export default function DichroicBackground() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    startTimeRef.current = Date.now();
 
     const gl = canvas.getContext('webgl', {
       alpha: false,
