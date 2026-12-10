@@ -24,6 +24,8 @@ interface AvailableGame {
 export default function MultipleChoiceChessLobby() {
   const navigate = useNavigate();
   const [availableGames, setAvailableGames] = useState<AvailableGame[]>([]);
+  /** When the list was fetched: ages are shown as of then, and update with each poll. */
+  const [fetchedAt, setFetchedAt] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +35,10 @@ export default function MultipleChoiceChessLobby() {
     setIsLoading(true);
     try {
       const res = await fetch('/api/multipleChoiceChess/available');
-      if (res.ok) setAvailableGames((await res.json()).games ?? []);
+      if (res.ok) {
+        setAvailableGames((await res.json()).games ?? []);
+        setFetchedAt(Date.now());
+      }
     } finally {
       setIsLoading(false);
     }
@@ -82,11 +87,12 @@ export default function MultipleChoiceChessLobby() {
   useEffect(() => {
     const joinCode = new URLSearchParams(window.location.search).get('join');
     if (!joinCode) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- joins the game named in ?join= once on arrival; a loader would let link previews take seats
     void joinByCode(joinCode);
   }, [joinByCode]);
 
   const formatTimeSince = (ts: number) => {
-    const diff = Math.floor((Date.now() - ts) / 1000);
+    const diff = Math.max(0, Math.floor((fetchedAt - ts) / 1000));
     if (diff < 60) return `${diff}s ago`;
     return `${Math.floor(diff / 60)}m ago`;
   };
