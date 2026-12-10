@@ -10,7 +10,8 @@
  *
  * A mutation file's default export:
  *   {
- *     check: 'tests/utils/someModel.test.ts',   // the vitest file that must fail on each mutation
+ *     check: 'tests/utils/someModel.test.ts',   // the vitest file that must fail on each mutation,
+ *                                               // or { command: [...], caughtExitCodes: [2] } for another checker
  *     covers: { file: 'app/…/rules.ts', functions: [...], notCovered: [...] },
  *     syncedAt: '<commit>',                    // `covers.file` as of the last review of the check
  *     mutations: [{ name, promise, file?, from, to }],   // `from` must occur exactly once
@@ -59,16 +60,25 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     process.exit(1);
   });
 
-/** Run one vitest file in the worktree. Returns whether it passed, and its tail. */
+/**
+ * Run the check in the worktree: a vitest file, or { command, caughtExitCodes }
+ * for any other checker (only those exit codes count as caught; any other
+ * failure is an error, not a catch). Returns whether it passed, and its output.
+ */
 function runCheck(check) {
-  const result = spawnSync('npx', ['vitest', 'run', check, '--reporter=dot'], {
+  const [cmd, ...args] = typeof check === 'string' ? ['npx', 'vitest', 'run', check, '--reporter=dot'] : check.command;
+  const result = spawnSync(cmd, args, {
     cwd: worktree,
     encoding: 'utf-8',
     env: { ...process.env, CI: '1' },
+    maxBuffer: 64 * 1024 * 1024,
   });
   const output = `${result.stdout}\n${result.stderr}`;
-  return { passed: result.status === 0, output };
+  const caught = typeof check === 'string' || !check.caughtExitCodes || check.caughtExitCodes.includes(result.status);
+  return { passed: result.status === 0, caught: result.status !== 0 && caught, status: result.status, output };
 }
+
+const checkName = (check) => (typeof check === 'string' ? check : check.command.join(' '));
 
 /** The first assertion message in a failing run, to show what caught the mutation. */
 const caughtBy = (output) =>
@@ -77,7 +87,10 @@ const caughtBy = (output) =>
     .replace(/\u001b\[[0-9;]*m/g, '')
     .split('\n')
     .map((l) => l.trim())
-    .find((l) => /^(AssertionError|Error|Property failed|expect\()/.test(l) || /^Expected/.test(l)) ?? 'failed';
+    .find(
+      (l) =>
+        /^(AssertionError|Error|Property failed|expect\()/.test(l) || /^Expected/.test(l) || / was violated:$/.test(l),
+    ) ?? 'failed';
 
 let failures = 0;
 try {
@@ -89,7 +102,7 @@ try {
 
   for (const file of files) {
     const spec = (await import(pathToFileURL(file).href)).default;
-    console.log(`\n${path.relative(root, file)}: ${spec.check}`);
+    console.log(`\n${path.relative(root, file)}: ${checkName(spec.check)}`);
     const { file: covered, functions = [], notCovered = [] } = spec.covers ?? {};
     if (covered) {
       console.log(`  covers ${covered}: ${functions.join(', ')}`);
@@ -119,9 +132,14 @@ try {
       }
       fs.writeFileSync(target, original.replace(m.from, m.to));
       try {
-        const { passed, output } = runCheck(spec.check);
+        const { passed, caught, status, output } = runCheck(spec.check);
         if (passed) {
           console.log(`  ✗ ${m.name} SURVIVED: the check passes when "${m.promise}" is broken`);
+          failures++;
+        } else if (!caught) {
+          console.log(
+            `  ✗ ${m.name}: the check errored (exit ${status}) instead of catching it\n${output.slice(-1500)}`,
+          );
           failures++;
         } else {
           console.log(`  ✓ ${m.name}: caught (${caughtBy(output).slice(0, 120)})`);
