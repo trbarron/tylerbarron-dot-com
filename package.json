@@ -11,6 +11,7 @@
     "analyze": "node scripts/analyze-bundle.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:mutations": "node scripts/mutation-check.mjs",
     "test:visual": "playwright test",
     "test:visual:baseline": "playwright test --update-snapshots",
     "test:visual:update": "playwright test --update-snapshots",
