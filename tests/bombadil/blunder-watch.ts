@@ -49,6 +49,8 @@ const game = extract((state) => {
   const caught = after('caught')?.match(/^(\d+)\/(\d+)$/);
 
   return {
+    // Which page load this is: a reload or a fresh browser starts the game over.
+    load: win.performance.timeOrigin,
     turn: turnEl ? (text(turnEl)!.split(' ')[0].toLowerCase() as 'white' | 'black') : null,
     played,
     total,
@@ -119,17 +121,19 @@ export const flagsOnlyOnWhitesMoves = always(() => {
 /**
  * One flag per move (usePlayback: "they get one flag per move", and the button
  * locks): once the score changes during a move, it holds until the move ends.
+ * A reload starts a new game, whose first move is a different move.
  */
 export const oneFlagPerMove = always(() => {
-  const { played, score } = game.current;
+  const { load, played, score } = game.current;
   if (played === null || score === null) return true;
   return next(() => {
     const now = game.current;
-    if (now.played !== played || now.score === null || now.score === score) return true;
+    if (now.load !== load || now.played !== played || now.score === null || now.score === score) return true;
     const flagged = now.score;
-    return always(
-      () => game.current.played !== played || game.current.score === null || game.current.score === flagged,
-    ).within(3, 'seconds');
+    return always(() => {
+      const later = game.current;
+      return later.load !== load || later.played !== played || later.score === null || later.score === flagged;
+    }).within(3, 'seconds');
   });
 });
 

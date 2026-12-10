@@ -20,8 +20,8 @@ export default {
     {
       name: 'double-flag',
       promise: 'one flag per move',
-      from: "if (phase !== 'playing' || hasFlaggedCurrentMove || currentMoveIndex < 0 || !game) return;",
-      to: "if (phase !== 'playing' || currentMoveIndex < 0 || !game) return;",
+      from: 'const hasFlaggedCurrentMove = flaggedMove === currentMoveIndex;',
+      to: 'const hasFlaggedCurrentMove = false;',
     },
     {
       name: 'flag-on-blacks-move',
