@@ -1,6 +1,7 @@
 // Daily leaderboard for Blunder Watch — adapted from ChesserGuesser/Leaderboard.tsx
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { usePolling } from '~/hooks/usePolling';
 import type { LeaderboardEntry } from '~/utils/blunderWatch/types';
 import Skeleton from '~/components/Skeleton';
 import Panel from '~/components/Panel';
@@ -47,11 +48,7 @@ export function Leaderboard({ currentUsername, date }: LeaderboardProps) {
     }
   }, [date, currentUsername]);
 
-  useEffect(() => {
-    fetchLeaderboard();
-    const interval = setInterval(fetchLeaderboard, 60_000);
-    return () => clearInterval(interval);
-  }, [fetchLeaderboard]);
+  usePolling(fetchLeaderboard, 60_000, { restartKey: `${date ?? ''}|${currentUsername ?? ''}` });
 
   return (
     <Panel title="Today’s Leaderboard" dark>
