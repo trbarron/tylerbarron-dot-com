@@ -56,7 +56,8 @@
     "path": "/vampire-survivors",
     "title": "Vampire Survivors Bot Lab",
     "tagline": "High scores, paired bot experiments, and replays",
-    "theme": "typography"
+    "theme": "typography",
+    "label": "GAMES"
   },
   "cat-tracker": {
     "path": "/cat-tracker",
@@ -64,7 +65,7 @@
     "tagline": "Measuring the cat’s time in the office",
     "theme": "image",
     "label": "GADGETS",
-    "cardArt": "/images/CatTracker/checoWorking.jpg"
+    "cardArt": "/images/CatTracker/checoSetup.jpg"
   },
   "camel-up-cup": {
     "path": "/camel-up-cup",
@@ -72,7 +73,8 @@
     "tagline": "Bring your own board game bot",
     "theme": "image",
     "label": "GAMES",
-    "cardArt": "/images/CamelUpCup/trophy.jpg"
+    "cardArt": "/images/CamelUpCup/trophy.jpg",
+    "cardArtFocus": "50% 0%"
   },
   "generative-art": {
     "path": "/generative-art",

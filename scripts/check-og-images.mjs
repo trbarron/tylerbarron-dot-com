@@ -90,6 +90,7 @@ for (const slug of slugs) {
     entry.title !== fm.title ||
     entry.date !== (fm.date ?? '') ||
     entry.cardArt !== fm.cardArt ||
+    entry.cardArtFocus !== fm.cardArtFocus ||
     (fm.cardArt && entry.tagline !== (fm.subtitle ?? ''))
   ) {
     problems.push(`${slug}: OG card is stale (card frontmatter changed since it was rendered)`);

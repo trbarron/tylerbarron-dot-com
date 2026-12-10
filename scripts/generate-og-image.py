@@ -306,21 +306,56 @@ def paste_framed_panel(img, panel, x, y):
     img.paste(framed, (x - PANEL_FRAME, y - PANEL_FRAME))
 
 
+DRAWING_PAD = 28
+NEAR_WHITE = 235  # grey level above which a pixel counts as paper, not ink
+
+
+def parse_focus(raw: str | None) -> tuple[float, float]:
+    """`cardArtFocus: "50% 10%"` (CSS object-position order: x then y) -> (0.5, 0.1)."""
+    if not raw:
+        return (0.5, 0.5)
+    match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\s*", raw)
+    if not match:
+        raise SystemExit(f'cardArtFocus "{raw}" must be two percentages, x then y, like "50% 20%".')
+    x, y = (float(v) / 100 for v in match.groups())
+    return (min(x, 1.0), min(y, 1.0))
+
+
+def art_panel(art: Image.Image, focus: tuple[float, float]) -> Image.Image:
+    """Every image card gets the same PANEL_W x PANEL_H frame, so cards share one
+    layout. Drawings on white (diagrams, cut-out art) are trimmed to their ink
+    and fitted inside it; photos are cropped to fill it around `focus`."""
+    flat = Image.new("RGB", art.size, WHITE)
+    flat.paste(art, mask=art.getchannel("A"))
+    grey = flat.convert("L")
+    w, h = grey.size
+    edge = [grey.getpixel((x, y)) for x in range(0, w, max(1, w // 40)) for y in (0, h - 1)]
+    edge += [grey.getpixel((x, y)) for y in range(0, h, max(1, h // 40)) for x in (0, w - 1)]
+    if sum(v > NEAR_WHITE for v in edge) / len(edge) <= 0.8:
+        return ImageOps.fit(flat, (PANEL_W, PANEL_H), Image.Resampling.LANCZOS, centering=focus)
+
+    ink = grey.point(lambda v: 255 if v <= NEAR_WHITE else 0).getbbox()
+    if ink:
+        flat = flat.crop(ink)
+    inner = ImageOps.contain(flat, (PANEL_W - 2 * DRAWING_PAD, PANEL_H - 2 * DRAWING_PAD), Image.Resampling.LANCZOS)
+    panel = Image.new("RGB", (PANEL_W, PANEL_H), WHITE)
+    panel.paste(inner, ((PANEL_W - inner.width) // 2, (PANEL_H - inner.height) // 2))
+    return panel
+
+
 def render_image_card(card: dict, out: Path) -> None:
     img, draw, (cx0, cy0, cx1, cy1) = new_card(TITLE, card["label"])
     with Image.open(ROOT / "public" / card["cardArt"].lstrip("/")) as source:
-        panel = ImageOps.exif_transpose(source).convert("RGBA")
-        panel = ImageOps.contain(panel, (PANEL_W, PANEL_H), Image.Resampling.LANCZOS)
-    # Keep the whole subject, including cards, diagrams and portrait photos.
-    background = Image.new("RGB", panel.size, WHITE)
-    background.paste(panel, mask=panel.getchannel("A"))
-    x = cx1 - panel.width
-    y = cy0 + (cy1 - cy0 - panel.height) // 2
-    paste_framed_panel(img, background, x, y)
+        art = ImageOps.exif_transpose(source).convert("RGBA")
+    panel = art_panel(art, parse_focus(card.get("cardArtFocus")))
+    x = cx1 - PANEL_W
+    y = cy0 + (cy1 - cy0 - PANEL_H) // 2
+    paste_framed_panel(img, panel, x, y)
     draw_title_block(draw, card["title"], card.get("tagline", ""), cx0, cy0, cy1, x - cx0 - 44)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     img.save(out, "PNG", optimize=True)
+    print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 
 
 def render_rascals_card(card: dict, out: Path) -> None:
@@ -389,7 +424,7 @@ def render_rascals_card(card: dict, out: Path) -> None:
 
 
 def render_typography_card(card: dict, out: Path) -> None:
-    img, draw, (cx0, cy0, cx1, cy1) = new_card(TITLE, "GAMES")
+    img, draw, (cx0, cy0, cx1, cy1) = new_card(TITLE, card["label"])
     usable_w = cx1 - cx0
     draw_title_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, usable_w)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -449,6 +484,8 @@ def main() -> None:
         out = og_dir / f"{mdx.stem}.png"
         if fm.get("cardArt"):
             entry.update(cardArt=fm["cardArt"], tagline=fm.get("subtitle", ""))
+            if fm.get("cardArtFocus"):
+                entry["cardArtFocus"] = fm["cardArtFocus"]
             render_image_card({**entry, "label": label}, out)
         else:
             render_post_card(title, label, out)

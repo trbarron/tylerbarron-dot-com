@@ -15,6 +15,7 @@
   },
   "camel-up-cup": {
     "cardArt": "/images/CamelUpCup/trophy.jpg",
+    "cardArtFocus": "50% 0%",
     "label": "GAMES",
     "path": "/camel-up-cup",
     "tagline": "Bring your own board game bot",
@@ -22,7 +23,7 @@
     "title": "Camel Up Cup"
   },
   "cat-tracker": {
-    "cardArt": "/images/CatTracker/checoWorking.jpg",
+    "cardArt": "/images/CatTracker/checoSetup.jpg",
     "label": "GADGETS",
     "path": "/cat-tracker",
     "tagline": "Measuring the cat\u2019s time in the office",
@@ -129,6 +130,7 @@
     "title": "Super Smash Bros. Melee Mods"
   },
   "vampire-survivors": {
+    "label": "GAMES",
     "path": "/vampire-survivors",
     "tagline": "High scores, paired bot experiments, and replays",
     "theme": "typography",
