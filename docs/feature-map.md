@@ -20,7 +20,7 @@ Index of every blog post. Data: static post index.
 
 ## /book-club
 
-Shadow launch: not linked from the homepage, nav or sitemap. Create a vote for the next book. `/snazzy-book-club-voting-tool` redirects here. Data: Redis.
+Shadow launch: not linked from the homepage, nav or sitemap. Create a vote for the next book. Journeys: `npm run verify -- --journey book-club`. `/snazzy-book-club-voting-tool` redirects here. Data: Redis.
 
 ## /book-club/:pollId
 
