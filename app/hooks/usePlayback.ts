@@ -3,7 +3,7 @@
 // Uses the pre-computed pacing[] array from the game data for timing,
 // so blunder proximity logic stays server-side.
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useEffectEvent, useRef, useCallback, useMemo } from 'react';
 import type { BlunderWatchGame, Flag, GamePhase } from '~/utils/blunderWatch/types';
 
 const INITIAL_PAUSE_MS = 1500; // How long to show the starting position before move 1
@@ -26,7 +26,15 @@ export interface PlaybackControls {
   flagCurrentMove: () => void;
 }
 
-export function usePlayback(game: BlunderWatchGame | null): PlaybackState & PlaybackControls {
+export interface PlaybackOptions {
+  /** Called once when the last move has played, with every flag the player made. */
+  onFinish?: (flags: Flag[]) => void;
+}
+
+export function usePlayback(
+  game: BlunderWatchGame | null,
+  { onFinish }: PlaybackOptions = {},
+): PlaybackState & PlaybackControls {
   const [phase, setPhase] = useState<GamePhase>('pregame');
   const [currentMoveIndex, setCurrentMoveIndex] = useState(-1);
   /** The move the player flagged last; they get one flag per move. */
@@ -64,6 +72,12 @@ export function usePlayback(game: BlunderWatchGame | null): PlaybackState & Play
 
   const isPostBlunder = game !== null && currentMoveIndex > lastBlunderIndex;
 
+  // Reads the latest flags and callback when the timer fires.
+  const finishGame = useEffectEvent(() => {
+    setPhase('finished');
+    onFinish?.(flags);
+  });
+
   // Drive the timer whenever currentMoveIndex or phase changes
   useEffect(() => {
     if (phase !== 'playing' || !game) return;
@@ -91,7 +105,7 @@ export function usePlayback(game: BlunderWatchGame | null): PlaybackState & Play
       }
 
       if (isLastMove) {
-        setPhase('finished');
+        finishGame();
       } else {
         advance();
       }

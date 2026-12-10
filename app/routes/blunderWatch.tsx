@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useLoaderData, ScrollRestoration, type LinksFunction } from 'react-router';
 import { getRedisClient } from '~/utils/redis.server';
 import { buildMeta } from '~/utils/seo';
@@ -28,8 +28,10 @@ import { BlunderReplay } from '~/components/BlunderWatch/BlunderReplay';
 import { Leaderboard } from '~/components/BlunderWatch/Leaderboard';
 
 import { usePlayback } from '~/hooks/usePlayback';
-import type { BlunderWatchGame, SubmitResponse } from '~/utils/blunderWatch/types';
-import { loadUsername, saveUsername, loadResult, saveResult } from '~/utils/blunderWatch/localStorage';
+import type { BlunderWatchGame, Flag, SubmitResponse } from '~/utils/blunderWatch/types';
+import { KEYS, saveUsername, parseResult, saveResult, dismissHowToPlay } from '~/utils/blunderWatch/localStorage';
+import { useStoredValue } from '~/hooks/useStoredValue';
+import { useIsClient } from '~/hooks/useNow';
 
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
@@ -90,39 +92,83 @@ function getOrientation(game: BlunderWatchGame | null): 'white' | 'black' {
 
 export default function BlunderWatch() {
   const { game, error } = useLoaderData<LoaderData>();
-  const playback = usePlayback(game);
+  const today = getTodayDateString();
 
-  const [username, setUsername] = useState('');
+  // Kept in localStorage; read as render input (null until hydrated).
+  const isClient = useIsClient();
+  const username = useStoredValue(KEYS.USERNAME) ?? '';
+  const storedResult = parseResult(useStoredValue(KEYS.LAST_RESULT), today);
+  const howToPlayDismissed = useStoredValue(KEYS.HOW_TO_PLAY_DISMISSED) !== null;
+  // Only once hydrated: the server can't know, and a returning player shouldn't see it flash.
+  const showHowToPlay = isClient && !howToPlayDismissed;
+
   const [showUsernameModal, setShowUsernameModal] = useState(false);
   const [submitResult, setSubmitResult] = useState<SubmitResponse | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [alreadyPlayed, setAlreadyPlayed] = useState(false);
   const [scrollToLeaderboard, setScrollToLeaderboard] = useState(false);
-  const [showHowToPlay, setShowHowToPlay] = useState(false);
 
-  const today = getTodayDateString();
+  /** Results worked out in the browser, for a guest or when the server can't take the score. */
+  const showLocalResults = (flags: Flag[]) => {
+    if (!game) return;
+    const result = calculateScore(flags, game.blunderIndices, game.evals);
+    setSubmitResult({ ...result, rank: null, totalPlayers: 0 });
+    return result;
+  };
 
-  useEffect(() => {
-    const saved = loadUsername();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): restores username and today's result from storage after hydration
-    if (saved) setUsername(saved);
+  const submitScore = async (submittingAs: string, flags: Flag[]) => {
+    if (!game) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
 
-    // Check if already played today
-    const storedResult = loadResult(today);
-    if (storedResult && game) {
-      setAlreadyPlayed(true);
-    }
-
-    // Show how-to-play for first-time visitors
     try {
-      if (!localStorage.getItem('blunderWatch:howToPlayDismissed')) {
-        setShowHowToPlay(true);
+      const res = await fetch('/api/blunderWatch/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: submittingAs, date: today, flags }),
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        // 409 = already submitted: show this play's results anyway.
+        if (res.status === 409) {
+          showLocalResults(flags);
+          return;
+        }
+        throw new Error(body.error || 'Submission failed.');
       }
-    } catch {
-      // Ignore storage errors
+
+      const result: SubmitResponse = await res.json();
+      setSubmitResult(result);
+
+      // Persist result locally so "already played" state survives page refresh
+      saveResult({
+        date: today,
+        score: result.totalScore,
+        blundersCaught: result.blundersCaught,
+        falsePositives: result.falsePositives,
+        resultEmoji: result.resultEmoji,
+        gameNumber: game.gameNumber,
+      });
+    } catch (err) {
+      console.error('Submission failed, showing local results:', err);
+      // Even on failure, calculate local results so they can see the blunders
+      showLocalResults(flags);
+    } finally {
+      setIsSubmitting(false);
     }
-  }, [today, game]);
+  };
+
+  // Submit flags once playback finishes; without a username, ask for one first.
+  const playback = usePlayback(game, {
+    onFinish: (flags) => {
+      if (username) void submitScore(username, flags);
+      else setShowUsernameModal(true);
+    },
+  });
+
+  // Played on an earlier visit today (this visit's game, once started, shows its own results).
+  const alreadyPlayed = !!game && !!storedResult && playback.phase === 'pregame';
 
   // Prevent spacebar from scrolling the page and trigger game flag
   useEffect(() => {
@@ -149,107 +195,15 @@ export default function BlunderWatch() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [playback]);
 
-  const submitScore = useCallback(
-    async (overrideUsername?: string) => {
-      if (!game) return;
-      const submittingAs = overrideUsername ?? username;
-      if (!submittingAs) return;
-
-      setIsSubmitting(true);
-      setSubmitError(null);
-
-      try {
-        const res = await fetch('/api/blunderWatch/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username: submittingAs,
-            date: today,
-            flags: playback.flags,
-          }),
-        });
-
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          // 409 = already submitted — treat as informational, not a hard error
-          if (res.status === 409) {
-            const stored = loadResult(today);
-            if (stored) {
-              setAlreadyPlayed(true);
-            }
-            // Calculate local results so they can see the blunders anyway
-            const localResult = calculateScore(playback.flags, game.blunderIndices, game.evals);
-            setSubmitResult({
-              ...localResult,
-              rank: null,
-              totalPlayers: 0,
-            });
-            setSubmitError(null);
-            return;
-          }
-          throw new Error(body.error || 'Submission failed.');
-        }
-
-        const result: SubmitResponse = await res.json();
-        setSubmitResult(result);
-
-        // Persist result locally so "already played" state survives page refresh
-        saveResult({
-          date: today,
-          score: result.totalScore,
-          blundersCaught: result.blundersCaught,
-          falsePositives: result.falsePositives,
-          resultEmoji: result.resultEmoji,
-          gameNumber: game.gameNumber,
-        });
-      } catch (err) {
-        console.error('Submission failed, showing local results:', err);
-        // Even on failure, calculate local results so they can see the blunders
-        const localResult = calculateScore(playback.flags, game.blunderIndices, game.evals);
-        setSubmitResult({
-          ...localResult,
-          rank: null,
-          totalPlayers: 0,
-        });
-        setSubmitError(null); // Clear error since we're showing results
-      } finally {
-        setIsSubmitting(false);
-      }
-    },
-    [game, username, today, playback.flags],
-  );
-
-  // Submit flags once playback finishes
-  useEffect(() => {
-    if (playback.phase !== 'finished' || isSubmitting || submitResult || submitError) return;
-    if (!game) return;
-
-    if (!username) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): submitting belongs in usePlayback's finish, not an effect
-      setShowUsernameModal(true);
-      return;
-    }
-
-    submitScore();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- isSubmitting/submitResult/submitError are guards, not triggers
-  }, [playback.phase, username, game, submitScore]);
-
   const handleUsernameSubmit = (newUsername: string) => {
-    setUsername(newUsername);
     saveUsername(newUsername);
     setShowUsernameModal(false);
-    // Now that we have a username, submit the score
-    submitScore(newUsername);
+    void submitScore(newUsername, playback.flags);
   };
 
   const handleGuestScore = () => {
-    if (!game) return;
-    const result = calculateScore(playback.flags, game.blunderIndices, game.evals);
-    setSubmitResult({
-      ...result,
-      rank: null,
-      totalPlayers: 0,
-    });
+    const result = showLocalResults(playback.flags);
+    if (!game || !result) return;
     // Persist result locally so "already played" state survives page refresh
     saveResult({
       date: today,
@@ -264,15 +218,6 @@ export default function BlunderWatch() {
 
   const handleStartGame = () => {
     playback.startGame();
-  };
-
-  const dismissHowToPlay = () => {
-    setShowHowToPlay(false);
-    try {
-      localStorage.setItem('blunderWatch:howToPlayDismissed', '1');
-    } catch {
-      // Ignore storage errors
-    }
   };
 
   const orientation = getOrientation(game);
