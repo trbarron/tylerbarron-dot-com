@@ -125,7 +125,7 @@ export default function BlogPost() {
       <Navbar />
       <main className="flex-grow py-8">
         <article
-          className={`mx-auto mb-8 ${containerWidth} bg-white/95 px-6 py-8 backdrop-blur-sm ${isWide ? 'lg:px-10' : 'lg:px-12'}`}
+          className={`mx-auto mb-8 ${containerWidth} bg-white/95 backdrop-blur-sm ${isWide ? 'px-3.5 py-6 sm:px-6 sm:py-8 lg:px-10' : 'px-6 py-8 lg:px-12'}`}
         >
           <header className={isWide ? 'mb-6 pb-2' : 'mb-8 pb-8'}>
             <h1 className="font-neo mb-4 text-center text-4xl leading-none font-extrabold tracking-tight text-black lg:mb-6 lg:text-6xl">

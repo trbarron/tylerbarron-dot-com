@@ -4,28 +4,14 @@ date: 2023-12-31
 wide: true
 ---
 
-import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
+import { GoalsReview } from '../app/components/GoalsSheet';
 
-<GoalsYearNav
-  currentYear="2023"
-  aside={
-    <a
-      href="/images/posts/2023GoalsReview/2023-review.webp"
-      className="inline-flex min-h-11 items-center border-2 border-black bg-white px-3 font-mono text-xs font-bold tracking-wider text-black uppercase no-underline transition-colors duration-100 hover:bg-black hover:text-white"
-    >
-      Full-size image ↗
-    </a>
-  }
-/>
-
-[![Original annotated 2023 goals review. Open full-size image.](/images/posts/2023GoalsReview/2023-review.webp)](/images/posts/2023GoalsReview/2023-review.webp)
-
-<details>
-<summary>Read the transcript</summary>
-<div className="p-3">
 <GoalsReview
   year="2023"
-  showYearNav={false}
+  originalImage={{
+    src: '/images/posts/2023GoalsReview/2023-review.webp',
+    alt: 'Original annotated 2023 goals review',
+  }}
   categories={[
     {
       title: 'Personal',
@@ -43,7 +29,7 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
               notes: 'Another year, another no. Would still love to. Did game jam which was close but not truly collaborative',
             },
             {
-              text: 'Do fun hair once this year (right when I get back lol).',
+              text: 'Do fun hair once this year (Right when I get back lol).',
               status: 'done',
             },
             {
@@ -54,7 +40,7 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
             {
               text: (
                 <>
-                  Continue making the house feel home-y. Get the bedroom (<strong>missed</strong>) and basement (
+                  Continue making the house feel home-y. Get bedroom (<strong>missed</strong>) and basement (
                   <strong>partial</strong>) to a “finished” state.
                 </>
               ),
@@ -82,9 +68,10 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
       title: 'Physical',
       groups: [
         {
+          title: 'Overall Fitness',
           items: [
             {
-              text: 'Do something active (even small) 4 nights a week.',
+              text: 'Do something active (even small) 4x night a week.',
               status: 'partial',
               notes: 'Probably averaged 2 or 2.5',
             },
@@ -96,7 +83,7 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
             { text: 'Through hike the Enchantments.', status: 'missed' },
             { text: 'Do a 14er.', status: 'missed' },
             { text: 'Actually go trail running once.', status: 'missed' },
-            { text: 'Find a hike I really like and do it 5 times.', status: 'done' },
+            { text: 'Find a hike I really like and do 5x times.', status: 'done' },
           ],
           groupNote: 'bad year for cardio. Marathon messed up my knee',
         },
@@ -121,5 +108,3 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
     },
   ]}
 />
-</div>
-</details>

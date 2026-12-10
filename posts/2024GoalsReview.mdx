@@ -4,28 +4,14 @@ date: 2024-12-31
 wide: true
 ---
 
-import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
+import { GoalsReview } from '../app/components/GoalsSheet';
 
-<GoalsYearNav
-  currentYear="2024"
-  aside={
-    <a
-      href="/images/posts/2024GoalsReview/2024-review.webp"
-      className="inline-flex min-h-11 items-center border-2 border-black bg-white px-3 font-mono text-xs font-bold tracking-wider text-black uppercase no-underline transition-colors duration-100 hover:bg-black hover:text-white"
-    >
-      Full-size image ↗
-    </a>
-  }
-/>
-
-[![Original annotated 2024 goals review. Open full-size image.](/images/posts/2024GoalsReview/2024-review.webp)](/images/posts/2024GoalsReview/2024-review.webp)
-
-<details>
-<summary>Read the transcript</summary>
-<div className="p-3">
 <GoalsReview
   year="2024"
-  showYearNav={false}
+  originalImage={{
+    src: '/images/posts/2024GoalsReview/2024-review.webp',
+    alt: 'Original annotated 2024 goals review',
+  }}
   categories={[
     {
       title: 'Personal',
@@ -40,6 +26,7 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
           ],
         },
         {
+          title: 'Chess & Melee',
           items: [
             { text: '1500 in blitz (5+3) on Lichess.', status: 'partial' },
             { text: '1300 in blitz (3+2) on Chess.com.', status: 'partial' },
@@ -53,7 +40,7 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
             {
               text: 'Do two public work outside my comfort zone (stand up comedy, attempt to publish a math paper, chess predictive algo article, etc).',
               status: 'missed',
-              notes: "yeah I didn't do these. I would still like to. Bit of disappointment for sure!",
+              notes: "yeah I didn't do these. I would still like to. Bit of a disappointment for sure!",
             },
           ],
         },
@@ -76,8 +63,9 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
       title: 'Physical',
       groups: [
         {
+          title: 'Overall Fitness & Running / Cardio',
           items: [
-            { text: 'Do something active (even small) 3 nights a week.', status: 'partial' },
+            { text: 'Do something active (even small) 3x night a week.', status: 'partial' },
             { text: 'Go on 52 runs over the year.', status: 'done' },
             { text: 'Be able to swim in open water.', status: 'partial' },
             { text: 'Participate in an organized race of sorts.', status: 'missed' },
@@ -90,7 +78,7 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
           items: [
             { text: 'Stay veggie.', status: 'done' },
             { text: 'Make a perfect weird pizza.', status: 'done' },
-            { text: 'Cook a "good" meal once every two weeks.', status: 'partial' },
+            { text: 'Cook a "good" meal once every two week.', status: 'partial' },
           ],
           groupNote: "I'm cooking more but not where I hoped to be",
         },
@@ -98,5 +86,3 @@ import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
     },
   ]}
 />
-</div>
-</details>
