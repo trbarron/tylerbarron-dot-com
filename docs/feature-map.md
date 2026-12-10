@@ -72,7 +72,7 @@ Gallery of plotter and generative artwork. Data: static images.
 
 ## /marginal-maia-mentor
 
-Flashcards from moves a slightly stronger player would choose. **Build a deck** form (Lichess username, sources), **Favorite decks**, drill view with board and engine feedback. Runs Maia and Stockfish in the browser. `/maia-drills` redirects here. Data: Lichess API, browser engines, progress in `localStorage`, decks via `/api/maiaDrills/*`. Docs: `docs/maia-drills.md`.
+Flashcards from moves a slightly stronger player would choose. Journeys: `npm run verify -- --journey maia-drills`. **Build a deck** form (Lichess username, sources), **Favorite decks**, drill view with board and engine feedback. Runs Maia and Stockfish in the browser. `/maia-drills` redirects here. Data: Lichess API, browser engines, progress in `localStorage`, decks via `/api/maiaDrills/*`. Docs: `docs/maia-drills.md`.
 
 ## /pizza-rating
 
