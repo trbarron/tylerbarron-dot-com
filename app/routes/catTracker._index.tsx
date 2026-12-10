@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense, lazy } from 'react';
+import { useState, Suspense, lazy } from 'react';
 import { useLoaderData } from 'react-router';
 
 import { Navbar } from '~/components/Navbar';
@@ -71,42 +71,39 @@ export default function ChecoLiveTracker() {
     return formatTime(totalSeconds);
   };
 
-  useEffect(() => {
-    if (showDetails && !detailedData) {
-      const fetchDetailedData = async () => {
-        setIsDetailedLoading(true);
-        try {
-          const response = await fetch(
-            'https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/details',
-          );
-          const responseData = await response.json();
+  // The details load the first time they're opened.
+  const fetchDetailedData = async () => {
+    setIsDetailedLoading(true);
+    try {
+      const response = await fetch(
+        'https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/details',
+      );
+      const responseData = await response.json();
 
-          // Parse the nested JSON in the body
-          const data: CatDetailedData = JSON.parse(responseData.body);
+      // Parse the nested JSON in the body
+      const data: CatDetailedData = JSON.parse(responseData.body);
 
-          // Validate the data
-          if (
-            typeof data.last_week_work_time !== 'number' ||
-            typeof data.thirty_days_work_time !== 'number' ||
-            typeof data.lifetime_work_time !== 'number' ||
-            !Array.isArray(data.work_time_histogram)
-          ) {
-            throw new Error('Invalid data format received');
-          }
+      // Validate the data
+      if (
+        typeof data.last_week_work_time !== 'number' ||
+        typeof data.thirty_days_work_time !== 'number' ||
+        typeof data.lifetime_work_time !== 'number' ||
+        !Array.isArray(data.work_time_histogram)
+      ) {
+        throw new Error('Invalid data format received');
+      }
 
-          setDetailedData(data);
-        } catch (error) {
-          console.error('Error fetching detailed data:', error);
-          setDetailedData(null);
-        } finally {
-          setIsDetailedLoading(false);
-        }
-      };
-      fetchDetailedData();
+      setDetailedData(data);
+    } catch (error) {
+      console.error('Error fetching detailed data:', error);
+      setDetailedData(null);
+    } finally {
+      setIsDetailedLoading(false);
     }
-  }, [showDetails, detailedData]);
+  };
 
   const toggleDetails = () => {
+    if (!showDetails && !detailedData && !isDetailedLoading) void fetchDetailedData();
     setShowDetails(!showDetails);
   };
 
