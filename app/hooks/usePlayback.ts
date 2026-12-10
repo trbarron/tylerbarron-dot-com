@@ -29,16 +29,21 @@ export interface PlaybackControls {
 export function usePlayback(game: BlunderWatchGame | null): PlaybackState & PlaybackControls {
   const [phase, setPhase] = useState<GamePhase>('pregame');
   const [currentMoveIndex, setCurrentMoveIndex] = useState(-1);
-  const [hasFlaggedCurrentMove, setHasFlaggedCurrentMove] = useState(false);
+  /** The move the player flagged last; they get one flag per move. */
+  const [flaggedMove, setFlaggedMove] = useState<number | null>(null);
   const [missedBlunderAt, setMissedBlunderAt] = useState(0);
   const [blundersMissed, setBlundersMissed] = useState(0);
   const [flags, setFlags] = useState<Flag[]>([]);
   const [liveScore, setLiveScore] = useState(0);
-  const [lastFlagResult, setLastFlagResult] = useState<'correct' | 'false_positive' | null>(null);
+  const [lastFlag, setLastFlag] = useState<{ move: number; result: 'correct' | 'false_positive' } | null>(null);
+  // Both belong to the move they were made on, so a new move clears them without resetting anything.
+  const hasFlaggedCurrentMove = flaggedMove === currentMoveIndex;
+  const lastFlagResult = lastFlag?.move === currentMoveIndex ? lastFlag.result : null;
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const moveDisplayedAtRef = useRef<number>(0);
-  const hasFlaggedRef = useRef(false);
+  /** flaggedMove for the timer callback, which outlives the render it was scheduled in. */
+  const flaggedMoveRef = useRef<number | null>(null);
 
   const clearTimer = () => {
     if (timerRef.current !== null) {
@@ -65,9 +70,6 @@ export function usePlayback(game: BlunderWatchGame | null): PlaybackState & Play
     clearTimer();
 
     moveDisplayedAtRef.current = Date.now();
-    setHasFlaggedCurrentMove(false);
-    hasFlaggedRef.current = false;
-    setLastFlagResult(null);
 
     const isLastMove = currentMoveIndex === game.moves.length - 1;
     const delay =
@@ -79,7 +81,11 @@ export function usePlayback(game: BlunderWatchGame | null): PlaybackState & Play
 
     const onFinish = () => {
       // If this was a blunder move and it wasn't flagged, mark it as missed
-      if (currentMoveIndex >= 0 && game.blunderIndices.includes(currentMoveIndex) && !hasFlaggedRef.current) {
+      if (
+        currentMoveIndex >= 0 &&
+        game.blunderIndices.includes(currentMoveIndex) &&
+        flaggedMoveRef.current !== currentMoveIndex
+      ) {
         setMissedBlunderAt(Date.now());
         setBlundersMissed((prev) => prev + 1);
       }
@@ -104,11 +110,11 @@ export function usePlayback(game: BlunderWatchGame | null): PlaybackState & Play
     setCurrentMoveIndex(-1);
     setFlags([]);
     setLiveScore(0);
-    setHasFlaggedCurrentMove(false);
-    hasFlaggedRef.current = false;
+    setFlaggedMove(null);
+    flaggedMoveRef.current = null;
     setMissedBlunderAt(0);
     setBlundersMissed(0);
-    setLastFlagResult(null);
+    setLastFlag(null);
   }, []);
 
   const flagCurrentMove = useCallback(() => {
@@ -126,16 +132,16 @@ export function usePlayback(game: BlunderWatchGame | null): PlaybackState & Play
 
     const newFlag: Flag = { moveIndex: currentMoveIndex, reactionTimeMs };
     setFlags((prev) => [...prev, newFlag]);
-    setHasFlaggedCurrentMove(true);
-    hasFlaggedRef.current = true;
+    setFlaggedMove(currentMoveIndex);
+    flaggedMoveRef.current = currentMoveIndex;
 
     if (isBlunder) {
       const points = reactionTimeMs <= 500 ? 100 : reactionTimeMs <= 1000 ? 90 : 80;
       setLiveScore((prev) => prev + points);
-      setLastFlagResult('correct');
+      setLastFlag({ move: currentMoveIndex, result: 'correct' });
     } else {
       setLiveScore((prev) => prev - 30);
-      setLastFlagResult('false_positive');
+      setLastFlag({ move: currentMoveIndex, result: 'false_positive' });
     }
   }, [phase, hasFlaggedCurrentMove, currentMoveIndex, game, lastBlunderIndex]);
 
