@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
+import { useIsClient } from '~/hooks/useNow';
 import { Chessground } from 'chessground';
 import { Chess, type Square } from 'chess.js';
 import type { Api } from 'chessground/api';
@@ -94,16 +95,11 @@ export default function Chessboard({
   const internalRef = useRef<HTMLDivElement>(null);
   const [chess] = useState(new Chess(normalizeFen(initialFen)));
   const cgRef = useRef<Api | undefined>(undefined);
-  const [isClient, setIsClient] = useState(false);
+  const isClient = useIsClient();
 
   // Use the external ref if provided, otherwise use internal
   const ref = (externalRef as React.RefObject<HTMLDivElement>) || internalRef;
   const shapes = autoShapes ?? drawable.autoShapes ?? NO_SHAPES;
-
-  // Ensure component only initializes on client
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const calcMovable = useCallback(() => {
     if (viewOnly || !movable) return { free: false, dests: new Map() };
