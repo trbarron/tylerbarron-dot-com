@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react';
 interface PollingOptions {
   /** Keep polling while the tab is hidden (a game seat that should stay held). Default: pause, and poll again on return. */
   whileHidden?: boolean;
+  /** Poll again at once, and restart the interval, when this changes (e.g. the inputs to the request). */
+  restartKey?: string | number;
 }
 
 /**
@@ -13,7 +15,7 @@ interface PollingOptions {
 export function usePolling(
   poll: () => unknown,
   intervalMs: number | null,
-  { whileHidden = false }: PollingOptions = {},
+  { whileHidden = false, restartKey }: PollingOptions = {},
 ) {
   const pollRef = useRef(poll);
   useEffect(() => {
@@ -52,5 +54,5 @@ export function usePolling(
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [intervalMs, whileHidden]);
+  }, [intervalMs, whileHidden, restartKey]);
 }

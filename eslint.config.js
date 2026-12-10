@@ -84,6 +84,42 @@ export default tseslint.config(
 
       // Allow diagnostic warn/error; forbid leftover debug console.log.
       'no-console': ['error', { allow: ['warn', 'error'] }],
+
+      // Project rules from AGENTS.md, enforced here so they don't depend on
+      // anyone reading it. Each message names the fix.
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@google/model-viewer',
+              allowTypeImports: true,
+              message:
+                "Browser-only: a static import puts it in the Lambda's SSR bundle. Load it with `await import('@google/model-viewer')` inside an effect, as TrophyModel.tsx does.",
+            },
+            {
+              name: '@aws-sdk/client-sns',
+              allowTypeImports: true,
+              message:
+                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sns')` where it is needed, as camelUpCup/tournament.server.ts does.",
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.name='setInterval'][arguments.0.type='Identifier'][arguments.0.name=/^(fetch|poll|load|refresh)/i]",
+          message:
+            'Poll with usePolling (app/hooks/usePolling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
+        },
+        {
+          selector: "CallExpression[callee.name='setInterval'] CallExpression[callee.name='fetch']",
+          message:
+            'Poll with usePolling (app/hooks/usePolling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
+        },
+      ],
     },
   },
 

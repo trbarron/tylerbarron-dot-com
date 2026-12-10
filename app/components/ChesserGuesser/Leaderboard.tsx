@@ -1,7 +1,8 @@
 // Leaderboard Display Component
 // Shows top players and user's rank
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { usePolling } from '~/hooks/usePolling';
 import type { LeaderboardEntry } from '~/utils/chesserGuesser/types';
 import Skeleton from '~/components/Skeleton';
 import Panel from '~/components/Panel';
@@ -40,11 +41,7 @@ export function Leaderboard({ currentUsername, date }: LeaderboardProps) {
     }
   }, [date, currentUsername]);
 
-  useEffect(() => {
-    fetchLeaderboard();
-    const interval = setInterval(fetchLeaderboard, 60000);
-    return () => clearInterval(interval);
-  }, [fetchLeaderboard]);
+  usePolling(fetchLeaderboard, 60_000, { restartKey: `${date ?? ''}|${currentUsername ?? ''}` });
 
   const getMedalEmoji = (rank: number): string => {
     if (rank === 1) return '🥇';
