@@ -37,4 +37,6 @@ Change the journey file and its feature file in the same commit.
 | Feature | Route | Journeys | Writes data |
 |---|---|---|---|
 | [Blunder Watch](blunder-watch.md) | `/blunder-watch` | `play-and-submit`, `skip-username` | scratch Redis |
+| [Book Club](book-club.md) | `/book-club` | `vote` | scratch Redis |
 | [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-day` | scratch Redis |
+| [Marginal Maia Mentor](maia-drills.md) | `/marginal-maia-mentor` | `remembered-form` | scratch Redis |

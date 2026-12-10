@@ -7,11 +7,13 @@
 //     redis: true,                          // writes data: run against a scratch Redis
 //     upstreams: [{ label, url }],          // outside services the doctor GETs (read-only)
 //     journeys: {
-//       'endless-guess': async ({ page, step, open, expect, redis, origin, width }) => { … },
+//       'endless-guess': async ({ page, newPage, step, open, expect, redis, origin, width }) => { … },
 //     },
 //   }
 // Inside a journey, wrap each user action and the result it must produce in
 // step('what the user does', async () => { …act…; await expect(…).… }).
+// newPage('voter') opens another person's browser (own storage); pass
+// { on: thatPage } to step() to screenshot it instead of the main page.
 // A failed step screenshots the page as it was and ends that journey.
 
 import fs from 'node:fs';
@@ -95,15 +97,27 @@ export async function runJourney({ browser, origin, feature, name, width, out, r
   const problems = watchPage(page, origin);
   const steps = [];
 
-  const shoot = (file) => page.screenshot({ path: file, fullPage: true, animations: 'disabled', caret: 'hide' });
-  const step = async (title, fn) => {
+  // Other people in the same journey (a voter, an opponent): each gets a browser
+  // profile of their own, watched like the main page and closed at the end.
+  const others = [];
+  const newPage = async (who) => {
+    const otherContext = await browser.newContext({ viewport: { width, height: 900 } });
+    const other = await otherContext.newPage();
+    others.push({ who, context: otherContext, problems: watchPage(other, origin) });
+    return other;
+  };
+
+  const shoot = (file, target = page) =>
+    target.screenshot({ path: file, fullPage: true, animations: 'disabled', caret: 'hide' });
+  /** `on`: the page to screenshot after this step, when it isn't the main one. */
+  const step = async (title, fn, { on } = {}) => {
     const file = path.join(dir, `${String(steps.length + 1).padStart(2, '0')}-${slug(title)}.png`);
     try {
       await fn();
-      await shoot(file);
+      await shoot(file, on);
       steps.push({ title, ok: true, screenshot: file });
     } catch (error) {
-      await shoot(file).catch(() => {});
+      await shoot(file, on).catch(() => {});
       steps.push({ title, ok: false, error: firstLines(error.message), screenshot: file });
       throw new StepFailed(title);
     }
@@ -117,12 +131,16 @@ export async function runJourney({ browser, origin, feature, name, width, out, r
   };
 
   try {
-    await feature.journeys[name]({ page, step, open, expect, redis: redis?.client, origin, width });
+    await feature.journeys[name]({ page, newPage, step, open, expect, redis: redis?.client, origin, width });
   } catch (error) {
     if (!(error instanceof StepFailed))
       steps.push({ title: '(outside a step)', ok: false, error: firstLines(error.message) });
   } finally {
     await context.close();
+    for (const other of others) {
+      problems.push(...other.problems.map((p) => `${other.who}: ${p}`));
+      await other.context.close();
+    }
   }
   const result = { journey: `${feature.feature}/${name}`, width, steps, problems, dir };
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(result, null, 2));
