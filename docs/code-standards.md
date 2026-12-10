@@ -16,7 +16,7 @@ All component files must follow this structure:
 
 ```typescript
 // 1. Imports (grouped)
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLoaderData } from 'react-router';
 import { CustomComponent } from '~/components/CustomComponent';
@@ -30,12 +30,8 @@ interface ComponentProps {
 
 // 3. Component Definition
 export default function ComponentName({ title, children, onClick }: ComponentProps) {
-  // 3a. Hooks (in order: state, effects, custom hooks)
+  // 3a. Hooks (state, then custom hooks; effects live inside custom hooks, see below)
   const [isActive, setIsActive] = useState(false);
-
-  useEffect(() => {
-    // Effect logic
-  }, []);
 
   // 3b. Event Handlers
   const handleClick = () => {
@@ -52,6 +48,20 @@ export default function ComponentName({ title, children, onClick }: ComponentPro
   );
 }
 ```
+
+### Effects
+
+A component never calls `useEffect` or `useLayoutEffect` itself: the `local/effects-in-hooks` lint rule (in `eslint.config.js`) allows them only inside a function named `use…`. Most effects aren't needed at all:
+
+- A value computed from props or state: derive it while rendering.
+- Work caused by a click or a submit: do it in the event handler.
+- State to reset when something changes: give the component a `key`.
+- An element to measure or set up: a ref callback (it can return a cleanup).
+- Images to fetch ahead: `preload()` from `react-dom`, called while rendering.
+
+The shared hooks cover the common cases: `useStoredValue` (localStorage), `usePolling`, `useNow` (a ticking clock), `useWindowEvent`, `useScrollLock`, and `usePageViews` / `useTrackNotFound` (analytics). A handler that needs the latest props inside an effect is a `useEffectEvent`, not a ref copied in an effect.
+
+What's left keeps something outside React in sync, such as a chessground board, a WebGL canvas or a request. Put it in a hook named for what it syncs (`useChessground`, `useDeck`), in the same file when only one component uses it, otherwise in `app/hooks/`.
 
 ### Export Conventions
 
