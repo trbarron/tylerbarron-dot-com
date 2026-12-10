@@ -38,17 +38,17 @@
  * A page that reads live data shows live data: run it while the data is worth showing.
  */
 
-import { spawn, execSync, execFileSync } from 'node:child_process';
+import { execSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { writeDifferenceCrops } from './lib/screenshot-diff.mjs';
+import { startDevServer, stopDevServer } from './lib/dev-server.mjs';
 import {
   readCaptureConfig,
   captureWidths,
   widthLabel,
-  serverCommand,
   readyForCapture,
   revealFocus,
   openControl,
@@ -91,12 +91,6 @@ if (envFile) {
   }
 }
 
-const answering = (url) =>
-  fetch(url, { signal: AbortSignal.timeout(3000) }).then(
-    (response) => response.ok,
-    () => false,
-  );
-
 let server = null;
 let browser = null;
 const written = [];
@@ -111,12 +105,10 @@ const cleanup = async () => {
   } catch (error) {
     failure = error;
   }
-  if (owned?.pid) {
-    try {
-      process.kill(-owned.pid, 'SIGTERM');
-    } catch (error) {
-      if (error.code !== 'ESRCH') failure ??= error;
-    }
+  try {
+    stopDevServer(owned);
+  } catch (error) {
+    failure ??= error;
   }
   if (failure) throw failure;
 };
@@ -125,31 +117,16 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     void cleanup().finally(() => process.exit(1));
   });
 try {
-  if (await answering(local)) {
-    if (!argv.includes('--reuse-server'))
-      throw new Error(
-        `${local} is already in use. Verify it serves this checkout, then use --reuse-server, or choose an unused --local port.`,
-      );
-    console.log(`using the explicitly selected existing server at ${local}`);
-  } else {
-    const [command, ...args] = serverCommand(config.startCommand, local);
-    console.log(`starting the dev server for ${local} ...`);
-    server = spawn(command, args, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
-    server.stdout.resume();
-    server.stderr.resume();
-    let failed;
-    server.on('error', (error) => {
-      failed = error;
-    });
-    const deadline = Date.now() + 120_000;
-    while (!(await answering(local))) {
-      if (failed) throw failed;
-      if (server.exitCode !== null)
-        throw new Error(`Development server exited ${server.exitCode} before becoming ready.`);
-      if (Date.now() > deadline) throw new Error('the dev server did not come up in 2 minutes');
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-  }
+  await startDevServer({
+    root,
+    origin: local,
+    command: config.startCommand,
+    env,
+    reuse: argv.includes('--reuse-server'),
+    onSpawn: (spawned) => {
+      server = spawned;
+    },
+  });
   fs.mkdirSync(out, { recursive: true });
   browser = await chromium.launch();
   for (const capture of captures) {
