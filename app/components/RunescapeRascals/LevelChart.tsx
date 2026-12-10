@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { Achievement, Snapshot } from '~/utils/runescapeRascals/types';
 import { DASHES, Marker, Swatch } from '~/components/ChartMarkers';
 import { clock } from './format';
@@ -107,23 +107,30 @@ function FocusTip({ lines, title, x, y, width }: FocusTipProps) {
 }
 
 /**
- * Total level over time: one line per character, told apart by dash and marker. When the
- * snapshot has achievements, the party's running unlock count is a stepped grey line on a
- * second axis at the right.
+ * A ref and the width of the element it's on (at least 320). A ref callback
+ * rather than an effect, so it follows the element when the placeholder is
+ * swapped for the chart.
  */
-export default function LevelChart({ names, history, achievements = [], mounted }: LevelChartProps) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(900);
-  const [hover, setHover] = useState<number | null>(null);
-  const [active, setActive] = useState<Active | null>(null);
-
-  useEffect(() => {
-    const el = box.current;
+function useWidth(initial: number) {
+  const [width, setWidth] = useState(initial);
+  const ref = useCallback((el: HTMLDivElement | null) => {
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => setWidth(Math.max(320, Math.round(entry.contentRect.width))));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  return [ref, width] as const;
+}
+
+/**
+ * Total level over time: one line per character, told apart by dash and marker. When the
+ * snapshot has achievements, the party's running unlock count is a stepped grey line on a
+ * second axis at the right.
+ */
+export default function LevelChart({ names, history, achievements = [], mounted }: LevelChartProps) {
+  const [box, width] = useWidth(900);
+  const [hover, setHover] = useState<number | null>(null);
+  const [active, setActive] = useState<Active | null>(null);
 
   if (history.length < 2) {
     return (
