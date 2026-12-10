@@ -1,7 +1,7 @@
 /**
  * SSR render tests for GoalsSheet (GoalsReview and GoalsBoard).
  * Verifies collapsed-by-default transcript drawers for image-first years,
- * scorecard tallies for structured reviews, and prev/next series navigation.
+ * symbol-only status markers without summary counts, and prev/next series navigation.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -38,7 +38,7 @@ const sampleCategories = [
 ];
 
 describe('GoalsReview', () => {
-  it('renders original image first with a collapsed transcript drawer by default', () => {
+  it('renders original image first with a collapsed transcript drawer and no status sums', () => {
     const html = render(
       <GoalsReview
         year="2024"
@@ -51,10 +51,10 @@ describe('GoalsReview', () => {
     );
 
     expect(html).toContain('/images/posts/2024GoalsReview/2024-review.webp');
-    expect(html).toContain('Full-size image ↗');
+    expect(html).toContain('Full-size ↗');
     expect(html).toContain('+ Read transcript');
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('3 GOALS · 1 DONE · 1 PARTIAL · 1 MISSED');
+    expect(html).not.toContain('GOALS ·');
     // Transcript body stays collapsed on initial render
     expect(html).not.toContain('Ship a cool project');
     // Series footer links adjacent years
@@ -62,7 +62,7 @@ describe('GoalsReview', () => {
     expect(html).toContain('2025 Goals Review');
   });
 
-  it('renders scorecard filters, tallies, PDF link, and verdict for structured reviews', () => {
+  it('renders symbol-only status markers, PDF link, and verdict without top summary counts', () => {
     const html = render(
       <GoalsReview
         year="2025"
@@ -76,16 +76,19 @@ describe('GoalsReview', () => {
     expect(html).toContain('Original PDF ↗');
     expect(html).toContain('Ship a cool project');
     expect(html).toContain('Solid B year.');
-    expect(html).toContain('✓ Done');
-    expect(html).toContain('~ Partial');
-    expect(html).toContain('× Missed');
+    expect(html).toContain('aria-label="Accomplished"');
+    expect(html).toContain('aria-label="Partially accomplished"');
+    expect(html).toContain('aria-label="Not accomplished"');
+    expect(html).not.toContain('DONE');
+    expect(html).not.toContain('PARTIAL');
+    expect(html).not.toContain('MISSED');
     expect(html).toContain('2024 Goals Review');
     expect(html).toContain('2026 Goals');
   });
 });
 
 describe('GoalsBoard', () => {
-  it('renders forward-looking goals with category counts and previous year link', () => {
+  it('renders forward-looking goals with LIVE marker and previous year link', () => {
     const html = render(
       <GoalsBoard
         year="2026"
@@ -104,7 +107,6 @@ describe('GoalsBoard', () => {
     );
 
     expect(html).toContain('LIVE');
-    expect(html).toContain('1 GOAL');
     expect(html).toContain('Learn to DJ');
     expect(html).toContain('Record a 30 minute set');
     expect(html).toContain('2025 Goals Review');
