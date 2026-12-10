@@ -1,0 +1,111 @@
+# Feature map
+
+Every page a visitor can open, described from their side: what the page is for, the named parts of the page (use these names when talking about it), and what it needs to show real content. Check any page with `npm run verify -- --route <path>` (see `.claude/skills/verify-page/SKILL.md`).
+
+`tests/unit/featureMap.test.ts` fails when a page route in `app/routes.ts` has no section here. Add the section in the same PR as the route.
+
+**Data** says where a page's content comes from. "Redis" pages need `--env-file <path>` with a `REDIS_URL`. Without it they render their empty or error state, which is worth checking too.
+
+## /
+
+Homepage. **Sections** nav, featured project cards (`FEATURED_URLS` in `app/utils/projects.ts`), project list by category, recent posts. Data: static (`projects.ts`, post index).
+
+## /blog/:slug
+
+A blog post from `posts/<slug>.mdx`. Article body, **More posts** prev/next nav, comments (giscus). Data: static MDX. Example: `/blog/fastballMPHDifference`.
+
+## /writing
+
+Index of every blog post. Data: static post index.
+
+## /book-club
+
+Shadow launch: not linked from the homepage, nav or sitemap. Create a vote for the next book. `/snazzy-book-club-voting-tool` redirects here. Data: Redis.
+
+## /book-club/:pollId
+
+A voter's ballot for one poll. Data: Redis; needs a poll created from `/book-club`.
+
+## /book-club/:pollId/host
+
+The host's view of a poll: **Voters** and results. Data: Redis; needs a poll and its host link.
+
+## /blunder-watch
+
+Daily chess game played back move by move; press when you spot a blunder. Parts: player ratings and **Blunders** count, status bar (**Ready** / move count), board, **Start game** button, **Daily Leaderboard** panel (**Today's Leaderboard**), **About Blunder Watch**. Data: Redis (daily game, leaderboard); polls the leaderboard every minute.
+
+## /bouldering-tracker
+
+Project write-up: computer vision for climbing style. Data: static.
+
+## /camel-up-cup
+
+Camel Up bot tournament. Live leaderboard (**Elo**, **Win %**, **Coins**, **Games**, **Max ms**), bot upload form (**Your name**, **Bot name**, **Bot file (.py, max 64 KB)**). `/camel-up-cup/leaderboard` redirects here. Data: tournament results JSON on the CDN; upload goes to `/api/camelUpCup/submit`.
+
+## /camel-up-cup/2018
+
+Archived results of the 2018 tournament. Data: static.
+
+## /cat-tracker
+
+**Cat Work Tracker**: time the cat spends in the office. Summary numbers, details panel (histogram) behind a toggle, **Error loading data** state. Data: external API (AWS API Gateway), fetched by the loader and the details toggle.
+
+## /cat-tracker/blog
+
+Write-up of how the cat tracker was built. Data: static.
+
+## /chesser-guesser
+
+Guess the engine eval of a position. Board, eval guess control, **Daily Leaderboard**, **About Chesser Guesser**, **Error Loading Puzzles** state. Data: Redis (puzzles, leaderboard); polls the leaderboard every minute.
+
+## /collaborative-checkmate
+
+Lobby: **Username**, **Game Code**, **Private game**, create or join, **Available Games**. Data: Redis; lists open games by polling.
+
+## /collaborative-checkmate/:gameId/:playerId
+
+A 2v2 game: four seats (two per side), ready up, each teammate submits and locks in a move; the engine settles disagreements. Board, seats, timer, game log, **Start or join another**. Data: Redis; create a game from the lobby to get a URL. Rules: `docs/collaborative-checkmate.md`.
+
+## /generative-art
+
+Gallery of plotter and generative artwork. Data: static images.
+
+## /marginal-maia-mentor
+
+Flashcards from moves a slightly stronger player would choose. **Build a deck** form (Lichess username, sources), **Favorite decks**, drill view with board and engine feedback. Runs Maia and Stockfish in the browser. `/maia-drills` redirects here. Data: Lichess API, browser engines, progress in `localStorage`, decks via `/api/maiaDrills/*`. Docs: `docs/maia-drills.md`.
+
+## /pizza-rating
+
+National pizza ratings. Map scored by Pizza Score percentile, "Check your town" search by place or ZIP. Data: `public/images/pizza/*.json` from the CDN (same origin).
+
+## /runescape-rascals
+
+Live view of four AI agents playing together. Panels: **Agent stats**, **Skills**, **Banks**, **Routines**, **Message board**, **Decision log**, **Agent changes**, **Total level over time**; **The party is offline** state. Data: Redis snapshot; polls.
+
+## /vampire-survivors
+
+Vampire Survivors Bot Lab: **High scores** table (bots and humans), **Bot run** video. Data: Redis leaderboard.
+
+## /vampire-survivors/rl
+
+Reinforcement learning results: **Learning curves**, **48-seed distribution**, **Evaluation table**, checkpoint selection, axis controls, **Log**. Data: server-side results (`rl.server`); polls during training.
+
+## /the-riddler
+
+FiveThirtyEight Riddler puzzle write-ups, **Submitted Problems**. Data: static.
+
+## /set
+
+Computer vision for the Set card game; demo video. Also served at `/Set`. Data: static.
+
+## /SSBM
+
+Super Smash Bros. Melee hardware and software mods, custom GameCube controllers. Data: static.
+
+## /multiple-choice-chess
+
+Lobby: create a game or **Join →** one of the **Open Games**. Data: Redis; polls open games.
+
+## /multiple-choice-chess/:gameId/:playerId
+
+Pick the best move from four engine-generated options against an opponent. Board, four move choices, **Share this link:** invite, engine status, **Opponent inactive** and **Resign this game?** dialogs. Data: Redis, Stockfish in the browser; create a game from the lobby to get a URL. Docs: `docs/multiple-choice-chess.md`.
