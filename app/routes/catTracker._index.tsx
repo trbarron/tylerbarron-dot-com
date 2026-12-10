@@ -8,6 +8,7 @@ import type { CatSummaryData, CatDetailedData } from '~/types/catTracker';
 import { buildMeta } from '~/utils/seo';
 import Button from '~/components/Button';
 import Notice from '~/components/Notice';
+import { usePolling } from '~/hooks/usePolling';
 
 export function meta() {
   return buildMeta({
@@ -120,23 +121,13 @@ export default function ChecoLiveTracker() {
     setShowDetails(!showDetails);
   };
 
-  useEffect(() => {
-    const pollAPI = async () => {
-      try {
-        const response = await fetch(
-          'https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint',
-        );
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const data = await response.json();
-      } catch (error) {
-        console.error('Error polling API:', error);
-      }
-    };
-
-    const pollInterval = setInterval(pollAPI, 240000);
-
-    return () => clearInterval(pollInterval);
-  }, []);
+  usePolling(async () => {
+    try {
+      await fetch('https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint');
+    } catch (error) {
+      console.error('Error polling API:', error);
+    }
+  }, 240_000);
 
   // Now it's safe to do conditional returns after all hooks
   if (!basicData) {
