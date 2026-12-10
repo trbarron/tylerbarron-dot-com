@@ -25,7 +25,8 @@
     "prepare": "husky",
     "typecheck": "tsc",
     "pr-screenshots": "node scripts/pr-screenshots.mjs",
-    "camel:queue": "node --env-file-if-exists=.env scripts/camel-queue.mjs"
+    "camel:queue": "node --env-file-if-exists=.env scripts/camel-queue.mjs",
+    "verify": "node scripts/verify-page.mjs"
   },
   "dependencies": {
     "@ballatech/react-router7-preset-aws": "^1.0.1",
