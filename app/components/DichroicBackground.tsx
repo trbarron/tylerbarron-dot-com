@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, type RefObject } from 'react';
 
 import RetroreflectanceControls from './RetroreflectanceControls';
 import { useRetroreflectance } from './retroreflectance-context';
-import { DEFAULT_RETRO_PARAMS } from './retroreflectance-params';
+import { DEFAULT_RETRO_PARAMS, type RetroParams } from './retroreflectance-params';
 
 // Vertex shader - just passes through coordinates
 const vertexShaderSource = `
@@ -334,38 +334,51 @@ function createProgram(
 
 export default function DichroicBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const startTimeRef = useRef(0);
 
   /*
    * The effect is opt-in: the page is pure white until a visitor asks for it.
    * State lives in a context because the trigger is down in the footer, a
-   * separate subtree. It is mirrored into refs because the WebGL setup runs
-   * once and the render loop reads it every frame - putting it in the effect's
-   * dependencies would tear down and rebuild the GL context on every slider
-   * tick.
+   * separate subtree.
    */
   const retro = useRetroreflectance();
   const enabled = retro?.enabled ?? false;
   const params = retro?.params ?? DEFAULT_RETRO_PARAMS;
-  const setSupported = retro?.setSupported;
+  useDichroicCanvas(canvasRef, enabled, params, retro?.setSupported);
 
-  const enabledRef = useRef(enabled);
-  const paramsRef = useRef(params);
+  return (
+    <>
+      <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
+      {retro && (
+        <RetroreflectanceControls
+          enabled={enabled}
+          params={params}
+          onEnabledChange={retro.setEnabled}
+          onParamsChange={retro.setParams}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * Draw the dichroic material into `canvasRef` with WebGL. The GL context is
+ * built once: the render loop reads `enabled` and `params` every frame through
+ * an Effect Event, so a slider tick never tears it down.
+ */
+function useDichroicCanvas(
+  canvasRef: RefObject<HTMLCanvasElement | null>,
+  enabled: boolean,
+  params: RetroParams,
+  setSupported: ((supported: boolean) => void) | undefined,
+) {
+  const startTimeRef = useRef(0);
   const amountRef = useRef(0);
   const startLoopRef = useRef<(() => void) | null>(null);
-  const setSupportedRef = useRef(setSupported);
+  const settings = useEffectEvent(() => ({ enabled, params }));
+  const reportSupported = useEffectEvent((supported: boolean) => setSupported?.(supported));
 
+  // Fading out is handled by the loop itself, which stops once it settles.
   useEffect(() => {
-    setSupportedRef.current = setSupported;
-  }, [setSupported]);
-
-  useEffect(() => {
-    paramsRef.current = params;
-  }, [params]);
-
-  useEffect(() => {
-    enabledRef.current = enabled;
-    // Fading out is handled by the loop itself, which stops once it settles.
     if (enabled) startLoopRef.current?.();
   }, [enabled]);
 
@@ -382,7 +395,7 @@ export default function DichroicBackground() {
 
     if (!gl) {
       // No point offering a control that cannot do anything.
-      setSupportedRef.current?.(false);
+      reportSupported(false);
       return;
     }
 
@@ -476,8 +489,8 @@ export default function DichroicBackground() {
       const dt = Math.min((now - lastFrame) / 1000, 0.1);
       lastFrame = now;
 
-      const current = paramsRef.current;
-      const target = enabledRef.current ? current.amount : 0;
+      const { enabled: on, params: current } = settings();
+      const target = on ? current.amount : 0;
       amountRef.current += (target - amountRef.current) * easing(dt, 0.25);
 
       /*
@@ -485,7 +498,7 @@ export default function DichroicBackground() {
        * loop rather than burn a full-screen fragment shader every frame for a
        * white rectangle. The `enabled` effect restarts it.
        */
-      if (!enabledRef.current && amountRef.current < 0.002) {
+      if (!on && amountRef.current < 0.002) {
         amountRef.current = 0;
         paintWhite();
         frame = null;
@@ -538,7 +551,7 @@ export default function DichroicBackground() {
 
     // Default state: a pure white page, with the loop parked.
     paintWhite();
-    if (enabledRef.current) startLoopRef.current();
+    if (settings().enabled) startLoopRef.current();
 
     return () => {
       window.removeEventListener('resize', resize);
@@ -549,19 +562,5 @@ export default function DichroicBackground() {
       gl.deleteShader(vertexShader);
       gl.deleteShader(fragmentShader);
     };
-  }, []);
-
-  return (
-    <>
-      <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
-      {retro && (
-        <RetroreflectanceControls
-          enabled={enabled}
-          params={params}
-          onEnabledChange={retro.setEnabled}
-          onParamsChange={retro.setParams}
-        />
-      )}
-    </>
-  );
+  }, [canvasRef]);
 }

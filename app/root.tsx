@@ -12,10 +12,9 @@ import {
   isRouteErrorResponse,
   Link,
 } from 'react-router';
-import { useEffect } from 'react';
 import styles from './styles/index.css?url';
 import { buildMeta } from './utils/seo';
-import { trackNotFound } from './utils/analytics';
+import { usePageViews, useTrackNotFound } from './hooks/useAnalytics';
 import faviconUrl from './favicon.png';
 import DichroicBackground from './components/DichroicBackground';
 import { RetroreflectanceProvider } from './components/retroreflectance-context';
@@ -122,10 +121,7 @@ export function ErrorBoundary() {
   const isServerError = isRouteErrorResponse(error) && error.status >= 500;
   const status = isRouteErrorResponse(error) ? error.status : 500;
 
-  useEffect(() => {
-    if (!gaTrackingId || !is404) return;
-    trackNotFound(window.location.pathname + window.location.search);
-  }, [gaTrackingId, is404]);
+  useTrackNotFound(Boolean(gaTrackingId) && is404);
 
   const title = is404 ? '404' : String(status);
   const heading = is404 ? 'Page Not Found' : 'Something Went Wrong';
@@ -190,19 +186,8 @@ export default function App() {
   const { gaTrackingId } = useLoaderData<typeof loader>();
   const location = useLocation();
 
-  useEffect(() => {
-    if (!gaTrackingId || isBookClubPath(location.pathname)) return;
-    const { gtag } = window;
-    if (typeof gtag !== 'function') return;
-    // GA4 SPA page view — fires on initial mount and whenever the URL changes.
-    // Keyed on path + query rather than the location object: same-URL
-    // navigations (e.g. Chesser Guesser's navigate(".") to revalidate for the
-    // next position) get a new location key and would log a duplicate view.
-    gtag('event', 'page_view', {
-      page_location: window.location.href,
-      page_title: document.title,
-    });
-  }, [location.pathname, location.search, gaTrackingId]);
+  // Book Club pages are private links: no page views.
+  usePageViews(Boolean(gaTrackingId) && !isBookClubPath(location.pathname), location.pathname, location.search);
 
   return (
     <html lang="en">

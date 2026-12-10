@@ -1,10 +1,9 @@
-import { useEffect } from 'react';
 import { Link, data, redirect, useLocation } from 'react-router';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
 import { buildMeta } from '~/utils/seo';
-import { trackNotFound } from '~/utils/analytics';
+import { useTrackNotFound } from '~/hooks/useAnalytics';
 import { legacyRedirectPath } from './legacyRedirect';
 import { buttonClass } from '~/components/Button';
 
@@ -30,9 +29,7 @@ export function meta() {
 export default function NotFound() {
   const location = useLocation();
 
-  useEffect(() => {
-    trackNotFound(location.pathname + location.search);
-  }, [location]);
+  useTrackNotFound(true, location.pathname + location.search);
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
