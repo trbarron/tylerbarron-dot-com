@@ -25,7 +25,7 @@ browser (×4) ── POST /api/collaborativeCheckmate/join     open/create, take
                 Lambda (React Router resource routes) ── Redis
 ```
 
-**The polls are the clock.** A turn's deadline is stored, not timed. Every request loads the game and calls `due()`: if all four are ready it starts the game; if a turn's deadline has passed or the team has locked in, that request decides the move. A Redis lock (`collaborativeCheckmate:lock:<id>`, 15 s) makes sure only one request does it; the rest see the `teamN_computing` phase until it's done. If a Lambda dies mid-decision, the game stays in `computing`, and after 20 seconds the next poll redoes it. With four players polling twice a second, a turn ends within about half a second of its deadline. Clients show the countdown from the server's `deadline` and `serverNow`, so device clocks don't matter.
+**The polls are the clock.** A turn's deadline is stored, not timed. Every request loads the game and calls `due()`: if all four are ready it starts the game; if a turn's deadline has passed or the team has locked in, that request decides the move. A Redis lock (`collaborativeCheckmate:lock:<id>`, 15 s, storing a per-request UUID token and released with a compare-and-delete Lua script so a stalled request never deletes a retry worker's lock) makes sure only one request does it; the rest see the `teamN_computing` phase until it's done. If a Lambda dies mid-decision, the game stays in `computing`, and after 20 seconds the next poll redoes it. With four players polling twice a second, a turn ends within about half a second of its deadline. Clients show the countdown from the server's `deadline` and `serverNow`, so device clocks don't matter.
 
 **Stockfish runs on the server** (`app/utils/chess/stockfish.server.ts`): depth 18 or 1 second per position, whichever comes first, so a disagreement takes up to about 2 seconds. The engine isn't shipped in the Lambda; it's downloaded on first use and hash-checked (see `docs/deployment.md`).
 
@@ -51,7 +51,7 @@ browser (×4) ── POST /api/collaborativeCheckmate/join     open/create, take
 | `collaborativeCheckmate:stats` | hash | `games_started`, `games_finished`, `white_wins`, `black_wins`, `draws`, `moves`, `same_moves`, `judged_moves` | none |
 | `collaborativeCheckmate:finished` | list | last 200 finished games as JSON: result, moves, agreement counts, players | none |
 
-**Concurrency.** Four players act at once, so every save is a compare-and-set: a small Lua script writes only if `version` hasn't changed since the read, and otherwise the change is re-applied to the fresh game (`update()` in `game.server.ts`). It's done in Lua rather than `WATCH` because the Redis connection is shared by concurrent requests. Presence lives in its own hash so the polls don't contend with game changes, and a player's presence is written before they're seated, so another poll can't see them seated but absent.
+**Concurrency.** Four players act at once, so every save is a compare-and-set: a small Lua script writes only if `version` hasn't changed since the read, and otherwise the change is re-applied to the fresh game (`update()` in `game.server.ts`). `update()` returns `{ game, saved }` so one-time side effects (`games_started`, `lobby.remove`, `lobby.add`, `recordFinish`) run only in the request whose CAS actually wrote the transition, never in a concurrent poll whose retry turned into a no-op. The decision lock stores a per-request token and releases via `UNLOCK_SCRIPT` (compare-and-delete) so a stalled worker finishing late cannot clear a retry worker's lock. It's done in Lua rather than `WATCH` because the Redis connection is shared by concurrent requests. Presence lives in its own hash so the polls don't contend with game changes, and a player's presence is written before they're seated, so another poll can't see them seated but absent.
 
 **Load.** A poll is one Redis round trip (game and presence in one `MULTI`), plus a presence write every few seconds. That's roughly 2 operations a second per player, about 8–10 for a four-player game. Check the Redis plan's ops/s limit if many games run at once.
 
@@ -67,14 +67,14 @@ redis-cli -u "$REDIS_TLS_URL" lrange collaborativeCheckmate:finished 0 9
 - `tests/utils/collaborativeCheckmateRules.test.ts`: the rules, no Redis.
 - `tests/api/collaborativeCheckmate.test.ts`: input validation and the API routes, game layer stubbed.
 - `tests/utils/stockfishServer.test.ts`: the engine wrapper, including refusing a download whose hash doesn't match.
-- `tests/integration/collaborativeCheckmateGame.test.ts`: `game.server.ts` against a **real** Redis, because the compare-and-set is a Lua script the fake Redis can't run. Players act at the same moment: simultaneous joins, readies and lock-ins, a pile of polls after a deadline (one decision, two engine calls), a stuck decision redone, a finished game recorded once, presence written before seating (checked with `MONITOR`). Stockfish is stubbed and the clock faked. It skips itself unless `TEST_REDIS_URL` is set, and refuses any non-local Redis:
+- `tests/integration/collaborativeCheckmateGame.test.ts`: `game.server.ts` against a **real** Redis, because the compare-and-set and compare-and-delete unlock are Lua scripts the fake Redis can't run. Players act at the same moment: simultaneous joins, readies and lock-ins, concurrent polls loading a ready setup (`games_started` counted once), a pile of polls after a deadline (one decision, two engine calls), a stuck decision redone, stalled-vs-retry worker races on lock ownership and game finish (`games_finished` and `finished` list written once in either completion order), presence written before seating (checked via `sendCommand`). Stockfish is stubbed and the clock faked. It skips itself unless `TEST_REDIS_URL` is set, and refuses any non-local Redis:
 
   ```
   redis-server --port 6390 --daemonize yes
   TEST_REDIS_URL=redis://localhost:6390 npx vitest run tests/integration/collaborativeCheckmateGame.test.ts
   ```
 
-  Run it after changing `game.server.ts` or `rules.ts`. CI doesn't run it: CI doesn't run `npm test` at all yet.
+  Run it after changing `game.server.ts` or `rules.ts`. CI runs `npm test`, which skips this file unless `TEST_REDIS_URL` is set.
 
 ## History
 

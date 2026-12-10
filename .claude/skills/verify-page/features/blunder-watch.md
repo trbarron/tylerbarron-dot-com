@@ -18,7 +18,7 @@ Home page → **Blunder Watch** (or `/blunder-watch`). The game starts with **St
 
 ## Driving it with npm run verify
 
-Preconditions: baseline (`features/README.md`); `redis-server` installed. Run `npm run verify -- --journey blunder-watch`, or one journey with `/play-and-submit` or `/skip-username`.
+Preconditions: baseline (`features/README.md`); `redis-server` installed. Run `npm run verify -- --journey blunder-watch`, or one journey with `/play-and-submit` or `/skip-username`. For exploratory property-based testing over the same seeded setup, run `npm run bombadil -- blunder-watch` (add `--headed --no-scroll` to watch without random scroll actions; mutations live in `tests/mutations/blunderWatch.mjs`).
 
 Both journeys seed today's game (UTC date) in the scratch Redis: scholar's mate, `e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#`, with plies 2 (Qh5) and 4 (Bc4) marked as blunders. They then play it the same way:
 
