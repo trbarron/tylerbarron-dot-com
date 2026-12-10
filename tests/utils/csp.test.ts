@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { allowsEval, contentSecurityPolicy } from '~/utils/csp.server';
 
 const scriptSrc = (path: string) =>
@@ -28,5 +28,29 @@ describe('contentSecurityPolicy', () => {
     const strip = (p: string) => contentSecurityPolicy(p).replace(/'(wasm-)?unsafe-eval'/, 'EVAL');
     expect(strip('/marginal-maia-mentor')).toBe(strip('/'));
     expect(contentSecurityPolicy('/')).toContain("frame-ancestors 'none'");
+  });
+
+  describe('image CDN', () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const directive = (name: string) =>
+      contentSecurityPolicy('/')
+        .split('; ')
+        .find((d) => d.startsWith(name))!;
+
+    it('allows images and media from the configured CDN origin', () => {
+      vi.stubEnv('VITE_CDN_URL', 'https://cdn.example.com/images/');
+      expect(directive('img-src')).toContain(' https://cdn.example.com ');
+      expect(directive('media-src')).toBe("media-src 'self' https://cdn.example.com");
+    });
+
+    it('adds nothing when no CDN is configured or the value is not a URL', () => {
+      for (const value of ['', 'not a url']) {
+        vi.stubEnv('VITE_CDN_URL', value);
+        expect(directive('img-src')).toBe(
+          "img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com",
+        );
+        expect(directive('media-src')).toBe("media-src 'self'");
+      }
+    });
   });
 });
