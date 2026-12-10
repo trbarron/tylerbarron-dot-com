@@ -1,7 +1,41 @@
 {
-  "updatedOn": "2026-12-06",
+  "updatedOn": "2026-12-09",
   "youtubeId": "2ps4RJsS9W8",
   "scores": [
+    {
+      "name": "Direct PPO v11 · u5480 + search",
+      "kind": "rl",
+      "mode": "Mean of 192 seeds",
+      "seed": null,
+      "time": 1681.7,
+      "level": 34.4,
+      "kills": 6533,
+      "reached21": 189,
+      "reached26": 189,
+      "seedGame": {
+        "seed": 81404,
+        "time": 1800,
+        "level": 38,
+        "kills": 8011
+      }
+    },
+    {
+      "name": "Direct PPO v11 · u5480",
+      "kind": "rl",
+      "mode": "Mean of 192 seeds",
+      "seed": null,
+      "time": 1590.1,
+      "level": 33.2,
+      "kills": 5895,
+      "reached21": 181,
+      "reached26": 180,
+      "seedGame": {
+        "seed": 81404,
+        "time": 1800,
+        "level": 38,
+        "kills": 7690
+      }
+    },
     {
       "name": "Direct PPO v8 · u2280",
       "kind": "rl",
