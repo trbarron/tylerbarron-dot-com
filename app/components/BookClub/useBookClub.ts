@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { usePolling } from '~/hooks/usePolling';
 import type { PollView } from '~/utils/bookClub/types';
+import { claimSession } from '~/utils/bookClub/session';
 
 export async function bookRequest(body: Record<string, unknown>, token = '') {
   const res = await fetch('/api/bookClub/poll', {
@@ -12,32 +13,25 @@ export async function bookRequest(body: Record<string, unknown>, token = '') {
   if (!res.ok) throw new Error(data.error ?? 'Could not save. Please try again.');
   return data;
 }
+const noSubscription = () => () => {};
+
+/** One vote's state for a host or voter page. Callers key it by vote and role, so a new vote starts fresh. */
 export function useBookClub(id: string, host: boolean) {
-  const [token, setToken] = useState('');
-  const [ready, setReady] = useState(false);
+  // undefined until hydrated (the server has no session), null if storage is blocked.
+  const session = useSyncExternalStore(
+    noSubscription,
+    () => claimSession(id, host),
+    () => undefined,
+  );
+  const token = session ?? '';
+  const ready = typeof session === 'string';
+  const storageError =
+    session === null ? 'Please allow browser storage to keep your host link or voter session, then reload.' : '';
   const [poll, setPoll] = useState<PollView | null>(null);
   const [error, setError] = useState('');
   const [refreshError, setRefreshError] = useState('');
   const [busy, setBusy] = useState(false);
   const revision = useRef(0);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): restores the voter or host session from storage and the URL after hydration
-    setReady(false);
-    setPoll(null);
-    try {
-      const storageKey = `bookClub:${host ? 'host' : 'voter'}:${id}`;
-      const fromLink = host ? new URLSearchParams(window.location.hash.slice(1)).get('host') : null;
-      let saved = fromLink || localStorage.getItem(storageKey) || '';
-      if (!saved && !host)
-        saved = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
-      if (saved) localStorage.setItem(storageKey, saved);
-      if (fromLink) window.history.replaceState(null, '', window.location.pathname);
-      setToken(saved);
-      setReady(true);
-    } catch {
-      setError('Please allow browser storage to keep your host link or voter session, then reload.');
-    }
-  }, [id, host]);
   usePolling(
     async () => {
       const current = revision.current;
@@ -74,5 +68,5 @@ export function useBookClub(id: string, host: boolean) {
       setBusy(false);
     }
   }
-  return { poll, token, error: error || refreshError, busy, act };
+  return { poll, token, error: storageError || error || refreshError, busy, act };
 }
