@@ -32,7 +32,7 @@ The host's view of a poll: **Voters** and results. Data: Redis; needs a poll and
 
 ## /blunder-watch
 
-Daily chess game played back move by move; press when you spot a blunder. Parts: player ratings and **Blunders** count, status bar (**Ready** / move count), board, **Start game** button, **Daily Leaderboard** panel (**Today's Leaderboard**), **About Blunder Watch**. Data: Redis (daily game, leaderboard); polls the leaderboard every minute.
+Daily chess game played back move by move; press when you spot a blunder. Journeys: `npm run verify -- --journey blunder-watch`. Parts: player ratings and **Blunders** count, status bar (**Ready** / move count), board, **Start game** button, **Daily Leaderboard** panel (**Today's Leaderboard**), **About Blunder Watch**. Data: Redis (daily game, leaderboard); polls the leaderboard every minute.
 
 ## /bouldering-tracker
 
