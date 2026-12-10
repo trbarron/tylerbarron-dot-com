@@ -13,6 +13,22 @@
     "theme": "chess",
     "title": "Blunder Watch"
   },
+  "camel-up-cup": {
+    "cardArt": "/images/CamelUpCup/trophy.jpg",
+    "label": "GAMES",
+    "path": "/camel-up-cup",
+    "tagline": "Bring your own board game bot",
+    "theme": "image",
+    "title": "Camel Up Cup"
+  },
+  "cat-tracker": {
+    "cardArt": "/images/CatTracker/checoWorking.jpg",
+    "label": "GADGETS",
+    "path": "/cat-tracker",
+    "tagline": "Measuring the cat\u2019s time in the office",
+    "theme": "image",
+    "title": "Cat Work Tracker"
+  },
   "chesser-guesser": {
     "fen": "2kr3r/ppp2pp1/2n1bq1p/2b1p3/4P3/2NP1N2/PPPQBPPP/R4RK1 w - - 4 11",
     "path": "/chesser-guesser",
@@ -33,6 +49,14 @@
     "tagline": "Play chess with your friends",
     "theme": "chess",
     "title": "Collaborative Checkmate"
+  },
+  "generative-art": {
+    "cardArt": "/images/GenerativeArt/1.jpg",
+    "label": "ART",
+    "path": "/generative-art",
+    "tagline": "Experiments with pen plotters",
+    "theme": "image",
+    "title": "Generative Art"
   },
   "marginal-maia-mentor": {
     "arrows": [
@@ -87,6 +111,22 @@
     "tagline": "Four AI agents playing in a RuneScape world together",
     "theme": "rascals",
     "title": "Runescape Rascals"
+  },
+  "set": {
+    "cardArt": "/images/Set/setBoard.jpg",
+    "label": "PUZZLES",
+    "path": "/set",
+    "tagline": "Using computer vision to play the card game",
+    "theme": "image",
+    "title": "Set"
+  },
+  "ssbm": {
+    "cardArt": "/images/SSBM/barronBoxx.jpg",
+    "label": "GAMES",
+    "path": "/SSBM",
+    "tagline": "Custom controllers and software mods",
+    "theme": "image",
+    "title": "Super Smash Bros. Melee Mods"
   },
   "vampire-survivors": {
     "path": "/vampire-survivors",

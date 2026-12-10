@@ -21,7 +21,7 @@ describe('buildMeta share card', () => {
   });
 
   it('falls back to the brand card for a page without one', () => {
-    const meta = buildMeta({ title: 'Set', path: '/set' });
+    const meta = buildMeta({ title: 'Bouldering Tracker', path: '/bouldering-tracker' });
     expect(prop(meta, 'og:image')).toBe('https://tylerbarron.com/images/og-default.png');
     expect(prop(meta, 'og:image:width')).toBe('1200');
   });

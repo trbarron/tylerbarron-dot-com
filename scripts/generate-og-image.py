@@ -18,7 +18,7 @@ import math
 import re
 from datetime import date as date_cls
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -168,7 +168,7 @@ def render_post_card(title: str, date_label: str, out: Path) -> None:
 # --- Project cards -----------------------------------------------------------
 # One card per entry in app/utils/projectCards.json, which buildMeta (seo.ts)
 # also reads to point each project page at its card. `theme` picks the
-# template: "chess", "rascals", or "typography".
+# template: "chess", "rascals", "image", or "typography".
 
 # cburnett pieces (Colin M.L. Burnett, GPLv2+), the same set the site's boards use,
 # rasterized from chessground.cburnett.css.
@@ -183,7 +183,8 @@ BRUSHES = {"green": (21, 120, 27), "red": (136, 32, 32), "blue": (0, 48, 136), "
 ARROW_ALPHA = 205
 
 BOARD = 432  # 8 x 54px squares
-BOARD_FRAME = 6
+PANEL_W, PANEL_H = 490, 432
+PANEL_FRAME = 6
 
 
 def parse_fen_board(fen: str) -> dict:
@@ -230,7 +231,7 @@ def draw_board(img, card, x0, y0):
     sq = BOARD // 8
     draw = ImageDraw.Draw(img)
     draw.rectangle(
-        [x0 - BOARD_FRAME, y0 - BOARD_FRAME, x0 + BOARD + BOARD_FRAME - 1, y0 + BOARD + BOARD_FRAME - 1],
+        [x0 - PANEL_FRAME, y0 - PANEL_FRAME, x0 + BOARD + PANEL_FRAME - 1, y0 + BOARD + PANEL_FRAME - 1],
         fill=BLACK,
     )
     for f in "abcdefgh":
@@ -248,7 +249,7 @@ def draw_board(img, card, x0, y0):
     img.alpha_composite(overlay)
 
 
-def draw_project_text_block(draw, title: str, tagline: str, x0: int, cy0: int, cy1: int, max_width: int) -> None:
+def draw_title_block(draw, title: str, tagline: str, x0: int, cy0: int, cy1: int, max_width: int) -> None:
     text = title.upper()
     size = 82
     while size > 36:
@@ -262,7 +263,7 @@ def draw_project_text_block(draw, title: str, tagline: str, x0: int, cy0: int, c
     tag_lines = wrap_to_width(draw, tagline, tag_font, max_width)
     t_line = int(sum(title_font.getmetrics()) * 0.94)
     g_line = sum(tag_font.getmetrics()) + 6
-    block_h = len(title_lines) * t_line + 24 + len(tag_lines) * g_line
+    block_h = len(title_lines) * t_line + (24 if tag_lines else 0) + len(tag_lines) * g_line
     y = cy0 + (cy1 - cy0 - block_h) // 2 - 4
     for line in title_lines:
         draw.text((x0, y), line, font=title_font, fill=BLACK)
@@ -282,7 +283,7 @@ def render_chess_card(card: dict, out: Path) -> None:
 
     draw = ImageDraw.Draw(img)
     text_w = board_x - cx0 - 44
-    draw_project_text_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, text_w)
+    draw_title_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, text_w)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").save(out, "PNG", optimize=True)
@@ -297,8 +298,29 @@ RASCALS_MAP = ROOT / "public" / "images" / "runescape-rascals" / "f2p-map.webp"
 RASCALS_ROUTES = ROOT / "app" / "utils" / "runescapeRascals" / "walked-routes.json"
 # The map image covers world x 2880-3360, z 3120-3520 at 4 px per tile, north up.
 MAP_X0, MAP_Z1, MAP_PX = 2880, 3520, 4
-MAP_W, MAP_H = 490, 432
 CROP_X0, CROP_X1, CROP_Z1 = 2985, 3305, 3445
+
+
+def paste_framed_panel(img, panel, x, y):
+    framed = ImageOps.expand(panel, border=PANEL_FRAME, fill=BLACK)
+    img.paste(framed, (x - PANEL_FRAME, y - PANEL_FRAME))
+
+
+def render_image_card(card: dict, out: Path) -> None:
+    img, draw, (cx0, cy0, cx1, cy1) = new_card(TITLE, card["label"])
+    with Image.open(ROOT / "public" / card["cardArt"].lstrip("/")) as source:
+        panel = ImageOps.exif_transpose(source).convert("RGBA")
+        panel = ImageOps.contain(panel, (PANEL_W, PANEL_H), Image.Resampling.LANCZOS)
+    # Keep the whole subject, including cards, diagrams and portrait photos.
+    background = Image.new("RGB", panel.size, WHITE)
+    background.paste(panel, mask=panel.getchannel("A"))
+    x = cx1 - panel.width
+    y = cy0 + (cy1 - cy0 - panel.height) // 2
+    paste_framed_panel(img, background, x, y)
+    draw_title_block(draw, card["title"], card.get("tagline", ""), cx0, cy0, cy1, x - cx0 - 44)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out, "PNG", optimize=True)
 
 
 def render_rascals_card(card: dict, out: Path) -> None:
@@ -307,18 +329,14 @@ def render_rascals_card(card: dict, out: Path) -> None:
     draw = ImageDraw.Draw(img)
 
     # Crop the map to the party's ground and scale it into the panel.
-    scale = MAP_W / ((CROP_X1 - CROP_X0) * MAP_PX)
-    crop_h = round(MAP_H / scale)
+    scale = PANEL_W / ((CROP_X1 - CROP_X0) * MAP_PX)
+    crop_h = round(PANEL_H / scale)
     left, top = (CROP_X0 - MAP_X0) * MAP_PX, (MAP_Z1 - CROP_Z1) * MAP_PX
     world = Image.open(RASCALS_MAP).convert("RGB").crop((left, top, left + (CROP_X1 - CROP_X0) * MAP_PX, top + crop_h))
-    world = world.resize((MAP_W, MAP_H), Image.LANCZOS)
-    map_x = cx1 - MAP_W
-    map_y = cy0 + (cy1 - cy0 - MAP_H) // 2
-    draw.rectangle(
-        [map_x - BOARD_FRAME, map_y - BOARD_FRAME, map_x + MAP_W + BOARD_FRAME - 1, map_y + MAP_H + BOARD_FRAME - 1],
-        fill=BLACK,
-    )
-    img.paste(world, (map_x, map_y))
+    world = world.resize((PANEL_W, PANEL_H), Image.LANCZOS)
+    map_x = cx1 - PANEL_W
+    map_y = cy0 + (cy1 - cy0 - PANEL_H) // 2
+    paste_framed_panel(img, world, map_x, map_y)
 
     def at(x: float, z: float) -> tuple[float, float]:
         return (map_x + (x - CROP_X0) * MAP_PX * scale, map_y + (CROP_Z1 - z) * MAP_PX * scale)
@@ -359,11 +377,11 @@ def render_rascals_card(card: dict, out: Path) -> None:
         pts = road["pts"]
         line_draw.line(pts, fill=BLACK, width=width(road["trips"]), joint="curve")
     # Keep the lines inside the map panel.
-    img.paste(lines.crop((map_x, map_y, map_x + MAP_W, map_y + MAP_H)), (map_x, map_y))
+    img.paste(lines.crop((map_x, map_y, map_x + PANEL_W, map_y + PANEL_H)), (map_x, map_y))
 
     draw = ImageDraw.Draw(img)
     text_w = map_x - cx0 - 44
-    draw_project_text_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, text_w)
+    draw_title_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, text_w)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").save(out, "PNG", optimize=True)
@@ -373,13 +391,13 @@ def render_rascals_card(card: dict, out: Path) -> None:
 def render_typography_card(card: dict, out: Path) -> None:
     img, draw, (cx0, cy0, cx1, cy1) = new_card(TITLE, "GAMES")
     usable_w = cx1 - cx0
-    draw_project_text_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, usable_w)
+    draw_title_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, usable_w)
     out.parent.mkdir(parents=True, exist_ok=True)
     img.save(out, "PNG", optimize=True)
     print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 
 
-THEMES = {"chess": render_chess_card, "rascals": render_rascals_card, "typography": render_typography_card}
+THEMES = {"chess": render_chess_card, "rascals": render_rascals_card, "typography": render_typography_card, "image": render_image_card}
 
 
 def render_project_cards() -> None:
@@ -426,8 +444,15 @@ def main() -> None:
         if not title:
             print(f"Skipping {mdx.name}: no title frontmatter")
             continue
-        render_post_card(title, format_date(fm.get("date", "")), og_dir / f"{mdx.stem}.png")
-        manifest[mdx.stem] = {"title": title, "date": fm.get("date", "")}
+        entry = {"title": title, "date": fm.get("date", "")}
+        label = format_date(entry["date"])
+        out = og_dir / f"{mdx.stem}.png"
+        if fm.get("cardArt"):
+            entry.update(cardArt=fm["cardArt"], tagline=fm.get("subtitle", ""))
+            render_image_card({**entry, "label": label}, out)
+        else:
+            render_post_card(title, label, out)
+        manifest[mdx.stem] = entry
 
     manifest_path = og_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")

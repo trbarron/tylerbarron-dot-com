@@ -86,10 +86,13 @@ for (const slug of slugs) {
   const entry = manifest[slug];
   if (!entry || !fs.existsSync(path.join(ogDir, `${slug}.png`))) {
     problems.push(`${slug}: OG card missing`);
-  } else if (entry.title !== fm.title || entry.date !== (fm.date ?? '')) {
-    problems.push(
-      `${slug}: OG card is stale (rendered from title "${entry.title}" / date "${entry.date}", frontmatter now "${fm.title}" / "${fm.date ?? ''}")`,
-    );
+  } else if (
+    entry.title !== fm.title ||
+    entry.date !== (fm.date ?? '') ||
+    entry.cardArt !== fm.cardArt ||
+    (fm.cardArt && entry.tagline !== (fm.subtitle ?? ''))
+  ) {
+    problems.push(`${slug}: OG card is stale (card frontmatter changed since it was rendered)`);
   }
 }
 
@@ -114,6 +117,9 @@ const canonical = (value) =>
       : v,
   );
 for (const [slug, card] of Object.entries(projectCards)) {
+  if (card.cardArt && !existsCaseSensitive(path.join(root, 'public'), card.cardArt.slice(1))) {
+    problems.push(`project ${slug}: missing card art ${card.cardArt}`);
+  }
   if (!projectsManifest[slug] || !fs.existsSync(path.join(projectsDir, `${slug}.png`))) {
     problems.push(`project ${slug}: OG card missing`);
   } else if (canonical(projectsManifest[slug]) !== canonical(card)) {
