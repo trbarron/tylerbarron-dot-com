@@ -121,26 +121,13 @@ type PizzaScoreData = {
   reviews: number;
 };
 
-export default function PizzaLocationMap() {
+/** The state outlines, review locations and pizza scores, fetched once in the browser. */
+function useMapData() {
   const [reviewData, setReviewData] = useState<LocationData[]>([]);
   const [scoreData, setScoreData] = useState<PizzaScoreData[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [hoveredLocation, setHoveredLocation] = useState<LocationData | null>(null);
-  const [hoveredScore, setHoveredScore] = useState<PizzaScoreData | null>(null);
-  const [showReviews, setShowReviews] = useState<boolean>(false);
-  const [showPizzaScore, setShowPizzaScore] = useState<boolean>(true);
   const [usStates, setUsStates] = useState<FeatureCollection | null>(null);
-  const [scoreFilter, setScoreFilter] = useState(0);
-  /** The town looked up in "Check your town", pinned on the map. */
-  const [town, setTown] = useState<Town | null>(null);
-
-  // Constants
-  const width = 1200;
-  const height = 800;
-  const projection = geoAlbersUsa()
-    .scale(1400)
-    .translate([width / 2, height / 2]);
 
   // Fetch US States data
   useEffect(() => {
@@ -189,6 +176,26 @@ export default function PizzaLocationMap() {
 
     loadScoreData();
   }, []);
+
+  return { usStates, reviewData, scoreData, loading, error };
+}
+
+export default function PizzaLocationMap() {
+  const { usStates, reviewData, scoreData, loading, error } = useMapData();
+  const [hoveredLocation, setHoveredLocation] = useState<LocationData | null>(null);
+  const [hoveredScore, setHoveredScore] = useState<PizzaScoreData | null>(null);
+  const [showReviews, setShowReviews] = useState<boolean>(false);
+  const [showPizzaScore, setShowPizzaScore] = useState<boolean>(true);
+  const [scoreFilter, setScoreFilter] = useState(0);
+  /** The town looked up in "Check your town", pinned on the map. */
+  const [town, setTown] = useState<Town | null>(null);
+
+  // Constants
+  const width = 1200;
+  const height = 800;
+  const projection = geoAlbersUsa()
+    .scale(1400)
+    .translate([width / 2, height / 2]);
 
   const getScoreColor = (score: number): string => rampColor(SCORE_RAMP, score);
   const getRatingColor = (rating: number): string => rampColor(RATING_RAMP, rating);
