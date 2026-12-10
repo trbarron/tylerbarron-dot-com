@@ -456,7 +456,7 @@
 
     & :where(h2):not(:where(.not-prose, .not-prose *)) {
       font-family: var(--font-neo);
-      @apply mt-10 mb-4 text-2xl leading-tight first:mt-2 lg:text-[1.75rem];
+      @apply mt-10 mb-4 scroll-mt-24 text-2xl leading-tight first:mt-2 lg:text-[1.75rem];
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: -0.015em;
@@ -465,7 +465,7 @@
 
     & :where(h3):not(:where(.not-prose, .not-prose *)) {
       font-family: var(--font-neo);
-      @apply mt-8 mb-3 text-lg leading-snug lg:text-xl;
+      @apply mt-8 mb-3 scroll-mt-24 text-lg leading-snug lg:text-xl;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: -0.01em;
@@ -474,10 +474,48 @@
 
     & :where(h4):not(:where(.not-prose, .not-prose *)) {
       font-family: var(--font-neo);
-      @apply mt-6 mb-2 text-base leading-snug lg:text-lg;
+      @apply mt-6 mb-2 scroll-mt-24 text-base leading-snug lg:text-lg;
       font-weight: 700;
       text-transform: uppercase;
       color: #000000;
+    }
+
+    /* Quiet `#` section anchor links appended to h2–h4 at build time */
+    & :where(.heading-anchor):not(:where(.not-prose, .not-prose *)) {
+      margin-left: 0.4rem;
+      font-family: var(--font-mono);
+      font-weight: 400;
+      color: #a3a3a3;
+      text-decoration: none;
+      opacity: 0;
+      transition:
+        opacity 0.1s ease,
+        color 0.1s ease;
+    }
+
+    &
+      :where(h2:hover .heading-anchor, h3:hover .heading-anchor, h4:hover .heading-anchor):not(
+        :where(.not-prose, .not-prose *)
+      ),
+    & :where(.heading-anchor:focus-visible):not(:where(.not-prose, .not-prose *)) {
+      opacity: 1;
+      color: #000000;
+    }
+
+    @media (hover: none) {
+      & :where(.heading-anchor):not(:where(.not-prose, .not-prose *)) {
+        opacity: 0.45;
+      }
+    }
+
+    /* Scrollable Markdown table wrapper */
+    & :where(.prose-table-wrap):not(:where(.not-prose, .not-prose *)) {
+      @apply my-6 overflow-x-auto;
+    }
+
+    /* Display math scroll guard on narrow screens */
+    & :where(.katex-display):not(:where(.not-prose, .not-prose *)) {
+      @apply my-5 overflow-x-auto overflow-y-hidden py-1;
     }
 
     & :where(h6):not(:where(.not-prose, .not-prose *)) {
@@ -566,7 +604,7 @@
     &
       :where(a):not(:where(.not-prose, .not-prose *)):not(.block):not([class*='block']):not(.no-underline):not(
         [class*='no-underline']
-      ):not(:has(> img)) {
+      ):not(.heading-anchor):not(:has(> img)) {
       border-bottom: 3px solid #000000;
       padding-bottom: 2px;
     }
@@ -574,7 +612,7 @@
     &
       :where(a):not(:where(.not-prose, .not-prose *)):not(.block):not([class*='block']):not(.no-underline):not(
         [class*='no-underline']
-      ):not(:has(> img)):hover {
+      ):not(.heading-anchor):not(:has(> img)):hover {
       background-color: var(--color-accent);
       color: #ffffff;
       border-bottom: 3px solid var(--color-accent);
@@ -617,6 +655,10 @@
       color: #ffffff;
       font-weight: 500;
     }
+  }
+  /* Centered, framed blog images with click-to-zoom (handled in blog.$slug.tsx). */
+  .blog-prose :where(img):not(:where(.not-prose, .not-prose *)):not(:where(a *, button *)) {
+    @apply mx-auto my-6 block h-auto max-w-full cursor-zoom-in border-2 border-black;
   }
 }
 

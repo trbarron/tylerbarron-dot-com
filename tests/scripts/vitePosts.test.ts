@@ -16,6 +16,28 @@ describe('mdxPosts', () => {
     expect(compiled?.code).toMatch(/alt: "Local",\s*width: "1791",\s*height: "1128"/);
     expect(compiled?.code).toMatch(/alt: "Remote"\s*}/);
   });
+
+  it('adds unique id slugs and anchor links to h2–h4 headings and wraps tables', async () => {
+    const source = [
+      '## The Problem',
+      '',
+      '### Details',
+      '',
+      '## The Problem',
+      '',
+      '| A | B |',
+      '|---|---|',
+      '| 1 | 2 |',
+    ].join('\n');
+    const compiled = await mdxPosts().transform(source, 'anchors-test.mdx');
+
+    expect(compiled?.code).toContain('id: "the-problem"');
+    expect(compiled?.code).toContain('id: "details"');
+    expect(compiled?.code).toContain('id: "the-problem-2"');
+    expect(compiled?.code).toContain('href: "#the-problem"');
+    expect(compiled?.code).toContain('className: "heading-anchor"');
+    expect(compiled?.code).toContain('className: "prose-table-wrap"');
+  });
 });
 
 describe('readFrontmatter', () => {
@@ -48,8 +70,8 @@ describe('buildPostsIndex', () => {
     fs.writeFileSync(path.join(og, 'a.png'), '');
 
     expect(buildPostsIndex(posts, path.join(dir, 'public'))).toEqual({
-      a: { title: 'A', date: '2025-12-31T00:00:00.000Z', ogImage: '/images/og/a.png' },
-      b: { title: 'B', date: '2024-01-02T00:00:00.000Z', unlisted: true },
+      a: { title: 'A', date: '2025-12-31T00:00:00.000Z', readingMinutes: 1, ogImage: '/images/og/a.png' },
+      b: { title: 'B', date: '2024-01-02T00:00:00.000Z', unlisted: true, readingMinutes: 1 },
     });
   });
 
