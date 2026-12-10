@@ -1,53 +1,102 @@
 ---
 title: "2024 Goals Review"
 date: 2024-12-31
+wide: true
 ---
 
-Annual goals: [2022](/blog/2022GoalsReview) · [2023](/blog/2023GoalsReview) · 2024 · [2025](/blog/2025GoalsReview) · [2026](/blog/2026Goals)
+import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
 
-[![Original annotated 2024 goals review. Open full-size image.](/images/posts/2025GoalsReview/2024-review.png)](/images/posts/2025GoalsReview/2024-review.png)
+<GoalsYearNav
+  currentYear="2024"
+  aside={
+    <a
+      href="/images/posts/2024GoalsReview/2024-review.webp"
+      className="inline-flex min-h-11 items-center border-2 border-black bg-white px-3 font-mono text-xs font-bold tracking-wider text-black uppercase no-underline transition-colors duration-100 hover:bg-black hover:text-white"
+    >
+      Full-size image ↗
+    </a>
+  }
+/>
+
+[![Original annotated 2024 goals review. Open full-size image.](/images/posts/2024GoalsReview/2024-review.webp)](/images/posts/2024GoalsReview/2024-review.webp)
 
 <details>
 <summary>Read the transcript</summary>
-
-## Personal
-
-- **Missed** — Be a guest on a podcast / something where I contribute to someone else's project.
-
-<mark>Still no Denver "maker" friends. Still a bummer!</mark>
-
-- **Partial** — 1500 in blitz (5+3) on Lichess.
-- **Partial** — 1300 in blitz (3+2) on Chess.com.
-- **Missed** — Top 8 a Smash Bros Melee local.
-
-<mark>Chess club has been great. Scratches a lot of the same itches as melee locals + I really enjoy the game. its been a great development this year</mark>
-
-- **Missed** — Do two public work outside my comfort zone (stand up comedy, attempt to publish a math paper, chess predictive algo article, etc).
-
-<mark>yeah I didn't do these. I would still like to. Bit of disappointment for sure!</mark>
-
-## Professional
-
-- **Done** — Bring a new product from ideation to production.
-- **Done** — Establish myself as someone who can lead a meeting / be a pseudo team lead.
-
-<mark>big career year. Promotion to Software Development Manager + growing as an IC. Took a lot of effort but something I'm proud of</mark>
-
-## Physical
-
-- **Partial** — Do something active (even small) 3 nights a week.
-- **Done** — Go on 52 runs over the year.
-- **Partial** — Be able to swim in open water.
-- **Missed** — Participate in an organized race of sorts.
-
-<mark>mostly running + (untracked) tennis. averaged 2x fitness activities / week. really excited about playing more tennis this year</mark>
-
-### Diet
-
-- **Done** — Stay veggie.
-- **Done** — Make a perfect weird pizza.
-- **Partial** — Cook a "good" meal once every two weeks.
-
-<mark>I'm cooking more but not where I hoped to be</mark>
-
+<div className="p-3">
+<GoalsReview
+  year="2024"
+  showYearNav={false}
+  categories={[
+    {
+      title: 'Personal',
+      groups: [
+        {
+          items: [
+            {
+              text: "Be a guest on a podcast / something where I contribute to someone else's project.",
+              status: 'missed',
+              notes: 'Still no Denver "maker" friends. Still a bummer!',
+            },
+          ],
+        },
+        {
+          items: [
+            { text: '1500 in blitz (5+3) on Lichess.', status: 'partial' },
+            { text: '1300 in blitz (3+2) on Chess.com.', status: 'partial' },
+            { text: 'Top 8 a Smash Bros Melee local.', status: 'missed' },
+          ],
+          groupNote:
+            'Chess club has been great. Scratches a lot of the same itches as melee locals + I really enjoy the game. its been a great development this year',
+        },
+        {
+          items: [
+            {
+              text: 'Do two public work outside my comfort zone (stand up comedy, attempt to publish a math paper, chess predictive algo article, etc).',
+              status: 'missed',
+              notes: "yeah I didn't do these. I would still like to. Bit of disappointment for sure!",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Professional',
+      groups: [
+        {
+          items: [
+            { text: 'Bring a new product from ideation to production.', status: 'done' },
+            { text: 'Establish myself as someone who can lead a meeting / be a pseudo team lead.', status: 'done' },
+          ],
+          groupNote:
+            "big career year. Promotion to Software Development Manager + growing as an IC. Took a lot of effort but something I'm proud of",
+        },
+      ],
+    },
+    {
+      title: 'Physical',
+      groups: [
+        {
+          items: [
+            { text: 'Do something active (even small) 3 nights a week.', status: 'partial' },
+            { text: 'Go on 52 runs over the year.', status: 'done' },
+            { text: 'Be able to swim in open water.', status: 'partial' },
+            { text: 'Participate in an organized race of sorts.', status: 'missed' },
+          ],
+          groupNote:
+            'mostly running + (untracked) tennis. averaged 2x fitness activities / week. really excited about playing more tennis this year',
+        },
+        {
+          title: 'Diet',
+          items: [
+            { text: 'Stay veggie.', status: 'done' },
+            { text: 'Make a perfect weird pizza.', status: 'done' },
+            { text: 'Cook a "good" meal once every two weeks.', status: 'partial' },
+          ],
+          groupNote: "I'm cooking more but not where I hoped to be",
+        },
+      ],
+    },
+  ]}
+/>
+</div>
 </details>

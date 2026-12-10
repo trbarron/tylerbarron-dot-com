@@ -390,10 +390,11 @@
     color: #ffffff !important;
   }
 
-  /* Prose utility class for content-rich sections */
+  /* Prose utility class for content-rich sections.
+     Elements inside `.not-prose` opt out cleanly (custom interactive MDX blocks). */
   .prose {
     /* Paragraph styles */
-    & p {
+    & :where(p):not(:where(.not-prose, .not-prose *)) {
       @apply mx-auto my-6 pr-4 pl-4 leading-relaxed;
       font-family: var(--font-neo);
       font-weight: 500;
@@ -403,15 +404,14 @@
     }
 
     @media (min-width: 1024px) {
-      & p {
+      & :where(p):not(:where(.not-prose, .not-prose *)) {
         @apply w-11/12;
         font-size: 18px;
       }
     }
 
     /* List styles */
-    & ul,
-    & ol {
+    & :where(ul, ol):not(:where(.not-prose, .not-prose *)) {
       @apply mx-auto my-6 pr-4 pl-4 leading-relaxed;
       font-family: var(--font-neo);
       font-weight: 500;
@@ -421,34 +421,32 @@
     }
 
     @media (min-width: 1024px) {
-      & ul,
-      & ol {
+      & :where(ul, ol):not(:where(.not-prose, .not-prose *)) {
         @apply w-11/12;
         font-size: 18px;
       }
     }
 
-    & li {
+    & :where(li):not(:where(.not-prose, .not-prose *)) {
       @apply mb-2 ml-8;
       list-style-position: outside;
     }
 
-    & ul > li {
+    & :where(ul > li):not(:where(.not-prose, .not-prose *)) {
       list-style-type: disc;
     }
 
-    & ol > li {
+    & :where(ol > li):not(:where(.not-prose, .not-prose *)) {
       list-style-type: decimal;
     }
 
-    & ul > li::marker,
-    & ol > li::marker {
+    & :where(ul > li, ol > li):not(:where(.not-prose, .not-prose *))::marker {
       color: #000000;
       font-weight: 700;
     }
 
     /* Heading styles */
-    & h1 {
+    & :where(h1):not(:where(.not-prose, .not-prose *)) {
       font-family: var(--font-neo);
       @apply w-full border-b-4 p-6 text-4xl leading-none lg:text-6xl;
       font-weight: 800;
@@ -458,7 +456,7 @@
       border-color: #000000;
     }
 
-    & h2 {
+    & :where(h2):not(:where(.not-prose, .not-prose *)) {
       font-family: var(--font-neo);
       @apply p-4 text-3xl lg:text-5xl;
       font-weight: 800;
@@ -468,7 +466,7 @@
       color: #000000;
     }
 
-    & h3 {
+    & :where(h3):not(:where(.not-prose, .not-prose *)) {
       font-family: var(--font-neo);
       @apply mt-6 ml-8 p-2 text-2xl lg:text-4xl;
       font-weight: 700;
@@ -477,7 +475,7 @@
       color: #000000;
     }
 
-    & h4 {
+    & :where(h4):not(:where(.not-prose, .not-prose *)) {
       font-family: var(--font-neo);
       @apply mt-4 ml-8 p-2 text-xl lg:text-3xl;
       font-weight: 700;
@@ -485,20 +483,20 @@
       color: #000000;
     }
 
-    & h6 {
+    & :where(h6):not(:where(.not-prose, .not-prose *)) {
       @apply text-center;
       font-family: var(--font-neo);
       font-weight: 600;
     }
 
     /* Horizontal rule */
-    & hr {
+    & :where(hr):not(:where(.not-prose, .not-prose *)) {
       @apply border-4 py-8;
       border-color: #000000;
     }
 
     /* Blockquote */
-    & blockquote {
+    & :where(blockquote):not(:where(.not-prose, .not-prose *)) {
       @apply ml-8 border-l-8 py-4 pl-6;
       font-family: var(--font-neo);
       font-weight: 600;
@@ -511,18 +509,15 @@
       color: #000000;
     }
 
-    & blockquote::before,
-    & blockquote::after {
-      content: none !important;
-    }
-
-    & blockquote p::before,
-    & blockquote p::after {
+    & :where(blockquote):not(:where(.not-prose, .not-prose *))::before,
+    & :where(blockquote):not(:where(.not-prose, .not-prose *))::after,
+    & :where(blockquote p):not(:where(.not-prose, .not-prose *))::before,
+    & :where(blockquote p):not(:where(.not-prose, .not-prose *))::after {
       content: none !important;
     }
 
     /* Inline code styles */
-    & code {
+    & :where(code):not(:where(.not-prose, .not-prose *)) {
       @apply rounded-sm px-1.5 py-0.5;
       font-family: var(--font-mono);
       font-weight: 400;
@@ -532,7 +527,7 @@
     }
 
     /* Code block styles */
-    & pre {
+    & :where(pre):not(:where(.not-prose, .not-prose *)) {
       @apply my-6 overflow-x-auto border-l-4 p-4;
       font-family: var(--font-mono);
       font-weight: 400;
@@ -543,33 +538,61 @@
       border-color: #000000;
     }
 
-    & pre code {
+    & :where(pre code):not(:where(.not-prose, .not-prose *)) {
       @apply rounded-none p-0;
       font-size: inherit;
       background-color: transparent;
     }
 
     /* Link styles within prose */
-    & a {
+    & :where(a):not(:where(.not-prose, .not-prose *)) {
       color: #000000;
       text-decoration: none;
       transition: color 0.1s ease;
       font-weight: 600;
     }
 
-    & a:not(.block):not([class*='block']):not(.no-underline):not([class*='no-underline']) {
+    &
+      :where(a):not(:where(.not-prose, .not-prose *)):not(.block):not([class*='block']):not(.no-underline):not(
+        [class*='no-underline']
+      ):not(:has(> img)) {
       border-bottom: 3px solid #000000;
       padding-bottom: 2px;
     }
 
-    & a:not(.block):not([class*='block']):not(.no-underline):not([class*='no-underline']):hover {
+    &
+      :where(a):not(:where(.not-prose, .not-prose *)):not(.block):not([class*='block']):not(.no-underline):not(
+        [class*='no-underline']
+      ):not(:has(> img)):hover {
       background-color: var(--color-accent);
       color: #ffffff;
       border-bottom: 3px solid var(--color-accent);
     }
 
+    /* Collapsible sections in prose (e.g. annotated transcripts) */
+    & :where(details):not(:where(.not-prose, .not-prose *)) {
+      @apply my-6 border-4 border-black bg-white;
+    }
+
+    & :where(details > summary):not(:where(.not-prose, .not-prose *)) {
+      @apply cursor-pointer px-4 py-3 text-sm font-extrabold tracking-wider text-black uppercase select-none;
+      font-family: var(--font-neo);
+      transition:
+        background-color 0.1s ease,
+        color 0.1s ease;
+    }
+
+    & :where(details > summary):not(:where(.not-prose, .not-prose *)):hover {
+      background-color: #000000;
+      color: #ffffff;
+    }
+
+    & :where(details[open] > summary):not(:where(.not-prose, .not-prose *)) {
+      @apply border-b-2 border-black;
+    }
+
     /* Mark element styling for blog posts */
-    & mark {
+    & :where(mark):not(:where(.not-prose, .not-prose *)) {
       display: block;
       margin-left: 4rem;
       padding-left: 0.5rem;
