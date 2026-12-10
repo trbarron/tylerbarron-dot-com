@@ -1,12 +1,15 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 
 interface TimerProps {
   timeRemaining: number;
 }
 
-const Timer = memo(function Timer({ timeRemaining: initialTime }: TimerProps) {
-  const [displayTime, setDisplayTime] = useState(initialTime);
-  const workerRef = useRef<Worker | undefined>(undefined);
+/**
+ * Seconds left, counting down from `seconds` in tenths. The clock runs in a
+ * worker, which background tabs throttle less than the page's own timers.
+ */
+function useCountdown(seconds: number): number {
+  const [displayTime, setDisplayTime] = useState(seconds);
 
   useEffect(() => {
     // Create a worker blob
@@ -28,20 +31,21 @@ const Timer = memo(function Timer({ timeRemaining: initialTime }: TimerProps) {
       };
     `;
 
-    const blob = new Blob([workerCode], { type: 'application/javascript' });
-    workerRef.current = new Worker(URL.createObjectURL(blob));
-
-    workerRef.current.onmessage = (e) => {
-      setDisplayTime(e.data);
-    };
-
-    // Start the worker with initial time
-    workerRef.current.postMessage({ type: 'start', time: initialTime });
+    const url = URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' }));
+    const worker = new Worker(url);
+    worker.onmessage = (e) => setDisplayTime(e.data);
+    worker.postMessage({ type: 'start', time: seconds });
 
     return () => {
-      workerRef.current?.terminate();
+      worker.terminate();
+      URL.revokeObjectURL(url);
     };
-  }, [initialTime]);
+  }, [seconds]);
+  return displayTime;
+}
+
+const Timer = memo(function Timer({ timeRemaining: initialTime }: TimerProps) {
+  const displayTime = useCountdown(initialTime);
 
   // Calculate progress percentage
   const progress = (displayTime / initialTime) * 100;
