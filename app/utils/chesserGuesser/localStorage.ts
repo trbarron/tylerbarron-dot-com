@@ -1,9 +1,9 @@
 // LocalStorage utilities for Chesser Guesser
 
 import { DailyGameState, EndlessModePrompt } from './types';
-import { getTodayDateString } from './seededRandom';
+import { storageChanged } from '~/hooks/useStoredValue';
 
-const STORAGE_KEYS = {
+export const STORAGE_KEYS = {
   DAILY_STATE: 'chesserGuesser:dailyState',
   USERNAME: 'chesserGuesser:username',
   ENDLESS_PROMPT: 'chesserGuesser:endlessPrompt',
@@ -17,44 +17,24 @@ const STORAGE_KEYS = {
 export function saveDailyState(state: DailyGameState): void {
   try {
     localStorage.setItem(STORAGE_KEYS.DAILY_STATE, JSON.stringify(state));
+    storageChanged();
   } catch (e) {
     console.warn('Failed to save daily state:', e);
   }
 }
 
 /**
- * Load daily game state from localStorage
- * Returns null if no state or state is from a different day
+ * Today's daily game from its stored JSON (useStoredValue), or null when there
+ * is none, it is from another day, or it doesn't parse. A stale day is left in
+ * storage; the first guess of the new day replaces it.
  */
-export function loadDailyState(): DailyGameState | null {
+export function parseDailyState(stored: string | null, today: string): DailyGameState | null {
+  if (!stored) return null;
   try {
-    const stored = localStorage.getItem(STORAGE_KEYS.DAILY_STATE);
-    if (!stored) return null;
-
     const state: DailyGameState = JSON.parse(stored);
-
-    // Check if state is from today
-    if (state.date !== getTodayDateString()) {
-      // Clear old state
-      clearDailyState();
-      return null;
-    }
-
-    return state;
-  } catch (e) {
-    console.warn('Failed to load daily state:', e);
+    return state.date === today ? state : null;
+  } catch {
     return null;
-  }
-}
-
-/**
- * Clear daily game state
- */
-export function clearDailyState(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEYS.DAILY_STATE);
-  } catch (e) {
-    console.warn('Failed to clear daily state:', e);
   }
 }
 
@@ -64,20 +44,9 @@ export function clearDailyState(): void {
 export function saveUsername(username: string): void {
   try {
     localStorage.setItem(STORAGE_KEYS.USERNAME, username);
+    storageChanged();
   } catch (e) {
     console.warn('Failed to save username:', e);
-  }
-}
-
-/**
- * Load username from localStorage
- */
-export function loadUsername(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEYS.USERNAME);
-  } catch (e) {
-    console.warn('Failed to load username:', e);
-    return null;
   }
 }
 
@@ -89,6 +58,7 @@ export function incrementEndlessCount(): number {
     const current = parseInt(localStorage.getItem(STORAGE_KEYS.ENDLESS_COUNT) || '0', 10);
     const newCount = current + 1;
     localStorage.setItem(STORAGE_KEYS.ENDLESS_COUNT, newCount.toString());
+    storageChanged();
     return newCount;
   } catch (e) {
     console.warn('Failed to increment endless count:', e);
@@ -114,6 +84,7 @@ export function getEndlessCount(): number {
 export function resetEndlessCount(): void {
   try {
     localStorage.setItem(STORAGE_KEYS.ENDLESS_COUNT, '0');
+    storageChanged();
   } catch (e) {
     console.warn('Failed to reset endless count:', e);
   }
@@ -195,20 +166,9 @@ export function dismissEndlessPrompt(): void {
 export function saveMaxStreak(streak: number): void {
   try {
     localStorage.setItem(STORAGE_KEYS.MAX_STREAK, streak.toString());
+    storageChanged();
   } catch (e) {
     console.warn('Failed to save max streak:', e);
-  }
-}
-
-/**
- * Load max streak from localStorage
- */
-export function loadMaxStreak(): number {
-  try {
-    return parseInt(localStorage.getItem(STORAGE_KEYS.MAX_STREAK) || '0', 10);
-  } catch (e) {
-    console.warn('Failed to load max streak:', e);
-    return 0;
   }
 }
 
@@ -220,6 +180,7 @@ export function clearAllData(): void {
     Object.values(STORAGE_KEYS).forEach((key) => {
       localStorage.removeItem(key);
     });
+    storageChanged();
   } catch (e) {
     console.warn('Failed to clear all data:', e);
   }

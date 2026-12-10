@@ -1,6 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useLoaderData, ScrollRestoration, type LinksFunction } from 'react-router';
-import { Chess } from 'chess.js';
+import { useState } from 'react';
+import { useNavigate, useNavigation, useLoaderData, ScrollRestoration, type LinksFunction } from 'react-router';
 import { buildMeta } from '~/utils/seo';
 import { trackEvent } from '~/utils/analytics';
 
@@ -28,19 +27,17 @@ import MoveControls from '~/components/ChesserGuesser/MoveControls';
 import ScoreDisplay from '~/components/ChesserGuesser/ScoreDisplay';
 
 // Import utilities
-import type { GameMode, ChessPuzzle, DailyPuzzleSet, DailyGameState } from '~/utils/chesserGuesser/types';
+import type { GameMode, ChessPuzzle, DailyPuzzleSet } from '~/utils/chesserGuesser/types';
 import { calculatePuzzleScore } from '~/utils/chesserGuesser/puzzleSelection';
 import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
 import {
-  loadUsername,
+  STORAGE_KEYS,
+  parseDailyState,
   saveUsername,
-  loadDailyState,
   saveDailyState,
   incrementEndlessCount,
-  getEndlessCount,
   shouldShowEndlessPrompt,
   dismissEndlessPrompt,
-  loadMaxStreak,
   saveMaxStreak,
 } from '~/utils/chesserGuesser/localStorage';
 
@@ -48,6 +45,7 @@ import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
 import { useCopy } from '~/hooks/useCopy';
+import { useStoredValue } from '~/hooks/useStoredValue';
 import Notice from '~/components/Notice';
 
 export const links: LinksFunction = () => [
@@ -87,217 +85,102 @@ function getCurrentPlayer(fen: string) {
   return fen.split(' ')[1] === 'w' ? 'White' : 'Black';
 }
 
+const FALLBACK_PUZZLES: ChessPuzzle[] = [
+  { fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', eval: 50 },
+  { fen: '4r1k1/pp3ppp/2p5/2b5/4PB2/2P2P2/P5PP/3R2K1 w - - 0 1', eval: -125 },
+  { fen: '2r3k1/5ppp/p3p3/1p1pP3/3P4/1P2QP2/P5PP/3q2K1 w - - 0 1', eval: 280 },
+  { fen: '6k1/5ppp/4p3/3pP3/3P4/5P2/6PP/6K1 b - - 0 1', eval: -15 },
+];
+
+type PuzzleHistoryEntry = {
+  fen: string;
+  eval: number;
+  guess: number;
+  timestamp: number;
+  mode: GameMode;
+};
+
 export default function ChesserGuesserUnlimited() {
   const loaderData = useLoaderData<LoaderData>();
   const navigate = useNavigate();
+  // Endless asks the loader for the next position; it is busy until that lands.
+  const loadingNextPosition = useNavigation().state !== 'idle';
+  const today = getTodayDateString();
 
-  // Game mode state
   const [gameMode, setGameMode] = useState<GameMode>('endless');
   const [showUsernameModal, setShowUsernameModal] = useState(false);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
-  const [username, setUsername] = useState<string>('');
 
-  // Endless mode state
-  const [, setChess] = useState(new Chess(loaderData.randomFEN));
-  const [fen, setFen] = useState(loaderData.randomFEN);
-  const [boardOrientation, setBoardOrientation] = useState<'white' | 'black'>(
-    getCurrentPlayer(loaderData.randomFEN).toLowerCase() as 'white' | 'black',
-  );
+  // Kept in localStorage; read as render input (null until hydrated).
+  const username = useStoredValue(STORAGE_KEYS.USERNAME) ?? '';
+  const maxStreak = Number(useStoredValue(STORAGE_KEYS.MAX_STREAK) ?? 0) || 0;
+  const gamesPlayedCount = Number(useStoredValue(STORAGE_KEYS.ENDLESS_COUNT) ?? 0) || 0;
+  const dailyGameState = parseDailyState(useStoredValue(STORAGE_KEYS.DAILY_STATE), today);
+
   const [sliderValue, setSliderValue] = useState(0);
-  const [currentTurn, setCurrentTurn] = useState(getCurrentPlayer(loaderData.randomFEN));
   const [streak, setStreak] = useState(0);
-  const [maxStreak, setMaxStreak] = useState(0);
-  const [gamesPlayedCount, setGamesPlayedCount] = useState(0);
   const [lastSlider, setLastSlider] = useState(0);
   const [lastEval, setLastEval] = useState(0);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Daily mode state
+  // Daily mode
   const [dailyPuzzles, setDailyPuzzles] = useState<ChessPuzzle[]>([]);
-  const [currentPuzzleIndex, setCurrentPuzzleIndex] = useState(0);
-  const [dailyGameState, setDailyGameState] = useState<DailyGameState | null>(null);
-  const [dailyTotalScore, setDailyTotalScore] = useState(0);
   const [lastDailyScore, setLastDailyScore] = useState<number | undefined>(undefined);
   const [isDailyLoading, setIsDailyLoading] = useState(false);
   const [dailyError, setDailyError] = useState<string | null>(null);
+  // The puzzle a guess was just made on: it stays on the board while the
+  // guess is sent and for a moment after, then the next puzzle shows.
+  const [heldPuzzle, setHeldPuzzle] = useState<number | null>(null);
+  const completedPuzzles = dailyGameState?.attempts.length ?? 0;
+  const currentPuzzleIndex = heldPuzzle ?? completedPuzzles;
+  const dailyTotalScore = dailyGameState?.totalScore ?? 0;
 
-  // Endless mode prompt state
   const [showEndlessPrompt, setShowEndlessPrompt] = useState(false);
 
-  // Review mode state
+  // Review mode
   const [isReviewMode, setIsReviewMode] = useState(false);
   const [reviewPuzzleIndex, setReviewPuzzleIndex] = useState(0);
-  const [puzzleHistory, setPuzzleHistory] = useState<
-    Array<{
-      fen: string;
-      eval: number;
-      guess: number;
-      timestamp: number;
-      mode: GameMode;
-    }>
-  >([]);
+  const [puzzleHistory, setPuzzleHistory] = useState<PuzzleHistoryEntry[]>([]);
   const { state: copyState, copy } = useCopy();
 
-  // Initialize on mount
-  useEffect(() => {
-    // Load username if exists
-    const savedUsername = loadUsername();
-    if (savedUsername) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): restores username and daily progress from storage after hydration
-      setUsername(savedUsername);
-    }
+  const isSubmitting = gameMode === 'endless' ? loadingNextPosition : heldPuzzle !== null;
 
-    // Check for daily state
-    const savedDailyState = loadDailyState();
-    if (savedDailyState && !savedDailyState.completed) {
-      // Resume daily game
-      setDailyGameState(savedDailyState);
-      setCurrentPuzzleIndex(savedDailyState.attempts.length);
-      setDailyTotalScore(savedDailyState.totalScore);
-    }
-
-    // Load max streak
-    setMaxStreak(loadMaxStreak());
-
-    // Load endless games-played count
-    setGamesPlayedCount(getEndlessCount());
-  }, []);
-
-  // Update puzzle when loader data changes (endless mode)
-  useEffect(() => {
-    if (gameMode === 'endless') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): board state derived from mode; should be computed, not copied
-      setChess(new Chess(loaderData.randomFEN));
-      setFen(loaderData.randomFEN);
-      setBoardOrientation(getCurrentPlayer(loaderData.randomFEN).toLowerCase() as 'white' | 'black');
-      setCurrentTurn(getCurrentPlayer(loaderData.randomFEN));
-      setIsSubmitting(false);
-    }
-  }, [loaderData.randomFEN, gameMode]);
-
-  const loadDailyPuzzles = useCallback(async () => {
+  const loadDailyPuzzles = async () => {
+    setIsDailyLoading(true);
+    setDailyError(null);
     try {
-      setIsDailyLoading(true);
-      setDailyError(null);
-
-      const response = await fetch(`/api/chesserGuesser/puzzles?date=${getTodayDateString()}`);
-      if (!response.ok) {
-        throw new Error(`Failed to load daily puzzles: ${response.status}`);
-      }
-
+      const response = await fetch(`/api/chesserGuesser/puzzles?date=${today}`);
+      if (!response.ok) throw new Error(`Failed to load daily puzzles: ${response.status}`);
       const data: DailyPuzzleSet = await response.json();
-
-      if (!data.puzzles || data.puzzles.length !== 4) {
-        throw new Error('Invalid puzzle data received');
-      }
-
+      if (!data.puzzles || data.puzzles.length !== 4) throw new Error('Invalid puzzle data received');
       setDailyPuzzles(data.puzzles);
-
-      // Initialize daily game state if not exists
-      if (!dailyGameState) {
-        const newState: DailyGameState = {
-          username,
-          date: getTodayDateString(),
-          attempts: [],
-          totalScore: 0,
-          completed: false,
-        };
-        setDailyGameState(newState);
-        saveDailyState(newState);
-      }
-
-      setIsDailyLoading(false);
     } catch (error) {
       console.error('Error loading daily puzzles:', error);
-
-      // Use fallback puzzles for local development
-      const fallbackPuzzles: ChessPuzzle[] = [
-        {
-          fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
-          eval: 50,
-        },
-        {
-          fen: '4r1k1/pp3ppp/2p5/2b5/4PB2/2P2P2/P5PP/3R2K1 w - - 0 1',
-          eval: -125,
-        },
-        {
-          fen: '2r3k1/5ppp/p3p3/1p1pP3/3P4/1P2QP2/P5PP/3q2K1 w - - 0 1',
-          eval: 280,
-        },
-        {
-          fen: '6k1/5ppp/4p3/3pP3/3P4/5P2/6PP/6K1 b - - 0 1',
-          eval: -15,
-        },
-      ];
-
       console.warn('Using fallback puzzles for development');
-      setDailyPuzzles(fallbackPuzzles);
+      setDailyPuzzles(FALLBACK_PUZZLES);
       setDailyError('⚠️ Using development puzzles (API unavailable)');
-
-      // Initialize daily game state if not exists
-      if (!dailyGameState) {
-        const newState: DailyGameState = {
-          username,
-          date: getTodayDateString(),
-          attempts: [],
-          totalScore: 0,
-          completed: false,
-        };
-        setDailyGameState(newState);
-        saveDailyState(newState);
-      }
-
+    } finally {
       setIsDailyLoading(false);
     }
-  }, [dailyGameState, username]);
-
-  // Load daily puzzles when switching to daily mode
-  useEffect(() => {
-    if (gameMode === 'daily' && dailyPuzzles.length === 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): loading puzzles belongs in the mode switch handler
-      loadDailyPuzzles();
-    }
-  }, [gameMode, dailyPuzzles.length, loadDailyPuzzles]);
-
-  // Update current puzzle for daily mode
-  useEffect(() => {
-    if (gameMode === 'daily' && dailyPuzzles.length > 0 && currentPuzzleIndex < dailyPuzzles.length) {
-      const puzzle = dailyPuzzles[currentPuzzleIndex];
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): board state derived from the puzzle; should be computed, not copied
-      setChess(new Chess(puzzle.fen));
-      setFen(puzzle.fen);
-      setBoardOrientation(getCurrentPlayer(puzzle.fen).toLowerCase() as 'white' | 'black');
-      setCurrentTurn(getCurrentPlayer(puzzle.fen));
-      setSliderValue(0);
-      setIsSubmitting(false);
-    }
-  }, [gameMode, dailyPuzzles, currentPuzzleIndex]);
+  };
 
   const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSliderValue(Number(event.target.value));
   };
 
-  // Switching modes leaves review mode. This lives here, not in an effect on
-  // gameMode: that effect also had to watch isReviewMode, so it switched
-  // review off the moment it was turned on.
+  // Switching modes leaves review mode, and Ranked loads the day's puzzles
+  // the first time it opens.
   const switchMode = (mode: GameMode) => {
     setGameMode(mode);
     setIsReviewMode(false);
     setReviewPuzzleIndex(0);
+    if (mode === 'daily' && dailyPuzzles.length === 0 && !isDailyLoading) void loadDailyPuzzles();
   };
 
   const handleModeChange = (newMode: GameMode) => {
-    if (newMode === 'daily') {
-      // Check if username is set
-      const savedUsername = loadUsername();
-      if (!savedUsername) {
-        setShowUsernameModal(true);
-        return;
-      }
-      setUsername(savedUsername);
+    if (newMode === 'daily' && !username) {
+      setShowUsernameModal(true);
+      return;
     }
-
     switchMode(newMode);
     setSliderValue(0);
     setLastSlider(0);
@@ -305,28 +188,20 @@ export default function ChesserGuesserUnlimited() {
   };
 
   const handleUsernameSubmit = (newUsername: string) => {
-    setUsername(newUsername);
     saveUsername(newUsername);
     setShowUsernameModal(false);
     switchMode('daily');
   };
 
   const toggleReviewMode = () => {
-    // Filter history by current mode
     const currentModeHistory = puzzleHistory.filter((p) => p.mode === gameMode);
-    if (currentModeHistory.length === 0) return; // Can't review if no history for current mode
-
-    if (!isReviewMode) {
-      // Entering review mode - start at most recent (index 0)
-      setIsReviewMode(true);
-      setReviewPuzzleIndex(0);
-    } else {
-      // Exiting review mode
-      setIsReviewMode(false);
-    }
+    if (currentModeHistory.length === 0) return;
+    // Entering starts at the most recent round (index 0).
+    setReviewPuzzleIndex(0);
+    setIsReviewMode(!isReviewMode);
   };
 
-  const navigateReviewPuzzle = (direction: 'prev' | 'next', filteredHistory: typeof puzzleHistory) => {
+  const navigateReviewPuzzle = (direction: 'prev' | 'next', filteredHistory: PuzzleHistoryEntry[]) => {
     if (direction === 'prev' && reviewPuzzleIndex > 0) {
       setReviewPuzzleIndex(reviewPuzzleIndex - 1);
     } else if (direction === 'next' && reviewPuzzleIndex < filteredHistory.length - 1) {
@@ -339,7 +214,7 @@ export default function ChesserGuesserUnlimited() {
     if (!(await copy(fen))) alert(`Could not copy. FEN: ${fen}`);
   };
 
-  const submitEndlessGuess = useCallback(async () => {
+  const submitEndlessGuess = () => {
     let correctSide = false;
     if (loaderData.evalScore > 20 && sliderValue > 0) {
       correctSide = true;
@@ -349,70 +224,55 @@ export default function ChesserGuesserUnlimited() {
       correctSide = true;
     }
 
-    if (correctSide) {
-      const newStreak = streak + 1;
-      setStreak(newStreak);
-      if (newStreak > maxStreak) {
-        setMaxStreak(newStreak);
-        saveMaxStreak(newStreak);
-      }
-    } else {
-      setStreak(0);
-    }
+    const newStreak = correctSide ? streak + 1 : 0;
+    setStreak(newStreak);
+    if (newStreak > maxStreak) saveMaxStreak(newStreak);
 
     trackEvent('guess_submitted', {
       game: 'chesser_guesser',
       mode: 'endless',
       error_cp: Math.abs(sliderValue - loaderData.evalScore),
       correct_side: correctSide,
-      streak: correctSide ? streak + 1 : 0,
+      streak: newStreak,
     });
 
     setLastEval(loaderData.evalScore / 100);
     setLastSlider(sliderValue / 100);
 
-    // Add to puzzle history (keep last 15 for endless mode)
-    setPuzzleHistory((prev) => {
-      const newEntry = {
-        fen: loaderData.randomFEN,
-        eval: loaderData.evalScore,
-        guess: sliderValue,
-        timestamp: Date.now(),
-        mode: 'endless' as GameMode,
-      };
-      const updated = [newEntry, ...prev];
-      return updated.slice(0, 15); // Keep only last 15 for endless mode
-    });
+    // Keep the last 15 endless rounds.
+    const entry = {
+      fen: loaderData.randomFEN,
+      eval: loaderData.evalScore,
+      guess: sliderValue,
+      timestamp: Date.now(),
+      mode: 'endless' as GameMode,
+    };
+    setPuzzleHistory((prev) => [entry, ...prev].slice(0, 15));
 
-    // Increment endless count and check for prompt
-    setGamesPlayedCount(incrementEndlessCount());
-    if (shouldShowEndlessPrompt()) {
-      setShowEndlessPrompt(true);
-    }
+    incrementEndlessCount();
+    if (shouldShowEndlessPrompt()) setShowEndlessPrompt(true);
 
     navigate('.', { replace: true });
-  }, [loaderData.evalScore, sliderValue, streak, maxStreak, loaderData.randomFEN, navigate]);
+  };
 
-  const submitDailyGuess = useCallback(async () => {
-    if (!dailyGameState || currentPuzzleIndex >= dailyPuzzles.length) {
-      setIsSubmitting(false);
-      return;
-    }
+  const submitDailyGuess = async () => {
+    const puzzleIndex = currentPuzzleIndex;
+    const puzzle = dailyPuzzles[puzzleIndex];
+    if (!puzzle || dailyGameState?.completed) return;
 
-    const currentPuzzle = dailyPuzzles[currentPuzzleIndex];
-    const score = calculatePuzzleScore(sliderValue, currentPuzzle.eval);
+    setHeldPuzzle(puzzleIndex);
+    const score = calculatePuzzleScore(sliderValue, puzzle.eval);
 
     try {
-      // Submit to backend
       const response = await fetch('/api/chesserGuesser/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username,
-          date: getTodayDateString(),
-          puzzleIndex: currentPuzzleIndex,
+          date: today,
+          puzzleIndex,
           guess: sliderValue,
-          actualEval: currentPuzzle.eval,
+          actualEval: puzzle.eval,
         }),
       });
 
@@ -422,33 +282,23 @@ export default function ChesserGuesserUnlimited() {
       }
 
       const result = await response.json();
-
-      // Update local state
-      const newAttempt = {
-        puzzleIndex: currentPuzzleIndex,
-        guess: sliderValue,
-        actualEval: currentPuzzle.eval,
-        score,
-        timestamp: Date.now(),
-      };
-
-      const isLastPuzzle = currentPuzzleIndex === 3;
-
-      const updatedState: DailyGameState = {
-        ...dailyGameState,
-        attempts: [...dailyGameState.attempts, newAttempt],
+      const isLastPuzzle = puzzleIndex === 3;
+      const day = dailyGameState ?? { username, date: today, attempts: [], totalScore: 0, completed: false };
+      saveDailyState({
+        ...day,
+        attempts: [
+          ...day.attempts,
+          { puzzleIndex, guess: sliderValue, actualEval: puzzle.eval, score, timestamp: Date.now() },
+        ],
         totalScore: result.totalScore,
-        completed: isLastPuzzle, // Last puzzle
-      };
-
-      setDailyGameState(updatedState);
-      saveDailyState(updatedState);
+        completed: isLastPuzzle,
+      });
 
       trackEvent('guess_submitted', {
         game: 'chesser_guesser',
         mode: 'daily',
-        error_cp: Math.abs(sliderValue - currentPuzzle.eval),
-        puzzle_index: currentPuzzleIndex,
+        error_cp: Math.abs(sliderValue - puzzle.eval),
+        puzzle_index: puzzleIndex,
         score,
       });
       if (isLastPuzzle) {
@@ -459,57 +309,47 @@ export default function ChesserGuesserUnlimited() {
         });
       }
 
-      setDailyTotalScore(result.totalScore);
       setLastDailyScore(score);
-      setLastEval(currentPuzzle.eval / 100);
+      setLastEval(puzzle.eval / 100);
       setLastSlider(sliderValue / 100);
 
-      // Add to puzzle history (keep last 4 for daily mode)
+      // Keep today's four daily rounds alongside the endless ones.
+      const entry = {
+        fen: puzzle.fen,
+        eval: puzzle.eval,
+        guess: sliderValue,
+        timestamp: Date.now(),
+        mode: 'daily' as GameMode,
+      };
       setPuzzleHistory((prev) => {
-        const newEntry = {
-          fen: currentPuzzle.fen,
-          eval: currentPuzzle.eval,
-          guess: sliderValue,
-          timestamp: Date.now(),
-          mode: 'daily' as GameMode,
-        };
-        const updated = [newEntry, ...prev];
-        // For daily mode, keep only the 4 puzzles from today
-        const dailyPuzzlesHistory = updated.filter((p) => p.mode === 'daily').slice(0, 4);
-        const endlessPuzzlesHistory = updated.filter((p) => p.mode === 'endless');
-        return [...dailyPuzzlesHistory, ...endlessPuzzlesHistory];
+        const updated = [entry, ...prev];
+        return [
+          ...updated.filter((p) => p.mode === 'daily').slice(0, 4),
+          ...updated.filter((p) => p.mode === 'endless'),
+        ];
       });
 
-      // Move to next puzzle or finish
-      if (!isLastPuzzle) {
-        setTimeout(() => {
-          setCurrentPuzzleIndex((prev) => prev + 1);
-          setSliderValue(0); // Reset slider for next puzzle
-          setIsSubmitting(false);
-        }, 1500);
-      } else {
-        // Daily game completed - show final state
-        setIsSubmitting(false);
+      if (isLastPuzzle) {
+        setHeldPuzzle(null);
         setShowLeaderboardModal(true);
+      } else {
+        setTimeout(() => {
+          setHeldPuzzle(null);
+          setSliderValue(0);
+        }, 1500);
       }
     } catch (error) {
       console.error('Error submitting daily guess:', error);
       alert(error instanceof Error ? error.message : 'Failed to submit score. Please try again.');
-      setIsSubmitting(false);
+      setHeldPuzzle(null);
     }
-  }, [dailyGameState, currentPuzzleIndex, dailyPuzzles, sliderValue, username]);
+  };
 
-  const submitGuess = useCallback(async () => {
+  const submitGuess = () => {
     if (isSubmitting) return;
-
-    setIsSubmitting(true);
-
-    if (gameMode === 'endless') {
-      await submitEndlessGuess();
-    } else {
-      await submitDailyGuess();
-    }
-  }, [isSubmitting, gameMode, submitEndlessGuess, submitDailyGuess]);
+    if (gameMode === 'endless') submitEndlessGuess();
+    else void submitDailyGuess();
+  };
 
   const isDailyCompleted = dailyGameState?.completed || (gameMode === 'daily' && currentPuzzleIndex >= 4);
 
@@ -524,15 +364,13 @@ export default function ChesserGuesserUnlimited() {
   // Calculate display number (most recent = highest number)
   const displayPuzzleNumber = totalCount - reviewPuzzleIndex;
 
-  // Determine what to display (current puzzle or review puzzle)
-  const displayFen = isReviewMode && filteredHistory.length > 0 ? filteredHistory[reviewPuzzleIndex].fen : fen;
-
-  const displayOrientation =
-    isReviewMode && filteredHistory.length > 0
-      ? (getCurrentPlayer(filteredHistory[reviewPuzzleIndex].fen).toLowerCase() as 'white' | 'black')
-      : boardOrientation;
-
   const reviewPuzzle = isReviewMode && filteredHistory.length > 0 ? filteredHistory[reviewPuzzleIndex] : null;
+  // The day's last puzzle stays on the board once the day is done.
+  const dailyFen = dailyPuzzles[Math.min(currentPuzzleIndex, dailyPuzzles.length - 1)]?.fen;
+  const playFen = gameMode === 'daily' ? (dailyFen ?? loaderData.randomFEN) : loaderData.randomFEN;
+  const displayFen = reviewPuzzle?.fen ?? playFen;
+  const displayTurn = getCurrentPlayer(displayFen);
+  const displayOrientation = displayTurn.toLowerCase() as 'white' | 'black';
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-fixed">
@@ -587,7 +425,7 @@ export default function ChesserGuesserUnlimited() {
                     mode={gameMode}
                     fen={displayFen}
                     orientation={displayOrientation}
-                    currentTurn={currentTurn}
+                    currentTurn={displayTurn}
                     isReviewMode={isReviewMode}
                   />
 
@@ -613,7 +451,7 @@ export default function ChesserGuesserUnlimited() {
                     lastEval={lastEval}
                     lastSlider={lastSlider}
                     lastDailyScore={lastDailyScore}
-                    currentPuzzleIndex={currentPuzzleIndex}
+                    completedPuzzles={completedPuzzles}
                     displayPuzzleNumber={displayPuzzleNumber}
                     totalCount={totalCount}
                     displayLimit={displayLimit}
@@ -630,7 +468,7 @@ export default function ChesserGuesserUnlimited() {
                   {gameMode === 'daily' && (
                     <DailyProgressTracker
                       currentPuzzle={currentPuzzleIndex}
-                      completedPuzzles={dailyGameState?.attempts.length || 0}
+                      completedPuzzles={completedPuzzles}
                       totalScore={dailyTotalScore}
                       lastPuzzleScore={lastDailyScore}
                     />
@@ -653,7 +491,11 @@ export default function ChesserGuesserUnlimited() {
               <h1 className="article-title">Daily Leaderboard</h1>
             </header>
             <div className="prose">
-              <Leaderboard currentUsername={username} date={getTodayDateString()} />
+              <Leaderboard
+                currentUsername={username}
+                date={today}
+                refreshKey={dailyGameState?.completed ? 'finished' : 'playing'}
+              />
             </div>
           </article>
         </section>
@@ -763,7 +605,7 @@ export default function ChesserGuesserUnlimited() {
         isOpen={showLeaderboardModal}
         onClose={() => setShowLeaderboardModal(false)}
         username={username}
-        date={getTodayDateString()}
+        date={today}
       />
     </div>
   );

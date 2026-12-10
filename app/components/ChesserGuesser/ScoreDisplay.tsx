@@ -17,7 +17,8 @@ interface ScoreDisplayProps {
   lastEval: number;
   lastSlider: number;
   lastDailyScore?: number;
-  currentPuzzleIndex: number;
+  /** Daily puzzles finished so far: the one just scored is this number. */
+  completedPuzzles: number;
   displayPuzzleNumber: number;
   totalCount: number;
   displayLimit: number;
@@ -36,7 +37,7 @@ export default function ScoreDisplay({
   lastEval,
   lastSlider,
   lastDailyScore,
-  currentPuzzleIndex,
+  completedPuzzles,
   displayPuzzleNumber,
   totalCount,
   displayLimit,
@@ -57,7 +58,7 @@ export default function ScoreDisplay({
       return `Puzzle #${displayPuzzleNumber} of ${totalCount}`;
     }
     if (gameMode === 'daily' && lastDailyScore !== undefined) {
-      return `Puzzle #${currentPuzzleIndex} Complete`;
+      return `Puzzle #${completedPuzzles} Complete`;
     }
     return 'Last Round';
   };

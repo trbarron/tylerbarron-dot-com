@@ -52,9 +52,3 @@ Preconditions: baseline (`features/README.md`); `redis-server` installed; the po
 - After an endless guess the button reads "Loading..." until the page reloads its data from the position API. It usually takes well under a second, but a cold API or the dev server's first compile has taken over 5, so waits for the next position allow 20 s.
 - "Today" is the machine's local date, on both the page and the API; a run across midnight can disagree with its seed.
 - The submit button's accessible name joins its two lines ("Submit+1.50"); match it with `\s*`.
-- Open findings (December 2026), so these steps fail on `main` until fixed:
-  - **Close**: the page's **Daily Leaderboard** still says "No scores yet today" after finishing; it only refreshes on its next 60-second poll. The **Daily Results** dialog is correct.
-  - **Reload, Ranked** after finishing: the finished day starts over at puzzle 1 ("Submit" instead of "Daily Complete!"). Storage restore skips a completed day, and loading the puzzles then saves a new empty day over it; a replayed guess gets "You already submitted this puzzle".
-  - **Puzzle 4**: the result panel says "Puzzle #3 Complete". It numbers by the index of the puzzle in play, which stays at 3 on the last one (and reads "#0" for 1.5 s after the first guess).
-  - **Review**: the "to move" badge shows the live position's side, not the reviewed one's. It fails **View All** or **Older puzzle** whenever the two differ (about half of runs, since endless positions are random).
-  - The first failing step ends the journey, so on `main` the run stops at **Puzzle 4**; the two findings above it are proven by temporarily skipping it.
