@@ -59,11 +59,14 @@ export function findLockedDisables(text) {
   return problems;
 }
 
+// The check itself and its test hold example disables as data.
+const SELF = new Set(['scripts/check-lint-disables.mjs', 'tests/scripts/checkLintDisables.test.ts']);
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const files = execSync('git ls-files -z -- "*.js" "*.mjs" "*.cjs" "*.jsx" "*.ts" "*.tsx"', { cwd: root })
     .toString()
     .split('\0')
-    .filter((f) => f && f !== 'scripts/check-lint-disables.mjs' && fs.existsSync(path.join(root, f)));
+    .filter((f) => f && !SELF.has(f) && fs.existsSync(path.join(root, f)));
   let count = 0;
   for (const file of files) {
     for (const { line, message } of findLockedDisables(fs.readFileSync(path.join(root, file), 'utf-8'))) {
