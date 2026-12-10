@@ -44,6 +44,25 @@ export async function loadFeature(root, spec) {
   return { feature, ...mod, selected: names };
 }
 
+/**
+ * Load a feature's page once before its journeys. On a fresh dev server Vite
+ * finds lazily imported dependencies only when a page asks for them, then
+ * re-bundles and reloads the page, which would land in the middle of a step.
+ */
+export async function warmUp(browser, origin, feature) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(origin + feature.route, { waitUntil: 'load', timeout: 60_000 });
+    await settle(page);
+    await page.waitForTimeout(1_000);
+    await settle(page);
+  } catch {
+    // The journey itself reports anything that is really broken.
+  } finally {
+    await page.close();
+  }
+}
+
 class StepFailed extends Error {}
 
 // Playwright's assertion messages carry colour codes and a long call log.
