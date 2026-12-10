@@ -21,6 +21,7 @@ export function useBookClub(id: string, host: boolean) {
   const [busy, setBusy] = useState(false);
   const revision = useRef(0);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): restores the voter or host session from storage and the URL after hydration
     setReady(false);
     setPoll(null);
     try {

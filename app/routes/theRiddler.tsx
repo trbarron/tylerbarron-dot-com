@@ -29,6 +29,7 @@ import Footer from '../components/Footer.js';
 
 // Import assets
 import { getImageUrl } from '~/utils/cdn';
+import ArticlePhoto from '~/components/ArticlePhoto';
 
 const Riddler = () => {
   const [open, setOpen] = useState(false);
@@ -98,13 +99,6 @@ const Riddler = () => {
     setOpen(true);
   };
 
-  const PhotoComponent = ({ photo, index }: { photo: (typeof photos)[0]; index: number }) => (
-    <div onClick={() => openLightbox(index)} className="mx-auto my-5 max-w-[80%] cursor-pointer text-center">
-      <img src={photo.src} alt={photo.alt} className="mx-auto block h-auto max-w-full" />
-      {photo.caption && <p className="mt-2.5 text-center text-sm text-gray-600">{photo.caption}</p>}
-    </div>
-  );
-
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
       <Navbar />
@@ -123,7 +117,7 @@ const Riddler = () => {
                     usually posts data-driven politics, sports and culture blog and predictions.
                   </p>
 
-                  <PhotoComponent photo={photos[0]} index={0} />
+                  <ArticlePhoto photo={photos[0]} index={0} onOpen={openLightbox} layout="narrow" />
 
                   <p>
                     If my solution is extendable, interactive or generalizable then I'll usually blog about it. I've
@@ -159,7 +153,7 @@ const Riddler = () => {
                     provided the diagrams.
                   </p>
 
-                  <PhotoComponent photo={photos[1]} index={1} />
+                  <ArticlePhoto photo={photos[1]} index={1} onOpen={openLightbox} layout="narrow" />
 
                   <p>
                     <a href="https://fivethirtyeight.com/features/a-peaceful-but-not-peaceful-transition-of-power-in-riddler-nation/">
@@ -177,14 +171,14 @@ const Riddler = () => {
                     digits (in the example, the right column is 7*8 = 56), as read top to bottom.
                   </p>
 
-                  <PhotoComponent photo={photos[2]} index={2} />
+                  <ArticlePhoto photo={photos[2]} index={2} onOpen={openLightbox} layout="narrow" />
 
                   <p>
                     This was then expanded on to be an 8x8 with two digit rows/columns being multiplied to get four
                     digit products
                   </p>
 
-                  <PhotoComponent photo={photos[3]} index={3} />
+                  <ArticlePhoto photo={photos[3]} index={3} onOpen={openLightbox} layout="narrow" />
 
                   <p>
                     We ended up finding all 122 4x4 Barrons Squares, several hundred 8x8 and even a few 16x16 Barron
@@ -244,7 +238,7 @@ const Riddler = () => {
                     </p>
                   </blockquote>
 
-                  <PhotoComponent photo={photos[8]} index={8} />
+                  <ArticlePhoto photo={photos[8]} index={8} onOpen={openLightbox} layout="narrow" />
 
                   <p>
                     We used a randomized search that would try to slightly move districts, check continuity and then
@@ -252,7 +246,7 @@ const Riddler = () => {
                     winningness.
                   </p>
 
-                  <PhotoComponent photo={photos[9]} index={9} />
+                  <ArticlePhoto photo={photos[9]} index={9} onOpen={openLightbox} layout="narrow" />
 
                   <p>
                     <a href="https://www.youtube.com/watch?v=V-VWRII179E">

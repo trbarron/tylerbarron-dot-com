@@ -82,6 +82,11 @@ export const loader = async () => {
   }
 };
 
+/** Whose turn it is in a FEN: "White" or "Black". */
+function getCurrentPlayer(fen: string) {
+  return fen.split(' ')[1] === 'w' ? 'White' : 'Black';
+}
+
 export default function ChesserGuesserUnlimited() {
   const loaderData = useLoaderData<LoaderData>();
   const navigate = useNavigate();
@@ -139,6 +144,7 @@ export default function ChesserGuesserUnlimited() {
     // Load username if exists
     const savedUsername = loadUsername();
     if (savedUsername) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): restores username and daily progress from storage after hydration
       setUsername(savedUsername);
     }
 
@@ -161,6 +167,7 @@ export default function ChesserGuesserUnlimited() {
   // Update puzzle when loader data changes (endless mode)
   useEffect(() => {
     if (gameMode === 'endless') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): board state derived from mode; should be computed, not copied
       setChess(new Chess(loaderData.randomFEN));
       setFen(loaderData.randomFEN);
       setBoardOrientation(getCurrentPlayer(loaderData.randomFEN).toLowerCase() as 'white' | 'black');
@@ -248,6 +255,7 @@ export default function ChesserGuesserUnlimited() {
   // Load daily puzzles when switching to daily mode
   useEffect(() => {
     if (gameMode === 'daily' && dailyPuzzles.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): loading puzzles belongs in the mode switch handler
       loadDailyPuzzles();
     }
   }, [gameMode, dailyPuzzles.length, loadDailyPuzzles]);
@@ -256,6 +264,7 @@ export default function ChesserGuesserUnlimited() {
   useEffect(() => {
     if (gameMode === 'daily' && dailyPuzzles.length > 0 && currentPuzzleIndex < dailyPuzzles.length) {
       const puzzle = dailyPuzzles[currentPuzzleIndex];
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): board state derived from the puzzle; should be computed, not copied
       setChess(new Chess(puzzle.fen));
       setFen(puzzle.fen);
       setBoardOrientation(getCurrentPlayer(puzzle.fen).toLowerCase() as 'white' | 'black');
@@ -501,12 +510,6 @@ export default function ChesserGuesserUnlimited() {
       await submitDailyGuess();
     }
   }, [isSubmitting, gameMode, submitEndlessGuess, submitDailyGuess]);
-
-  function getCurrentPlayer(fen: string) {
-    const parts = fen.split(' ');
-    const turnIndicator = parts[1];
-    return turnIndicator === 'w' ? 'White' : 'Black';
-  }
 
   const isDailyCompleted = dailyGameState?.completed || (gameMode === 'daily' && currentPuzzleIndex >= 4);
 

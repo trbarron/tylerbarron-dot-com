@@ -26,6 +26,8 @@ import Footer from '../components/Footer.js';
 // Import assets
 
 import { getImageUrl } from '~/utils/cdn';
+import ArticlePhoto from '~/components/ArticlePhoto';
+import ArticleVideo from '~/components/ArticleVideo';
 
 const SSBM = () => {
   const [open, setOpen] = useState(false);
@@ -71,29 +73,6 @@ const SSBM = () => {
     setOpen(true);
   };
 
-  const PhotoComponent = ({ photo, index }: { photo: (typeof allPhotos)[0]; index: number }) => (
-    <div onClick={() => openLightbox(index)} className="my-5 cursor-pointer text-center">
-      <img src={photo.src} alt={photo.alt} className="mx-auto block h-auto max-w-full" />
-      {photo.caption && <p className="mt-2.5 text-sm text-gray-600">{photo.caption}</p>}
-    </div>
-  );
-
-  const VideoComponent = ({ src, caption }: { src: string; caption?: string }) => (
-    <div className="my-5">
-      <div className="relative h-0 overflow-hidden pb-[56.25%]">
-        <iframe
-          className="absolute top-0 left-0 h-full w-full"
-          src={src}
-          title={caption || 'Video'}
-          frameBorder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        ></iframe>
-      </div>
-      {caption && <p className="mt-2.5 text-sm text-gray-600">{caption}</p>}
-    </div>
-  );
-
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
       <Navbar />
@@ -113,27 +92,27 @@ const SSBM = () => {
                     updates. This mod was an attempt to give our college's competitive scene a unique skin for the game
                   </p>
 
-                  <PhotoComponent photo={textureModPhotos[0]} index={0} />
+                  <ArticlePhoto photo={textureModPhotos[0]} index={0} onOpen={openLightbox} layout="center" />
 
                   <p>The most popular characters got alternate costumes with our school's colors</p>
 
-                  <PhotoComponent photo={textureModPhotos[1]} index={1} />
+                  <ArticlePhoto photo={textureModPhotos[1]} index={1} onOpen={openLightbox} layout="center" />
 
                   <p className="w-screen"></p>
 
-                  <PhotoComponent photo={textureModPhotos[2]} index={2} />
+                  <ArticlePhoto photo={textureModPhotos[2]} index={2} onOpen={openLightbox} layout="center" />
 
                   <p className="w-screen"></p>
 
-                  <PhotoComponent photo={textureModPhotos[3]} index={3} />
+                  <ArticlePhoto photo={textureModPhotos[3]} index={3} onOpen={openLightbox} layout="center" />
 
                   <p>I modified the stage Pokémon Stadium to have the UW Logo</p>
 
-                  <PhotoComponent photo={textureModPhotos[4]} index={4} />
+                  <ArticlePhoto photo={textureModPhotos[4]} index={4} onOpen={openLightbox} layout="center" />
 
                   <p>Finally, Fox and Falco's lasers are now purple. Like all the other mods this is togglable</p>
 
-                  <PhotoComponent photo={textureModPhotos[5]} index={5} />
+                  <ArticlePhoto photo={textureModPhotos[5]} index={5} onOpen={openLightbox} layout="center" />
                 </div>
               </section>
 
@@ -168,7 +147,12 @@ const SSBM = () => {
                     some of those drawbacks
                   </p>
 
-                  <PhotoComponent photo={boxxPhotos[0]} index={textureModPhotos.length} />
+                  <ArticlePhoto
+                    photo={boxxPhotos[0]}
+                    index={textureModPhotos.length}
+                    onOpen={openLightbox}
+                    layout="center"
+                  />
 
                   <p>
                     This started with someone who need it most, Hax$. He is a top 20 player known for his extreme speed
@@ -176,7 +160,7 @@ const SSBM = () => {
                     hands he had to start over. He designed an ergonomic keyboard style controller called the B0XX.
                   </p>
 
-                  <VideoComponent
+                  <ArticleVideo
                     src="https://www.youtube.com/embed/KdSd2CBcSJc"
                     caption="Hax's playstyle (that destroyed his hands)"
                   />
@@ -186,7 +170,12 @@ const SSBM = () => {
                     to build my own
                   </p>
 
-                  <PhotoComponent photo={boxxPhotos[1]} index={textureModPhotos.length + 1} />
+                  <ArticlePhoto
+                    photo={boxxPhotos[1]}
+                    index={textureModPhotos.length + 1}
+                    onOpen={openLightbox}
+                    layout="center"
+                  />
 
                   <p className="w-screen"></p>
 
@@ -196,7 +185,12 @@ const SSBM = () => {
                     layout and application. The only thing left is to get good with it
                   </p>
 
-                  <PhotoComponent photo={boxxPhotos[2]} index={textureModPhotos.length + 2} />
+                  <ArticlePhoto
+                    photo={boxxPhotos[2]}
+                    index={textureModPhotos.length + 2}
+                    onOpen={openLightbox}
+                    layout="center"
+                  />
                 </div>
               </section>
 

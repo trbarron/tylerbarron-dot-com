@@ -105,6 +105,7 @@ export default function BlunderWatch() {
 
   useEffect(() => {
     const saved = loadUsername();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): restores username and today's result from storage after hydration
     if (saved) setUsername(saved);
 
     // Check if already played today
@@ -224,6 +225,7 @@ export default function BlunderWatch() {
     if (!game) return;
 
     if (!username) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): submitting belongs in usePlayback's finish, not an effect
       setShowUsernameModal(true);
       return;
     }

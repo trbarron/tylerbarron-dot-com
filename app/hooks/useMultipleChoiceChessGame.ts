@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
+import { useNow } from '~/hooks/useNow';
 import { usePolling } from '~/hooks/usePolling';
 import { parseUci, uciArrow } from '~/utils/chess/moves';
 import { getEngine, getThinkTime, isEngineTimeoutError } from '~/utils/multipleChoiceChess/stockfishEngine';
@@ -54,7 +55,6 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
   const [moveHistory, setMoveHistory] = useState<MoveHistoryEntry[]>([]);
   const [viewingMoveIndex, setViewingMoveIndex] = useState<number | null>(null);
   const [modalDismissed, setModalDismissed] = useState(false);
-  const [now, setNow] = useState<number>(() => Date.now());
 
   const myColorRef = useRef<'white' | 'black' | null>(null);
 
@@ -71,7 +71,6 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
 
   // Engine boot
   const initEngine = useCallback(() => {
-    setError(null);
     const engine = getEngine();
     engine
       .init()
@@ -82,6 +81,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
   const retryEngineInit = useCallback(() => {
     const engine = getEngine();
     engine.terminate();
+    setError(null);
     initEngine();
   }, [initEngine]);
 
@@ -381,12 +381,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
 
   // Tick `now` while the game is in a state where elapsed-time matters
   // (waiting opponent or opponent's turn) so abandonment banners update.
-  useEffect(() => {
-    if (phase !== 'opp_turn' && phase !== 'waiting_opponent') return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), NOW_TICK_INTERVAL);
-    return () => clearInterval(id);
-  }, [phase]);
+  const now = useNow(phase === 'opp_turn' || phase === 'waiting_opponent' ? NOW_TICK_INTERVAL : null);
 
   const claimWin = useCallback(async () => {
     if (!gameState) return;

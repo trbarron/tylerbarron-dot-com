@@ -19,6 +19,7 @@ export function meta() {
 
 // Import assets
 import { getImageUrl } from '~/utils/cdn';
+import ArticlePhoto from '~/components/ArticlePhoto';
 
 const Set = () => {
   const [open, setOpen] = useState(false);
@@ -39,13 +40,6 @@ const Set = () => {
     setOpen(true);
   };
 
-  const PhotoComponent = ({ photo, index }: { photo: (typeof photos)[0]; index: number }) => (
-    <div onClick={() => openLightbox(index)} className="mx-auto my-5 max-w-[80%] cursor-pointer text-center">
-      <img src={photo.src} alt={photo.alt} className="mx-auto block h-auto max-w-full" />
-      {photo.caption && <p className="mt-2.5 text-center text-sm text-gray-600">{photo.caption}</p>}
-    </div>
-  );
-
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
       <Navbar />
@@ -63,21 +57,21 @@ const Set = () => {
                     three cards that fit certain constraints.
                   </p>
 
-                  <PhotoComponent photo={photos[0]} index={0} />
+                  <ArticlePhoto photo={photos[0]} index={0} onOpen={openLightbox} layout="narrow" />
 
                   <p>
                     A set is three cards where each individual feature (color, shape, number, and shading) is either all
                     the same or all different. Here are some examples:
                   </p>
 
-                  <PhotoComponent photo={photos[1]} index={1} />
+                  <ArticlePhoto photo={photos[1]} index={1} onOpen={openLightbox} layout="narrow" />
 
                   <p>
                     Naturally, this had to be automated. My friends were running a "casual distanced hackathon," and I
                     chose this as my project. Here's the hardware setup I used:
                   </p>
 
-                  <PhotoComponent photo={photos[2]} index={2} />
+                  <ArticlePhoto photo={photos[2]} index={2} onOpen={openLightbox} layout="narrow" />
 
                   <p>
                     Using the Kinect as an RGB camera, I was able to capture images and process them in OpenCV and

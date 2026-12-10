@@ -65,6 +65,7 @@ export default function BuildForm({ onBuilt }: BuildFormProps) {
 
   useEffect(() => {
     const saved = loadForm();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): restores the saved form after hydration
     if (saved.source) setSource(saved.source);
     if (saved.username) setUsername(saved.username);
     if (typeof saved.excludeBullet === 'boolean') setExcludeBullet(saved.excludeBullet);

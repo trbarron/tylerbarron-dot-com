@@ -1,6 +1,7 @@
 // The primary input during playback — large fixed button on mobile, Space key on desktop.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useFlash } from '~/hooks/useFlash';
 
 type FeedbackState = 'idle' | 'correct' | 'false_positive';
 
@@ -54,18 +55,8 @@ export function BlunderButton({
   isWhiteMove = true,
   isFastForward = false,
 }: BlunderButtonProps) {
-  const [feedback, setFeedback] = useState<FeedbackState>('idle');
-
-  // Flash feedback when a flag result comes in, reset when it clears (next move)
-  useEffect(() => {
-    if (!lastFlagResult) {
-      setFeedback('idle');
-      return;
-    }
-    setFeedback(lastFlagResult === 'correct' ? 'correct' : 'false_positive');
-    const timer = setTimeout(() => setFeedback('idle'), 600);
-    return () => clearTimeout(timer);
-  }, [lastFlagResult]);
+  // Flash feedback when a flag result comes in; it clears on the next move.
+  const feedback: FeedbackState = useFlash(lastFlagResult, 600) ?? 'idle';
 
   // During Black's move or fast-forward, show active style but no text/timer (cutscene)
   const isInactive = !isPreGame && (!isWhiteMove || isFastForward);

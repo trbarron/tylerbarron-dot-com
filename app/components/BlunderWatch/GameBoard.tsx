@@ -5,7 +5,8 @@
 // design-allow-file: color — the board's border flashes red on a missed blunder and
 // turns yellow while fast-forwarding: game feedback, not UI chrome.
 
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo } from 'react';
+import { useFlash } from '~/hooks/useFlash';
 import { Chess } from 'chess.js';
 
 const Chessboard = lazy(() => import('~/components/Chessboard'));
@@ -38,20 +39,13 @@ export function GameBoard({
   isFastForward,
   missedBlunderAt,
 }: GameBoardProps) {
-  const [isFlashingRed, setIsFlashingRed] = useState(false);
   const { fen, lastMove } = useMemo(
     () => positionAt(initialFen, moves, currentMoveIndex),
     [initialFen, moves, currentMoveIndex],
   );
 
   // Flash red on missed blunder
-  useEffect(() => {
-    if (missedBlunderAt && missedBlunderAt > 0) {
-      setIsFlashingRed(true);
-      const timer = setTimeout(() => setIsFlashingRed(false), 500);
-      return () => clearTimeout(timer);
-    }
-  }, [missedBlunderAt]);
+  const isFlashingRed = useFlash(missedBlunderAt && missedBlunderAt > 0 ? missedBlunderAt : null, 500) !== null;
 
   return (
     <div className="w-full">

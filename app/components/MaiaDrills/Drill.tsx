@@ -50,7 +50,9 @@ const NO_DRAWABLE = {};
 const NO_SHAPES: DrawShape[] = [];
 
 export default function Drill({ deckId, deck, completed, setCompleted, onExit }: DrillProps) {
-  const [queue, setQueue] = useState<number[]>([]);
+  // The queue is built once, from the progress at the start; later completions
+  // (here or elsewhere) shape the next round. A new deck remounts this (keyed by id).
+  const [queue, setQueue] = useState(() => initialQueue(deck.cards, completed));
   const [resetFailed, setResetFailed] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
   /** Wrong moves already tried on the current card. */
@@ -61,12 +63,7 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
   const [reviewing, setReviewing] = useState(false);
   const engineRef = useRef<StockfishPool | null>(null);
 
-  // The queue is built once, from the progress at the start; later completions
-  // (here or elsewhere) shape the next round.
-  const completedRef = useRef(completed);
-  completedRef.current = completed;
   useEffect(() => {
-    setQueue(initialQueue(deck.cards, completedRef.current));
     // Pick up what other devices completed since the deck was opened.
     let cancelled = false;
     void fetchCompleted(deckId).then((ids) => {
@@ -75,7 +72,7 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
     return () => {
       cancelled = true;
     };
-  }, [deckId, deck.cards, setCompleted]);
+  }, [deckId, setCompleted]);
 
   useEffect(() => () => engineRef.current?.terminate(), []);
 
@@ -174,9 +171,12 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
 
   const solved = deck.cards.filter((c) => completed.has(c.id)).length;
   const allSolved = deck.cards.length > 0 && solved === deck.cards.length;
-  useEffect(() => {
+  // Reviewing ends when a reset un-clears the deck (adjusting state on a change, not in an effect).
+  const [wasAllSolved, setWasAllSolved] = useState(allSolved);
+  if (allSolved !== wasAllSolved) {
+    setWasAllSolved(allSolved);
     if (!allSolved) setReviewing(false);
-  }, [allSolved]);
+  }
 
   const shapes = useMemo(() => {
     if (!card || !answer) return NO_SHAPES;

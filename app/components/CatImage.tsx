@@ -5,17 +5,10 @@ const ImageDisplay = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [timestamp, setTimestamp] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
-
+  // Effects only run in the browser; the server renders the loading skeleton.
   useEffect(() => {
-    setIsMounted(true);
-    return () => setIsMounted(false);
-  }, []);
-
-  useEffect(() => {
+    let cancelled = false;
     const fetchImage = async () => {
-      if (!isMounted) return;
-
       try {
         const response = await fetch(
           'https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/image',
@@ -25,22 +18,27 @@ const ImageDisplay = () => {
         }
         const responseData = await response.json();
         const data = JSON.parse(responseData.body);
+        if (cancelled) return;
         setImageData(data.image);
         setTimestamp(data.timestamp);
         setIsLoading(false);
       } catch (err) {
+        if (cancelled) return;
         setError((err as Error).message || 'An error occurred while loading the image');
         setIsLoading(false);
       }
     };
 
     fetchImage();
-  }, [isMounted]);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Skeleton during SSR and while the camera image fetches. The camera
   // produces 4:3 frames, so the placeholder reserves the same footprint to
   // avoid layout shift when the image arrives.
-  if (!isMounted || isLoading) {
+  if (isLoading) {
     return (
       <div className="mb-4 text-center">
         <div className="mx-auto aspect-[4/3] w-full animate-pulse border-2 border-black bg-gray-200" />

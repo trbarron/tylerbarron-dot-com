@@ -8,6 +8,7 @@ import type { CatSummaryData, CatDetailedData } from '~/types/catTracker';
 import { buildMeta } from '~/utils/seo';
 import Button from '~/components/Button';
 import Notice from '~/components/Notice';
+import { useNow } from '~/hooks/useNow';
 import { usePolling } from '~/hooks/usePolling';
 
 export function meta() {
@@ -28,7 +29,7 @@ export const loader = async () => {
     const data = await basicResponse.json();
     const basicData: CatSummaryData = JSON.parse(data.body);
 
-    return Response.json({ basicData });
+    return Response.json({ basicData, fetchedAt: Date.now() });
   } catch (error) {
     console.error('Error fetching data:', error);
     return Response.json({ error: 'Failed to load data' }, { status: 500 });
@@ -38,29 +39,17 @@ export const loader = async () => {
 export default function ChecoLiveTracker() {
   const loaderData = useLoaderData<{
     basicData: CatSummaryData | undefined;
+    fetchedAt?: number;
   }>();
   const basicData = loaderData.basicData;
   const [detailedData, setDetailedData] = useState<CatDetailedData | null>(null);
   const [showDetails, setShowDetails] = useState<boolean>(false);
   const [isDetailedLoading, setIsDetailedLoading] = useState<boolean>(false);
-  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
-
-  // All hooks must be called before any conditional returns
-  useEffect(() => {
-    let timer: NodeJS.Timeout | null = null;
-
-    if (basicData && basicData.is_present) {
-      timer = setInterval(() => {
-        setElapsedSeconds((prevSeconds) => prevSeconds + 1);
-      }, 1000);
-    } else {
-      setElapsedSeconds(0);
-    }
-
-    return () => {
-      if (timer) clearInterval(timer);
-    };
-  }, [basicData]);
+  // While the cat is in, the session clock keeps counting from when the data was fetched.
+  const fetchedAt = loaderData.fetchedAt ?? 0;
+  const present = Boolean(basicData?.is_present);
+  const now = useNow(present ? 1000 : null, fetchedAt);
+  const elapsedSeconds = present && fetchedAt ? Math.max(0, Math.floor((now - fetchedAt) / 1000)) : 0;
 
   const formatTime = (totalSeconds: number): string => {
     const hours = Math.floor(totalSeconds / 3600);

@@ -21,7 +21,8 @@ import DecisionLog from '~/components/RunescapeRascals/DecisionLog';
 import WorldMap, { RoadKey } from '~/components/RunescapeRascals/WorldMap';
 import Scorecard from '~/components/RunescapeRascals/Scorecard';
 import { Board, Routines } from '~/components/RunescapeRascals/Talk';
-import { ago, useNow } from '~/components/RunescapeRascals/format';
+import { ago } from '~/components/RunescapeRascals/format';
+import { useIsClient, useNow } from '~/hooks/useNow';
 
 export function meta() {
   return buildMeta({
@@ -48,7 +49,9 @@ const STALE_MS = 2 * 60 * 1000;
 export default function RunescapeRascals() {
   const initial = useLoaderData<typeof loader>();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(initial.snapshot);
-  const { now, mounted } = useNow(initial.loadedAt);
+  // The server renders with the snapshot's own time so the HTML matches, then the clock takes over.
+  const now = useNow(15_000, initial.loadedAt);
+  const mounted = useIsClient();
 
   usePolling(async () => {
     const res = await fetch('/api/runescapeRascals/snapshot');

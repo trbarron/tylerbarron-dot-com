@@ -28,6 +28,8 @@ export default function CollaborativeCheckmate() {
   const [playerId, setPlayerId] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
   const [availableGames, setAvailableGames] = useState<Game[]>([]);
+  /** When the list was fetched: ages are shown as of then, and update with each poll. */
+  const [fetchedAt, setFetchedAt] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -40,6 +42,7 @@ export default function CollaborativeCheckmate() {
       if (!response.ok) throw new Error(`Server responded with ${response.status}`);
       const data = await response.json();
       setAvailableGames(data.games || []);
+      setFetchedAt(Date.now());
       setError(null);
     } catch (err) {
       console.error('Failed to fetch available games:', err);
@@ -51,7 +54,7 @@ export default function CollaborativeCheckmate() {
 
   // Format the time difference
   const formatTimeSince = (timestampMs: number) => {
-    const diffSeconds = Math.max(0, Math.floor((Date.now() - timestampMs) / 1000));
+    const diffSeconds = Math.max(0, Math.floor((fetchedAt - timestampMs) / 1000));
 
     if (diffSeconds < 60) {
       return `${diffSeconds} seconds ago`;
