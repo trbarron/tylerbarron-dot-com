@@ -150,10 +150,57 @@ jobs:
       - name: 🖼 Check OG cards match posts
         run: node scripts/check-og-images.mjs
 
+  journeys:
+    name: 🧭 Journeys
+    # Pinned: Playwright's --with-deps asks for font packages that Ubuntu 26.04
+    # (ubuntu-latest since late 2026) no longer ships. Move up once Playwright
+    # supports it.
+    runs-on: ubuntu-24.04
+    # Every feature journey (scripts/journeys/), clicked through in Chromium at
+    # desktop and phone width. Each run starts its own dev server and a scratch
+    # in-memory redis-server, so no secrets and no shared database. The
+    # screenshots and report.json are uploaded whether or not it passes.
+    timeout-minutes: 20
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+
+      - name: ⎔ Setup node + deps
+        uses: ./.github/actions/setup
+
+      - name: 🔑 Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: 🗄 Browser cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      # The journeys start their own redis-server on a free port; stop the
+      # service the package starts so nothing else answers.
+      - name: 📥 Chromium and redis-server
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends redis-server
+          sudo systemctl stop redis-server || true
+
+      - name: 🧭 Run every journey
+        run: npm run verify -- --journey all --out "$RUNNER_TEMP/verify-page"
+
+      - name: 📸 Upload evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: journeys
+          path: ${{ runner.temp }}/verify-page
+          retention-days: 14
+
   deploy:
     name: 🚀 Deploy
     runs-on: ubuntu-latest
-    needs: [lint, format, typecheck, test, design, lambda-deps, og-cards]
+    needs: [lint, format, typecheck, test, design, lambda-deps, og-cards, journeys]
     # Only main deploys. PRs run the checks above and stop here, so a PR
     # can never publish assets or overwrite production.
     if: github.ref == 'refs/heads/main'
