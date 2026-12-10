@@ -101,8 +101,12 @@ async function checkInBrowser(browser, route, width) {
   // Let client-side requests (leaderboards, data files) finish so their failures are seen.
   const settle = () => page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   try {
-    await readyForCapture(page, waitFor);
+    // Wait for the client code to load and hydrate before readyForCapture
+    // touches the DOM (it sets images to eager loading); changing attributes
+    // first shows up as a hydration mismatch that isn't the page's fault.
+    await page.waitForLoadState('load');
     await settle();
+    await readyForCapture(page, waitFor);
     for (const selector of clicks) {
       await page.locator(selector).first().click({ timeout: 10_000 });
       await readyForCapture(page);
