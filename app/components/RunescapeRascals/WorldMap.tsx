@@ -2,7 +2,7 @@ import type { Bot, Route, Snapshot } from '~/utils/runescapeRascals/types';
 import walkedRoutes from '~/utils/runescapeRascals/walked-routes.json';
 import { partyViewport, insideMap, pathInView } from '~/utils/runescapeRascals/mapViewport';
 import mapBounds from '~/utils/runescapeRascals/world-map.json';
-import { Marker } from './markers';
+import { Marker } from '~/components/ChartMarkers';
 
 const W = 480;
 
@@ -106,7 +106,7 @@ export function RoadKey() {
           <line x1={2} y1={5} x2={20} y2={5} stroke="#fff" strokeWidth={5.5} strokeLinecap="round" />
           <line x1={2} y1={5} x2={20} y2={5} stroke={ROAD_STROKE} strokeWidth={3} strokeLinecap="round" />
         </svg>
-        road they walk (thicker = more)
+        Thicker roads mean more trips
       </span>
     </p>
   );

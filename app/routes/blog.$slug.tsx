@@ -116,17 +116,22 @@ export default function BlogPost() {
   const commentsEnabled = frontmatter.comments !== false;
   // `ai: no` frontmatter adds a note under the post. YAML reads a bare `no` as the string "no".
   const writtenWithoutAi = frontmatter.ai === 'no' || frontmatter.ai === false;
+  // `wide: true` gives structured posts (like annual goals sheets) a wider container matching /writing.
+  const isWide = frontmatter.wide === true || frontmatter.wide === 'true';
+  const containerWidth = isWide ? 'max-w-5xl' : 'max-w-4xl';
 
   return (
     <div className="font-neo relative z-10 flex min-h-screen flex-col">
       <Navbar />
-      <div className="flex-grow py-8">
-        <article className="mx-auto mb-8 max-w-4xl bg-white/95 px-6 py-8 backdrop-blur-sm lg:px-12">
-          <header className="mb-8 pb-8">
-            <h1 className="font-neo mb-6 text-center text-5xl leading-none font-extrabold tracking-tight text-black lg:text-6xl">
+      <main className="flex-grow py-8">
+        <article
+          className={`mx-auto mb-8 ${containerWidth} bg-white/95 px-6 py-8 backdrop-blur-sm ${isWide ? 'lg:px-10' : 'lg:px-12'}`}
+        >
+          <header className={isWide ? 'mb-6 pb-2' : 'mb-8 pb-8'}>
+            <h1 className="font-neo mb-4 text-center text-4xl leading-none font-extrabold tracking-tight text-black lg:mb-6 lg:text-6xl">
               {frontmatter.title.toUpperCase()}
             </h1>
-            <div className="font-neo mb-6 text-center text-lg font-semibold tracking-wide text-black">
+            <div className="font-neo mb-4 text-center text-lg font-semibold tracking-wide text-black lg:mb-6">
               {new Date(frontmatter.date)
                 .toLocaleDateString('en-US', {
                   year: 'numeric',
@@ -139,7 +144,7 @@ export default function BlogPost() {
             <div className="w-full border-t-4 border-black"></div>
           </header>
 
-          <div className="prose prose-lg prose-headings:font-neo prose-headings:font-extrabold prose-headings:text-black prose-headings:uppercase prose-headings:tracking-tight prose-headings:border-b-2 prose-headings:border-accent prose-headings:pb-2 prose-p:font-neo prose-p:text-black prose-p:leading-relaxed prose-p:font-medium prose-p:text-lg prose-strong:text-black prose-strong:font-extrabold prose-a:text-black prose-a:no-underline prose-a:border-b-2 prose-a:border-black prose-a:pb-0.5 prose-a:font-semibold prose-a:transition-all prose-a:hover:bg-accent prose-a:hover:text-white prose-a:hover:border-accent prose-a:hover:px-1 prose-a:hover:-mx-1 prose-li:font-neo prose-li:text-black prose-li:font-medium prose-li:text-lg prose-li:my-1 prose-ul:font-neo prose-ul:text-black prose-ul:ml-6 prose-ul:my-4 prose-ul:list-disc prose-ul:pl-2 prose-ol:font-neo prose-ol:text-black prose-ol:ml-6 prose-ol:my-4 prose-ol:list-decimal prose-ol:pl-2 prose-code:bg-neutral-100 prose-code:text-black prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-code:px-1.5 prose-code:py-0.5 prose-pre:bg-neutral-100 prose-pre:text-black prose-pre:border-l-4 prose-pre:border-black prose-pre:font-mono prose-pre:text-sm prose-blockquote:border-l-4 prose-blockquote:border-accent prose-blockquote:bg-gray-100 prose-blockquote:font-neo prose-blockquote:pl-4 prose-blockquote:py-2 prose-blockquote:font-semibold prose-blockquote:text-lg prose-blockquote:not-italic prose-blockquote:before:content-none prose-blockquote:after:content-none prose-img:border-2 prose-img:border-black prose-img:transition-all prose-table:border-2 prose-table:border-black prose-table:font-neo prose-table:bg-white prose-table:font-medium prose-th:bg-black prose-th:text-white prose-th:border prose-th:border-black prose-th:font-bold prose-th:uppercase prose-td:border prose-td:border-black prose-td:px-2 prose-td:py-1 mx-auto max-w-none tracking-normal">
+          <div className="prose mx-auto max-w-none tracking-normal">
             <PostBody slug={slug} />
           </div>
           {writtenWithoutAi && (
@@ -152,7 +157,7 @@ export default function BlogPost() {
         {(newer || older) && (
           <nav
             aria-label="More posts"
-            className="mx-auto mb-8 grid max-w-4xl grid-cols-1 gap-4 px-6 md:grid-cols-2 lg:px-0"
+            className={`mx-auto mb-8 grid ${containerWidth} grid-cols-1 gap-4 px-6 md:grid-cols-2 lg:px-0`}
           >
             {newer && <PostNavCard {...newer} direction="newer" />}
             {older && <PostNavCard {...older} direction="older" />}
@@ -160,14 +165,16 @@ export default function BlogPost() {
         )}
 
         {commentsEnabled && (
-          <section className="mx-auto mb-8 max-w-4xl bg-white/95 px-6 py-8 backdrop-blur-sm lg:px-12">
+          <section
+            className={`mx-auto mb-8 ${containerWidth} bg-white/95 px-6 py-8 backdrop-blur-sm ${isWide ? 'lg:px-10' : 'lg:px-12'}`}
+          >
             <h2 className="font-neo mb-6 border-b-4 border-black pb-2 text-2xl font-extrabold tracking-tight text-black uppercase">
               Comments
             </h2>
             <Giscus term={slug} />
           </section>
         )}
-      </div>
+      </main>
       <Footer />
     </div>
   );

@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useState, type PointerEvent } from 'react';
 import { data, Link, useLoaderData } from 'react-router';
 import { buttonClass } from '~/components/Button';
+import { ChartPoint, SHAPES, Swatch } from '~/components/ChartMarkers';
 import Footer from '~/components/Footer';
 import { Navbar } from '~/components/Navbar';
 import Panel from '~/components/Panel';
+import VampireSurvivorsTitle from '~/components/VampireSurvivorsTitle';
 import { buildMeta } from '~/utils/seo';
 import { readLeaderboard } from '~/utils/vampireSurvivors/leaderboard.server';
 import snapshot from '~/utils/vampireSurvivors/snapshot.json';
@@ -23,6 +25,9 @@ function clock(seconds: number) {
 
 type Score = (typeof snapshot.scores)[number];
 
+const shapes: Record<string, (typeof SHAPES)[number]> = { bot: 'circle', rl: 'triangle', human: 'diamond' };
+const layers: Record<string, number> = { bot: 0, rl: 1, human: 2 };
+
 export const headers = () => ({ 'Cache-Control': 'no-store' });
 
 export async function loader() {
@@ -32,31 +37,79 @@ export async function loader() {
 function ScorePlot({ scores }: { scores: Score[] }) {
   const [selected, select] = useState(0);
   const score = scores[selected] ?? scores[0];
-  const minutesPerTick = Math.ceil(Math.max(960, ...scores.map((entry) => entry.time)) / 240);
   const killsPerTick = 1000 * Math.ceil(Math.max(3000, ...scores.map((entry) => entry.kills)) / 3000);
-  const survivalSteps = [0, 1, 2, 3, 4].map((tick) => tick * minutesPerTick);
+  // Games end by 30:00, so the axis always spans the whole game.
+  const survivalSteps = [0, 5, 10, 15, 20, 25, 30];
   const killSteps = [0, 1, 2, 3].map((tick) => tick * killsPerTick);
-  const maxSeconds = 240 * minutesPerTick;
+  const maxSeconds = 1800;
   const maxKills = 3 * killsPerTick;
+  const ordered = scores
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => (layers[a.entry.kind] ?? 2) - (layers[b.entry.kind] ?? 2));
+
+  const pick = (event: PointerEvent<HTMLDivElement>, cycleStack: boolean) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (!box.width || !box.height || !scores.length) return;
+    const px = event.clientX - box.left;
+    const py = event.clientY - box.top;
+    const distance = (entry: Score) => {
+      const dx = (entry.time / maxSeconds) * box.width - px;
+      const dy = (1 - entry.kills / maxKills) * box.height - py;
+      return Math.hypot(dx, dy);
+    };
+    let bestIndex = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < scores.length; i++) {
+      const d = distance(scores[i]);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIndex = i;
+      }
+    }
+    if (!cycleStack && bestDist > 28) return;
+    if (cycleStack) {
+      const target = scores[bestIndex];
+      const stacked = scores
+        .map((entry, index) => ({ entry, index }))
+        .filter(({ entry }) => {
+          const dx = ((entry.time - target.time) / maxSeconds) * box.width;
+          const dy = ((entry.kills - target.kills) / maxKills) * box.height;
+          return Math.hypot(dx, dy) <= 6;
+        })
+        .map(({ index }) => index);
+      const current = stacked.indexOf(selected);
+      if (stacked.length > 1 && current >= 0) {
+        select(stacked[(current + 1) % stacked.length]);
+        return;
+      }
+    }
+    select(bestIndex);
+  };
+
   return (
     <div className="p-3 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
         <span>Enemies defeated</span>
         <span className="flex gap-3">
-          <span>
-            <span aria-hidden="true" className="mr-1 inline-block size-2 rounded-full bg-black" />
-            Bots
+          <span className="inline-flex items-center gap-1">
+            <Swatch index={SHAPES.indexOf('circle')} /> Bots
           </span>
-          <span>
-            <span aria-hidden="true" className="mr-1 inline-block size-2 rotate-45 border border-black bg-white" />
-            Humans
+          <span className="inline-flex items-center gap-1">
+            <Swatch index={SHAPES.indexOf('triangle')} muted /> RL
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Swatch index={SHAPES.indexOf('diamond')} inverted /> Humans
           </span>
         </span>
       </div>
       <div
         role="group"
         aria-label="Survival time and enemies defeated by player"
-        className="relative mx-9 mt-4 h-52 border-b-2 border-l-2 border-black sm:h-64"
+        onPointerMove={(event) => {
+          if (event.pointerType === 'mouse') pick(event, false);
+        }}
+        onPointerDown={(event) => pick(event, true)}
+        className="relative mx-9 mt-4 h-52 cursor-crosshair border-b-2 border-l-2 border-black sm:h-64"
       >
         {/* Plot coordinates come from the score data. */}
         {/* eslint-disable react/forbid-dom-props */}
@@ -82,30 +135,29 @@ function ScorePlot({ scores }: { scores: Score[] }) {
             {minutes}:00
           </span>
         ))}
-        {scores.map((entry, index) => (
-          <button
+        {ordered.map(({ entry, index }) => (
+          <ChartPoint
             key={`${entry.kind}:${entry.name}`}
-            type="button"
-            aria-label={`${entry.name}, ${clock(entry.time)}, ${number.format(entry.kills)} kills`}
-            aria-pressed={index === selected}
+            label={`${entry.name}, ${clock(entry.time)}, ${number.format(entry.kills)} kills`}
+            selected={index === selected}
             title={entry.name}
-            onClick={() => select(index)}
-            onFocus={() => select(index)}
-            className={`group absolute grid size-6 -translate-x-1/2 translate-y-1/2 cursor-pointer place-items-center border-0 bg-transparent p-0 outline-none hover:bg-transparent ${index === selected ? 'z-10' : ''}`}
-            style={{ left: `${(100 * entry.time) / maxSeconds}%`, bottom: `${(100 * entry.kills) / maxKills}%` }}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-2.5 border outline-offset-2 outline-black group-hover:outline-2 group-focus-visible:outline-2 ${entry.kind === 'bot' ? 'rounded-full border-white bg-black' : 'rotate-45 border-black bg-white'} ${index === selected ? 'ring-1 ring-black' : ''}`}
-            />
-          </button>
+            onSelect={() => select(index)}
+            shape={shapes[entry.kind] ?? 'diamond'}
+            inverted={entry.kind === 'human'}
+            muted={entry.kind === 'rl'}
+            pointerEvents="none"
+            left={(100 * entry.time) / maxSeconds}
+            bottom={(100 * entry.kills) / maxKills}
+          />
         ))}
         {/* eslint-enable react/forbid-dom-props */}
       </div>
       <p className="mt-6 mb-2 text-center font-mono text-xs">Survival time</p>
       <p className="m-0 border-2 border-black bg-gray-50 p-2 font-mono text-xs" aria-live="polite">
-        {score.name} · {clock(score.time)} · {number.format(score.kills)} kills · level {score.level} · seed{' '}
-        {score.seed ?? 'unknown'}
+        {score.name} · {clock(score.time)} · {number.format(score.kills)} kills · level {score.level} ·{' '}
+        {score.seedGame
+          ? `mean of 192 seeds · seed ${score.seedGame.seed}: ${clock(score.seedGame.time)}`
+          : `${score.mode.toLowerCase()} · seed ${score.seed ?? 'unknown'}`}
       </p>
     </div>
   );
@@ -120,22 +172,28 @@ export default function VampireSurvivors() {
     <div className="relative z-10 flex min-h-screen flex-col">
       <Navbar />
       <main className="font-neo mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4 text-black">
-        <header className="border-4 border-black bg-white p-4 sm:p-6">
-          <h1 className="m-0 text-3xl leading-none font-extrabold tracking-tight uppercase sm:text-5xl">{title}</h1>
-          <a
-            className={`${buttonClass({ variant: 'primary', size: 'sm' })} mt-4`}
-            href="https://poncle.itch.io/vampire-survivors"
-          >
-            Play the browser demo
-          </a>
-          <Link className={`${buttonClass({ variant: 'secondary', size: 'sm' })} mt-4 ml-2`} to="/vampire-survivors/rl">
-            RL training
-          </Link>
+        <header className="flex flex-col gap-4 border-4 border-black bg-white p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          <VampireSurvivorsTitle title={title} />
+          <div className="grid gap-2 sm:flex sm:flex-wrap lg:shrink-0">
+            <a
+              className={buttonClass({ variant: 'primary', size: 'sm' })}
+              href="https://poncle.itch.io/vampire-survivors"
+            >
+              Play browser demo
+            </a>
+            <Link className={buttonClass({ variant: 'secondary', size: 'sm' })} to="/vampire-survivors/rl">
+              RL training
+            </Link>
+          </div>
         </header>
 
-        <Panel title="High scores">
+        <Panel
+          title="High scores"
+          subtitle="Agents: mean over 192 fresh seeds (451001–451192). Humans and older bots: one game."
+          dark
+        >
           {!leaderboardAvailable && (
-            <p className="m-0 border-b px-4 py-2 text-sm">Live player scores are temporarily unavailable.</p>
+            <p className="m-0 border-b px-4 py-2 text-sm">Live player scores are unavailable.</p>
           )}
           <ScorePlot scores={scores} />
           <details className="border-t-2 border-black">
@@ -146,7 +204,18 @@ export default function VampireSurvivors() {
               <table className="w-full border-collapse border-0 text-sm">
                 <thead className={header}>
                   <tr>
-                    {['Rank', 'Player', 'Time', 'Kills', 'Level', 'Seed', 'Mode'].map((column) => (
+                    {[
+                      'Rank',
+                      'Player',
+                      'Survival',
+                      'Kills',
+                      'Level',
+                      'Measured',
+                      'Seed',
+                      'Seed 81404',
+                      'Reached 21:00',
+                      'Reached 26:00',
+                    ].map((column) => (
                       <th key={column} scope="col" className={cell}>
                         {column}
                       </th>
@@ -168,8 +237,11 @@ export default function VampireSurvivors() {
                       <td className={cell}>{clock(score.time)}</td>
                       <td className={cell}>{number.format(score.kills)}</td>
                       <td className={cell}>{score.level}</td>
-                      <td className={cell}>{score.seed ?? '—'}</td>
                       <td className={cell}>{score.mode}</td>
+                      <td className={cell}>{score.seedGame ? '—' : (score.seed ?? '—')}</td>
+                      <td className={cell}>{score.seedGame ? clock(score.seedGame.time) : '—'}</td>
+                      <td className={cell}>{score.reached21 === null ? '—' : `${score.reached21} of 192`}</td>
+                      <td className={cell}>{score.reached26 === null ? '—' : `${score.reached26} of 192`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -178,7 +250,7 @@ export default function VampireSurvivors() {
           </details>
         </Panel>
 
-        <Panel title="Bot run">
+        <Panel title="Bot run" subtitle="Direct PPO v8 · update 720 on seed 81404: 20:34, level 22, 3,776 kills.">
           <iframe
             className="block aspect-video w-full bg-black"
             src={`https://www.youtube.com/embed/${snapshot.youtubeId}`}
