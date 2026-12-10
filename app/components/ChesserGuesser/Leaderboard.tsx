@@ -10,9 +10,11 @@ import Panel from '~/components/Panel';
 interface LeaderboardProps {
   currentUsername?: string;
   date?: string;
+  /** Changing it fetches again now, rather than at the next poll (e.g. once the player finishes). */
+  refreshKey?: string;
 }
 
-export function Leaderboard({ currentUsername, date }: LeaderboardProps) {
+export function Leaderboard({ currentUsername, date, refreshKey }: LeaderboardProps) {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [totalPlayers, setTotalPlayers] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -41,7 +43,9 @@ export function Leaderboard({ currentUsername, date }: LeaderboardProps) {
     }
   }, [date, currentUsername]);
 
-  usePolling(fetchLeaderboard, 60_000, { restartKey: `${date ?? ''}|${currentUsername ?? ''}` });
+  usePolling(fetchLeaderboard, 60_000, {
+    restartKey: `${date ?? ''}|${currentUsername ?? ''}|${refreshKey ?? ''}`,
+  });
 
   const getMedalEmoji = (rank: number): string => {
     if (rank === 1) return '🥇';

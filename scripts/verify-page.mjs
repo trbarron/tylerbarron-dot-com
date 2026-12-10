@@ -40,7 +40,7 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { startDevServer, stopDevServer } from './lib/dev-server.mjs';
 import { doctor } from './lib/doctor.mjs';
-import { loadFeature, runJourney } from './lib/journeys.mjs';
+import { loadFeature, runJourney, warmUp } from './lib/journeys.mjs';
 import { settle, watchPage } from './lib/page-watch.mjs';
 import { startScratchRedis, stopScratchRedis } from './lib/scratch-redis.mjs';
 import { readCaptureConfig, captureWidths, widthLabel, readyForCapture } from './lib/pr-screenshots.mjs';
@@ -186,13 +186,15 @@ try {
       report.push({ route, check: `browser ${widthLabel(width)}`, problems, screenshot });
     }
   }
-  for (const feature of features)
+  for (const feature of features) {
+    await warmUp(browser, local, feature);
     for (const name of feature.selected)
       for (const width of widths) {
         const result = await runJourney({ browser, origin: local, feature, name, width, out, redis });
         journeyResults.push(result);
         if (!asJson) printJourney(result);
       }
+  }
 } finally {
   await cleanup();
 }
