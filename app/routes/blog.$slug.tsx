@@ -123,7 +123,7 @@ export default function BlogPost() {
   return (
     <div className="font-neo relative z-10 flex min-h-screen flex-col">
       <Navbar />
-      <div className="flex-grow py-8">
+      <main className="flex-grow py-8">
         <article
           className={`mx-auto mb-8 ${containerWidth} bg-white/95 px-6 py-8 backdrop-blur-sm ${isWide ? 'lg:px-10' : 'lg:px-12'}`}
         >
@@ -174,7 +174,7 @@ export default function BlogPost() {
             <Giscus term={slug} />
           </section>
         )}
-      </div>
+      </main>
       <Footer />
     </div>
   );
