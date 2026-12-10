@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 const CLAMP: Record<number, string> = { 1: 'line-clamp-1', 2: 'line-clamp-2', 3: 'line-clamp-3' };
 
@@ -15,10 +15,11 @@ interface ClampProps {
   children: ReactNode;
 }
 
-/** Text cut to a few lines, with a "more" toggle that only appears when enough was cut to be worth it. */
-export default function Clamp({ lines = 2, className = '', children }: ClampProps) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [open, setOpen] = useState(false);
+/**
+ * Whether `ref`'s text runs past `lines` (plus a grace line), measured on
+ * every change to `content` and on resize.
+ */
+function useCutsLines(ref: RefObject<HTMLElement | null>, lines: number, content: ReactNode): boolean {
   // Clamped until measured, so the server render and first paint match the common case.
   const [cut, setCut] = useState(true);
 
@@ -35,7 +36,15 @@ export default function Clamp({ lines = 2, className = '', children }: ClampProp
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [children, lines]);
+  }, [ref, content, lines]);
+  return cut;
+}
+
+/** Text cut to a few lines, with a "more" toggle that only appears when enough was cut to be worth it. */
+export default function Clamp({ lines = 2, className = '', children }: ClampProps) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  const cut = useCutsLines(ref, lines, children);
 
   return (
     <span className={`block ${className}`}>
