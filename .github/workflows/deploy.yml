@@ -152,7 +152,10 @@ jobs:
 
   journeys:
     name: 🧭 Journeys
-    runs-on: ubuntu-latest
+    # Pinned: Playwright's --with-deps asks for font packages that Ubuntu 26.04
+    # (ubuntu-latest since late 2026) no longer ships. Move up once Playwright
+    # supports it.
+    runs-on: ubuntu-24.04
     # Every feature journey (scripts/journeys/), clicked through in Chromium at
     # desktop and phone width. Each run starts its own dev server and a scratch
     # in-memory redis-server, so no secrets and no shared database. The
