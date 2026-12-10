@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useIsClient } from '~/hooks/useNow';
 import { loadForm, saveForm } from '~/utils/maiaDrills/localStorage';
 import { DEFAULT_SETTINGS, LIMITS, type AnalysisSettings, type Deck, type GameSource } from '~/utils/maiaDrills/types';
 import { isHandheld } from '~/utils/maiaDrills/device';
@@ -53,25 +54,42 @@ function fromFields(fields: Record<NumberField, string>): { maxGames: number; se
   };
 }
 
+/** The form as this browser last left it, or the defaults when `restore` is false (server render, hydration). */
+function initialForm(restore: boolean) {
+  const defaults = {
+    source: 'lichess' as GameSource,
+    username: '',
+    excludeBullet: true,
+    fields: toFields(200, DEFAULT_SETTINGS),
+  };
+  if (!restore) return defaults;
+  const saved = loadForm();
+  return {
+    source: saved.source || defaults.source,
+    username: saved.username || '',
+    excludeBullet: typeof saved.excludeBullet === 'boolean' ? saved.excludeBullet : defaults.excludeBullet,
+    // A phone runs everything on the CPU, so a first run there starts smaller.
+    fields: toFields(saved.maxGames ?? (isHandheld() ? 50 : 200), { ...DEFAULT_SETTINGS, ...saved.settings }),
+  };
+}
+
 export default function BuildForm({ onBuilt }: BuildFormProps) {
-  const [source, setSource] = useState<GameSource>('lichess');
-  const [username, setUsername] = useState('');
-  const [excludeBullet, setExcludeBullet] = useState(true);
+  // The saved form lives in this browser, so the server renders the defaults;
+  // once hydrated, the fields start over from what was saved.
+  const restore = useIsClient();
+  return <BuildFields key={restore ? 'saved' : 'defaults'} onBuilt={onBuilt} restore={restore} />;
+}
+
+function BuildFields({ onBuilt, restore }: BuildFormProps & { restore: boolean }) {
+  const [initial] = useState(() => initialForm(restore));
+  const [source, setSource] = useState<GameSource>(initial.source);
+  const [username, setUsername] = useState(initial.username);
+  const [excludeBullet, setExcludeBullet] = useState(initial.excludeBullet);
   // Numbers are edited as text and clamped when a run starts, so typing "150"
   // isn't snapped to the minimum after the first keystroke.
-  const [fields, setFields] = useState<Record<NumberField, string>>(toFields(200, DEFAULT_SETTINGS));
+  const [fields, setFields] = useState<Record<NumberField, string>>(initial.fields);
 
   const run = useAnalysisRun();
-
-  useEffect(() => {
-    const saved = loadForm();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- legacy (useEffect migration): restores the saved form after hydration
-    if (saved.source) setSource(saved.source);
-    if (saved.username) setUsername(saved.username);
-    if (typeof saved.excludeBullet === 'boolean') setExcludeBullet(saved.excludeBullet);
-    // A phone runs everything on the CPU, so a first run there starts smaller.
-    setFields(toFields(saved.maxGames ?? (isHandheld() ? 50 : 200), { ...DEFAULT_SETTINGS, ...saved.settings }));
-  }, []);
 
   const setField = (key: NumberField) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setFields((f) => ({ ...f, [key]: e.target.value }));
