@@ -13,6 +13,9 @@
 //   unpkg-hosted engine), and Timer.tsx uses a blob worker. Maia Drills' worker
 //   does the same with onnxruntime-web from jsDelivr, which then imports its
 //   own .mjs loader from there, hence jsDelivr in script-src.
+// - The image CDN (VITE_CDN_URL) in img-src and media-src: in production it is
+//   the site's own origin, but a dev server with the production .env loads
+//   images from there cross-origin.
 
 /**
  * Pages whose document is allowed eval. A policy belongs to a document, not a
@@ -28,14 +31,27 @@ export function allowsEval(pathname: string): boolean {
   return EVAL_PAGES.has(pathname.toLowerCase().replace(/\/+$/, ''));
 }
 
+/** The origin getImageUrl() serves from, if one is configured. */
+function cdnOrigin(): string {
+  const url = import.meta.env.VITE_CDN_URL;
+  if (!url) return '';
+  try {
+    return new URL(url).origin;
+  } catch {
+    return '';
+  }
+}
+
 export function contentSecurityPolicy(pathname: string): string {
   const evalGrant = allowsEval(pathname) ? "'unsafe-eval'" : "'wasm-unsafe-eval'";
+  // 'self', plus the image CDN when it is another origin.
+  const self = ["'self'", cdnOrigin()].filter(Boolean);
   return [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline' ${evalGrant} blob: https://www.googletagmanager.com https://unpkg.com https://cdn.jsdelivr.net https://giscus.app`,
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com",
+    ['img-src', ...self, 'data: blob: https://www.googletagmanager.com https://*.google-analytics.com'].join(' '),
     "font-src 'self'",
     [
       "connect-src 'self' blob:",
@@ -52,7 +68,7 @@ export function contentSecurityPolicy(pathname: string): string {
       // the model URL with a redirect to its storage CDN on *.hf.co.
       'https://lichess.org https://api.chess.com https://huggingface.co https://*.hf.co',
     ].join(' '),
-    "media-src 'self'",
+    ['media-src', ...self].join(' '),
     'frame-src https://www.youtube.com https://giscus.app',
     "object-src 'none'",
     "base-uri 'self'",
