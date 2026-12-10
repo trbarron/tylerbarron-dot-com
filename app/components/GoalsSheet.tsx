@@ -129,7 +129,7 @@ export function GoalsYearNav({ currentYear, aside }: GoalsYearNavProps) {
   const activePlans = GOAL_YEARS.filter((entry) => entry.kind === 'goals');
 
   const reviewTabClass = 'w-full px-2 sm:w-auto sm:px-3 no-underline';
-  const liveTabClass = 'flex-1 sm:flex-none px-2.5 sm:px-3 no-underline';
+  const goalsTabClass = 'flex-1 sm:flex-none px-2.5 sm:px-3 whitespace-nowrap no-underline';
 
   return (
     <nav
@@ -176,14 +176,7 @@ export function GoalsYearNav({ currentYear, aside }: GoalsYearNavProps) {
             <div className="flex items-center gap-1.5 sm:contents">
               {activePlans.map((entry) => {
                 const active = entry.year === currentYear;
-                const label = (
-                  <>
-                    <span>{entry.year}</span>
-                    <span className="border border-current px-1 py-0.5 font-mono text-[10px] leading-none font-bold">
-                      LIVE
-                    </span>
-                  </>
-                );
+                const label = `${entry.year} Goals`;
                 if (active) {
                   return (
                     <span
@@ -192,7 +185,7 @@ export function GoalsYearNav({ currentYear, aside }: GoalsYearNavProps) {
                       className={buttonClass({
                         variant: 'primary',
                         size: 'sm',
-                        className: `cursor-default ${liveTabClass}`,
+                        className: `cursor-default ${goalsTabClass}`,
                       })}
                     >
                       {label}
@@ -203,7 +196,7 @@ export function GoalsYearNav({ currentYear, aside }: GoalsYearNavProps) {
                   <Link
                     key={entry.year}
                     to={entry.href}
-                    className={buttonClass({ variant: 'secondary', size: 'sm', className: liveTabClass })}
+                    className={buttonClass({ variant: 'secondary', size: 'sm', className: goalsTabClass })}
                   >
                     {label}
                   </Link>
@@ -540,8 +533,8 @@ export function GoalsBoard({ year, intro, categories }: GoalsBoardProps) {
                 )}
                 <ul className="divide-y divide-neutral-300">
                   {group.items.map((item, iIdx) => (
-                    <li key={iIdx} className="flex items-start gap-2.5 px-3 py-3 sm:gap-3 sm:px-4">
-                      <span aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 border-2 border-black bg-white" />
+                    <li key={iIdx} className="flex items-start gap-3 px-3 py-3 sm:px-4">
+                      <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 bg-black" />
                       <div className="min-w-0 flex-1">
                         <div
                           className={`font-neo text-[15px] leading-snug font-semibold text-black ${INLINE_LINK_CLASS}`}

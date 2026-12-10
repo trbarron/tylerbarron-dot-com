@@ -88,7 +88,7 @@ describe('GoalsReview', () => {
 });
 
 describe('GoalsBoard', () => {
-  it('renders forward-looking goals with LIVE marker and previous year link', () => {
+  it('renders forward-looking goals as a static list without checkboxes or LIVE labels', () => {
     const html = render(
       <GoalsBoard
         year="2026"
@@ -106,7 +106,8 @@ describe('GoalsBoard', () => {
       />,
     );
 
-    expect(html).toContain('LIVE');
+    expect(html).toContain('2026 Goals');
+    expect(html).not.toContain('LIVE');
     expect(html).toContain('Learn to DJ');
     expect(html).toContain('Record a 30 minute set');
     expect(html).toContain('2025 Goals Review');
