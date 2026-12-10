@@ -4,6 +4,7 @@
 // deadline decides the move, running Stockfish here when teammates disagree.
 // Layout and concurrency: docs/collaborative-checkmate.md.
 
+import { randomUUID } from 'node:crypto';
 import { openGames } from '~/utils/multiplayer/openGames.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { scoreValue } from '~/utils/chess/stockfish';
@@ -24,7 +25,7 @@ import {
   type Game,
   type MoveJudge,
 } from './rules';
-import { GamePhase, type PlayerAction, type PublicGame } from './types';
+import type { PlayerAction, PublicGame } from './types';
 
 const PREFIX = 'collaborativeCheckmate';
 const TTL_MS = 24 * 60 * 60 * 1000;
@@ -51,6 +52,13 @@ redis.call('HSET', KEYS[1], 'data', ARGV[2], 'version', tostring((tonumber(v) or
 redis.call('PEXPIRE', KEYS[1], ARGV[3])
 return 1`;
 
+// Delete the decision lock only if this request's token still owns it.
+const UNLOCK_SCRIPT = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  return redis.call('DEL', KEYS[1])
+end
+return 0`;
+
 interface Loaded {
   game: Game | null;
   version: string;
@@ -70,20 +78,21 @@ async function load(id: string): Promise<Loaded> {
 
 /**
  * Apply `change` to the stored game and save it, retrying on a concurrent
- * save. Returns the stored game afterwards (unchanged when `change` returns
- * its input).
+ * save. Returns `{ game, saved }`: `saved` is true only when this call's
+ * compare-and-set wrote the change, so callers can trigger one-time side
+ * effects (stats, lobby removal) without double-counting under concurrent polls.
  */
 async function update(
   id: string,
   change: (game: Game | null, seen: Record<string, number>) => Game | null,
-): Promise<Game | null> {
+): Promise<{ game: Game | null; saved: boolean }> {
   const redis = getRedisClient();
   for (let attempt = 0; attempt < 8; attempt++) {
     const { game, version, seen } = await load(id);
     const next = change(game, seen);
-    if (!next || next === game) return game;
+    if (!next || next === game) return { game, saved: false };
     const saved = await redis.eval(CAS_SCRIPT, 1, gameKey(id), version, JSON.stringify(next), String(TTL_MS));
-    if (saved === 1) return next;
+    if (saved === 1) return { game: next, saved: true };
   }
   throw new Error('The game is busy. Try again.');
 }
@@ -140,43 +149,42 @@ async function advance(id: string, loaded: Loaded): Promise<Game | null> {
 
   if (vacateStale(game, loaded.seen, now) !== game) {
     // Re-checked against fresh presence on every retry, so a player who just sat down isn't dropped.
-    game = await update(id, (g, seen) => (g ? vacateStale(g, seen, Date.now()) : g));
+    ({ game } = await update(id, (g, seen) => (g ? vacateStale(g, seen, Date.now()) : g)));
     if (!game) return null;
   }
 
   const next = due(game, now);
   if (next === 'start') {
-    const before = game;
-    game = await update(id, (g) => (g && due(g, Date.now()) === 'start' ? start(g, Date.now()) : g));
-    if (game && game !== before && game.phase !== GamePhase.SETUP) {
+    const { game: started, saved } = await update(id, (g) =>
+      g && due(g, Date.now()) === 'start' ? start(g, Date.now()) : g,
+    );
+    if (saved && started) {
       await Promise.all([lobby.remove(id), getRedisClient().hincrby(STATS_KEY, 'games_started', 1)]);
     }
-    return game;
+    return started;
   }
   if (next !== 'compute') return game;
 
   // One request decides the move; the rest keep polling and see "computing".
   const redis = getRedisClient();
-  if ((await redis.set(lockKey(id), '1', 'PX', LOCK_MS, 'NX')) !== 'OK') return game;
+  const lockToken = randomUUID();
+  if ((await redis.set(lockKey(id), lockToken, 'PX', LOCK_MS, 'NX')) !== 'OK') return game;
   try {
-    // Decide only if this request is the one that marked the turn as computing:
-    // the lock already ensures that, and this still holds if the lock expired.
-    let began = false;
-    const computing = await update(id, (g) => {
-      began = Boolean(g && due(g, Date.now()) === 'compute');
-      return g && began ? beginCompute(g, Date.now()) : g;
-    });
+    // Decide only if this request's CAS actually marked the turn as computing.
+    const { game: computing, saved: began } = await update(id, (g) =>
+      g && due(g, Date.now()) === 'compute' ? beginCompute(g, Date.now()) : g,
+    );
     if (!computing || !began) return computing;
     const ply = computing.moves.length;
     const phase = computing.phase;
     const choice = await chooseMove(computing, judge);
-    const after = await update(id, (g) =>
+    const { game: after, saved: applied } = await update(id, (g) =>
       g && g.phase === phase && g.moves.length === ply ? applyMove(g, choice, Date.now()) : g,
     );
-    if (after?.result && after.moves.length === ply + 1) await recordFinish(after, Date.now());
+    if (applied && after?.result) await recordFinish(after, Date.now());
     return after;
   } finally {
-    await redis.del(lockKey(id));
+    await redis.eval(UNLOCK_SCRIPT, 1, lockKey(id), lockToken);
   }
 }
 
@@ -185,12 +193,11 @@ export async function joinGame(id: string, player: string, isPrivate: boolean): 
   // Present before seated, so no concurrent poll sees a seated player with no presence.
   await touch(id, player, {}, Date.now(), true);
   let created = false;
-  await update(id, (g) => {
-    if (g) return join(g, player, Date.now());
-    created = true;
-    return join(newGame(id, isPrivate, Date.now()), player, Date.now());
+  const { saved } = await update(id, (g) => {
+    created = !g;
+    return g ? join(g, player, Date.now()) : join(newGame(id, isPrivate, Date.now()), player, Date.now());
   });
-  if (created && !isPrivate) await lobby.add(id);
+  if (saved && created && !isPrivate) await lobby.add(id);
   const loaded = await load(id);
   return publicView((await advance(id, loaded)) ?? loaded.game!, player, Date.now());
 }
