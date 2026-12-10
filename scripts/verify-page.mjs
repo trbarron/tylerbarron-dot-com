@@ -20,7 +20,8 @@
  * Options
  *   --route <path>        page to check (repeatable; default /)
  *   --widths <list>       viewport widths (default from pr-screenshots.config.json: 1280,390)
- *   --journey <name>      run a feature's journeys, or one as feature/journey (repeatable).
+ *   --journey <name>      run a feature's journeys, or one as feature/journey (repeatable;
+ *                         `all` runs every feature's).
  *                         Journeys that write data get a scratch Redis and their own dev
  *                         server (default port 5199), never the database in .env.
  *   --doctor              check the browser, redis-server, the checkout and the port; start nothing
@@ -40,7 +41,7 @@ import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { startDevServer, stopDevServer } from './lib/dev-server.mjs';
 import { doctor } from './lib/doctor.mjs';
-import { loadFeature, runJourney, warmUp } from './lib/journeys.mjs';
+import { listFeatures, loadFeature, runJourney, warmUp } from './lib/journeys.mjs';
 import { settle, watchPage } from './lib/page-watch.mjs';
 import { startScratchRedis, stopScratchRedis } from './lib/scratch-redis.mjs';
 import { readCaptureConfig, captureWidths, widthLabel, readyForCapture } from './lib/pr-screenshots.mjs';
@@ -54,7 +55,7 @@ const flags = (name) => argv.flatMap((a, i) => (a === `--${name}` ? [argv[i + 1]
 
 const root = path.resolve(import.meta.dirname, '..');
 const config = readCaptureConfig(root);
-const journeySpecs = flags('journey');
+const journeySpecs = flags('journey').flatMap((spec) => (spec === 'all' ? listFeatures(root) : [spec]));
 const routes = flags('route').length ? flags('route') : journeySpecs.length ? [] : ['/'];
 const widths = captureWidths(flag('widths', config.widths ?? [1280, 390]));
 const clicks = flags('click');
