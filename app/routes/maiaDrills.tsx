@@ -168,12 +168,11 @@ function DeckView({
   onFavoriteChange: (favorite: boolean) => void;
   onUpdated: () => void;
 }) {
-  const [token, setToken] = useState<string | null>(null);
+  // Only rendered once the deck has loaded in the browser, and keyed by deck, so storage is readable here.
+  const [token] = useState(() => loadEditToken(deckId));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const { state: copyState, copy } = useCopy();
-
-  useEffect(() => setToken(loadEditToken(deckId)), [deckId]);
 
   const toggleFavorite = async () => {
     if (!token) return;
@@ -257,37 +256,39 @@ function DeckView({
 export default function MaiaDrills() {
   const [searchParams, setSearchParams] = useSearchParams();
   const deckId = searchParams.get('deck');
-  const [deck, setDeck] = useState<Deck | null>(null);
+  // Kept with the id they belong to, so opening another deck shows it loading, not the last one.
+  const [loaded, setLoaded] = useState<{ id: string; deck: Deck } | null>(null);
+  const deck = loaded && loaded.id === deckId ? loaded.deck : null;
   /** The deck's completed card ids: the server's, plus any this browser hasn't sent yet. */
   const [completed, setCompleted] = useState<Set<string>>(() => new Set());
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [drilling, setDrilling] = useState(false);
+  const [failed, setFailed] = useState<{ id: string; message: string } | null>(null);
+  const loadError = failed && failed.id === deckId ? failed.message : null;
+  /** The deck being drilled: opening another deck ends the drill. */
+  const [drillingId, setDrillingId] = useState<string | null>(null);
+  const drilling = drillingId !== null && drillingId === deckId;
   /** Bumped to refetch the deck after new games were added to it. */
   const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
-    setDrilling(false);
-  }, [deckId]);
-
-  useEffect(() => {
-    if (!deckId) {
-      setDeck(null);
-      return;
-    }
+    if (!deckId) return;
     let cancelled = false;
-    setLoadError(null);
     fetch(`/api/maiaDrills/decks?id=${encodeURIComponent(deckId)}`)
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? 'Could not load the deck.');
         if (cancelled) return;
-        setDeck(data.deck);
+        setFailed(null);
+        setLoaded({ id: deckId, deck: data.deck });
         setCompleted(withPending(deckId, data.completed ?? []));
         // Anything queued here (offline answers, pre-server progress) goes up now.
         const sent = await sendCompleted(deckId);
         if (sent && !cancelled) setCompleted(withPending(deckId, sent));
       })
-      .catch((err) => !cancelled && setLoadError(err instanceof Error ? err.message : 'Could not load the deck.'));
+      .catch(
+        (err) =>
+          !cancelled &&
+          setFailed({ id: deckId, message: err instanceof Error ? err.message : 'Could not load the deck.' }),
+      );
     return () => {
       cancelled = true;
     };
@@ -347,25 +348,27 @@ export default function MaiaDrills() {
             </Panel>
           ) : drilling ? (
             <Drill
+              key={deckId}
               deckId={deckId}
               deck={deck}
               completed={completed}
               setCompleted={setCompleted}
-              onExit={() => setDrilling(false)}
+              onExit={() => setDrillingId(null)}
             />
           ) : (
             // No title bar: the deck's own heading leads it, and the page title
             // above already links back to building a new deck.
             <Panel padded className="w-full">
               <DeckView
+                key={deckId}
                 deckId={deckId}
                 deck={deck}
                 solved={deck.cards.filter((c) => completed.has(c.id)).length}
                 onDrill={() => {
                   trackDrillStart({ deckCards: deck.cards.length });
-                  setDrilling(true);
+                  setDrillingId(deckId);
                 }}
-                onFavoriteChange={(favorite) => setDeck({ ...deck, favorite })}
+                onFavoriteChange={(favorite) => setLoaded({ id: deckId, deck: { ...deck, favorite } })}
                 onUpdated={() => setReloads((n) => n + 1)}
               />
             </Panel>
