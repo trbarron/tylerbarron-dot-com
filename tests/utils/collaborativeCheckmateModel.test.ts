@@ -44,6 +44,8 @@ type Step =
   /** Every seated client polls, as the page does every second. */
   | { kind: 'poll' }
   | { kind: 'clock'; ms: number }
+  /** The clock reaches the current turn's deadline, as when nobody locks in. */
+  | { kind: 'timeout' }
   | { kind: 'server'; judge: number; random: number };
 
 const step: fc.Arbitrary<Step> = fc.oneof(
@@ -66,6 +68,7 @@ const step: fc.Arbitrary<Step> = fc.oneof(
       ms: fc.oneof({ weight: 4, arbitrary: fc.integer({ min: 0, max: 16_000 }) }, fc.integer({ min: 0, max: 40_000 })),
     }),
   },
+  { weight: 2, arbitrary: fc.record({ kind: fc.constant('timeout' as const) }) },
   {
     weight: 3,
     arbitrary: fc.record({
@@ -124,6 +127,8 @@ async function run(world: World, s: Step): Promise<World> {
     }
     case 'clock':
       return { ...world, now: now + s.ms };
+    case 'timeout':
+      return { ...world, now: Math.max(now, world.game.deadline ?? now) };
     case 'server': {
       let game = vacateStale(world.game, world.seen, now);
       const next = due(game, now);
@@ -268,7 +273,12 @@ describe('Collaborative Checkmate model', () => {
     let mostMoves = 0;
     await fc.assert(
       fc.asyncProperty(
-        fc.constantFrom<Opening>('setup', 'started', 'mate-in-one'),
+        // Most runs start mid-game: that is where moves, turns and clocks interact.
+        fc.oneof(
+          { weight: 1, arbitrary: fc.constant<Opening>('setup') },
+          { weight: 3, arbitrary: fc.constant<Opening>('started') },
+          { weight: 1, arbitrary: fc.constant<Opening>('mate-in-one') },
+        ),
         fc.array(step, { minLength: 1, maxLength: 100, size: 'max' }),
         async (start, steps) => {
           let world = await opening(start);
