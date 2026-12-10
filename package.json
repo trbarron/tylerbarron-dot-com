@@ -27,6 +27,7 @@
     "typecheck": "tsc",
     "pr-screenshots": "node scripts/pr-screenshots.mjs",
     "camel:queue": "node --env-file-if-exists=.env scripts/camel-queue.mjs",
+    "bombadil": "node scripts/bombadil.mjs",
     "verify": "node scripts/verify-page.mjs"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "yet-another-react-lightbox": "^3.33.1"
   },
   "devDependencies": {
+    "@antithesishq/bombadil": "0.8.1",
     "@architect/architect": "^12.0.1",
     "@aws-sdk/client-sns": "^3.1184.0",
     "@commitlint/cli": "^21.3.0",

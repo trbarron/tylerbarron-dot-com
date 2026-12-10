@@ -39,7 +39,8 @@ function ui(page) {
   };
 }
 
-const seed = (redis) => {
+/** Today's game in Redis. Also used by the Bombadil runner (scripts/bombadil.mjs). */
+export const seed = (redis) => {
   const date = today();
   return redis.set(`blunderWatch:game:${date}`, JSON.stringify({ ...GAME, date }));
 };
