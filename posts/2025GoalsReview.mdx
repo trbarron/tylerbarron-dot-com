@@ -4,15 +4,21 @@ date: 2025-12-30
 wide: true
 ---
 
+import { Link } from 'react-router';
 import { GoalsReview } from '../app/components/GoalsSheet';
 
 <GoalsReview
   year="2025"
-  intro="Every year I set goals for myself across three major categories: Personal, Professional, and Physical. Here were my 2025 goals and how they went."
+  intro={
+    <>
+      Every year I set goals for myself. These are individual goals that I hope to accomplish put into the 3 major
+      categories: Personal, Professional, and Physical. Here were my goals and review of how I did, along with forward
+      facing <Link to="/blog/2026Goals">goals for 2026</Link>.
+    </>
+  }
   originalUrl="/images/posts/2025GoalsReview/2025-review.pdf"
-  originalLabel="Original PDF"
-  grade="B"
-  verdict="Overall I am giving myself a B. I think I generally followed the goals and while I came up short on a lot of them I also had some quality achievements. I'm happy with this year and my individual growth."
+  originalLabel="Original 2025 review (PDF)"
+  verdict="Overall I am giving myself a B. I think I generally followed the goals and while I came up short on a lot of them I also had some quality achievements. I'm happy with this year and my individual growth"
   nextYearHref="/blog/2026Goals"
   nextYearLabel="2026 Goals"
   categories={[
@@ -26,15 +32,14 @@ import { GoalsReview } from '../app/components/GoalsSheet';
               text: "Be a guest on a podcast or contribute to someone else's project",
               status: 'missed',
               notes: [
-                'I did not accomplish this.',
-                'I am now openly making jokes about wanting to start a podcast so that is progress.',
+                'I did not accomplish this',
+                'I am now openly making jokes about wanting to start a podcast so that is progress',
               ],
             },
             {
-              text: 'Do one public work outside my comfort zone',
-              detail: 'Stand up comedy, hosting a taskmaster event, improv class thing, present at the moth, etc.',
+              text: 'Do one public work outside my comfort zone (Stand up comedy, hosting a taskmaster event, improv class thing, present at the moth, etc)',
               status: 'missed',
-              notes: 'No attempts, no progress.',
+              notes: 'No attempts, no progress',
             },
             {
               text: 'Write 6 articles to post to my blog',
@@ -49,14 +54,13 @@ import { GoalsReview } from '../app/components/GoalsSheet';
             {
               text: "Have 3 games I'm very proud of (at least one over the board!)",
               status: 'partial',
-              notes: 'I had some sequences that I can remember being proud of. I would give myself a low passing mark here.',
+              notes: 'I had some sequences that I can remember being proud of. I would give myself a low passing mark here',
             },
             {
-              text: 'Add to the chess community with a project',
-              detail: 'Collaborative Checkmate? Writing on the atomic chess betting? Helping with the chess club?',
+              text: 'Add to the chess community with a project (Collaborative Checkmate? Writing on the atomic chess betting? Helping with the chess club?)',
               status: 'done',
               notes:
-                'I made Collaborative Checkmate and added leaderboards to Chesser Guesser. I did some work on armageddon chess betting.',
+                'I made Collaborative Checkmate and added leaderboards to Chesser Guesser. I did some work on armageddon chess betting',
             },
           ],
         },
@@ -66,12 +70,12 @@ import { GoalsReview } from '../app/components/GoalsSheet';
             {
               text: 'Actually use re-usable grocery bags (6 strikes allowed / year)',
               status: 'partial',
-              notes: ['This was a great goal and I actually did it.', 'Ordering groceries killed this one though.'],
+              notes: ['This was a great goal and I actually did it', 'Ordering groceries killed this one though'],
             },
             {
               text: 'Source 75% of my clothes from second-hand stores for the year',
               status: 'done',
-              notes: 'Did great until the last quarter of the year. I still think I held to the spirit of the goal.',
+              notes: 'Did great until the last quarter of the year. I still think I held to the spirit of the goal',
             },
           ],
         },
@@ -90,12 +94,12 @@ import { GoalsReview } from '../app/components/GoalsSheet';
             {
               text: 'Creating a "management learning journal" with monthly entries about lessons learned',
               status: 'missed',
-              notes: 'I did not do this.',
+              notes: 'I did not do this',
             },
             {
               text: 'Reading 4 management/leadership books and implementing key takeaways',
               status: 'done',
-              notes: 'I ended up reading a lot about management & leadership and implemented lots of takeaways.',
+              notes: 'I ended up reading a lot about management & leadership and implemented lots of takeaways',
             },
             {
               text: 'Navigate creating a good work:life balance with my added responsibilities and workload',
@@ -106,9 +110,9 @@ import { GoalsReview } from '../app/components/GoalsSheet';
         },
       ],
       sectionNotes: [
-        'Overall I think I turned myself into a pretty good manager. I was proud of the team that I had built and the work that I was doing. A majority of this improvement came through soft skills, which was born from reading, LLMing and working with my professional coach.',
-        "A lot of my coworkers cosigned this — mentioning that I was a much stronger manager compared to when I'd started. I feel really good about the growth I'd made here.",
-        "That being said, I'm excited to be an IC again. I'm really jazzed to jump into AI tooling and hone my craft through building things.",
+        'Overall I think I turned myself into a pretty good manager. I was proud of the team that I had build and the work that I was doing. A majority of this improvement came through soft skills, which was born from reading, LLMing and working with my professional coach',
+        "A lot of my coworkers cosigned this -- mentioning that I was a much stronger manager compared to when I'd started. I feel really good about the growth I'd made here.",
+        "That being said, I'm excited to be an IC again. I'm really jazzed to jump into AI tooling and hone my craft through building things",
       ],
     },
     {
@@ -120,22 +124,22 @@ import { GoalsReview } from '../app/components/GoalsSheet';
             {
               text: 'Do something active (even small) 2.5x night a week (total of 130)',
               status: 'done',
-              notes: 'I have 155 logged activities over the year.',
+              notes: 'I have 155 logged activities over the year',
             },
             {
               text: 'Go on 52 runs over the year',
               status: 'missed',
-              notes: 'I went on 12 runs. Indoor biking really was the theme of the year.',
+              notes: 'I went on 12 runs. indoor biking really was the theme of the year',
             },
             {
               text: 'Develop a tennis serve I am proud of',
               status: 'missed',
-              notes: 'I did not improve my serve by a lot.',
+              notes: 'I did not improve my serve by a lot',
             },
             {
               text: 'Join a local tennis club',
               status: 'done',
-              notes: 'Tennis has become a social sport and I am happy with that.',
+              notes: 'Tennis has become a social sport and I am happy with that',
             },
             {
               text: 'Cycle a century',
@@ -160,14 +164,13 @@ import { GoalsReview } from '../app/components/GoalsSheet';
             {
               text: 'Make a perfect Pad See Ew',
               status: 'partial',
-              notes: 'No, but I did get a pretty good pad thai.',
+              notes: 'No but I did get a pretty good pad thai',
             },
             {
-              text: 'Cook through 6 different legume/bean preparations with full dinners (#TheYearOfTheLegume)',
-              detail: 'Black bean burgers, hummus, lentil dal, chickpea masala, etc.',
+              text: 'Cook through 6 different legume/bean preparations with full dinners (aka black bean burgers, hummus, lentil dal, chickpea masala, etc.) #TheYearOfTheLegume',
               status: 'done',
               notes:
-                'The Year of the Legume was good! I expanded my knowledge of the legume and found it fun to dive deeper into a specific food category. I only added 2 new meals to my rotation but tried at least 6.',
+                'The Year of the Legume was good! I expanded my knowledge of the legume and found it fun to dive deeper into a specific food category. I only added 2 new meals to my rotation but tried at least 6',
             },
           ],
         },
