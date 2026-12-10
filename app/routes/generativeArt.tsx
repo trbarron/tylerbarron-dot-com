@@ -24,6 +24,7 @@ import Riddler from '../components/Riddler.js';
 // Import assets
 
 import { getImageUrl } from '~/utils/cdn';
+import ArticlePhoto from '~/components/ArticlePhoto';
 
 const GenerativeArt = () => {
   const [open, setOpen] = useState(false);
@@ -42,13 +43,6 @@ const GenerativeArt = () => {
     setPhotoIndex(index);
     setOpen(true);
   };
-
-  const PhotoComponent = ({ photo, index }: { photo: (typeof photos)[0]; index: number }) => (
-    <div onClick={() => openLightbox(index)} className="my-5 cursor-pointer">
-      <img src={photo.src} alt={photo.alt} className="h-auto max-w-full" />
-      {photo.caption && <p className="mt-2.5 text-sm text-gray-600">{photo.caption}</p>}
-    </div>
-  );
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
@@ -69,7 +63,7 @@ const GenerativeArt = () => {
                     decided to purchase a 1980's pen plotter and get into the world of generative art
                   </p>
 
-                  <PhotoComponent photo={photos[0]} index={0} />
+                  <ArticlePhoto photo={photos[0]} index={0} onOpen={openLightbox} />
 
                   <p>
                     After taking some online classes I set up an instagram to showcase my art:{' '}
@@ -96,7 +90,7 @@ const GenerativeArt = () => {
                   {photos.slice(1).map((photo, index) => (
                     <React.Fragment key={index + 1}>
                       <p></p>
-                      <PhotoComponent photo={photo} index={index + 1} />
+                      <ArticlePhoto photo={photo} index={index + 1} onOpen={openLightbox} />
                     </React.Fragment>
                   ))}
                 </div>

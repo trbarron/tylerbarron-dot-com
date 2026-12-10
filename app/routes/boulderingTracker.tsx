@@ -1,6 +1,7 @@
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
 import { buildMeta } from '~/utils/seo';
+import ArticleVideo from '~/components/ArticleVideo';
 
 export function meta() {
   return buildMeta({
@@ -11,22 +12,6 @@ export function meta() {
 }
 
 const BoulderingTracker = () => {
-  const VideoComponent = ({ src, caption }: { src: string; caption?: string }) => (
-    <div className="my-5 text-center">
-      <div className="relative mx-auto h-0 max-w-full overflow-hidden pb-[56.25%]">
-        <iframe
-          className="absolute top-0 left-0 h-full w-full"
-          src={src}
-          title={caption || 'Video'}
-          frameBorder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        ></iframe>
-      </div>
-      {caption && <p className="mt-2.5 text-sm text-gray-600">{caption}</p>}
-    </div>
-  );
-
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
       <Navbar />
@@ -42,18 +27,27 @@ const BoulderingTracker = () => {
                 <div className="overflow-hidden bg-white break-words">
                   <p>Deep in youtube I found a video that showcased some software that I was really impressed with</p>
 
-                  <VideoComponent
+                  <ArticleVideo
+                    centered
                     src="https://www.youtube.com/embed/7BrYiaSyNto"
                     caption="Original inspiration video"
                   />
 
                   <p>Naturally, after seeing that, I wanted to make one myself. A few weeks later I had this demo</p>
 
-                  <VideoComponent src="https://www.youtube.com/embed/q8dG_Ff2cAc" caption="First demo in apartment" />
+                  <ArticleVideo
+                    centered
+                    src="https://www.youtube.com/embed/q8dG_Ff2cAc"
+                    caption="First demo in apartment"
+                  />
 
                   <p>This was improved over a few weekends and taken to the gym to try out</p>
 
-                  <VideoComponent src="https://www.youtube.com/embed/rpvqT8xBKl0" caption="Demoing it at the gym" />
+                  <ArticleVideo
+                    centered
+                    src="https://www.youtube.com/embed/rpvqT8xBKl0"
+                    caption="Demoing it at the gym"
+                  />
 
                   <p className="w-full"></p>
                 </div>
