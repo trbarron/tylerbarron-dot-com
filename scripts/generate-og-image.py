@@ -6,7 +6,8 @@
 - public/images/og/projects/<slug>.png — one card per app/utils/projectCards.json
   entry, drawn with the entry's theme (chess projects get a board)
 
-All 1200x630 brutalist black/white cards matching the site's nav brand.
+All 1200x630 neo-brutalist black-on-white cards echoing the site's <Panel dark>
+component: a solid black top bar over a white body inside a thick black frame.
 Run and commit the PNGs; re-run when branding changes or posts are added:
 
     python3 scripts/generate-og-image.py
@@ -17,58 +18,90 @@ import math
 import re
 from datetime import date as date_cls
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+ROOT = Path(__file__).resolve().parent.parent
 
 WIDTH, HEIGHT = 1200, 630
-BORDER = 16          # thick brutalist frame
-MARGIN = 64
+OUTER_MAT = 8         # thin white outer margin so the black frame reads on dark social feeds
+BORDER = 10           # heavy brutalist black border
+HEADER_H = 74         # <Panel dark>-style top bar
+CONTENT_PAD_X = 48    # horizontal inset inside the card border
+
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
+GRAPHITE = (64, 64, 64)       # DESIGN.md Graphite (#404040)
+HEADER_MUTED = (212, 212, 212)
 
 TITLE = "BARRON WASTELAND"
-TAGLINE = "a series of flat circles"
-URL = "tylerbarron.com"
+TAGLINE = "A SERIES OF FLAT CIRCLES"
 
-# Bold sans to match the extrabold uppercase nav wordmark. Fall back across a
-# few macOS paths so this isn't pinned to one machine.
-FONT_CANDIDATES = [
+# Self-hosted variable Inter checked into public/fonts/, matching the live site.
+# Falls back to system sans fonts if Pillow lacks woff2 support on a host.
+INTER_WOFF2 = ROOT / "public" / "fonts" / "inter-latin-wght-normal.woff2"
+FALLBACK_FONTS = [
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     "/System/Library/Fonts/Helvetica.ttc",
     "/Library/Fonts/Arial Bold.ttf",
 ]
 
 
-def load_font(size: int) -> ImageFont.FreeTypeFont:
-    for path in FONT_CANDIDATES:
+def load_font(size: int, weight: str = "Black") -> ImageFont.FreeTypeFont:
+    if INTER_WOFF2.exists():
+        try:
+            font = ImageFont.truetype(str(INTER_WOFF2), size)
+            font.set_variation_by_name(weight)
+            return font
+        except OSError:
+            pass
+    for path in FALLBACK_FONTS:
         if Path(path).exists():
             return ImageFont.truetype(path, size)
-    raise SystemExit("No bold system font found; edit FONT_CANDIDATES.")
+    raise SystemExit("No usable font found; check public/fonts/ or FALLBACK_FONTS.")
 
 
-def fit_font(draw, text, max_width, start, candidates_path_size=128):
+def fit_font(draw, text: str, max_width: int, start: int, weight: str = "Black") -> ImageFont.FreeTypeFont:
     """Largest font size (<= start) at which text fits within max_width."""
     size = start
     while size > 24:
-        font = load_font(size)
+        font = load_font(size, weight)
         if draw.textlength(text, font=font) <= max_width:
             return font
         size -= 2
-    return load_font(24)
+    return load_font(24, weight)
 
 
-def new_card():
-    """Black card with the brutalist white frame; returns (img, draw)."""
-    img = Image.new("RGB", (WIDTH, HEIGHT), BLACK)
+def new_card(left_label: str, right_label: str = ""):
+    """White card with a thick black frame and dark header bar; returns (img, draw, content_box)."""
+    img = Image.new("RGB", (WIDTH, HEIGHT), WHITE)
     draw = ImageDraw.Draw(img)
+
+    ix0 = OUTER_MAT + BORDER
+    iy0 = OUTER_MAT + BORDER
+    ix1 = WIDTH - OUTER_MAT - BORDER
+    iy1 = HEIGHT - OUTER_MAT - BORDER
+
+    # Dark header band echoing <Panel dark>.
+    draw.rectangle([ix0, iy0, ix1, iy0 + HEADER_H], fill=BLACK)
+    brand_font = load_font(26, "Black")
+    draw.text((ix0 + CONTENT_PAD_X, iy0 + 21), left_label, font=brand_font, fill=WHITE)
+    if right_label:
+        meta_font = load_font(23, "Bold")
+        meta_w = draw.textlength(right_label, font=meta_font)
+        draw.text((ix1 - CONTENT_PAD_X - meta_w, iy0 + 23), right_label, font=meta_font, fill=HEADER_MUTED)
+
+    # Outer black frame drawn over the inner edges.
     draw.rectangle(
-        [BORDER // 2, BORDER // 2, WIDTH - BORDER // 2 - 1, HEIGHT - BORDER // 2 - 1],
-        outline=WHITE,
+        [OUTER_MAT, OUTER_MAT, WIDTH - OUTER_MAT - 1, HEIGHT - OUTER_MAT - 1],
+        outline=BLACK,
         width=BORDER,
     )
-    return img, draw
+
+    content_box = (ix0 + CONTENT_PAD_X, iy0 + HEADER_H, ix1 - CONTENT_PAD_X, iy1)
+    return img, draw, content_box
 
 
-def wrap_to_width(draw, text, font, max_width):
+def wrap_to_width(draw, text: str, font, max_width: int) -> list[str]:
     """Greedy word-wrap; returns a list of lines that each fit max_width."""
     lines, line = [], ""
     for word in text.split():
@@ -102,51 +135,41 @@ def format_date(raw: str) -> str:
     try:
         return date_cls.fromisoformat(raw[:10]).strftime("%B %-d, %Y").upper()
     except ValueError:
-        return raw
+        return raw.upper()
 
 
 def render_post_card(title: str, date_label: str, out: Path) -> None:
-    img, draw = new_card()
-    usable = WIDTH - 2 * MARGIN
-
-    # Small brand mark top-left, then the post title as the hero text.
-    brand_font = load_font(30)
-    draw.text((MARGIN, MARGIN - 8), "BARRON WASTELAND", font=brand_font, fill=WHITE)
+    img, draw, (cx0, cy0, cx1, cy1) = new_card(TITLE, date_label)
+    usable_w = cx1 - cx0
+    usable_h = cy1 - cy0 - 72
 
     text = title.upper()
-    size = 96
+    size = 94
     while size > 40:
-        font = load_font(size)
-        lines = wrap_to_width(draw, text, font, usable)
-        ascent, descent = font.getmetrics()
-        line_h = ascent + descent
-        if len(lines) <= 3 and len(lines) * line_h <= 330:
+        font = load_font(size, "Black")
+        lines = wrap_to_width(draw, text, font, usable_w)
+        widest = max(draw.textlength(line, font=font) for line in lines)
+        line_h = int(sum(font.getmetrics()) * 0.94)
+        if len(lines) <= 3 and widest <= usable_w and len(lines) * line_h <= usable_h:
             break
         size -= 4
+
     block_h = len(lines) * line_h
-    y = (HEIGHT - block_h) // 2
+    y = cy0 + (cy1 - cy0 - block_h) // 2 - 4
     for line in lines:
-        draw.text((MARGIN, y), line, font=font, fill=WHITE)
+        draw.text((cx0, y), line, font=font, fill=BLACK)
         y += line_h
 
-    # Date bottom-left, URL bottom-right.
-    small_font = load_font(30)
-    draw.text((MARGIN, HEIGHT - MARGIN - 30), date_label, font=small_font, fill=WHITE)
-    url_w = draw.textlength(URL, font=small_font)
-    draw.text((WIDTH - MARGIN - url_w, HEIGHT - MARGIN - 30), URL,
-              font=small_font, fill=WHITE)
-
     out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out, "PNG")
+    img.save(out, "PNG", optimize=True)
     print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 
 
 # --- Project cards -----------------------------------------------------------
 # One card per entry in app/utils/projectCards.json, which buildMeta (seo.ts)
 # also reads to point each project page at its card. `theme` picks the
-# template: "chess" or "rascals".
+# template: "chess", "rascals", "image", or "typography".
 
-ROOT = Path(__file__).resolve().parent.parent
 # cburnett pieces (Colin M.L. Burnett, GPLv2+), the same set the site's boards use,
 # rasterized from chessground.cburnett.css.
 PIECES_DIR = ROOT / "scripts" / "og-assets" / "pieces"
@@ -159,8 +182,9 @@ DARK_SQ = (192, 174, 145)
 BRUSHES = {"green": (21, 120, 27), "red": (136, 32, 32), "blue": (0, 48, 136), "yellow": (230, 143, 0)}
 ARROW_ALPHA = 205
 
-BOARD = 456  # 8 x 57px squares
-BOARD_FRAME = 6
+BOARD = 432  # 8 x 54px squares
+PANEL_W, PANEL_H = 490, 432
+PANEL_FRAME = 6
 
 
 def parse_fen_board(fen: str) -> dict:
@@ -206,8 +230,10 @@ def draw_board(img, card, x0, y0):
     flipped = card.get("orientation", "white") == "black"
     sq = BOARD // 8
     draw = ImageDraw.Draw(img)
-    draw.rectangle([x0 - BOARD_FRAME, y0 - BOARD_FRAME, x0 + BOARD + BOARD_FRAME - 1,
-                    y0 + BOARD + BOARD_FRAME - 1], fill=WHITE)
+    draw.rectangle(
+        [x0 - PANEL_FRAME, y0 - PANEL_FRAME, x0 + BOARD + PANEL_FRAME - 1, y0 + BOARD + PANEL_FRAME - 1],
+        fill=BLACK,
+    )
     for f in "abcdefgh":
         for r in range(1, 9):
             x, y = square_origin(f"{f}{r}", x0, y0, sq, flipped)
@@ -223,46 +249,41 @@ def draw_board(img, card, x0, y0):
     img.alpha_composite(overlay)
 
 
-def render_chess_card(card: dict, out: Path) -> None:
-    img, _ = new_card()
-    img = img.convert("RGBA")
-    draw = ImageDraw.Draw(img)
-    board_x = WIDTH - MARGIN - BOARD
-    board_y = (HEIGHT - BOARD) // 2
-    draw_board(img, card, board_x, board_y)
-
-    text_w = board_x - MARGIN - 48
-    draw.text((MARGIN, MARGIN - 8), "BARRON WASTELAND · CHESS", font=load_font(26), fill=WHITE)
-
-    # Title as large as fits in three lines, tagline beneath, both left-aligned
-    # and centred as a block in the space between the brand mark and the URL.
-    text = card["title"].upper()
-    size = 84
-    while size > 40:
-        title_font = load_font(size)
-        title_lines = wrap_to_width(draw, text, title_font, text_w)
-        # A word longer than the column can't wrap, so it has to fit by size.
+def draw_title_block(draw, title: str, tagline: str, x0: int, cy0: int, cy1: int, max_width: int) -> None:
+    text = title.upper()
+    size = 82
+    while size > 36:
+        title_font = load_font(size, "Black")
+        title_lines = wrap_to_width(draw, text, title_font, max_width)
         widest = max(draw.textlength(line, font=title_font) for line in title_lines)
-        if len(title_lines) <= 3 and widest <= text_w:
+        if len(title_lines) <= 3 and widest <= max_width:
             break
         size -= 4
-    tag_font = load_font(30)
-    tag_lines = wrap_to_width(draw, card["tagline"], tag_font, text_w)
-    t_line = sum(title_font.getmetrics())
+    tag_font = load_font(30, "SemiBold")
+    tag_lines = wrap_to_width(draw, tagline, tag_font, max_width)
+    t_line = int(sum(title_font.getmetrics()) * 0.94)
     g_line = sum(tag_font.getmetrics()) + 6
-    block_h = len(title_lines) * t_line + 28 + len(tag_lines) * g_line
-    y = (HEIGHT - block_h) // 2
+    block_h = len(title_lines) * t_line + (24 if tag_lines else 0) + len(tag_lines) * g_line
+    y = cy0 + (cy1 - cy0 - block_h) // 2 - 4
     for line in title_lines:
-        draw.text((MARGIN, y), line, font=title_font, fill=WHITE)
+        draw.text((x0, y), line, font=title_font, fill=BLACK)
         y += t_line
-    y += 28
+    y += 24
     for line in tag_lines:
-        draw.text((MARGIN, y), line, font=tag_font, fill=WHITE)
+        draw.text((x0, y), line, font=tag_font, fill=GRAPHITE)
         y += g_line
 
-    url = f"{URL}{card['path']}"
-    url_font = fit_font(draw, url, text_w, start=26)
-    draw.text((MARGIN, HEIGHT - MARGIN - 26), url, font=url_font, fill=WHITE)
+
+def render_chess_card(card: dict, out: Path) -> None:
+    img, _, (cx0, cy0, cx1, cy1) = new_card(TITLE, "CHESS")
+    img = img.convert("RGBA")
+    board_x = cx1 - BOARD
+    board_y = cy0 + (cy1 - cy0 - BOARD) // 2
+    draw_board(img, card, board_x, board_y)
+
+    draw = ImageDraw.Draw(img)
+    text_w = board_x - cx0 - 44
+    draw_title_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, text_w)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").save(out, "PNG", optimize=True)
@@ -277,24 +298,80 @@ RASCALS_MAP = ROOT / "public" / "images" / "runescape-rascals" / "f2p-map.webp"
 RASCALS_ROUTES = ROOT / "app" / "utils" / "runescapeRascals" / "walked-routes.json"
 # The map image covers world x 2880-3360, z 3120-3520 at 4 px per tile, north up.
 MAP_X0, MAP_Z1, MAP_PX = 2880, 3520, 4
-MAP_W, MAP_H = 500, 470
 CROP_X0, CROP_X1, CROP_Z1 = 2985, 3305, 3445
 
 
+def paste_framed_panel(img, panel, x, y):
+    framed = ImageOps.expand(panel, border=PANEL_FRAME, fill=BLACK)
+    img.paste(framed, (x - PANEL_FRAME, y - PANEL_FRAME))
+
+
+DRAWING_PAD = 28
+NEAR_WHITE = 235  # grey level above which a pixel counts as paper, not ink
+
+
+def parse_focus(raw: str | None) -> tuple[float, float]:
+    """`cardArtFocus: "50% 10%"` (CSS object-position order: x then y) -> (0.5, 0.1)."""
+    if not raw:
+        return (0.5, 0.5)
+    match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\s*", raw)
+    if not match:
+        raise SystemExit(f'cardArtFocus "{raw}" must be two percentages, x then y, like "50% 20%".')
+    x, y = (float(v) / 100 for v in match.groups())
+    return (min(x, 1.0), min(y, 1.0))
+
+
+def art_panel(art: Image.Image, focus: tuple[float, float]) -> Image.Image:
+    """Every image card gets the same PANEL_W x PANEL_H frame, so cards share one
+    layout. Drawings on white (diagrams, cut-out art) are trimmed to their ink
+    and fitted inside it; photos are cropped to fill it around `focus`."""
+    flat = Image.new("RGB", art.size, WHITE)
+    flat.paste(art, mask=art.getchannel("A"))
+    grey = flat.convert("L")
+    w, h = grey.size
+    edge = [grey.getpixel((x, y)) for x in range(0, w, max(1, w // 40)) for y in (0, h - 1)]
+    edge += [grey.getpixel((x, y)) for y in range(0, h, max(1, h // 40)) for x in (0, w - 1)]
+    if sum(v > NEAR_WHITE for v in edge) / len(edge) <= 0.8:
+        return ImageOps.fit(flat, (PANEL_W, PANEL_H), Image.Resampling.LANCZOS, centering=focus)
+
+    ink = grey.point(lambda v: 255 if v <= NEAR_WHITE else 0).getbbox()
+    if ink:
+        flat = flat.crop(ink)
+    inner = ImageOps.contain(flat, (PANEL_W - 2 * DRAWING_PAD, PANEL_H - 2 * DRAWING_PAD), Image.Resampling.LANCZOS)
+    panel = Image.new("RGB", (PANEL_W, PANEL_H), WHITE)
+    panel.paste(inner, ((PANEL_W - inner.width) // 2, (PANEL_H - inner.height) // 2))
+    return panel
+
+
+def render_image_card(card: dict, out: Path) -> None:
+    img, draw, (cx0, cy0, cx1, cy1) = new_card(TITLE, card["label"])
+    with Image.open(ROOT / "public" / card["cardArt"].lstrip("/")) as source:
+        art = ImageOps.exif_transpose(source).convert("RGBA")
+    panel = art_panel(art, parse_focus(card.get("cardArtFocus")))
+    x = cx1 - PANEL_W
+    y = cy0 + (cy1 - cy0 - PANEL_H) // 2
+    paste_framed_panel(img, panel, x, y)
+    draw_title_block(draw, card["title"], card.get("tagline", ""), cx0, cy0, cy1, x - cx0 - 44)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out, "PNG", optimize=True)
+    print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
+
+
 def render_rascals_card(card: dict, out: Path) -> None:
-    img, _ = new_card()
+    img, _, (cx0, cy0, cx1, cy1) = new_card(TITLE, "AGENTS")
     img = img.convert("RGBA")
     draw = ImageDraw.Draw(img)
 
     # Crop the map to the party's ground and scale it into the panel.
-    scale = MAP_W / ((CROP_X1 - CROP_X0) * MAP_PX)
-    crop_h = round(MAP_H / scale)
+    scale = PANEL_W / ((CROP_X1 - CROP_X0) * MAP_PX)
+    crop_h = round(PANEL_H / scale)
     left, top = (CROP_X0 - MAP_X0) * MAP_PX, (MAP_Z1 - CROP_Z1) * MAP_PX
     world = Image.open(RASCALS_MAP).convert("RGB").crop((left, top, left + (CROP_X1 - CROP_X0) * MAP_PX, top + crop_h))
-    world = world.resize((MAP_W, MAP_H), Image.LANCZOS)
-    map_x, map_y = WIDTH - MARGIN - MAP_W, (HEIGHT - MAP_H) // 2
-    draw.rectangle([map_x - BOARD_FRAME, map_y - BOARD_FRAME, map_x + MAP_W + BOARD_FRAME - 1, map_y + MAP_H + BOARD_FRAME - 1], fill=WHITE)
-    img.paste(world, (map_x, map_y))
+    world = world.resize((PANEL_W, PANEL_H), Image.LANCZOS)
+    map_x = cx1 - PANEL_W
+    map_y = cy0 + (cy1 - cy0 - PANEL_H) // 2
+    paste_framed_panel(img, world, map_x, map_y)
 
     def at(x: float, z: float) -> tuple[float, float]:
         return (map_x + (x - CROP_X0) * MAP_PX * scale, map_y + (CROP_Z1 - z) * MAP_PX * scale)
@@ -320,11 +397,11 @@ def render_rascals_card(card: dict, out: Path) -> None:
             steps = int(math.hypot(bx - ax, bz - az) // 4)
             pts += [(ax + (bx - ax) * i / steps, az + (bz - az) * i / steps) for i in range(1, steps)] + [p]
         k = 3
-        out = [pts[0]]
+        out_pts = [pts[0]]
         for i in range(1, len(pts) - 1):
             win = pts[max(0, i - k) : i + k + 1]
-            out.append((sum(p[0] for p in win) / len(win), sum(p[1] for p in win) / len(win)))
-        return [at(x, z) for x, z in out + [pts[-1]]]
+            out_pts.append((sum(p[0] for p in win) / len(win), sum(p[1] for p in win) / len(win)))
+        return [at(x, z) for x, z in out_pts + [pts[-1]]]
 
     for road in ordered:
         road["pts"] = smooth(road["path"])
@@ -335,27 +412,11 @@ def render_rascals_card(card: dict, out: Path) -> None:
         pts = road["pts"]
         line_draw.line(pts, fill=BLACK, width=width(road["trips"]), joint="curve")
     # Keep the lines inside the map panel.
-    img.paste(lines.crop((map_x, map_y, map_x + MAP_W, map_y + MAP_H)), (map_x, map_y))
+    img.paste(lines.crop((map_x, map_y, map_x + PANEL_W, map_y + PANEL_H)), (map_x, map_y))
 
-    text_w = map_x - MARGIN - 48
-    draw.text((MARGIN, MARGIN - 8), "BARRON WASTELAND · AGENTS", font=load_font(26), fill=WHITE)
-    title_font = fit_font(draw, max(card["title"].upper().split(), key=len), text_w, start=84)
-    title_lines = wrap_to_width(draw, card["title"].upper(), title_font, text_w)
-    tag_font = load_font(30)
-    tag_lines = wrap_to_width(draw, card["tagline"], tag_font, text_w)
-    t_line = sum(title_font.getmetrics())
-    g_line = sum(tag_font.getmetrics()) + 6
-    y = (HEIGHT - (len(title_lines) * t_line + 28 + len(tag_lines) * g_line)) // 2
-    for line in title_lines:
-        draw.text((MARGIN, y), line, font=title_font, fill=WHITE)
-        y += t_line
-    y += 28
-    for line in tag_lines:
-        draw.text((MARGIN, y), line, font=tag_font, fill=WHITE)
-        y += g_line
-
-    url = f"{URL}{card['path']}"
-    draw.text((MARGIN, HEIGHT - MARGIN - 26), url, font=fit_font(draw, url, text_w, start=26), fill=WHITE)
+    draw = ImageDraw.Draw(img)
+    text_w = map_x - cx0 - 44
+    draw_title_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, text_w)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").save(out, "PNG", optimize=True)
@@ -363,19 +424,15 @@ def render_rascals_card(card: dict, out: Path) -> None:
 
 
 def render_typography_card(card: dict, out: Path) -> None:
-    img, draw = new_card()
-    usable = WIDTH - 2 * MARGIN
-    title = card["title"].upper()
-    draw.text((MARGIN, MARGIN), "BARRON WASTELAND · GAMES", font=load_font(26), fill=WHITE)
-    draw.text((MARGIN, 232), title, font=fit_font(draw, title, usable, start=90), fill=WHITE)
-    draw.text((MARGIN, 347), card["tagline"], font=load_font(36), fill=WHITE)
-    draw.text((MARGIN, HEIGHT - MARGIN - 26), f"{URL}{card['path']}", font=load_font(26), fill=WHITE)
+    img, draw, (cx0, cy0, cx1, cy1) = new_card(TITLE, card["label"])
+    usable_w = cx1 - cx0
+    draw_title_block(draw, card["title"], card["tagline"], cx0, cy0, cy1, usable_w)
     out.parent.mkdir(parents=True, exist_ok=True)
     img.save(out, "PNG", optimize=True)
     print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 
 
-THEMES = {"chess": render_chess_card, "rascals": render_rascals_card, "typography": render_typography_card}
+THEMES = {"chess": render_chess_card, "rascals": render_rascals_card, "typography": render_typography_card, "image": render_image_card}
 
 
 def render_project_cards() -> None:
@@ -389,47 +446,50 @@ def render_project_cards() -> None:
 
 
 def main() -> None:
-    img, draw = new_card()
+    img, draw, (cx0, cy0, cx1, cy1) = new_card("TYLER BARRON", "WRITING · PROJECTS")
 
-    usable = WIDTH - 2 * MARGIN
-    title_font = fit_font(draw, TITLE, usable, start=150)
-    tagline_font = load_font(34)
-    url_font = load_font(30)
+    usable_w = cx1 - cx0
+    title_font = fit_font(draw, TITLE, usable_w, start=128, weight="Black")
+    tagline_font = load_font(34, "Bold")
 
-    # Vertically center the title; hang the tagline beneath it.
     t_w = draw.textlength(TITLE, font=title_font)
-    t_ascent, t_descent = title_font.getmetrics()
-    t_h = t_ascent + t_descent
-    title_y = (HEIGHT - t_h) // 2 - 30
-    draw.text(((WIDTH - t_w) / 2, title_y), TITLE, font=title_font, fill=WHITE)
-
+    t_h = sum(title_font.getmetrics())
     tag_w = draw.textlength(TAGLINE, font=tagline_font)
-    draw.text(((WIDTH - tag_w) / 2, title_y + t_h + 24), TAGLINE,
-              font=tagline_font, fill=WHITE)
+    tag_h = sum(tagline_font.getmetrics())
+    block_h = t_h + 22 + tag_h
+    title_y = cy0 + (cy1 - cy0 - block_h) // 2 - 4
 
-    # URL pinned to the bottom-left inside the frame.
-    draw.text((MARGIN, HEIGHT - MARGIN - 30), URL, font=url_font, fill=WHITE)
+    draw.text((cx0 + (usable_w - t_w) / 2, title_y), TITLE, font=title_font, fill=BLACK)
+    draw.text((cx0 + (usable_w - tag_w) / 2, title_y + t_h + 22), TAGLINE, font=tagline_font, fill=GRAPHITE)
 
-    root = Path(__file__).resolve().parent.parent
-    out = root / "public" / "images" / "og-default.png"
+    out = ROOT / "public" / "images" / "og-default.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out, "PNG")
+    img.save(out, "PNG", optimize=True)
     print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 
     # Per-post cards: /images/og/<slug>.png, picked up by the MDX compile step.
     # The manifest records the frontmatter each card was rendered from so CI
     # (scripts/check-og-images.mjs) can detect missing or stale cards without
     # re-rendering (font availability differs across machines).
-    og_dir = root / "public" / "images" / "og"
+    og_dir = ROOT / "public" / "images" / "og"
     manifest = {}
-    for mdx in sorted((root / "posts").glob("*.mdx")):
+    for mdx in sorted((ROOT / "posts").glob("*.mdx")):
         fm = read_frontmatter(mdx)
         title = fm.get("title")
         if not title:
             print(f"Skipping {mdx.name}: no title frontmatter")
             continue
-        render_post_card(title, format_date(fm.get("date", "")), og_dir / f"{mdx.stem}.png")
-        manifest[mdx.stem] = {"title": title, "date": fm.get("date", "")}
+        entry = {"title": title, "date": fm.get("date", "")}
+        label = format_date(entry["date"])
+        out = og_dir / f"{mdx.stem}.png"
+        if fm.get("cardArt"):
+            entry.update(cardArt=fm["cardArt"], tagline=fm.get("subtitle", ""))
+            if fm.get("cardArtFocus"):
+                entry["cardArtFocus"] = fm["cardArtFocus"]
+            render_image_card({**entry, "label": label}, out)
+        else:
+            render_post_card(title, label, out)
+        manifest[mdx.stem] = entry
 
     manifest_path = og_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")

@@ -44,7 +44,9 @@
     "title": "How much better is a 96mph fastball than a 95mph fastball?"
   },
   "goodGeometryProblem": {
+    "cardArt": "/images/posts/goodGeometryProblem/goodGeometryCoordinates.jpg",
     "date": "2025-07-06",
+    "tagline": "",
     "title": "\u00abA Really Good Geometry Problem\u00bb"
   },
   "highSchoolersPuzzle": {
@@ -72,7 +74,9 @@
     "title": "Mutation Testing"
   },
   "planomancer": {
+    "cardArt": "/images/posts/planomancer/portal-of-gab.jpg",
     "date": "2026-02-08",
+    "tagline": "A card battler",
     "title": "Planomancer"
   },
   "smartCyclingFanController": {
@@ -84,11 +88,17 @@
     "title": "Can You Squeeze the Sheets?"
   },
   "stardewLLMDialog": {
+    "cardArt": "/images/posts/stardewLLMDialog/alexReplacedDialog.jpg",
+    "cardArtFocus": "35% 50%",
     "date": "2025-10-15",
+    "tagline": "Replacing character dialogue with AI-generated responses",
     "title": "Stardew Valley Mod: LLM Dialog"
   },
   "triple-bypass": {
+    "cardArt": "/images/posts/triple-bypass/climbing-the-pass.webp",
+    "cardArtFocus": "50% 35%",
     "date": "2026-11-13",
+    "tagline": "",
     "title": "Triple Bypass Reflections and Gear"
   },
   "v8-energy-tier-list": {
@@ -96,7 +106,9 @@
     "title": "V8 Energy Tier List"
   },
   "vestaboardController": {
+    "cardArt": "/images/posts/vestaboardController/vestaboardDisplay.jpg",
     "date": "2025-11-12",
+    "tagline": "Showing information in a split-flap display",
     "title": "Vestaboard Display Controller"
   }
 }

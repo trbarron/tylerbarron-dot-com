@@ -56,6 +56,48 @@
     "path": "/vampire-survivors",
     "title": "Vampire Survivors Bot Lab",
     "tagline": "High scores, paired bot experiments, and replays",
-    "theme": "typography"
+    "theme": "typography",
+    "label": "GAMES"
+  },
+  "cat-tracker": {
+    "path": "/cat-tracker",
+    "title": "Cat Work Tracker",
+    "tagline": "Measuring the cat’s time in the office",
+    "theme": "image",
+    "label": "GADGETS",
+    "cardArt": "/images/CatTracker/checoSetup.jpg"
+  },
+  "camel-up-cup": {
+    "path": "/camel-up-cup",
+    "title": "Camel Up Cup",
+    "tagline": "Bring your own board game bot",
+    "theme": "image",
+    "label": "GAMES",
+    "cardArt": "/images/CamelUpCup/trophy.jpg",
+    "cardArtFocus": "50% 0%"
+  },
+  "generative-art": {
+    "path": "/generative-art",
+    "title": "Generative Art",
+    "tagline": "Experiments with pen plotters",
+    "theme": "image",
+    "label": "ART",
+    "cardArt": "/images/GenerativeArt/1.jpg"
+  },
+  "set": {
+    "path": "/set",
+    "title": "Set",
+    "tagline": "Using computer vision to play the card game",
+    "theme": "image",
+    "label": "PUZZLES",
+    "cardArt": "/images/Set/setBoard.jpg"
+  },
+  "ssbm": {
+    "path": "/SSBM",
+    "title": "Super Smash Bros. Melee Mods",
+    "tagline": "Custom controllers and software mods",
+    "theme": "image",
+    "label": "GAMES",
+    "cardArt": "/images/SSBM/barronBoxx.jpg"
   }
 }
