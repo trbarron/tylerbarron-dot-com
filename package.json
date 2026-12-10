@@ -54,7 +54,6 @@
     "@react-router/dev": "^7.18.7",
     "@react-router/node": "^7.18.7",
     "@semantic-release/git": "^11.0.1",
-    "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
     "@types/aws-lambda": "^8.10.164",
     "@types/d3-geo": "^3.1.1",
@@ -132,9 +131,6 @@
     "@architect/sandbox": {
       "tmp": "0.2.7",
       "ws": "8.23.0"
-    },
-    "@tailwindcss/typography": {
-      "postcss-selector-parser": "6.1.6"
     },
     "rehype-katex": {
       "katex": "0.18.2"

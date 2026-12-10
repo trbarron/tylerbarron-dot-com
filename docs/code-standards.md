@@ -169,27 +169,20 @@ Use Tailwind's responsive modifiers consistently:
 
 ### Color Palette
 
-Use theme-defined colors from `app.css`:
+The UI layer is strictly monochrome (see `DESIGN.md`, enforced by `npm run check:design`). Color lives in the WebGL dichroic background layer, not UI chrome:
 
 ```typescript
-// Primary colors
-className="bg-white text-black"           // Default
-className="bg-black text-white"           // Inverted
-className="border-black border-4"         // Borders
-
-// Semantic colors
-className="bg-red-500 text-white"         // Danger/error
-className="bg-green-500 text-white"       // Success
-className="bg-blue-500 text-white"        // Info
+// Surface & contrast tokens
+className="bg-white text-black"           // Default surface
+className="bg-black text-white"           // Inverted / active / header bar
+className="bg-neutral-100 text-black"     // Recessed surface (#F5F5F5)
+className="border-black border-4"         // Primary container border
+className="border-black border-2"         // Interior / secondary border
 ```
 
-### Dark Mode (if applicable)
+If a game display or data visualization genuinely requires color, annotate the deliberate exception with a `design-allow: color — <why>` comment (or `design-allow-file: color — <why>`).
 
-Use `dark:` modifier for dark mode support:
-
-```typescript
-<div className="bg-white dark:bg-gray-900 text-black dark:text-white">
-```
+The site is light-only (no `dark:` theme).
 
 ## Component Patterns
 
@@ -205,7 +198,8 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 4. **TextField / Checkbox** - Labelled form fields (`app/components/Field.tsx`); the input's look comes from the global input rules, so don't style inputs directly
 5. **Panel** - Titled boxes: a 4px border with a light or `dark` title bar, optional `subtitle` / `aside` / `padded` (see `DESIGN.md`)
 6. **Notice** - Error and info messages: `tone`, optional `title` and `action`; monochrome, with errors marked by a 4px border (see `DESIGN.md`)
-7. **ArticleLayout** - Blog post layout wrapper
+7. **GoalsSheet** (`GoalsReview`, `GoalsBoard`, `GoalsYearNav`) - Dense two-column annual goals review and forward-looking goals board for MDX posts
+8. **Page layout primitives** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
 
 **Usage Pattern**:
 ```typescript
@@ -324,47 +318,16 @@ function Component() {
 - Redux/Zustand (unnecessary complexity)
 - Global variables (breaks React paradigms)
 
-## ESLint Rules
+## ESLint & Design Guardrails
 
-### Enforced Rules
+### Enforced Rules (`eslint.config.js` + `scripts/check-design.mjs`)
 
-```json
-{
-  "rules": {
-    // Forbid inline styles
-    "react/forbid-dom-props": ["error", {
-      "forbid": [{
-        "propName": "style",
-        "message": "Use Tailwind utility classes instead of inline styles"
-      }]
-    }],
-
-    // File size limits
-    "max-lines": ["warn", {
-      "max": 500,
-      "skipBlankLines": true,
-      "skipComments": true
-    }],
-
-    // TypeScript strict
-    "@typescript-eslint/no-explicit-any": "error",
-    "@typescript-eslint/strict-boolean-expressions": "error",
-
-    // Import organization
-    "import/order": ["error", {
-      "groups": [
-        "builtin",
-        "external",
-        "internal",
-        "parent",
-        "sibling",
-        "index"
-      ],
-      "newlines-between": "always"
-    }]
-  }
-}
-```
+- **No inline styles:** `react/forbid-dom-props` forbids `style` props (use Tailwind utility classes)
+- **TypeScript strictness:** `@typescript-eslint/no-explicit-any`, `@typescript-eslint/no-unused-vars` (leading `_` ignored)
+- **React Hooks:** `react-hooks/rules-of-hooks` (`error`), `react-hooks/exhaustive-deps` (`warn`)
+- **No debug logs:** `no-console` (`error`, allowing `warn` and `error`; relaxed in `scripts/` and `tests/`)
+- **Import resolution:** `import/no-unresolved` (with `virtual:` ignored for `virtual:posts-index`)
+- **Design system rules (`npm run check:design`):** fails on rounded corners (`rounded-*` except `rounded-full`), box shadows, `italic`, Tailwind color hues, and `font-sans` in `app/` unless explicitly exempted with `design-allow:`
 
 ### Checks
 
@@ -373,6 +336,8 @@ CI runs these on every PR and push, and main won't deploy unless they pass. Run 
 npm run lint          # ESLint
 npm run typecheck     # TypeScript
 npm run format        # Prettier, fixes in place (CI runs npm run format:check)
+npm run check:design  # DESIGN.md class guard
+npm run check:og      # OG cards + MDX image refs
 ```
 
 Prettier's settings live under `prettier` in `package.json` (single quotes, 120 columns, Tailwind class order). Markdown and MDX are excluded in `.prettierignore`, since reformatting prose can change how it reads. Formatting-only commits go in `.git-blame-ignore-revs`.
@@ -391,7 +356,7 @@ import Button from '~/components/Button';
 test('Button renders with correct variant', () => {
   render(<Button variant="primary">Click me</Button>);
   const button = screen.getByRole('button');
-  expect(button).toHaveClass('bg-blue-500'); // Primary variant
+  expect(button).toHaveClass('bg-black', 'text-white'); // Primary variant
 });
 
 test('Button calls onClick handler', () => {
@@ -547,12 +512,10 @@ function process(data: unknown) {
 - Clean separation of concerns
 - Theme-based styling
 
-### ✅ Article/Subarticle Components
+### ✅ Shared Monochrome Primitives
 
-**After standardization**, these should be reference implementations for:
-- Typography consistency
-- Font usage
-- Content layout patterns
+- `app/components/Button.tsx`, `Dialog.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`
+- `.article` / `.subarticle` and `.prose` rules in `app/styles/index.css`
 
 ## Version History
 
