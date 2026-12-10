@@ -1,0 +1,70 @@
+name: 📐 Formal Checks
+
+# Runs only when Collaborative Checkmate, its formal specs, or the mutation
+# harness changes — zero cost on unrelated PRs.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/utils/collaborativeCheckmate/**'
+      - 'tests/specs/**'
+      - 'tests/utils/collaborativeCheckmateModel.test.ts'
+      - 'tests/mutations/collaborativeCheckmate.mjs'
+      - 'scripts/generate-cc-traces.mjs'
+      - 'scripts/mutation-check.mjs'
+      - '.github/workflows/formal-checks.yml'
+  pull_request:
+    paths:
+      - 'app/utils/collaborativeCheckmate/**'
+      - 'tests/specs/**'
+      - 'tests/utils/collaborativeCheckmateModel.test.ts'
+      - 'tests/mutations/collaborativeCheckmate.mjs'
+      - 'scripts/generate-cc-traces.mjs'
+      - 'scripts/mutation-check.mjs'
+      - '.github/workflows/formal-checks.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0
+
+jobs:
+  wunderspec:
+    name: 🐍 Wunderspec protocol & ITF traces
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+
+      - name: ⎔ Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: 🐍 Setup uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: 📐 Lint, model-check, and verify ITF trace freshness
+        run: node scripts/generate-cc-traces.mjs --check
+
+  mutations:
+    name: 🧬 Model-check mutations
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: ⎔ Setup node + deps
+        uses: ./.github/actions/setup
+
+      - name: 🧬 Prove collaborativeCheckmate model catches every mutation
+        run: node scripts/mutation-check.mjs tests/mutations/collaborativeCheckmate.mjs

@@ -67,14 +67,17 @@ redis-cli -u "$REDIS_TLS_URL" lrange collaborativeCheckmate:finished 0 9
 - `tests/utils/collaborativeCheckmateRules.test.ts`: the rules, no Redis.
 - `tests/api/collaborativeCheckmate.test.ts`: input validation and the API routes, game layer stubbed.
 - `tests/utils/stockfishServer.test.ts`: the engine wrapper, including refusing a download whose hash doesn't match.
-- `tests/integration/collaborativeCheckmateGame.test.ts`: `game.server.ts` against a **real** Redis, because the compare-and-set and compare-and-delete unlock are Lua scripts the fake Redis can't run. Players act at the same moment: simultaneous joins, readies and lock-ins, concurrent polls loading a ready setup (`games_started` counted once), a pile of polls after a deadline (one decision, two engine calls), a stuck decision redone, stalled-vs-retry worker races on lock ownership and game finish (`games_finished` and `finished` list written once in either completion order), presence written before seating (checked via `sendCommand`). Stockfish is stubbed and the clock faked. It skips itself unless `TEST_REDIS_URL` is set, and refuses any non-local Redis:
+- `tests/integration/collaborativeCheckmateGame.test.ts`: `game.server.ts` against a **real** Redis, because the compare-and-set and compare-and-delete unlock are Lua scripts the fake Redis can't run. Players act at the same moment: simultaneous joins, readies and lock-ins, concurrent polls loading a ready setup (`games_started` counted once), a pile of polls after a deadline (one decision, two engine calls), a stuck decision redone, stalled-vs-retry worker races on lock ownership and game finish (`games_finished` and `finished` list written once in either completion order), presence written before seating (checked via `sendCommand`). Stockfish is stubbed and the clock faked.
+- `tests/integration/collaborativeCheckmateConformance.test.ts`: spec-driven conformance tests (Level 3a). Replays 30 deterministic ITF traces generated from the Wunderspec protocol model (`tests/specs/collaborative_checkmate.py` → `tests/specs/collaborative_checkmate.itf.ndjson`) against real `game.server.ts` + real Redis (DB 1) using `AsyncLocalStorage` pause gates, asserting that `phase`, `ply`, `games_started`, `games_finished`, `finished` list entries, and `lock` ownership match the spec at every step. Regenerate traces after editing the spec with `node scripts/generate-cc-traces.mjs`.
+
+  Both real-Redis suites skip locally unless `TEST_REDIS_URL` is set, and refuse any non-local Redis:
 
   ```
   redis-server --port 6390 --daemonize yes
-  TEST_REDIS_URL=redis://localhost:6390 npx vitest run tests/integration/collaborativeCheckmateGame.test.ts
+  TEST_REDIS_URL=redis://localhost:6390 npx vitest run tests/integration/collaborativeCheckmateGame.test.ts tests/integration/collaborativeCheckmateConformance.test.ts
   ```
 
-  Run it after changing `game.server.ts` or `rules.ts`. CI runs `npm test`, which skips this file unless `TEST_REDIS_URL` is set.
+  CI runs both suites on every PR inside the `🧪 Vitest` job (`deploy.yml`, backed by `redis:7-alpine`). The path-filtered `📐 Formal Checks` workflow (`formal-checks.yml`) also runs `node scripts/generate-cc-traces.mjs --check` (Wunderspec lint, exhaustive model check, and trace freshness) plus `tests/mutations/collaborativeCheckmate.mjs` whenever Collaborative Checkmate or its specs change.
 
 ## History
 
