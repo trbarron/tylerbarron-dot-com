@@ -250,7 +250,10 @@ export default function VampireSurvivors() {
           </details>
         </Panel>
 
-        <Panel title="Bot run" subtitle="Direct PPO v8 · update 720 on seed 81404: 20:34, level 22, 3,776 kills.">
+        <Panel
+          title="Bot run"
+          subtitle="Four bots on seed 81404. Direct PPO v11 · update 5480: 30:00, level 38, 7,690 kills."
+        >
           <iframe
             className="block aspect-video w-full bg-black"
             src={`https://www.youtube.com/embed/${snapshot.youtubeId}`}
