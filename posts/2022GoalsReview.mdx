@@ -1,47 +1,126 @@
 ---
 title: "2022 Goals Review"
 date: 2022-12-31
+wide: true
 ---
 
-Annual goals: 2022 · [2023](/blog/2023GoalsReview) · [2024](/blog/2024GoalsReview) · [2025](/blog/2025GoalsReview) · [2026](/blog/2026Goals)
+import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
 
-[![Original annotated 2022 goals review. Open full-size image.](/images/posts/2025GoalsReview/2022-review.png)](/images/posts/2025GoalsReview/2022-review.png)
+<GoalsYearNav
+  currentYear="2022"
+  aside={
+    <a
+      href="/images/posts/2022GoalsReview/2022-review.webp"
+      className="inline-flex min-h-11 items-center border-2 border-black bg-white px-3 font-mono text-xs font-bold tracking-wider text-black uppercase no-underline transition-colors duration-100 hover:bg-black hover:text-white"
+    >
+      Full-size image ↗
+    </a>
+  }
+/>
+
+[![Original annotated 2022 goals review. Open full-size image.](/images/posts/2022GoalsReview/2022-review.webp)](/images/posts/2022GoalsReview/2022-review.webp)
 
 <details>
 <summary>Read the transcript</summary>
-
-## Personal
-
-- **Missed** — Host a fun event. PowerPoint party 2.0, potluck where someone else tells you what to make, wine tasting, etc etc.
-- **Missed** — Make a content I'm proud of. 4 of em? YouTube, interactive stuff, particularly good streams.
-- **Missed** — Keep the streaming vibes going.
-<mark>Got off content game after getting a job. I think was trying to stay productive... something that the job made me 🤷</mark>
-
-- **Missed** — Be a guest on a podcast / something where I contribute to someone else's project. Helps me find other people who are doing sick stuff.
-- **Done** — Do fun hair once this year (after I get a job probably).
-- **Partial** — Think deeply about stuff more regularly. Just a little Sunday habit. Pick 3–4 questions.
-
-<mark>lol forgot about this</mark>
-
-## Professional
-
-- **Done** — Get a new job. Should be software-y, well paying and have good mentorship.
-- **Done** — Have a little fun while unemployed.
-- **Done** — Enjoy working with at least 3 coworkers. lol
-- **Done** — Have one coworker who I talk to about non work stuff with.
-
-<mark>Crazy to read this. New job was all these things + promotion + lots of learning</mark>
-
-## Physical
-
-- **Missed** — Start practicing for a tri, aka practice swimming.
-- **Partial** — Yoga or normal gym or swimming once a week.
-- **Done** — Marathon. Sub 4 hours was the time goal.
-
-<mark>Climbed and did yoga, but not to crazy levels. V happy I did the marathon (just not sub 4 hrs). The training I did for that was more demanding than I'd expected it to be</mark>
-
-- **Missed** — Do two V6s in one session. Basically this would prove to myself that I am a V6er.
-- **Done** — Stay veggie, baby. Don't eat too many Impossible Whoppers.
-- **Missed** — Eat a McPlant.
-
+<div className="p-3">
+<GoalsReview
+  year="2022"
+  showYearNav={false}
+  categories={[
+    {
+      title: 'Personal',
+      groups: [
+        {
+          items: [
+            {
+              text: 'Host a fun event',
+              detail: 'PowerPoint party 2.0, potluck where someone else tells you what to make, wine tasting, etc etc.',
+              status: 'missed',
+            },
+            {
+              text: "Make a content I'm proud of",
+              detail: '4 of em? YouTube, interactive stuff, particularly good streams.',
+              status: 'missed',
+            },
+            {
+              text: 'Keep the streaming vibes going',
+              status: 'missed',
+            },
+          ],
+          groupNote:
+            'Got off content game after getting a job. I think was trying to stay productive... something that the job made me 🤷',
+        },
+        {
+          items: [
+            {
+              text: "Be a guest on a podcast / something where I contribute to someone else's project",
+              detail: 'Helps me find other people who are doing sick stuff.',
+              status: 'missed',
+            },
+            {
+              text: 'Do fun hair once this year (after I get a job probably)',
+              status: 'done',
+            },
+            {
+              text: 'Think deeply about stuff more regularly',
+              detail: 'Just a little Sunday habit. Pick 3–4 questions.',
+              status: 'partial',
+              notes: 'lol forgot about this',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Professional',
+      groups: [
+        {
+          items: [
+            {
+              text: 'Get a new job',
+              detail: 'Should be software-y, well paying and have good mentorship.',
+              status: 'done',
+            },
+            { text: 'Have a little fun while unemployed', status: 'done' },
+            { text: 'Enjoy working with at least 3 coworkers. lol', status: 'done' },
+            { text: 'Have one coworker who I talk to about non work stuff with', status: 'done' },
+          ],
+          groupNote: 'Crazy to read this. New job was all these things + promotion + lots of learning.',
+        },
+      ],
+    },
+    {
+      title: 'Physical',
+      groups: [
+        {
+          title: 'Overall Fitness & Running',
+          items: [
+            { text: 'Start practicing for a tri, aka practice swimming', status: 'missed' },
+            { text: 'Yoga or normal gym or swimming once a week', status: 'partial' },
+            { text: 'Marathon', detail: 'Sub 4 hours was the time goal.', status: 'done' },
+          ],
+          groupNote:
+            "Climbed and did yoga, but not to crazy levels. V happy I did the marathon (just not sub 4 hrs). The training I did for that was more demanding than I'd expected it to be.",
+        },
+        {
+          title: 'Climbing & Diet',
+          items: [
+            {
+              text: 'Do two V6s in one session',
+              detail: 'Basically this would prove to myself that I am a V6er.',
+              status: 'missed',
+            },
+            {
+              text: 'Stay veggie, baby',
+              detail: "Don't eat too many Impossible Whoppers.",
+              status: 'done',
+            },
+            { text: 'Eat a McPlant', status: 'missed' },
+          ],
+        },
+      ],
+    },
+  ]}
+/>
+</div>
 </details>

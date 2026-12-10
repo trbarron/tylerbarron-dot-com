@@ -1,70 +1,126 @@
 ---
 title: "2023 Goals Review"
 date: 2023-12-31
+wide: true
 ---
 
-Annual goals: [2022](/blog/2022GoalsReview) · 2023 · [2024](/blog/2024GoalsReview) · [2025](/blog/2025GoalsReview) · [2026](/blog/2026Goals)
+import { GoalsReview, GoalsYearNav } from '../app/components/GoalsSheet';
 
-[![Original annotated 2023 goals review. Open full-size image.](/images/posts/2025GoalsReview/2023-review.png)](/images/posts/2025GoalsReview/2023-review.png)
+<GoalsYearNav
+  currentYear="2023"
+  aside={
+    <a
+      href="/images/posts/2023GoalsReview/2023-review.webp"
+      className="inline-flex min-h-11 items-center border-2 border-black bg-white px-3 font-mono text-xs font-bold tracking-wider text-black uppercase no-underline transition-colors duration-100 hover:bg-black hover:text-white"
+    >
+      Full-size image ↗
+    </a>
+  }
+/>
+
+[![Original annotated 2023 goals review. Open full-size image.](/images/posts/2023GoalsReview/2023-review.webp)](/images/posts/2023GoalsReview/2023-review.webp)
 
 <details>
 <summary>Read the transcript</summary>
-
-## Personal
-
-- **Done** — Host a fun event. PowerPoint party 2.0, potluck where someone else tells you what to make, wine tasting, etc etc. Would be easy to do with this crew.
-
-<mark>30th bday was insane. Cookie swap was great. Good year for events</mark>
-
-- **Missed** — Be a guest on a podcast / something where I contribute to someone else's project. Helps me find other people who are doing sick stuff.
-
-<mark>Another year, another no. Would still love to. Did game jam which was close but not truly collaborative</mark>
-
-- **Done** — Do fun hair once this year (right when I get back lol).
-- **Missed** — Make meaningful progress on learning Spanish. Be able to have 3rd grade conversations to get what I want.
-
-<mark>Decided learning spanish before my partner doesn't make sense</mark>
-
-- **Partial** — Continue making the house feel home-y. Get the bedroom (**missed**) and basement (**partial**) to a “finished” state.
-
-<mark>Have big ideas here still.</mark>
-
-## Professional
-
-- **Done** — Get in a good state with work.
-- **Done** — Find my *passion* in work lol.
-
-<mark>Big year for work. I feel both more passionate and less. I have a job that is (finally) stable. In a good spot with this but was very very hard to predict. Optimistic now</mark>
-
-## Physical
-
-- **Partial** — Do something active (even small) 4 nights a week.
-
-<mark>Probably averaged 2 or 2.5</mark>
-
-### Running / Cardio
-
-- **Missed** — Through hike the Enchantments.
-- **Missed** — Do a 14er.
-- **Missed** — Actually go trail running once.
-
-<mark>bad year for cardio. Marathon messed up my knee</mark>
-
-- **Done** — Find a hike I really like and do it 5 times.
-
-### Climbing
-
-- **Done** — Set up hangboard, use it.
-- **Partial** — Two V6s in one session.
-
-<mark>Did 2 v5s and 1 v6 in a sesh</mark>
-
-- **Done** — Complete 3 climbs that I'm proud of and video tape.
-
-<mark>Good year for climbing</mark>
-
-### Diet
-
-- **Done** — Stay veggie.
-
+<div className="p-3">
+<GoalsReview
+  year="2023"
+  showYearNav={false}
+  categories={[
+    {
+      title: 'Personal',
+      groups: [
+        {
+          items: [
+            {
+              text: 'Host a fun event',
+              detail:
+                'PowerPoint party 2.0, potluck where someone else tells you what to make, wine tasting, etc etc. Would be easy to do with this crew.',
+              status: 'done',
+              notes: '30th bday was insane. Cookie swap was great. Good year for events.',
+            },
+            {
+              text: "Be a guest on a podcast / something where I contribute to someone else's project",
+              detail: 'Helps me find other people who are doing sick stuff.',
+              status: 'missed',
+              notes: 'Another year, another no. Would still love to. Did game jam which was close but not truly collaborative.',
+            },
+            {
+              text: 'Do fun hair once this year (right when I get back lol)',
+              status: 'done',
+            },
+            {
+              text: 'Make meaningful progress on learning Spanish',
+              detail: 'Be able to have 3rd grade conversations to get what I want.',
+              status: 'missed',
+              notes: "Decided learning spanish before my partner doesn't make sense.",
+            },
+            {
+              text: 'Continue making the house feel home-y',
+              detail: 'Get the bedroom (missed) and basement (partial) to a “finished” state.',
+              status: 'partial',
+              notes: 'Have big ideas here still.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Professional',
+      groups: [
+        {
+          items: [
+            { text: 'Get in a good state with work', status: 'done' },
+            { text: 'Find my passion in work lol', status: 'done' },
+          ],
+          groupNote:
+            'Big year for work. I feel both more passionate and less. I have a job that is (finally) stable. In a good spot with this but was very very hard to predict. Optimistic now.',
+        },
+      ],
+    },
+    {
+      title: 'Physical',
+      groups: [
+        {
+          title: 'Overall Fitness',
+          items: [
+            {
+              text: 'Do something active (even small) 4 nights a week',
+              status: 'partial',
+              notes: 'Probably averaged 2 or 2.5.',
+            },
+          ],
+        },
+        {
+          title: 'Running / Cardio',
+          items: [
+            { text: 'Through hike the Enchantments', status: 'missed' },
+            { text: 'Do a 14er', status: 'missed' },
+            { text: 'Actually go trail running once', status: 'missed' },
+            { text: 'Find a hike I really like and do it 5 times', status: 'done' },
+          ],
+          groupNote: 'bad year for cardio. Marathon messed up my knee.',
+        },
+        {
+          title: 'Climbing',
+          items: [
+            { text: 'Set up hangboard, use it', status: 'done' },
+            {
+              text: 'Two V6s in one session',
+              status: 'partial',
+              notes: 'Did 2 v5s and 1 v6 in a sesh.',
+            },
+            { text: "Complete 3 climbs that I'm proud of and video tape", status: 'done' },
+          ],
+          groupNote: 'Good year for climbing.',
+        },
+        {
+          title: 'Diet',
+          items: [{ text: 'Stay veggie', status: 'done' }],
+        },
+      ],
+    },
+  ]}
+/>
+</div>
 </details>
