@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Chess } from 'chess.js';
 import { buildRepertoire, parsePgn, positionKey } from '~/utils/openingBlitz/pgnTree';
 import { buildIndex, sprintStart } from '~/utils/openingBlitz/scheduler';
 import {
+  afterLine,
   calledOutOfBook,
   endRun,
   graded,
@@ -124,12 +125,31 @@ describe('misses and strikes', () => {
     expect(s.misses[0].played).toBe('Time');
   });
 
-  it('ends the run on the third strike', () => {
+  it('shows the answer on the third strike, then ends the run once it is played', () => {
     let s = sprintTo(['e4', 'e5']);
     s = { ...s, strikes: 2 };
     s = play(s, 'd2d4', 'd4');
-    expect(s).toMatchObject({ status: 'over', strikes: 3, struckOut: true });
+    expect(s).toMatchObject({ status: 'revealed', strikes: 3, struckOut: true });
+    expect(s.hint).toEqual(['g1f3', 'f1c4']);
     expect(runResult(s).misses).toHaveLength(1);
+
+    // Another wrong move: still revealed, no fourth strike.
+    s = play(s, 'd2d4', 'd4');
+    expect(s).toMatchObject({ status: 'revealed', strikes: 3 });
+
+    // The book move: no points, a pause, then the end instead of a new line.
+    s = play(s, 'g1f3', 'Nf3');
+    expect(s).toMatchObject({ status: 'between', score: 0, struckOut: true });
+    const next = vi.fn((x: RunState) => x);
+    expect(afterLine(s, next)).toMatchObject({ status: 'over', struckOut: true });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('goes to the next line after the pause while strikes remain', () => {
+    const s = { ...sprintTo(['e4', 'e5']), status: 'between' as const };
+    const next = vi.fn((x: RunState) => ({ ...x, status: 'opponent' as const }));
+    expect(afterLine(s, next).status).toBe('opponent');
+    expect(next).toHaveBeenCalledOnce();
   });
 
   it('counts a miss but no strike when untimed', () => {

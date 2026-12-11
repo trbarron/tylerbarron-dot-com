@@ -286,7 +286,10 @@ function lineText(line: LineState): string {
   );
 }
 
-/** A strike: a wrong move, a timeout, or a wrong call. Ends the run on the last one. */
+/**
+ * A strike: a wrong move, a timeout, or a wrong call. The last one marks the run
+ * struck out; it ends once the answer has been shown (see `playerMoved`, `afterLine`).
+ */
 function strike(state: RunState, miss: MissRecord, feedback: Feedback, hint: string[]): RunState {
   const strikes = state.strikes + 1;
   const stats = miss.inBook ? recordStat(state.stats, miss.key, null) : state.stats;
@@ -304,8 +307,7 @@ function strike(state: RunState, miss: MissRecord, feedback: Feedback, hint: str
     clockStart: null,
     deadline: null,
   };
-  if (strikes >= STRIKES) return { ...next, status: 'over', struckOut: true };
-  return next;
+  return strikes >= STRIKES ? { ...next, struckOut: true } : next;
 }
 
 /** A miss at a book position: a strike when timed, then the answer is shown. */
@@ -319,8 +321,7 @@ function missInBook(state: RunState, rep: Repertoire, played: string, label: str
   const miss: MissRecord = { key, fen: node.fen, line: lineText(state.line), played, book, comment, inBook: true };
   const base = { ...state, resetKey: state.resetKey + 1 };
   if (state.status === 'player' && state.deadline !== null) {
-    const struck = strike(base, miss, feedback, hint);
-    return struck.status === 'over' ? struck : { ...struck, status: 'revealed' };
+    return { ...strike(base, miss, feedback, hint), status: 'revealed' };
   }
   // Untimed practice, or already revealed: show the answer again, no strike.
   if (state.status !== 'player') return { ...base, status: 'revealed', feedback, hint };
@@ -396,6 +397,9 @@ export function playerMoved(
     next = { ...next, feedback: edge.comment ? { tone: 'info', text: edge.san, comment: edge.comment } : null };
   }
 
+  // The last strike's answer, played: a short pause, then the run is over.
+  if (state.struckOut) return { ...next, status: 'between' };
+
   const after = rep.nodes[edge.nextKey];
   const over =
     !after.edges.length || state.line.visited.includes(edge.nextKey) || line.playerMoves >= opts.maxPlayerMoves;
@@ -412,7 +416,7 @@ export function timedOut(state: RunState, rep: Repertoire): RunState {
     { tone: 'bad', text: `Time — ${state.line.deviation?.san} is out of book` },
     [],
   );
-  return struck.status === 'over' ? struck : endLine(struck);
+  return endLine(struck);
 }
 
 function offBookMiss(state: RunState, played: string, book: string[]): MissRecord {
@@ -484,7 +488,13 @@ export function graded(state: RunState, grade: OffBookGrade | null): RunState {
     },
     [grade.best],
   );
-  return struck.status === 'over' ? struck : endLine(struck);
+  return endLine(struck);
+}
+
+/** The pause after a line is over: the next line, or the end after the last strike. */
+export function afterLine(state: RunState, next: (s: RunState) => RunState): RunState {
+  if (state.status !== 'between') return state;
+  return state.struckOut ? endRun(state) : next(state);
 }
 
 /** End the run now (End run). */

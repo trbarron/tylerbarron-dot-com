@@ -15,6 +15,7 @@ import {
 } from '~/utils/openingBlitz/scheduler';
 import {
   calledOutOfBook,
+  afterLine,
   endRun,
   graded,
   newRun,
@@ -242,7 +243,7 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   }, [status, line]);
 
   // Between lines, and the end.
-  const advance = useEffectEvent(() => setState((s) => (s && s.status === 'between' ? nextLine(s) : s)));
+  const advance = useEffectEvent(() => setState((s) => (s ? afterLine(s, nextLine) : s)));
   const finish = useEffectEvent(() => {
     if (!state) return;
     if (timed) void store.putStats(rep.id, state.stats).catch(() => {});

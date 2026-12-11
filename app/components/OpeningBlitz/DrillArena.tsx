@@ -223,7 +223,8 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
             {state.feedback && prompt && <p className="mt-2 text-sm font-bold">{prompt}</p>}
             {state.status === 'revealed' && (
               <p className="mt-2 text-sm">
-                {typing ? 'Type the book move to go on.' : 'Play the green move to go on.'}
+                {typing ? 'Type the book move' : 'Play the green move'}{' '}
+                {state.struckOut ? 'to see your results.' : 'to go on.'}
               </p>
             )}
           </div>

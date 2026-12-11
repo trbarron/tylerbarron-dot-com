@@ -130,7 +130,7 @@ export default {
       });
     },
 
-    /** Type Notation: moves typed in SAN, a typo costs nothing, a wrong move costs a strike. */
+    /** Type Notation: moves typed in SAN, a typo costs nothing, a wrong move costs a strike, three end the run. */
     'type-notation': async ({ page, step, open, expect }) => {
       const strip = page.getByLabel('Moves');
       const box = page.getByLabel('Move', { exact: true });
@@ -187,10 +187,23 @@ export default {
         await expect(page.getByText('2 moves', { exact: true })).toBeVisible();
       });
 
-      await step('End run: the summary', async () => {
-        await page.getByRole('button', { name: 'End run' }).click();
-        await expect(page.getByRole('heading', { name: 'Run over' })).toBeVisible();
-        await expect(page.getByText('You: Nc3')).toBeVisible();
+      await step('Two more misses: the third still shows the book move', async () => {
+        // The next line starts from move 1 again.
+        await expect(strip).toHaveText('');
+        await type('d4');
+        await expect(page.getByLabel('1 of 3 strikes left')).toBeVisible();
+        await type('e4');
+        await expect(strip).toHaveText(/1\. e4 e5/);
+        await type('Nc3');
+        await expect(page.getByText('Missed — try Nf3')).toBeVisible();
+        await expect(page.getByLabel('0 of 3 strikes left')).toBeVisible();
+        await expect(page.getByText('Type the book move to see your results.')).toBeVisible();
+      });
+
+      await step('Type the book move: the summary', async () => {
+        await type('Nf3');
+        await expect(page.getByRole('heading', { name: 'Three strikes' })).toBeVisible();
+        await expect(page.getByText('You: d4')).toBeVisible();
       });
     },
   },

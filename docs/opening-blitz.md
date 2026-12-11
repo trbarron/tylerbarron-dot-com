@@ -118,8 +118,8 @@ export interface Repertoire {
   - Playing an illegal move: prevented by Chessground legal move destinations.
   - Playing a legal non-book move or letting the shot clock hit `0.0 s`:
     - Costs **1 strike** and resets the current streak.
-    - If that was strike 3, end the run and go straight to **Run Summary** (recording the missed position).
-    - Otherwise (strikes 1 or 2): pause the shot clock, reset the board piece (`resetKey`), flash a brief red indicator, draw a green arrow for the book move (and show the PGN `{comment}` if present), and let the player physically play the revealed move to advance (no second strike on the same position).
+    - Pause the shot clock, reset the board piece (`resetKey`), flash a brief red indicator, draw a green arrow for the book move (and show the PGN `{comment}` if present), and let the player physically play the revealed move to advance (no second strike on the same position).
+    - If that was strike 3, the answer is still shown the same way; playing it ends the run and opens **Run Summary** (the missed position is recorded). Off-book strike 3 (a deviation timeout or a graded blunder) shows its feedback for the usual post-miss pause, then ends the run.
 ### Input modes (Board vs. Type Notation)
 
 - **Board** *(default)*: drag-and-drop or click-to-move on `Chessboard.tsx` (with auto-queening on promotion).
@@ -138,7 +138,7 @@ export interface Repertoire {
     - When **Out-of-book deviations** are enabled, `Space` triggers **Out of book** only when the input box is empty (or via clicking the button).
   - **Typo vs. wrong move handling:**
     - **Not a legal move** (typo like `Nff3` or `e9`): show an inline `"Illegal move"` shake and select/clear the input **without charging a strike** (the shot clock keeps running).
-    - **Legal non-book move** (e.g. typed `Nc3` when book is `Nf3`): counts as a normal miss (**1 strike**), pauses the shot clock on strikes 1–2, draws the green hint arrow, and shows the book SAN so the player types the correct move to advance.
+    - **Legal non-book move** (e.g. typed `Nc3` when book is `Nf3`): counts as a normal miss (**1 strike**), pauses the shot clock, draws the green hint arrow, and shows the book SAN so the player types the correct move to advance.
   - Default shot clock still offers `3 s`, `5 s`, `10 s` (`10 s` is handy while learning coordinates; remember the user's last choice per input mode in `localStorage`).
 
 ---

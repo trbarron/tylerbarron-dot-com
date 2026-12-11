@@ -8,7 +8,7 @@ A timed opening-repertoire drill that runs entirely in the browser: import a Che
 - **Import PGN** (paste, color toggle, name) and the **Repertoires** list. `paste-and-drill`, `type-notation`.
 - **Drill** settings: input (Board / Type notation), hide coordinates, shot clock, Branch Sprint / Full Line, **Openings** filter. Filter listing: `starter-load`; Full Line, 10 s, Type notation, hide coordinates: `paste-and-drill`, `type-notation`. Branch Sprint: not covered (its line choice is random; the unit tests cover it).
 - The drill on the board: book moves score, a wrong move costs a strike and shows the book move, playing it goes on. `paste-and-drill`.
-- The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. `type-notation`.
+- The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
 - Lichess Study import, rename, replace PGN, delete: not covered.
 - **Maia opponent** (Elo weighting, out-of-book deviations, Stockfish grading): not covered; it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
@@ -45,7 +45,8 @@ Preconditions: baseline (`features/README.md`). No Redis: everything is stored i
 - Type `Nff3` → "Illegal move", still "3 of 3 strikes left".
 - Type `nc3` → "Missed — try Nf3", "2 of 3 strikes left", "Type the book move to go on."
 - Type `nf3`, then `Bb5` → `2. Nf3 Nc6`, then "2 moves".
-- **End run** → **Run over** with "You: Nc3".
+- Next line: type `d4` → "1 of 3 strikes left"; `e4`; then `Nc3` → "Missed — try Nf3", "0 of 3 strikes left", "Type the book move to see your results."
+- Type `Nf3` → **Three strikes** summary with "You: d4".
 
 ## Gotchas
 
