@@ -204,7 +204,10 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
 
   const header = (
     <div className="font-neo flex flex-wrap items-center justify-between gap-2 text-sm">
-      <button onClick={onExit} className="font-bold tracking-wide text-gray-600 uppercase hover:text-black">
+      <button
+        onClick={onExit}
+        className="border-0 bg-transparent px-0 py-0 font-bold tracking-wide text-gray-600 uppercase hover:bg-transparent hover:text-black"
+      >
         ← Deck
       </button>
       <span className="font-mono text-gray-700">
