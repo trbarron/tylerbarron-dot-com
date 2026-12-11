@@ -20,6 +20,8 @@ export interface ChessboardProps {
   allowDrawing?: boolean;
   playableColor?: Color | 'both';
   orientation?: Color;
+  /** The a–h and 1–8 labels on the rim. Read when the board is built. */
+  coordinates?: boolean;
   onMove?: (from: string, to: string, fen: string) => void;
   animated?: boolean;
   animationDuration?: number;
@@ -97,6 +99,7 @@ function useChessground(
     allowDrawing = true,
     playableColor = 'both',
     orientation = 'white',
+    coordinates = true,
     onMove,
     animated = true,
     animationDuration = 200,
@@ -187,6 +190,7 @@ function useChessground(
       // position can't be played.
       turnColor: chess.turn() === 'w' ? 'white' : 'black',
       orientation,
+      coordinates,
       viewOnly,
       lastMove: lastMove as Key[],
       movable: calcMovable(),
@@ -213,11 +217,11 @@ function useChessground(
         cgRef.current = undefined;
       }
     };
-    // Built once per mount; later changes go through set() below. The exception is viewOnly:
-    // chessground only binds its mouse and touch handlers when a board is built interactive,
-    // so turning viewOnly off needs a fresh board.
+    // Built once per mount; later changes go through set() below. The exceptions are viewOnly
+    // (chessground only binds its mouse and touch handlers when a board is built interactive,
+    // so turning viewOnly off needs a fresh board) and coordinates (drawn only at build).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isClient, ref, apiRef, viewOnly]);
+  }, [isClient, ref, apiRef, viewOnly, coordinates]);
 
   // Position: a new FEN, last move, or reset. Setting the FEN in place lets chessground animate it.
   useEffect(() => {

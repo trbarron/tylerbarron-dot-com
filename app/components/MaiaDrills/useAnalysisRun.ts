@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router';
 import type { AnalysisProgress } from '~/utils/maiaDrills/analyze';
-import type { DownloadProgress, MaiaBackend, MaiaEngine } from '~/utils/maiaDrills/maiaEngine';
-import type { StockfishPool } from '~/utils/maiaDrills/stockfishPool';
-import { isHandheld } from '~/utils/maiaDrills/device';
+import type { DownloadProgress, MaiaBackend, MaiaEngine } from '~/utils/chess/maia/maiaEngine';
+import type { StockfishPool } from '~/utils/chess/stockfishPool';
+import { isHandheld } from '~/utils/chess/maia/device';
 import { trackAnalysisCancel, trackAnalysisError, trackAnalysisStart } from '~/utils/maiaDrills/tracking';
 import type { AnalysisSettings, DeckStats, DrillCard, GameSource } from '~/utils/maiaDrills/types';
 
@@ -118,8 +118,8 @@ export function useAnalysisRun() {
     try {
       enter('fetching');
       const [maiaModule, poolModule, { analyzeGames }, sources] = await Promise.all([
-        import('~/utils/maiaDrills/maiaEngine'),
-        import('~/utils/maiaDrills/stockfishPool'),
+        import('~/utils/chess/maia/maiaEngine'),
+        import('~/utils/chess/stockfishPool'),
         import('~/utils/maiaDrills/analyze'),
         import('~/utils/maiaDrills/gameSources'),
       ]);

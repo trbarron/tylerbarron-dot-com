@@ -1,0 +1,252 @@
+import { Suspense, lazy, useMemo } from 'react';
+import type { DrawShape } from 'chessground/draw';
+import Button from '~/components/Button';
+import Notice from '~/components/Notice';
+import Panel from '~/components/Panel';
+import MoveInput from './MoveInput';
+import { ProgressBar } from '~/components/MaiaDrills/RunProgress';
+import { useFlash } from '~/hooks/useFlash';
+import { useNow } from '~/hooks/useNow';
+import { useOpeningBlitz } from '~/hooks/useOpeningBlitz';
+import { useWindowEvent } from '~/hooks/useWindowEvent';
+import { uciArrow } from '~/utils/chess/moves';
+import { accuracy, median, type Feedback, type PlayedMove, type RunState } from '~/utils/openingBlitz/run';
+import type { RepertoireStore } from '~/utils/openingBlitz/storage';
+import {
+  OPPONENT_ANIMATION_MS,
+  STRIKES,
+  type DrillConfig,
+  type PositionKey,
+  type Repertoire,
+  type RunResult,
+} from '~/utils/openingBlitz/types';
+
+const Chessboard = lazy(() => import('~/components/Chessboard'));
+
+interface DrillArenaProps {
+  rep: Repertoire;
+  config: DrillConfig;
+  store: RepertoireStore;
+  /** Practice misses: these positions, untimed. */
+  review?: PositionKey[];
+  onFinish: (result: RunResult) => void;
+}
+
+// Stable references: Chessboard re-applies these whenever their identity changes.
+const NO_EVENTS = {};
+const NO_SELECTABLE = {};
+const NO_DRAWABLE = {};
+const NO_SHAPES: DrawShape[] = [];
+const MOVABLE = new Set<RunState['status']>(['player', 'revealed', 'deviation']);
+
+/** On starting, bring the clock and board to the top of the screen. Stable, so it runs once. */
+const scrollIntoView = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'start' });
+
+/** "1. e4 c5 2. Nf3", with the moves drilled in this line in bold. */
+function MoveStrip({ startFen, moves }: { startFen: string; moves: PlayedMove[] }) {
+  const [, turn, , , , full] = startFen.split(' ');
+  const firstWhite = turn !== 'b';
+  const start = Number(full) || 1;
+  return (
+    <p className="font-mono text-sm leading-relaxed break-words" aria-label="Moves">
+      {moves.map((m, i) => {
+        const ply = i + (firstWhite ? 0 : 1);
+        const number = Math.floor(ply / 2) + start;
+        const label = ply % 2 === 0 ? `${number}. ` : i === 0 ? `${number}... ` : '';
+        return (
+          <span key={i} className={m.by === 'prefix' ? 'text-gray-500' : m.by === 'player' ? 'font-bold' : ''}>
+            {label}
+            {m.san}{' '}
+          </span>
+        );
+      })}
+    </p>
+  );
+}
+
+function StrikeDots({ strikes }: { strikes: number }) {
+  const left = STRIKES - strikes;
+  return (
+    <span aria-label={`${left} of ${STRIKES} strikes left`} className="font-mono text-lg tracking-widest">
+      {'●'.repeat(left)}
+      {'○'.repeat(strikes)}
+    </span>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="text-xs font-bold tracking-wide text-gray-600 uppercase">{label}</div>
+      <div className="font-mono text-lg">{value}</div>
+    </div>
+  );
+}
+
+function FeedbackText({ feedback }: { feedback: Feedback }) {
+  return (
+    <div>
+      <p className={`text-lg ${feedback.tone === 'info' ? 'font-bold' : 'font-extrabold'}`}>{feedback.text}</p>
+      {feedback.comment && <p className="mt-1 text-sm text-gray-700">{feedback.comment}</p>}
+    </div>
+  );
+}
+
+export default function DrillArena({ rep, config, store, review, onFinish }: DrillArenaProps) {
+  const { state, opts, engineStatus, download, move, playMove, callOutOfBook, stop, outOfBookEnabled } =
+    useOpeningBlitz({
+      rep,
+      config,
+      store,
+      review,
+      onFinish,
+    });
+  const ticking = state?.deadline != null;
+  const now = useNow(ticking ? 100 : null);
+  const canCall = outOfBookEnabled && (state?.status === 'player' || state?.status === 'deviation');
+  // A miss flashes the board's frame.
+  const flash = useFlash(state?.misses.length || null, 600);
+
+  const typing = config.inputMode === 'type';
+  // Space calls "Out of book". While typing a move it's just a space, unless the box is empty.
+  useWindowEvent(
+    'keydown',
+    (e) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement ? e.target : null;
+      if (field?.value) return;
+      e.preventDefault();
+      callOutOfBook();
+    },
+    { enabled: canCall },
+  );
+
+  const hint = state?.hint;
+  const shapes = useMemo(() => (hint?.length ? hint.map((u) => uciArrow(u, 'green')) : NO_SHAPES), [hint]);
+
+  if (!state) {
+    return (
+      <div key="loading" ref={scrollIntoView}>
+        <Panel padded title="Loading">
+          {engineStatus === 'loading' && download?.total ? (
+            <ProgressBar
+              label="Maia model (one-time download, MB)"
+              value={Math.round(download.received / 1e6)}
+              max={Math.round(download.total / 1e6)}
+            />
+          ) : (
+            <p className="font-neo text-sm text-gray-700">
+              {engineStatus === 'loading' ? 'Starting Maia…' : 'Loading…'}
+            </p>
+          )}
+        </Panel>
+      </div>
+    );
+  }
+
+  const clockSec = opts.clockMs / 1000;
+  const remaining = ticking ? Math.min(clockSec, Math.max(0, (state.deadline! - now) / 1000)) : clockSec;
+  const pct = opts.timed ? (remaining / clockSec) * 100 : 100;
+  const acc = accuracy(state.correct, state.attempts);
+  const med = median(state.moveTimes);
+  const prompt =
+    state.status === 'player' || state.status === 'deviation'
+      ? 'Your move'
+      : state.status === 'grading'
+        ? 'Checking with Stockfish…'
+        : null;
+
+  return (
+    <div key="arena" ref={scrollIntoView} className="grid scroll-mt-2 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="space-y-3">
+        {engineStatus === 'failed' && <Notice tone="info">Maia didn’t load. Drilling without it.</Notice>}
+        <div className="font-neo border-4 border-black bg-white text-black">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+            <span className="font-mono text-3xl tabular-nums" aria-label="Shot clock">
+              {opts.timed ? `${remaining.toFixed(1)}s` : 'Untimed'}
+            </span>
+            <span className="text-sm font-bold uppercase">
+              {state.score} {state.score === 1 ? 'move' : 'moves'}
+            </span>
+            <span className="text-sm font-bold uppercase">Streak {state.streak}</span>
+            {opts.timed && <StrikeDots strikes={state.strikes} />}
+            <Button size="sm" onClick={stop}>
+              End run
+            </Button>
+          </div>
+          {opts.timed && (
+            <div className="h-2 border-t-2 border-black bg-white">
+              {/* Dynamic width has no Tailwind equivalent. */}
+              {/* eslint-disable-next-line react/forbid-dom-props */}
+              <div className="h-full bg-black" style={{ width: `${pct}%` }} />
+            </div>
+          )}
+        </div>
+
+        <div
+          // At most as tall as the screen under the clock, so the whole board fits.
+          // design-allow: color — the miss flash is the drill's own signal, like Blunder Watch's red flash.
+          className={`mx-auto w-full max-w-[calc(100dvh-9rem)] border-4 p-1 sm:p-2 ${flash ? 'border-red-600' : 'border-black'} bg-white`}
+        >
+          <Suspense fallback={<div className="aspect-square w-full bg-gray-100" />}>
+            <Chessboard
+              initialFen={state.line.fen}
+              lastMove={state.line.lastMove}
+              resetKey={state.resetKey}
+              orientation={rep.side}
+              playableColor={rep.side}
+              coordinates={!config.hideCoordinates}
+              movable={!typing && MOVABLE.has(state.status)}
+              animationDuration={OPPONENT_ANIMATION_MS}
+              onMove={move}
+              autoShapes={shapes}
+              events={NO_EVENTS}
+              selectable={NO_SELECTABLE}
+              drawable={NO_DRAWABLE}
+            />
+          </Suspense>
+        </div>
+
+        {typing && <MoveInput fen={state.line.fen} accepting={MOVABLE.has(state.status)} onMove={playMove} />}
+
+        <MoveStrip startFen={state.line.startFen} moves={state.line.moves} />
+      </div>
+
+      <Panel dark title={state.line.label || 'Opening Blitz'} subtitle={`Ply ${state.line.moves.length}`}>
+        <div className="font-neo space-y-4 p-4 text-black">
+          <div aria-live="polite" className="min-h-16">
+            {state.feedback ? (
+              <FeedbackText feedback={state.feedback} />
+            ) : (
+              prompt && <p className="text-lg font-bold">{prompt}</p>
+            )}
+            {state.feedback && prompt && <p className="mt-2 text-sm font-bold">{prompt}</p>}
+            {state.status === 'revealed' && (
+              <p className="mt-2 text-sm">
+                {typing ? 'Type the book move to go on.' : 'Play the green move to go on.'}
+              </p>
+            )}
+          </div>
+
+          {outOfBookEnabled && (
+            <Button
+              className="w-full"
+              disabled={!canCall}
+              onClick={callOutOfBook}
+              // Typing: keep the focus in the move box.
+              onMouseDown={(e) => typing && e.preventDefault()}
+            >
+              Out of book (Space)
+            </Button>
+          )}
+
+          <div className="grid grid-cols-3 gap-2 border-t-2 border-black pt-3">
+            <Stat label="Accuracy" value={acc === null ? '–' : `${acc}%`} />
+            <Stat label="Median" value={med === null ? '–' : `${(med / 1000).toFixed(1)}s`} />
+            <Stat label="Lines" value={String(state.linesCompleted)} />
+          </div>
+        </div>
+      </Panel>
+    </div>
+  );
+}

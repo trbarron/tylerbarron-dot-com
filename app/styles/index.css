@@ -124,6 +124,21 @@
       width: 0%;
     }
   }
+
+  /* A quick side-to-side "no", e.g. a typed move that isn't legal. */
+  --animate-shake: shake 300ms ease-in-out;
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-6px);
+    }
+    75% {
+      transform: translateX(6px);
+    }
+  }
 }
 
 @layer base {

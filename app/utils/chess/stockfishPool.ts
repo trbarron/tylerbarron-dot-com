@@ -5,7 +5,7 @@
 // of candidates, so one search scores every candidate from the mover's side.
 
 import { createStockfishWorker, parseScore } from '~/utils/chess/stockfish';
-import { isHandheld } from './device';
+import { isHandheld } from './maia/device';
 
 /** Mates and crushing evals collapse to this, so a won position can't produce a "1500 cp error". */
 export const SCORE_CLAMP = 1000;

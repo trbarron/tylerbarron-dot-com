@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useIsClient } from '~/hooks/useNow';
 import { loadForm, saveForm } from '~/utils/maiaDrills/localStorage';
 import { DEFAULT_SETTINGS, LIMITS, type AnalysisSettings, type Deck, type GameSource } from '~/utils/maiaDrills/types';
-import { isHandheld } from '~/utils/maiaDrills/device';
+import { isHandheld } from '~/utils/chess/maia/device';
 import { trackDeckBuilt } from '~/utils/maiaDrills/tracking';
 import RunProgress, { RunMessages } from './RunProgress';
 import { useAnalysisRun } from './useAnalysisRun';

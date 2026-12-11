@@ -6,7 +6,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { Chess } from 'chess.js';
 import { uciArrow } from '~/utils/chess/moves';
 import type { DrawShape } from 'chessground/draw';
-import type { StockfishPool } from '~/utils/maiaDrills/stockfishPool';
+import type { StockfishPool } from '~/utils/chess/stockfishPool';
 import {
   advanceQueue,
   analysisUrl,
@@ -72,7 +72,7 @@ function useMoveScorer(depth: number) {
 
   return async (fen: string, moves: string[]): Promise<Map<string, number> | null> => {
     if (!engineRef.current) {
-      const { StockfishPool } = await import('~/utils/maiaDrills/stockfishPool');
+      const { StockfishPool } = await import('~/utils/chess/stockfishPool');
       engineRef.current = new StockfishPool(1);
     }
     try {

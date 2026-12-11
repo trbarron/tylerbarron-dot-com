@@ -1,0 +1,197 @@
+// Opening Blitz journeys. Feature notes: .claude/skills/verify-page/features/opening-blitz.md
+//
+//   npm run verify -- --journey opening-blitz
+//   npm run verify -- --journey opening-blitz/paste-and-drill
+
+// One line, so every move the drill asks for is known: White plays e4, Nf3, Bb5.
+const PGN = '[Event "Journey"]\n\n1. e4 e5 2. Nf3 {Develop} Nc6 3. Bb5 *';
+
+/**
+ * Click one square, then another: chessground's click-to-move, White at the
+ * bottom. The board takes moves a moment after the opponent's reply shows (its
+ * movable state is set in an effect), so the first click repeats until the
+ * piece is selected.
+ */
+async function move(page, expect, from, to) {
+  // chessground draws the board as one element with no accessible name.
+  const board = page.locator('cg-board');
+  await board.scrollIntoViewIfNeeded();
+  const box = await board.boundingBox();
+  const size = box.width / 8;
+  const click = (sq) =>
+    page.mouse.click(box.x + (sq.charCodeAt(0) - 97 + 0.5) * size, box.y + (8 - Number(sq[1]) + 0.5) * size);
+  await expect(async () => {
+    if ((await board.locator('square.selected').count()) === 0) await click(from);
+    await expect(board.locator('square.selected')).toHaveCount(1, { timeout: 250 });
+  }).toPass({ timeout: 5000 });
+  await click(to);
+}
+
+export default {
+  route: '/opening-blitz',
+  redis: false,
+  journeys: {
+    /** A first visit loads a starter, which the list and the opening filter then show. */
+    'starter-load': async ({ page, step, open, expect }) => {
+      await step('First visit: the starters are offered', async () => {
+        await open();
+        await expect(page.getByRole('tab', { name: 'Starters' })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.getByText('Black: Stafford & Benko gambits')).toBeVisible();
+      });
+
+      await step('Load the Black starter: it is saved and selected', async () => {
+        await page
+          .getByRole('listitem')
+          .filter({ hasText: 'Black: Stafford & Benko gambits' })
+          .getByRole('button', { name: 'Load' })
+          .click();
+        const row = page.getByRole('listitem').filter({ hasText: 'Black: Stafford & Benko gambits' });
+        await expect(row.getByText('Selected')).toBeVisible();
+        await expect(row.getByText(/48 lines · 129 positions/)).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Start drill' })).toBeEnabled();
+      });
+
+      await step('The opening filter lists White’s first moves', async () => {
+        await page.getByText(/^Openings · all$/).click();
+        await expect(page.getByLabel(/1\. e4 e5/)).toBeChecked();
+        await expect(page.getByLabel(/1\. d4 Nf6/)).toBeChecked();
+      });
+
+      await step('A reload keeps the saved repertoire', async () => {
+        await open();
+        await expect(page.getByRole('listitem').filter({ hasText: 'Black: Stafford & Benko gambits' })).toBeVisible();
+        await expect(page.getByText('Drill', { exact: true })).toBeVisible();
+      });
+    },
+
+    /** Paste a PGN, drill it: right moves score, a wrong one costs a strike, then the summary and practice. */
+    'paste-and-drill': async ({ page, step, open, expect }) => {
+      const strip = page.getByLabel('Moves');
+
+      await step('Paste a PGN and import it as White', async () => {
+        await open();
+        await page.getByRole('tab', { name: 'Import PGN' }).click();
+        await page.getByLabel('Or paste PGN').fill(PGN);
+        await page.getByLabel('Name').fill('Journey line');
+        await page.getByRole('radio', { name: 'White' }).click();
+        await page.getByRole('button', { name: 'Import PGN' }).click();
+        await expect(page.getByText(/1 lines · 3 positions/)).toBeVisible();
+      });
+
+      await step('Choose a 10 s clock and Full Line, then start', async () => {
+        await page.getByRole('radio', { name: '10 s' }).click();
+        await page.getByRole('radio', { name: 'Full Line' }).click();
+        await page.getByRole('button', { name: 'Start drill' }).click();
+        await expect(page.getByLabel('Shot clock')).toBeVisible();
+        await expect(page.getByText('Your move')).toBeVisible();
+      });
+
+      await step('Play the line: each book move scores and the opponent replies', async () => {
+        await move(page, expect, 'e2', 'e4');
+        await expect(strip).toHaveText(/1\. e4 e5/);
+        await expect(page.getByText('1 move', { exact: true })).toBeVisible();
+        await move(page, expect, 'g1', 'f3');
+        await expect(page.getByText('Develop')).toBeVisible();
+        await expect(strip).toHaveText(/2\. Nf3 Nc6/);
+        await move(page, expect, 'f1', 'b5');
+        await expect(page.getByText('3 moves', { exact: true })).toBeVisible();
+        await expect(page.getByText('Streak 3')).toBeVisible();
+      });
+
+      await step('A wrong move costs a strike and shows the book move', async () => {
+        // The next line starts from move 1 again.
+        await expect(strip).toHaveText('');
+        await move(page, expect, 'd2', 'd4');
+        await expect(page.getByText('Missed — try e4')).toBeVisible();
+        await expect(page.getByLabel('2 of 3 strikes left')).toBeVisible();
+        await expect(page.getByText('Play the green move to go on.')).toBeVisible();
+      });
+
+      await step('Playing the shown move goes on without a point', async () => {
+        await move(page, expect, 'e2', 'e4');
+        await expect(strip).toHaveText(/1\. e4 e5/);
+        await expect(page.getByText('3 moves', { exact: true })).toBeVisible();
+      });
+
+      await step('End run: the summary lists the miss', async () => {
+        await page.getByRole('button', { name: 'End run' }).click();
+        await expect(page.getByRole('heading', { name: 'Run over' })).toBeVisible();
+        await expect(page.getByText('Personal best')).toBeVisible();
+        await expect(page.getByText('Missed positions')).toBeVisible();
+        await expect(page.getByText('You: d4')).toBeVisible();
+      });
+
+      await step('Practice misses: the missed position again, untimed', async () => {
+        await page.getByRole('button', { name: 'Practice misses' }).click();
+        await expect(page.getByText('Untimed')).toBeVisible();
+        await move(page, expect, 'e2', 'e4');
+        await expect(page.getByRole('heading', { name: 'Practice done' })).toBeVisible();
+        await expect(page.getByText('1 / 1')).toBeVisible();
+      });
+    },
+
+    /** Type Notation: moves typed in SAN, a typo costs nothing, a wrong move costs a strike. */
+    'type-notation': async ({ page, step, open, expect }) => {
+      const strip = page.getByLabel('Moves');
+      const box = page.getByLabel('Move', { exact: true });
+      const type = async (san) => {
+        await box.fill(san);
+        await box.press('Enter');
+      };
+
+      await step('Import the PGN, then pick Type notation with hidden coordinates', async () => {
+        await open();
+        await page.getByRole('tab', { name: 'Import PGN' }).click();
+        await page.getByLabel('Or paste PGN').fill(PGN);
+        await page.getByRole('radio', { name: 'White' }).click();
+        await page.getByRole('button', { name: 'Import PGN' }).click();
+        await page.getByRole('radio', { name: 'Type notation' }).click();
+        await page.getByLabel('Hide board coordinates').check();
+        await page.getByRole('radio', { name: '10 s' }).click();
+        await page.getByRole('radio', { name: 'Full Line' }).click();
+      });
+
+      await step('Start: the move box has the focus and the board has no coordinates', async () => {
+        await page.getByRole('button', { name: 'Start drill' }).click();
+        await expect(box).toBeFocused();
+        await expect(page.locator('cg-board')).toBeVisible();
+        // chessground draws the rim labels as <coords> elements.
+        await expect(page.locator('cg-container coords')).toHaveCount(0);
+      });
+
+      await step('Type e4: it scores and the opponent replies', async () => {
+        await type('e4');
+        await expect(strip).toHaveText(/1\. e4 e5/);
+        await expect(page.getByText('1 move', { exact: true })).toBeVisible();
+        await expect(box).toHaveValue('');
+        await expect(box).toBeFocused();
+      });
+
+      await step('A typo is not a move: no strike', async () => {
+        await type('Nff3');
+        await expect(page.getByText('Illegal move')).toBeVisible();
+        await expect(page.getByLabel('3 of 3 strikes left')).toBeVisible();
+      });
+
+      await step('A legal move off the book costs a strike', async () => {
+        await type('nc3');
+        await expect(page.getByText('Missed — try Nf3')).toBeVisible();
+        await expect(page.getByLabel('2 of 3 strikes left')).toBeVisible();
+        await expect(page.getByText('Type the book move to go on.')).toBeVisible();
+      });
+
+      await step('Type the book move in lowercase to go on, then finish the line', async () => {
+        await type('nf3');
+        await expect(strip).toHaveText(/2\. Nf3 Nc6/);
+        await type('Bb5');
+        await expect(page.getByText('2 moves', { exact: true })).toBeVisible();
+      });
+
+      await step('End run: the summary', async () => {
+        await page.getByRole('button', { name: 'End run' }).click();
+        await expect(page.getByRole('heading', { name: 'Run over' })).toBeVisible();
+        await expect(page.getByText('You: Nc3')).toBeVisible();
+      });
+    },
+  },
+};

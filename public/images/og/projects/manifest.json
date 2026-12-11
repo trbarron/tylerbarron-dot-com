@@ -107,6 +107,20 @@
     "theme": "chess",
     "title": "Multiple Choice Chess"
   },
+  "opening-blitz": {
+    "arrows": [
+      [
+        "c4",
+        "f7",
+        "green"
+      ]
+    ],
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/2B1P3/2p2N2/PP3PPP/RNBQK2R w KQkq - 0 6",
+    "path": "/opening-blitz",
+    "tagline": "Drill your opening repertoire against a shot clock",
+    "theme": "chess",
+    "title": "Opening Blitz"
+  },
   "runescape-rascals": {
     "path": "/runescape-rascals",
     "tagline": "Four AI agents playing in a RuneScape world together",

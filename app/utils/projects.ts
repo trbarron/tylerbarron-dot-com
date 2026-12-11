@@ -56,6 +56,12 @@ export const PROJECTS: Project[] = [
     url: '/marginal-maia-mentor',
     category: 'chess',
   },
+  {
+    title: 'Opening Blitz',
+    description: 'Drill your opening repertoire against a shot clock',
+    url: '/opening-blitz',
+    category: 'chess',
+  },
 
   // Games
   {

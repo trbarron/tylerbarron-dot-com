@@ -74,6 +74,10 @@ Gallery of plotter and generative artwork. Data: static images.
 
 Flashcards from moves a slightly stronger player would choose. Journeys: `npm run verify -- --journey maia-drills`. **Build a deck** form (Lichess username, sources), **Favorite decks**, drill view with board and engine feedback. Runs Maia and Stockfish in the browser. `/maia-drills` redirects here. Data: Lichess API, browser engines, progress in `localStorage`, decks via `/api/maiaDrills/*`. Docs: `docs/maia-drills.md`.
 
+## /opening-blitz
+
+Timed opening-repertoire drill. Journeys: `npm run verify -- --journey opening-blitz`. **Add a repertoire** (Import PGN file/paste with color toggle, Lichess Study URL, two **Starters**), **Repertoires** list (select, rename, replace PGN, delete), **Drill** settings (Board / Type notation input, hide coordinates, shot clock, Branch Sprint / Full Line, opening filter, Maia opponent options), the drill (board or typed SAN **Move** box, shot clock, strikes, feedback, Out of book button) and the run summary with missed positions and **Practice misses**. Runs in the browser only: repertoires and per-position stats in IndexedDB (`opening-blitz-db`), settings and best scores in `localStorage` (`openingBlitz:*`); Maia and Stockfish load only when the Maia options are on. Data: Lichess study API for study imports. Docs: `docs/opening-blitz.md`.
+
 ## /pizza-rating
 
 National pizza ratings. Map scored by Pizza Score percentile, "Check your town" search by place or ZIP. Data: `public/images/pizza/*.json` from the CDN (same origin).

@@ -27,6 +27,7 @@ export default [
   route('collaborative-checkmate/:gameId/:playerId', 'routes/collaborativeCheckmate.$gameId.$playerId.tsx'),
   route('generative-art', 'routes/generativeArt.tsx'),
   route('marginal-maia-mentor', 'routes/maiaDrills.tsx'),
+  route('opening-blitz', 'routes/openingBlitz.tsx'),
   route('pizza-rating', 'routes/pizzaRating.tsx'),
   route('runescape-rascals', 'routes/runescapeRascals.tsx'),
   route('vampire-survivors', 'routes/vampireSurvivors.tsx'),

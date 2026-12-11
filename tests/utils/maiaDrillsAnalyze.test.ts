@@ -6,8 +6,8 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { alreadyLost, analyzeGames, isError, userMoves, type AnalysisProgress } from '~/utils/maiaDrills/analyze';
-import type { MaiaEngine, MaiaQuery } from '~/utils/maiaDrills/maiaEngine';
-import type { StockfishPool } from '~/utils/maiaDrills/stockfishPool';
+import type { MaiaEngine, MaiaQuery } from '~/utils/chess/maia/maiaEngine';
+import type { StockfishPool } from '~/utils/chess/stockfishPool';
 import { DEFAULT_SETTINGS, LOST_CP, type SourceGame } from '~/utils/maiaDrills/types';
 
 // stockfishPool imports the worker factory; the fakes below replace the pool.
