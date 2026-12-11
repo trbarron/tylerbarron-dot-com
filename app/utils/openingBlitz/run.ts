@@ -7,6 +7,7 @@ import { Chess } from 'chess.js';
 import { formatLine, positionKey } from './pgnTree';
 import type { PathStep } from './scheduler';
 import type { OffBookGrade } from './deviation';
+import { multiplier } from './scoring';
 import {
   OPPONENT_ANIMATION_MS,
   STRIKES,
@@ -58,8 +59,6 @@ export interface LineState {
   visited: PositionKey[];
   playerMoves: number;
   opponentMoves: number;
-  /** Branch Sprint's opening move for the opponent. */
-  forced?: PathStep;
   /** From which opponent move this line tries a deviation; null: it doesn't. */
   deviateAt: number | null;
   /** The opponent's off-book move, and the position it left the player in. */
@@ -187,7 +186,6 @@ function endLine(state: RunState): RunState {
 export interface LineStart {
   key: PositionKey;
   path: PathStep[];
-  forced?: PathStep;
   label: string;
   deviateAt: number | null;
 }
@@ -205,11 +203,10 @@ export function startLine(state: RunState, rep: Repertoire, start: LineStart, op
     visited: [...start.path.map((s) => s.fromKey), start.key],
     playerMoves: 0,
     opponentMoves: 0,
-    forced: start.forced,
     deviateAt: start.deviateAt,
   };
   const next: RunState = { ...state, line, feedback: null, hint: [], clockStart: null, deadline: null };
-  if (start.forced || node.turn !== rep.side) {
+  if (node.turn !== rep.side) {
     return node.edges.length ? { ...next, status: 'opponent' } : endLine(next);
   }
   // A moment to take in the new position before the clock starts.
@@ -233,7 +230,6 @@ export function opponentMoved(
     lastMove: squares(edge.uci),
     visited: [...state.line.visited, edge.nextKey],
     opponentMoves: state.line.opponentMoves + 1,
-    forced: undefined,
   };
   const next = { ...state, line, feedback: state.status === 'opponent' ? state.feedback : null };
   if (state.line.visited.includes(edge.nextKey)) return endLine(next);
@@ -258,13 +254,7 @@ export function opponentDeviated(state: RunState, uci: string, opts: RunOptions,
 
 /** Whether this opponent move should try leaving the book. */
 export function wantsDeviation(line: LineState): boolean {
-  return (
-    line.deviateAt !== null &&
-    !line.deviation &&
-    !line.forced &&
-    line.moves.length > 0 &&
-    line.opponentMoves >= line.deviateAt
-  );
+  return line.deviateAt !== null && !line.deviation && line.moves.length > 0 && line.opponentMoves >= line.deviateAt;
 }
 
 function recordStat(stats: PositionStats, key: PositionKey, ms: number | null): PositionStats {
@@ -284,6 +274,20 @@ function lineText(line: LineState): string {
     line.startFen,
     line.moves.map((m) => m.san),
   );
+}
+
+/** A right answer worth `base` points before the streak multiplier. */
+function rightAnswer(state: RunState, base: number) {
+  const points = base * multiplier(state.streak);
+  const streak = state.streak + 1;
+  return {
+    points,
+    score: state.score + points,
+    correct: state.correct + 1,
+    attempts: state.attempts + 1,
+    streak,
+    longestStreak: Math.max(state.longestStreak, streak),
+  };
 }
 
 /**
@@ -380,18 +384,14 @@ export function playerMoved(
   let next: RunState = { ...state, line, hint: [], clockStart: null, deadline: null };
   if (state.status === 'player') {
     const ms = state.clockStart === null ? 0 : Math.max(0, now - state.clockStart);
-    const streak = state.streak + 1;
+    const { points, ...scored } = rightAnswer(state, 1);
     next = {
       ...next,
-      score: state.score + 1,
-      correct: state.correct + 1,
-      attempts: state.attempts + 1,
-      streak,
-      longestStreak: Math.max(state.longestStreak, streak),
+      ...scored,
       moveTimes: [...state.moveTimes, ms],
       stats: recordStat(state.stats, node.key, ms),
       seenThisRun: new Set(state.seenThisRun).add(node.key),
-      feedback: { tone: 'good', text: 'Correct', comment: edge.comment },
+      feedback: { tone: 'good', text: `Correct +${points}`, comment: edge.comment },
     };
   } else {
     next = { ...next, feedback: edge.comment ? { tone: 'info', text: edge.san, comment: edge.comment } : null };
@@ -436,15 +436,11 @@ function offBookMiss(state: RunState, played: string, book: string[]): MissRecor
 export function calledOutOfBook(state: RunState, rep: Repertoire): RunState {
   if (state.status === 'player') return missInBook(state, rep, 'Out of book', 'Still in book');
   if (state.status !== 'deviation') return state;
-  const streak = state.streak + 1;
+  const { points, ...scored } = rightAnswer(state, 2);
   return endLine({
     ...state,
-    score: state.score + 2,
-    correct: state.correct + 1,
-    attempts: state.attempts + 1,
-    streak,
-    longestStreak: Math.max(state.longestStreak, streak),
-    feedback: { tone: 'good', text: `Out of book: ${state.line.deviation?.san} +2` },
+    ...scored,
+    feedback: { tone: 'good', text: `Out of book: ${state.line.deviation?.san} +${points}` },
   });
 }
 
@@ -463,17 +459,13 @@ export function graded(state: RunState, grade: OffBookGrade | null): RunState {
   }
   const bestSan = sanOf(state.line.deviation?.fen ?? state.line.fen, grade.best);
   if (grade.verdict === 'good') {
-    const streak = state.streak + 1;
+    const { points, ...scored } = rightAnswer(state, 1);
     return endLine({
       ...state,
-      score: state.score + 1,
-      correct: state.correct + 1,
-      attempts: state.attempts + 1,
-      streak,
-      longestStreak: Math.max(state.longestStreak, streak),
+      ...scored,
       feedback: {
         tone: 'good',
-        text: 'Good off-book move +1',
+        text: `Good off-book move +${points}`,
         comment: grade.best === move.uci ? undefined : `Stockfish plays ${bestSan}`,
       },
     });

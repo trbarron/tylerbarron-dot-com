@@ -157,32 +157,6 @@ export function pickWeighted<T>(items: T[], weights: number[], rng: Rng): T {
   return items[items.length - 1];
 }
 
-/** A Branch Sprint's target: a position to ask, unasked ones this run first. */
-export function pickSprintTarget(index: DrillIndex, s: ScheduleState, rng: Rng): PositionKey {
-  const fresh = index.decisions.filter((k) => !s.seenThisRun.has(k));
-  const pool = fresh.length ? fresh : index.decisions;
-  return pickWeighted(
-    pool,
-    pool.map((k) => positionWeight(k, s)),
-    rng,
-  );
-}
-
-/**
- * Where a Branch Sprint line starts: one move before the target, so the
- * opponent's move into it plays out first. `forced` is that move. A target the
- * player faces before any move (White's first) starts on the spot.
- */
-export function sprintStart(
-  index: DrillIndex,
-  target: PositionKey,
-): { key: PositionKey; path: PathStep[]; forced?: PathStep } {
-  const path = pathTo(index, target);
-  const last = path[path.length - 1];
-  if (!last) return { key: target, path };
-  return { key: last.fromKey, path: path.slice(0, -1), forced: last };
-}
-
 /** Whether any position reachable from `key` hasn't been asked this run. */
 function hasFresh(index: DrillIndex, key: PositionKey, s: ScheduleState): boolean {
   const seen = new Set<PositionKey>();

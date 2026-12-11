@@ -1,0 +1,54 @@
+// The browser's side of the shared leaderboard: this browser's username and
+// token (localStorage), and the API calls. See leaderboard.server.ts.
+
+import { storageChanged } from '~/hooks/useStoredValue';
+import type { Player, RunResult, Standings } from './types';
+
+export const PLAYER_KEY = 'openingBlitz:player';
+
+export function parsePlayer(raw: string | null): Player | null {
+  try {
+    const v = raw ? JSON.parse(raw) : null;
+    return v && typeof v.username === 'string' && typeof v.token === 'string'
+      ? { username: v.username, token: v.token }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function savePlayer(player: Player) {
+  try {
+    localStorage.setItem(PLAYER_KEY, JSON.stringify(player));
+  } catch {
+    // Blocked storage: the name holds for this page only.
+  }
+  storageChanged();
+}
+
+async function json<T>(res: Response): Promise<T> {
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof body.error === 'string' ? body.error : `HTTP ${res.status}`);
+  return body as T;
+}
+
+export async function fetchStandings(username: string | null): Promise<Standings> {
+  const query = username ? `?${new URLSearchParams({ username })}` : '';
+  return json(await fetch(`/api/openingBlitz/leaderboard${query}`));
+}
+
+const post = (path: string, body: unknown) =>
+  fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/** Post a finished timed run. Returns an id to credit it by if the browser has no username yet. */
+export async function postRun(player: Player | null, result: RunResult): Promise<{ unclaimed?: string }> {
+  const { score, correct, attempts } = result;
+  return json(await post('/api/openingBlitz/run', { score, correct, attempts, token: player?.token }));
+}
+
+/** Claim a username for this browser, crediting the run posted just before (`unclaimed`). Throws with the reason. */
+export async function claimUsername(username: string, unclaimed?: string): Promise<Player> {
+  const player = await json<Player>(await post('/api/openingBlitz/player', { username, unclaimed }));
+  savePlayer(player);
+  return player;
+}

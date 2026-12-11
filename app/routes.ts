@@ -92,6 +92,9 @@ export default [
   route('api/blunderWatch/game', 'routes/api/blunderWatch/game.ts'),
   route('api/blunderWatch/submit', 'routes/api/blunderWatch/submit.ts'),
   route('api/blunderWatch/leaderboard', 'routes/api/blunderWatch/leaderboard.ts'),
+  route('api/openingBlitz/player', 'routes/api/openingBlitz/player.ts'),
+  route('api/openingBlitz/run', 'routes/api/openingBlitz/run.ts'),
+  route('api/openingBlitz/leaderboard', 'routes/api/openingBlitz/leaderboard.ts'),
 
   // API routes for Maia Drills
   route('api/maiaDrills/decks', 'routes/api/maiaDrills/decks.ts'),

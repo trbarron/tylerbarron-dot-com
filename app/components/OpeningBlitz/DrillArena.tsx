@@ -11,6 +11,7 @@ import { useOpeningBlitz } from '~/hooks/useOpeningBlitz';
 import { useOpeningNames } from '~/hooks/useOpeningNames';
 import { useWindowEvent } from '~/hooks/useWindowEvent';
 import { uciArrow } from '~/utils/chess/moves';
+import { multiplier } from '~/utils/openingBlitz/scoring';
 import { accuracy, median, type Feedback, type PlayedMove, type RunState } from '~/utils/openingBlitz/run';
 import { openingOf } from '~/utils/openingBlitz/openingNames';
 import type { RepertoireStore } from '~/utils/openingBlitz/storage';
@@ -170,10 +171,13 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
             <span className="font-mono text-3xl tabular-nums" aria-label="Shot clock">
               {opts.timed ? `${remaining.toFixed(1)}s` : 'Untimed'}
             </span>
-            <span className="text-sm font-bold uppercase">
-              {state.score} {state.score === 1 ? 'move' : 'moves'}
-            </span>
+            <span className="text-sm font-bold uppercase">Score {state.score}</span>
             <span className="text-sm font-bold uppercase">Streak {state.streak}</span>
+            {opts.timed && (
+              <span className="font-mono text-lg font-bold" aria-label="Multiplier">
+                ×{multiplier(state.streak)}
+              </span>
+            )}
             {opts.timed && <StrikeDots strikes={state.strikes} />}
             <Button size="sm" onClick={stop}>
               End run

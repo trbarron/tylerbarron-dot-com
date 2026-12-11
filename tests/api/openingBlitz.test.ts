@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createActionArgs, createLoaderArgs } from '../setup';
+
+const mocks = vi.hoisted(() => ({
+  claimUsername: vi.fn(),
+  recordRun: vi.fn(),
+  standings: vi.fn(),
+  usernameFor: vi.fn(),
+  checkRateLimit: vi.fn(),
+}));
+vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => ({}) }));
+vi.mock('~/utils/rateLimit.server', () => ({ checkRateLimit: mocks.checkRateLimit }));
+vi.mock('~/utils/openingBlitz/leaderboard.server', async (original) => ({
+  ...(await original<typeof import('~/utils/openingBlitz/leaderboard.server')>()),
+  claimUsername: mocks.claimUsername,
+  recordRun: mocks.recordRun,
+  standings: mocks.standings,
+  usernameFor: mocks.usernameFor,
+}));
+
+import { loader as leaderboard } from '~/routes/api/openingBlitz/leaderboard';
+import { action as player } from '~/routes/api/openingBlitz/player';
+import { action as run } from '~/routes/api/openingBlitz/run';
+
+const post = (path: string, body: unknown) =>
+  createActionArgs(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+const TOKEN = 'A'.repeat(32);
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.checkRateLimit.mockResolvedValue({ allowed: true, retryAfter: 0 });
+  mocks.recordRun.mockResolvedValue({});
+});
+
+describe('POST /api/openingBlitz/player', () => {
+  it('claims a free username', async () => {
+    mocks.claimUsername.mockResolvedValue({ token: TOKEN });
+    const res = await player(post('/api/openingBlitz/player', { username: 'ann_1', unclaimed: 'x' }));
+    expect(await res.json()).toEqual({ username: 'ann_1', token: TOKEN });
+    expect(mocks.claimUsername).toHaveBeenCalledWith({}, 'ann_1', 'x');
+  });
+
+  it('refuses a taken one', async () => {
+    mocks.claimUsername.mockResolvedValue(null);
+    const res = await player(post('/api/openingBlitz/player', { username: 'ann' }));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'That username is taken.' });
+  });
+
+  it('refuses a bad one before touching Redis', async () => {
+    expect((await player(post('/api/openingBlitz/player', { username: 'a b' }))).status).toBe(400);
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+    expect(mocks.claimUsername).not.toHaveBeenCalled();
+  });
+
+  it('is rate limited', async () => {
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfter: 3600 });
+    const res = await player(post('/api/openingBlitz/player', { username: 'ann' }));
+    expect(res.status).toBe(429);
+    expect(mocks.claimUsername).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/openingBlitz/run', () => {
+  const good = { score: 3, correct: 3, attempts: 4 };
+
+  it('posts an anonymous run', async () => {
+    mocks.recordRun.mockResolvedValue({ unclaimed: 'id' });
+    const res = await run(post('/api/openingBlitz/run', good));
+    expect(await res.json()).toEqual({ unclaimed: 'id' });
+    expect(mocks.recordRun).toHaveBeenCalledWith({}, null, good);
+  });
+
+  it('credits a known player', async () => {
+    mocks.usernameFor.mockResolvedValue('ann');
+    await run(post('/api/openingBlitz/run', { ...good, token: TOKEN }));
+    expect(mocks.recordRun).toHaveBeenCalledWith({}, 'ann', good);
+  });
+
+  it('refuses an unknown or malformed token', async () => {
+    mocks.usernameFor.mockResolvedValue(null);
+    expect((await run(post('/api/openingBlitz/run', { ...good, token: TOKEN }))).status).toBe(401);
+    expect((await run(post('/api/openingBlitz/run', { ...good, token: 'short' }))).status).toBe(401);
+    expect(mocks.recordRun).not.toHaveBeenCalled();
+  });
+
+  it('refuses an impossible run', async () => {
+    expect((await run(post('/api/openingBlitz/run', { score: 999, correct: 3, attempts: 4 }))).status).toBe(400);
+    expect(mocks.recordRun).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /api/openingBlitz/leaderboard', () => {
+  it('returns the standings uncached, with the named player’s row', async () => {
+    mocks.standings.mockResolvedValue({ total: 1, runs: 1, players: 0, top: [], you: null });
+    const res = await leaderboard(createLoaderArgs('/api/openingBlitz/leaderboard?username=ann'));
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(mocks.standings).toHaveBeenCalledWith({}, 'ann');
+    await leaderboard(createLoaderArgs('/api/openingBlitz/leaderboard?username=not%20valid'));
+    expect(mocks.standings).toHaveBeenLastCalledWith({}, null);
+  });
+});

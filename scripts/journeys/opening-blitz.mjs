@@ -27,9 +27,18 @@ async function move(page, expect, from, to) {
   await click(to);
 }
 
+/** Maia weighting is on by default; journeys drill without it (it downloads ~44 MB from Hugging Face). */
+async function maiaOff(page) {
+  await page.getByText('Maia opponent', { exact: true }).click();
+  await page.getByLabel('Weight replies by Elo').uncheck();
+}
+
+/** A username no earlier journey in this scratch Redis has taken. */
+const newUsername = () => `j_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+
 export default {
   route: '/opening-blitz',
-  redis: false,
+  redis: true,
   journeys: {
     /** A first visit loads a starter, which the list and the opening filter then show. */
     'starter-load': async ({ page, step, open, expect }) => {
@@ -65,7 +74,7 @@ export default {
     },
 
     /** Paste a PGN, drill it: right moves score and name the opening, a wrong one costs a strike, then the summary and practice. */
-    'paste-and-drill': async ({ page, step, open, expect }) => {
+    'paste-and-drill': async ({ page, step, open, expect, redis }) => {
       const strip = page.getByLabel('Moves');
 
       await step('Paste a PGN and import it as White', async () => {
@@ -78,9 +87,12 @@ export default {
         await expect(page.getByText(/1 lines · 3 positions/)).toBeVisible();
       });
 
-      await step('Choose a 10 s clock and Full Line, then start', async () => {
-        await page.getByRole('radio', { name: '10 s' }).click();
-        await page.getByRole('radio', { name: 'Full Line' }).click();
+      await step('Settings: a 5 s clock and the leaderboard; Maia off, then start', async () => {
+        await expect(page.getByText(/5 s per move · 3 strikes/)).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible();
+        // On by default.
+        await expect(page.getByLabel('Weight replies by Elo')).toBeChecked();
+        await maiaOff(page);
         await page.getByRole('button', { name: 'Start drill' }).click();
         await expect(page.getByLabel('Shot clock')).toBeVisible();
         await expect(page.getByText('Your move')).toBeVisible();
@@ -89,14 +101,14 @@ export default {
       await step('Play the line: each book move scores and the opponent replies', async () => {
         await move(page, expect, 'e2', 'e4');
         await expect(strip).toHaveText(/1\. e4 e5/);
-        await expect(page.getByText('1 move', { exact: true })).toBeVisible();
+        await expect(page.getByText('Score 1', { exact: true })).toBeVisible();
         await expect(page.getByText("King's Pawn Game", { exact: true })).toBeVisible();
         await move(page, expect, 'g1', 'f3');
         await expect(page.getByText('Develop')).toBeVisible();
         await expect(strip).toHaveText(/2\. Nf3 Nc6/);
         await expect(page.getByText("King's Knight Opening: Normal Variation")).toBeVisible();
         await move(page, expect, 'f1', 'b5');
-        await expect(page.getByText('3 moves', { exact: true })).toBeVisible();
+        await expect(page.getByText('Score 3', { exact: true })).toBeVisible();
         await expect(page.getByText('Ruy Lopez', { exact: true })).toBeVisible();
         await expect(page.getByText('Streak 3')).toBeVisible();
       });
@@ -113,7 +125,7 @@ export default {
       await step('Playing the shown move goes on without a point', async () => {
         await move(page, expect, 'e2', 'e4');
         await expect(strip).toHaveText(/1\. e4 e5/);
-        await expect(page.getByText('3 moves', { exact: true })).toBeVisible();
+        await expect(page.getByText('Score 3', { exact: true })).toBeVisible();
       });
 
       await step('End run: the summary lists the miss', async () => {
@@ -122,6 +134,19 @@ export default {
         await expect(page.getByText('Personal best')).toBeVisible();
         await expect(page.getByText('Missed positions')).toBeVisible();
         await expect(page.getByText('You: d4')).toBeVisible();
+      });
+
+      await step('The run counts for all players; a username claims it', async () => {
+        await expect(page.getByText(/^All players: \d/)).toBeVisible();
+        // The run has posted once the form offers to add it.
+        await expect(page.getByText('Adds this run to your total. Can’t be changed.')).toBeVisible();
+        const name = newUsername();
+        await page.getByLabel('Username').fill(name);
+        await page.getByRole('button', { name: 'Save username' }).click();
+        await expect(page.getByText(`Playing as ${name}`)).toBeVisible();
+        await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('3');
+        await expect(page.getByLabel('Username')).toHaveCount(0);
+        expect(await redis.zscore('openingBlitz:totals', name)).toBe('3');
       });
 
       await step('Practice misses: the missed position again, untimed', async () => {
@@ -150,8 +175,7 @@ export default {
         await page.getByRole('button', { name: 'Import PGN' }).click();
         await page.getByRole('radio', { name: 'Type notation' }).click();
         await page.getByLabel('Hide board coordinates').check();
-        await page.getByRole('radio', { name: '10 s' }).click();
-        await page.getByRole('radio', { name: 'Full Line' }).click();
+        await maiaOff(page);
       });
 
       await step('Start: the move box has the focus and the board has no coordinates', async () => {
@@ -165,7 +189,7 @@ export default {
       await step('Type e4: it scores and the opponent replies', async () => {
         await type('e4');
         await expect(strip).toHaveText(/1\. e4 e5/);
-        await expect(page.getByText('1 move', { exact: true })).toBeVisible();
+        await expect(page.getByText('Score 1', { exact: true })).toBeVisible();
         await expect(box).toHaveValue('');
         await expect(box).toBeFocused();
       });
@@ -187,7 +211,7 @@ export default {
         await type('nf3');
         await expect(strip).toHaveText(/2\. Nf3 Nc6/);
         await type('Bb5');
-        await expect(page.getByText('2 moves', { exact: true })).toBeVisible();
+        await expect(page.getByText('Score 2', { exact: true })).toBeVisible();
       });
 
       await step('Two more misses: the third still shows the book move', async () => {

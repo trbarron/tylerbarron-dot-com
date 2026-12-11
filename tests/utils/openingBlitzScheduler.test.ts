@@ -8,10 +8,8 @@ import {
   openingBranches,
   pathTo,
   pickOpponentEdge,
-  pickSprintTarget,
   pickWeighted,
   positionWeight,
-  sprintStart,
   type ScheduleState,
 } from '~/utils/openingBlitz/scheduler';
 import type { PositionKey, Repertoire, Side } from '~/utils/openingBlitz/types';
@@ -78,43 +76,9 @@ describe('buildIndex', () => {
   });
 });
 
-describe('Branch Sprint and Full Line starts', () => {
+describe('practice weights', () => {
   const r = rep(WHITE_PGN, 'white');
   const index = buildIndex(r, null);
-
-  it('starts a sprint one opponent move before the target', () => {
-    const target = keyAfter(['e4', 'e5', 'Nf3', 'Nf6']);
-    const start = sprintStart(index, target);
-    expect(start.key).toBe(keyAfter(['e4', 'e5', 'Nf3']));
-    expect(start.path.map((s) => s.san)).toEqual(['e4', 'e5', 'Nf3']);
-    expect(start.forced).toMatchObject({ san: 'Nf6', key: target });
-  });
-
-  it('starts on the spot when the target is the first move', () => {
-    expect(sprintStart(index, r.rootKey)).toEqual({ key: r.rootKey, path: [] });
-  });
-
-  it('asks positions not yet asked this run first', () => {
-    const fresh = keyAfter(['e4', 'e6', 'd4', 'd5']);
-    const seenThisRun = new Set(index.decisions.filter((k) => k !== fresh));
-    for (let i = 0; i < 20; i++) expect(pickSprintTarget(index, sched({ seenThisRun }), Math.random)).toBe(fresh);
-  });
-
-  it('weights toward missed and slow positions once all are asked', () => {
-    const seenThisRun = new Set(index.decisions);
-    const missed = keyAfter(['e4', 'c5']);
-    const stats = Object.fromEntries(index.decisions.map((k) => [k, { seen: 10, missed: 0, avgMs: 500 }]));
-    stats[missed] = { seen: 10, missed: 8, avgMs: 4000 };
-    const counts = new Map<PositionKey, number>();
-    let x = 0;
-    const rng = () => (x = (x * 9301 + 49297) % 233280) / 233280;
-    for (let i = 0; i < 2000; i++) {
-      const k = pickSprintTarget(index, sched({ seenThisRun, stats }), rng);
-      counts.set(k, (counts.get(k) ?? 0) + 1);
-    }
-    const others = index.decisions.filter((k) => k !== missed).map((k) => counts.get(k) ?? 0);
-    expect(counts.get(missed)!).toBeGreaterThan(3 * Math.max(...others));
-  });
 
   it('weights practice by misses and speed', () => {
     const s = sched({ stats: { a: { seen: 4, missed: 0, avgMs: 0 }, b: { seen: 4, missed: 2, avgMs: 0 } } });

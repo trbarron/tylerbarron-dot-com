@@ -1,17 +1,19 @@
 # Opening Blitz
 
-A timed opening-repertoire drill that runs entirely in the browser: import a Chessbook PGN (or a Lichess study, or a built-in starter), then play your repertoire's moves against a per-move shot clock with three strikes, on the board or by typing SAN. Optional Maia-3 weighting and out-of-book deviations load Maia and Stockfish on demand. Journeys: `scripts/journeys/opening-blitz.mjs`.
+A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or a built-in starter), then play your repertoire's moves against a 5 s shot clock with three strikes and a streak multiplier, on the board or by typing SAN. Repertoires stay in the browser; finished runs post their points to a shared leaderboard (Redis), with a username chosen once. Maia-3 weighting is on by default (journeys turn it off); out-of-book deviations add Stockfish. Journeys: `scripts/journeys/opening-blitz.mjs`.
 
 ## Sub-features
 
 - **Starters** tab: load a built-in repertoire; it is saved (IndexedDB) and selected, and survives a reload. `starter-load`.
 - **Import PGN** (paste, color toggle, name) and the **Repertoires** list. `paste-and-drill`, `type-notation`.
-- **Drill** settings: input (Board / Type notation), hide coordinates, shot clock, Branch Sprint / Full Line, **Openings** filter. Filter listing: `starter-load`; Full Line, 10 s, Type notation, hide coordinates: `paste-and-drill`, `type-notation`. Branch Sprint: not covered (its line choice is random; the unit tests cover it).
+- **Drill** settings: input (Board / Type notation), hide coordinates, **Openings** filter, **Maia opponent**; the fixed rules line (5 s, 3 strikes, ×5). Filter listing: `starter-load`; the rest: `paste-and-drill`, `type-notation`.
 - The drill on the board: book moves score, the panel names the opening (Lichess's opening names, by position), a wrong move costs a strike and shows the book move, playing it goes on. `paste-and-drill`.
 - The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
+- **Leaderboard**: the all-players total, top totals, and **Username** (saved once; right after a run it credits that run). `paste-and-drill`. A taken username (HTTP 409) is covered by `tests/api/openingBlitz.test.ts` and `tests/integration/openingBlitzLeaderboard.test.ts`: the journey runner counts any 4xx as a failure.
+- The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
 - Lichess Study import, rename, replace PGN, delete: not covered.
-- **Maia opponent** (Elo weighting, out-of-book deviations, Stockfish grading): not covered; it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
+- **Maia opponent** (Elo weighting, out-of-book deviations, Stockfish grading): not covered, beyond weighting being checked by default; it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
 
 ## How to get to it (user POV)
 
@@ -19,7 +21,7 @@ Home page → **Opening Blitz** (or `/opening-blitz`). The import panel is on th
 
 ## Driving it with npm run verify
 
-Preconditions: baseline (`features/README.md`). No Redis: everything is stored in the browser. Run `npm run verify -- --journey opening-blitz`.
+Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboard (the runner starts one); repertoires are stored in the browser. Run `npm run verify -- --journey opening-blitz`.
 
 `starter-load`:
 
@@ -31,20 +33,21 @@ Preconditions: baseline (`features/README.md`). No Redis: everything is stored i
 `paste-and-drill` (PGN `1. e4 e5 2. Nf3 {Develop} Nc6 3. Bb5`, as White):
 
 - **Import PGN** with the pasted text → "1 lines · 3 positions".
-- **10 s**, **Full Line**, **Start drill** → the shot clock and "Your move".
-- Play e2–e4, g1–f3, f1–b5 by clicking squares → the strip shows `1. e4 e5`, the comment "Develop", then "3 moves" and "Streak 3". The opening name goes "King's Pawn Game" → "King's Knight Opening: Normal Variation" → "Ruy Lopez".
+- The rules line "5 s per move · 3 strikes" and the **Leaderboard** show; **Weight replies by Elo** is checked. Uncheck it, **Start drill** → the shot clock and "Your move".
+- Play e2–e4, g1–f3, f1–b5 by clicking squares → the strip shows `1. e4 e5`, the comment "Develop", then "Score 3" and "Streak 3". The opening name goes "King's Pawn Game" → "King's Knight Opening: Normal Variation" → "Ruy Lopez".
 - The next line starts at move 1; play d2–d4 → "Missed — try e4", "2 of 3 strikes left", "Play the green move to go on."
 - Play e2–e4 → the line goes on; the score stays at 3.
 - **End run** → **Run over**, **Personal best**, **Missed positions** with "You: d4".
+- The leaderboard shows "All players: …" and the hint "Adds this run to your total. Can’t be changed." (the run has posted). Save a fresh username → "Playing as …", its row shows 3, the field is gone, and Redis has `openingBlitz:totals` 3 for it.
 - **Practice misses** → "Untimed"; play e4 → **Practice done**, "1 / 1".
 
 `type-notation` (same PGN):
 
-- Pick **Type notation**, **Hide board coordinates**, **10 s**, **Full Line**, **Start drill** → the **Move** box has the focus; the board has no `<coords>`.
-- Type `e4` + Enter → `1. e4 e5`, "1 move", the box is empty and still focused.
+- Pick **Type notation**, **Hide board coordinates**, uncheck Maia weighting, **Start drill** → the **Move** box has the focus; the board has no `<coords>`.
+- Type `e4` + Enter → `1. e4 e5`, "Score 1", the box is empty and still focused.
 - Type `Nff3` → "Illegal move", still "3 of 3 strikes left".
 - Type `nc3` → "Missed — try Nf3", "2 of 3 strikes left", "Type the book move to go on."
-- Type `nf3`, then `Bb5` → `2. Nf3 Nc6`, then "2 moves".
+- Type `nf3`, then `Bb5` → `2. Nf3 Nc6`, then "Score 2".
 - Next line: type `d4` → "1 of 3 strikes left"; `e4`; then `Nc3` → "Missed — try Nf3", "0 of 3 strikes left", "Type the book move to see your results."
 - Type `Nf3` → **Three strikes** summary with "You: d4".
 
@@ -54,4 +57,4 @@ Preconditions: baseline (`features/README.md`). No Redis: everything is stored i
 - chessground only takes moves once an effect has set the board movable, a moment after the opponent's reply shows; the journey's `move()` re-clicks the origin square until the piece is selected rather than sleeping.
 - At 1280×900 the board's first rank sits low on the page; the drill scrolls itself into view when it starts, and `move()` scrolls the board in before measuring it.
 - After a wrong move the board animates the piece back (180 ms); a screenshot taken right after the feedback appears can still show it on the wrong square.
-- Branch Sprint and the opponent's replies are random, which is why the journeys use a single-line PGN and Full Line.
+- The opponent's replies are random, which is why the journeys use a single-line PGN.

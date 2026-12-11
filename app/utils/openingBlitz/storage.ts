@@ -1,20 +1,12 @@
-// Where Opening Blitz keeps things, all in the browser. Repertoire graphs and
+// Where Opening Blitz keeps things in the browser (the leaderboard's player
+// and the API calls are in leaderboard.ts). Repertoire graphs and
 // per-position practice stats go in IndexedDB: a big Chessbook export compiles
 // to megabytes, more than localStorage holds. Settings, the active repertoire
 // and best scores are small and go in localStorage. Without IndexedDB (some
 // private modes) everything lives in memory for the session.
 
 import { storageChanged } from '~/hooks/useStoredValue';
-import {
-  CLOCK_CHOICES,
-  DEFAULT_CONFIG,
-  ELO_MAX,
-  ELO_MIN,
-  type ClockSeconds,
-  type DrillConfig,
-  type PositionStats,
-  type Repertoire,
-} from './types';
+import { DEFAULT_CONFIG, ELO_MAX, ELO_MIN, type DrillConfig, type PositionStats, type Repertoire } from './types';
 
 const DB_NAME = 'opening-blitz-db';
 const DB_VERSION = 1;
@@ -171,8 +163,6 @@ export function parsePrefs(raw: string | null): Prefs {
   }
   const v = isObject(value) ? value : {};
   const c = isObject(v.config) ? v.config : {};
-  const clocks = isObject(c.clock) ? c.clock : {};
-  const clock = (v: unknown): ClockSeconds => (CLOCK_CHOICES.includes(v as ClockSeconds) ? (v as ClockSeconds) : 5);
   const elo =
     typeof c.elo === 'number' && c.elo >= ELO_MIN && c.elo <= ELO_MAX
       ? Math.round(c.elo / 100) * 100
@@ -180,13 +170,11 @@ export function parsePrefs(raw: string | null): Prefs {
   return {
     activeId: typeof v.activeId === 'string' ? v.activeId : null,
     config: {
-      clock: { board: clock(clocks.board), type: clock(clocks.type) },
       inputMode: c.inputMode === 'type' ? 'type' : 'board',
       hideCoordinates: c.hideCoordinates === true,
-      mode: c.mode === 'full' ? 'full' : 'sprint',
       branches:
         Array.isArray(c.branches) && c.branches.every((b) => typeof b === 'string') ? (c.branches as string[]) : null,
-      maiaWeighting: c.maiaWeighting === true,
+      maiaWeighting: c.maiaWeighting !== false,
       elo,
       deviations: c.deviations === true,
     },

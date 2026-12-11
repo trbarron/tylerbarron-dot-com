@@ -7,7 +7,7 @@
 
 ## 1. Overview
 
-**Opening Blitz** is a single-player, client-side timed opening repertoire trainer designed around **Chessbook** PGN exports (plus Lichess Studies and built-in starter repertoires). You import your repertoire once, pick your shot clock, and drill your lines under per-move time pressure with 3 strikes.
+**Opening Blitz** is a single-player, client-side timed opening repertoire trainer designed around **Chessbook** PGN exports (plus Lichess Studies and built-in starter repertoires). You import your repertoire once and drill your lines under a 5 s per-move shot clock with 3 strikes; points go to a shared leaderboard.
 
 Because Chessbook does not expose a public API to pull user accounts directly, the primary import path is Chessbook's one-click **Export PGN** (file drop or paste), paired with Lichess Study URL import and built-in starter repertoires so anyone can play immediately.
 
@@ -17,7 +17,7 @@ An optional **Maia-3 Opponent** toggle uses the site's browser-hosted Maia-3 ONN
 
 - **Standard chess only:** no fairy pieces, no custom rules.
 - **100% browser-only (zero server required):** parsing, repertoire storage (`IndexedDB` + `localStorage`), drill scheduling, Stockfish, and optional Maia-3 all run locally in the browser. No Redis keys or backend API routes are needed for v1.
-- **Fast cold start:** standard timed drilling works immediately with zero model download. Maia-3 and Stockfish load lazily only when the user enables **Maia weighting** or **Out-of-book deviations**.
+- **Cold start:** Maia weighting is on by default, so the first drill downloads Maia-3 once (cached after that, with a progress bar). Turning it off drills with no download. Stockfish loads only for **Out-of-book deviations**.
 - **Plain, functional copy:** follow `AGENTS.md` product copy rules — literal controls ("Import PGN", "Start drill", "Out of book", "White", "Black"), no filler paragraphs or storage explanations.
 
 ---
@@ -98,14 +98,14 @@ export interface Repertoire {
 
 ### Shot clock & strikes
 
-- **Per-move shot clock:** selectable `3 s`, `5 s`, or `10 s` (default `5 s`). The clock starts as soon as the opponent's move finishes animating and resets to full on every correct move.
+- **Per-move shot clock:** a fixed `5 s`. The clock starts as soon as the opponent's move finishes animating and resets to full on every correct move.
 - **3 strikes:** a wrong move or a shot-clock expiration costs **1 strike** and resets the current streak. The run ends on the **3rd strike** (or when the player clicks **End run**).
-- **Scoring:** `+1` per correct repertoire move (plus lines completed, longest streak, accuracy `%`, and median ms/move).
+- **Scoring:** `+1` per correct repertoire move, times a **streak multiplier**: `×1` for the first 5 right in a row, `×2` for the next 5, and so on up to `×5` (from the 21st in a row). A miss resets it with the streak. Out-of-book calls (`+2`) and good off-book replies (`+1`) are multiplied too. The summary also shows lines completed, longest streak, accuracy `%` and median ms/move.
+- **Leaderboard:** every finished timed run adds its points to an all-players total; a player who has chosen a username also adds them to their own total, ranked on a shared leaderboard. A username is chosen once (case-insensitive, unique) and can't be changed; choosing one right after a run credits that run.
 
-### Start point modes
+### Start point
 
-- **Branch Sprint** *(default)*: jumps straight to a position **1 ply before** an unpracticed or due player decision point (animating the opponent's move onto the board so you immediately see the prompt), then drills sequentially to the end of that line (or up to 6 player moves). Avoids repeating `1. e4` 40 times in a run.
-- **Full Line**: always starts from move 1 (or the root of the selected opening filter) and plays through to a leaf.
+- **Full Line** only: every line starts from move 1 (or the root of the selected opening filter) and plays through to a leaf. (An earlier *Branch Sprint* mode that jumped to a due decision point was dropped.)
 
 ### Line selection & pacing
 
@@ -139,7 +139,7 @@ export interface Repertoire {
   - **Typo vs. wrong move handling:**
     - **Not a legal move** (typo like `Nff3` or `e9`): show an inline `"Illegal move"` shake and select/clear the input **without charging a strike** (the shot clock keeps running).
     - **Legal non-book move** (e.g. typed `Nc3` when book is `Nf3`): counts as a normal miss (**1 strike**), pauses the shot clock, draws the green hint arrow, and shows the book SAN so the player types the correct move to advance.
-  - Default shot clock still offers `3 s`, `5 s`, `10 s` (`10 s` is handy while learning coordinates; remember the user's last choice per input mode in `localStorage`).
+  - The shot clock is the same `5 s` as on the board.
 
 ---
 
@@ -173,10 +173,10 @@ Both features live behind clean toggles in the drill setup panel and are **off b
   - Saved repertoires list: name, color badge, line/position counts, best score, **Select** / **Delete** actions.
 - **Drill settings panel (`Panel`):**
   - Input mode (`Board` | `Type Notation`), plus **Hide board coordinates** checkbox.
-  - Shot clock per move (`3 s` | `5 s` | `10 s`, default `5 s`; 3 strikes).
-  - Start mode (`Branch Sprint` | `Full Line`).
+  - A line stating the rules: `5 s per move · 3 strikes · ×5 max multiplier`.
   - Optional opening branch filter (collapsible list of top-level variations with checkboxes).
-  - Collapsible **Maia Opponent** options: *Weight replies by Elo* (`600–2600`), *Out-of-book deviations* toggle.
+  - Collapsible **Maia Opponent** options: *Weight replies by Elo* (`600–2600`, **on by default**), *Out-of-book deviations* toggle.
+- **Leaderboard panel (`Panel`)**, under the settings and beside the run summary: the all-players total, the top 20 totals (your row highlighted, and added below if you're outside it), and a **Username** field until one is saved.
   - Primary CTA: **Start drill**.
 
 ### 2. Active Drill View
@@ -245,7 +245,7 @@ app/
     sanInput.ts                                # Forgiving SAN input parser for Type Notation mode
     lichessStudy.ts                            # Fetch + parse Lichess study PGN
     starters.ts                                # Two built-in starter repertoires (Chessbook exports)
-    scheduler.ts                               # Branch sprint / full line picking, miss weighting, Maia weighting
+    scheduler.ts                               # Line starts, miss weighting, Maia weighting
     run.ts                                     # The drill's state transitions (pure; unit-tested)
     deviation.ts                               # Out-of-book move selection (Maia-3) & off-book grading (Stockfish)
     engines.ts                                 # Lazily loaded Maia + Stockfish for a run (client-only)
@@ -279,7 +279,7 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
 - [x] Follow `docs/code-standards.md`: zero `useEffect` directly in components (`local/effects-in-hooks`), no banned `eslint-disable`, `font-neo` / `font-mono`, explicit TypeScript interfaces, no `any`.
 - [x] Unit tests:
   - `tests/utils/openingBlitzPgnTree.test.ts`: nested RAV variations `(...)`, sibling variations, `{comments}`, `; comments`, NAGs, multi-game PGNs, transpositions merging to one `PositionKey`, cycle prevention, color auto-detection, Chessbook-formatted PGN fixture, malformed PGN errors.
-  - `tests/utils/openingBlitzScheduler.test.ts`: Branch Sprint vs Full Line selection, opening branch filtering, miss weighting, Maia probability weighting, multiple valid player moves at one node.
+  - `tests/utils/openingBlitzScheduler.test.ts`: Full Line starts, opening branch filtering, miss weighting, Maia probability weighting, multiple valid player moves at one node.
   - `tests/utils/openingBlitzSanInput.test.ts`: exact SAN, stripped `+`/`#`, castling `0-0`/`o-o`, lowercase piece letters (`nf3`), ambiguous `b` (`b4` pawn vs `bc4` bishop), illegal moves rejected without throwing.
   - `tests/utils/openingBlitzDeviation.test.ts`: off-book move selection (excludes repertoire moves, respects probability floor) and win-chance grading threshold.
   - Existing `maiaDrills` unit tests still pass after extracting shared Maia utilities.
@@ -300,3 +300,5 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
 
 - **Third strike:** the answer is still shown (green arrow, comment); playing it ends the run. Off-book third strikes show their feedback for the post-miss pause, then end it.
 - **Opening names:** the drill panel shows the ECO code and name of the line's latest named position (Lichess's CC0 [chess-openings](https://github.com/lichess-org/chess-openings) list, matched by position, so transpositions are named too). The table is `app/utils/openingBlitz/openingNames.json` (~70 KB gzipped, its own chunk), regenerated by `node scripts/generate-opening-names.mjs`.
+- **Clock, start and Maia defaults (December 2026):** the 3 s / 10 s clocks and Branch Sprint were removed, leaving a fixed 5 s clock and Full Line; Maia weighting is on by default (the first drill downloads the model, with a progress bar; if it fails the drill runs without it).
+- **Leaderboard:** `app/utils/openingBlitz/leaderboard.server.ts` (Redis: `openingBlitz:total`, `:runs`, the `:totals` sorted set, `:name:<lowercase>` claims, `:token:<sha256>` → username, and `:unclaimed:<id>` for a run posted before a name, kept an hour) behind `/api/openingBlitz/{player,run,leaderboard}`. The browser keeps `{ username, token }` in `localStorage` (`openingBlitz:player`). Runs are scored in the browser, since repertoires never leave it, so the server only rejects impossible runs (more right answers than attempts, more points than the multiplier allows, over 5,000 answers) and rate-limits by address (120 runs and 10 usernames an hour). The token is sent in the POST body because CloudFront doesn't forward `Authorization` headers it doesn't key the cache on.

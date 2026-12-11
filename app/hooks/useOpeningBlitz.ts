@@ -4,15 +4,7 @@ import type { DownloadProgress } from '~/utils/chess/maia/maiaEngine';
 import type { BlitzEngines } from '~/utils/openingBlitz/engines';
 import { gradeOffBook, pickDeviation, topMove } from '~/utils/openingBlitz/deviation';
 import { formatLine } from '~/utils/openingBlitz/pgnTree';
-import {
-  buildIndex,
-  openingBranches,
-  pathTo,
-  pickOpponentEdge,
-  pickSprintTarget,
-  sprintStart,
-  type PathStep,
-} from '~/utils/openingBlitz/scheduler';
+import { buildIndex, openingBranches, pathTo, pickOpponentEdge, type PathStep } from '~/utils/openingBlitz/scheduler';
 import {
   calledOutOfBook,
   afterLine,
@@ -34,8 +26,8 @@ import {
 } from '~/utils/openingBlitz/run';
 import type { RepertoireStore } from '~/utils/openingBlitz/storage';
 import {
+  CLOCK_SECONDS,
   DEVIATION_RATE,
-  SPRINT_PLAYER_MOVES,
   type DrillConfig,
   type PositionKey,
   type Repertoire,
@@ -53,7 +45,7 @@ interface Options {
   onFinish: (result: RunResult) => void;
 }
 
-/** Pause before the opponent replies, and before a Branch Sprint's opening move. */
+/** Pause before the opponent replies, and before its first move of a line. */
 const REPLY_DELAY_MS = 150;
 const OPENING_DELAY_MS = 450;
 /** Pause between lines: longer after a miss, to read the answer. */
@@ -109,14 +101,9 @@ function useEngines(config: DrillConfig, timed: boolean) {
  */
 export function useOpeningBlitz({ rep, config, store, review, onFinish }: Options) {
   const timed = !review;
-  const clockSeconds = config.clock[config.inputMode];
   const opts: RunOptions = useMemo(
-    () => ({
-      timed,
-      clockMs: clockSeconds * 1000,
-      maxPlayerMoves: review ? 1 : config.mode === 'sprint' ? SPRINT_PLAYER_MOVES : Infinity,
-    }),
-    [timed, review, clockSeconds, config.mode],
+    () => ({ timed, clockMs: CLOCK_SECONDS * 1000, maxPlayerMoves: review ? 1 : Infinity }),
+    [timed, review],
   );
   const index = useMemo(() => buildIndex(rep, review ? null : config.branches), [rep, review, config.branches]);
   const branches = useMemo(() => openingBranches(rep), [rep]);
@@ -136,15 +123,6 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
       if (!key) return endRun(s);
       const path = pathTo(index, key);
       start = { key, path, label: familyLabel(branches, rootFen, path), deviateAt: null };
-    } else if (config.mode === 'sprint') {
-      const target = pickSprintTarget(
-        index,
-        { seenThisRun: s.seenThisRun, stats: s.stats, clockMs: opts.clockMs },
-        Math.random,
-      );
-      const from = sprintStart(index, target);
-      const full = from.forced ? [...from.path, from.forced] : from.path;
-      start = { ...from, label: familyLabel(branches, rootFen, full), deviateAt };
     } else {
       const from = index.starts[Math.floor(Math.random() * index.starts.length)];
       start = { ...from, label: familyLabel(branches, rootFen, from.path), deviateAt };
@@ -196,9 +174,7 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
       probs = undefined;
     }
     const sched = { seenThisRun: state.seenThisRun, stats: state.stats, clockMs: opts.clockMs };
-    const edge = line.forced
-      ? { uci: line.forced.uci, san: line.forced.san, nextKey: line.forced.key }
-      : pickOpponentEdge(index, node, sched, Math.random, probs);
+    const edge = pickOpponentEdge(index, node, sched, Math.random, probs);
     if (isCurrent())
       setState((s) =>
         s?.line === line && s.status === 'opponent' ? opponentMoved(s, rep, edge, opts, Date.now()) : s,
@@ -207,7 +183,10 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   useEffect(() => {
     if (status !== 'opponent') return;
     let current = true;
-    const id = setTimeout(() => void opponentTurn(() => current), line?.forced ? OPENING_DELAY_MS : REPLY_DELAY_MS);
+    const id = setTimeout(
+      () => void opponentTurn(() => current),
+      line?.opponentMoves ? REPLY_DELAY_MS : OPENING_DELAY_MS,
+    );
     return () => {
       current = false;
       clearTimeout(id);

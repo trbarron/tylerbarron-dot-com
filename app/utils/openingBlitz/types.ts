@@ -54,18 +54,13 @@ export interface Repertoire {
 /** A saved repertoire without its graph, for lists. */
 export type RepertoireSummary = Omit<Repertoire, 'nodes'>;
 
-export type ClockSeconds = 3 | 5 | 10;
-export type StartMode = 'sprint' | 'full';
 /** Moves on the board, or typed in SAN. */
 export type InputMode = 'board' | 'type';
 
 export interface DrillConfig {
-  /** The shot clock, remembered separately for each input mode. */
-  clock: Record<InputMode, ClockSeconds>;
   inputMode: InputMode;
   /** Hide the board's a–h and 1–8 labels. */
   hideCoordinates: boolean;
-  mode: StartMode;
   /** Opening branches to drill (Branch ids); null drills everything. */
   branches: string[] | null;
   /** Weight the opponent's replies by how often Maia expects them at `elo`. */
@@ -76,24 +71,25 @@ export interface DrillConfig {
 }
 
 export const DEFAULT_CONFIG: DrillConfig = {
-  clock: { board: 5, type: 5 },
   inputMode: 'board',
   hideCoordinates: false,
-  mode: 'sprint',
   branches: null,
-  maiaWeighting: false,
+  maiaWeighting: true,
   elo: 1500,
   deviations: false,
 };
 
-export const CLOCK_CHOICES: ClockSeconds[] = [3, 5, 10];
+/** The shot clock per move. */
+export const CLOCK_SECONDS = 5;
 export const STRIKES = 3;
+/** The score multiplier goes up by one every this many moves in a row, up to MAX_MULTIPLIER. */
+export const MULTIPLIER_EVERY = 5;
+export const MAX_MULTIPLIER = 5;
+
 export const ELO_MIN = 600;
 export const ELO_MAX = 2600;
 /** Share of lines with an out-of-book deviation, when deviations are on. */
 export const DEVIATION_RATE = 0.15;
-/** Branch Sprint stops a line after this many player moves. */
-export const SPRINT_PLAYER_MOVES = 6;
 /** How long the opponent's move takes to animate. */
 export const OPPONENT_ANIMATION_MS = 180;
 
@@ -132,4 +128,28 @@ export interface RunResult {
   misses: MissRecord[];
   /** The run ended on the third strike, rather than by End run. */
   struckOut: boolean;
+}
+
+/** A leaderboard row: a player's points over all their runs. */
+export interface Standing {
+  rank: number;
+  username: string;
+  total: number;
+}
+
+/** The shared leaderboard. */
+export interface Standings {
+  /** Every run's points, named players or not. */
+  total: number;
+  runs: number;
+  players: number;
+  top: Standing[];
+  /** The signed-in player's row, if they have points. */
+  you: Standing | null;
+}
+
+/** This browser's username, and the secret that proves it. */
+export interface Player {
+  username: string;
+  token: string;
 }

@@ -4,15 +4,14 @@ import { Checkbox } from '~/components/Field';
 import Panel from '~/components/Panel';
 import { buildIndex, openingBranches } from '~/utils/openingBlitz/scheduler';
 import {
-  CLOCK_CHOICES,
+  CLOCK_SECONDS,
   ELO_MAX,
   ELO_MIN,
+  MAX_MULTIPLIER,
   STRIKES,
-  type ClockSeconds,
   type DrillConfig,
   type InputMode,
   type Repertoire,
-  type StartMode,
 } from '~/utils/openingBlitz/types';
 import Segmented from './Segmented';
 
@@ -26,11 +25,6 @@ interface DrillSettingsProps {
 const INPUTS: { value: InputMode; label: string }[] = [
   { value: 'board', label: 'Board' },
   { value: 'type', label: 'Type notation' },
-];
-
-const MODES: { value: StartMode; label: string }[] = [
-  { value: 'sprint', label: 'Branch Sprint' },
-  { value: 'full', label: 'Full Line' },
 ];
 
 const SUMMARY = 'font-neo cursor-pointer text-xs font-bold tracking-wide uppercase hover:opacity-70';
@@ -73,20 +67,9 @@ export default function DrillSettings({ rep, config, onChange, onStart }: DrillS
           />
         </div>
 
-        <div>
-          <span className={LABEL}>Shot clock per move · {STRIKES} strikes</span>
-          <Segmented
-            label="Shot clock per move"
-            options={CLOCK_CHOICES.map((s) => ({ value: s, label: `${s} s` }))}
-            value={config.clock[config.inputMode]}
-            onChange={(seconds: ClockSeconds) => set({ clock: { ...config.clock, [config.inputMode]: seconds } })}
-          />
-        </div>
-
-        <div>
-          <span className={LABEL}>Start</span>
-          <Segmented label="Start" options={MODES} value={config.mode} onChange={(mode) => set({ mode })} />
-        </div>
+        <p className="font-neo text-sm">
+          {CLOCK_SECONDS} s per move · {STRIKES} strikes · ×{MAX_MULTIPLIER} max multiplier
+        </p>
 
         {branches.length > 1 && (
           <details className="border-2 border-black p-3">
