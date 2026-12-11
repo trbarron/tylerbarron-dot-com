@@ -1,6 +1,6 @@
 {
   "name": "tb-website",
-  "version": "5.94.6",
+  "version": "5.94.7",
   "private": true,
   "sideEffects": false,
   "type": "module",
