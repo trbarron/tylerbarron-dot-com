@@ -278,8 +278,14 @@ export default function ChesserGuesserUnlimited() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        if (response.status === 429) {
+          setDailyError(errorData.error || 'Please wait a moment before submitting again.');
+          setHeldPuzzle(null);
+          return;
+        }
         throw new Error(errorData.error || 'Failed to submit score');
       }
+      setDailyError(null);
 
       const result = await response.json();
       const isLastPuzzle = puzzleIndex === 3;
@@ -333,10 +339,11 @@ export default function ChesserGuesserUnlimited() {
         setHeldPuzzle(null);
         setShowLeaderboardModal(true);
       } else {
+        // Stay past the server's 2 s submission cooldown so the next guess isn't rate-limited.
         setTimeout(() => {
           setHeldPuzzle(null);
           setSliderValue(0);
-        }, 1500);
+        }, 2100);
       }
     } catch (error) {
       console.error('Error submitting daily guess:', error);

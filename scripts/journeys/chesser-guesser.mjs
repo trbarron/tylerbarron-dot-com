@@ -61,6 +61,19 @@ async function guess(page, expect, centipawns) {
   await submit.click();
 }
 
+/** Today's daily puzzles in Redis. Used by the Bombadil runner (scripts/bombadil.mjs) and ranked-day. */
+export const seed = (redis) => {
+  const date = today();
+  return redis.set(
+    `chesserGuesser:dailyPuzzles:${date}`,
+    JSON.stringify({
+      date,
+      seed: Number(date.replaceAll('-', '')),
+      puzzles: PUZZLES.map(({ fen, eval: e }) => ({ fen, eval: e })),
+    }),
+  );
+};
+
 export default {
   route: '/chesser-guesser',
   redis: true,
