@@ -80,7 +80,7 @@ export function BlunderButton({
       <button
         onClick={() => !isDisabled && onFlag()}
         disabled={isDisabled}
-        className={`font-neo relative mt-4 hidden w-full overflow-hidden border-4 px-6 py-5 text-xl font-black tracking-tighter uppercase transition-all duration-100 md:block ${bgClass} `}
+        className={`font-neo relative mt-4 hidden w-full overflow-hidden border-4 px-6 py-5 text-xl font-black tracking-tighter uppercase transition-transform duration-100 md:block ${bgClass} `}
         aria-label={isPreGame ? 'Start the game' : 'Flag this move as a blunder'}
       >
         {buttonText}
@@ -91,7 +91,7 @@ export function BlunderButton({
       <button
         onClick={() => !isDisabled && onFlag()}
         disabled={isDisabled}
-        className={`font-neo relative mt-4 min-h-[4rem] w-full overflow-hidden border-4 px-6 text-xl font-black tracking-tighter uppercase transition-all duration-100 md:hidden ${bgClass} `}
+        className={`font-neo relative mt-4 min-h-[4rem] w-full overflow-hidden border-4 px-6 text-xl font-black tracking-tighter uppercase transition-transform duration-100 md:hidden ${bgClass} `}
         aria-label={isPreGame ? 'Start the game' : 'Flag this move as a blunder'}
       >
         {buttonText}
