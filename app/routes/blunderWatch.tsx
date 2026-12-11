@@ -173,7 +173,7 @@ export default function BlunderWatch() {
 
   // Space flags the current move (and doesn't scroll the page), unless a control has focus.
   useWindowEvent('keydown', (e) => {
-    if (e.code !== 'Space') return;
+    if (e.code !== 'Space' && e.key !== ' ') return;
     const target = e.target as HTMLElement;
     if (
       target.tagName === 'INPUT' ||
