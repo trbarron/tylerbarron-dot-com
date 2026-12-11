@@ -67,11 +67,12 @@ const finished = extract((state) => {
 });
 
 /**
- * Computed WCAG 2.1 contrast ratio for every visible button in <main> with text.
- * Uses a 1x1 canvas so modern CSS colors (oklch/lab/color(srgb ...)) resolve
- * identically to how Chromium paints them.
+ * Visible buttons in <main> that are either blank (no text and no icon) or fail
+ * WCAG 2.1 AA text contrast (3:1 large text, 4.5:1 normal text). Uses a 1x1
+ * canvas so modern CSS colors (oklch/lab/color(srgb ...)) resolve identically
+ * to how Chromium paints them.
  */
-const lowContrastButtons = extract((state) => {
+const unreadableButtons = extract((state) => {
   const doc = state.document;
   const win = state.window;
   const mainEl = doc.querySelector('main');
@@ -128,9 +129,10 @@ const lowContrastButtons = extract((state) => {
     0.2126 * channel(c[0]) + 0.7152 * channel(c[1]) + 0.0722 * channel(c[2]);
 
   const failures: Array<{
+    reason: 'empty' | 'low-contrast';
     text: string;
-    ratio: number;
-    minRatio: number;
+    ratio: number | null;
+    minRatio: number | null;
     color: string;
     backgroundColor: string;
     disabled: boolean;
@@ -141,12 +143,31 @@ const lowContrastButtons = extract((state) => {
   }> = [];
 
   for (const btn of Array.from(mainEl.querySelectorAll('button'))) {
-    const text = (btn.textContent ?? '').trim();
-    if (!text) continue;
     const rect = btn.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) continue;
     const style = win.getComputedStyle(btn);
     if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) <= 0.05) continue;
+
+    const text = (btn.textContent ?? '').trim();
+    const hasIcon = btn.querySelector('svg, img') !== null;
+    if (!text) {
+      if (!hasIcon) {
+        failures.push({
+          reason: 'empty',
+          text: btn.textContent ?? '',
+          ratio: null,
+          minRatio: null,
+          color: style.color,
+          backgroundColor: style.backgroundColor,
+          disabled: btn.disabled,
+          hovered: btn.matches(':hover'),
+          active: btn.matches(':active'),
+          transitioning: btn.getAnimations().length > 0,
+          className: btn.className,
+        });
+      }
+      continue;
+    }
 
     const bg = effectiveBg(btn);
     const fgRaw = toRgba(style.color);
@@ -162,6 +183,7 @@ const lowContrastButtons = extract((state) => {
 
     if (ratio < minRatio) {
       failures.push({
+        reason: 'low-contrast',
         text,
         ratio: Math.round(ratio * 100) / 100,
         minRatio,
@@ -260,10 +282,11 @@ export const gameKeepsPlaying = always(() => {
 });
 
 /**
- * Visible buttons inside <main> keep WCAG 2.1 AA text contrast (3:1 large text,
- * 4.5:1 normal text) in every reachable state, including disabled and hovered.
+ * Visible buttons inside <main> always have readable content (non-empty text or
+ * an icon) and keep WCAG 2.1 AA text contrast (3:1 large text, 4.5:1 normal text)
+ * in every reachable state, including disabled and hovered.
  */
-export const buttonsKeepReadableContrast = always(() => lowContrastButtons.current.length === 0);
+export const buttonsKeepReadableContrast = always(() => unreadableButtons.current.length === 0);
 
 // Actions
 

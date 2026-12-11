@@ -248,7 +248,7 @@ export default function BlunderWatch() {
                 <div className="relative mb-6 border-4 border-black bg-white p-6">
                   <button
                     onClick={dismissHowToPlay}
-                    className="font-neo absolute top-1 right-1 flex h-11 w-11 items-center justify-center text-2xl leading-none font-black text-black transition-all duration-100 hover:bg-black hover:text-white"
+                    className="font-neo absolute top-1 right-1 flex h-11 w-11 items-center justify-center text-2xl leading-none font-black text-black transition-none hover:bg-black hover:text-white"
                     aria-label="Dismiss"
                   >
                     &times;
@@ -390,10 +390,7 @@ export default function BlunderWatch() {
 
                         <BlunderButton
                           onFlag={playback.phase === 'pregame' ? handleStartGame : playback.flagCurrentMove}
-                          disabled={
-                            playback.phase === 'playing' &&
-                            (playback.hasFlaggedCurrentMove || playback.currentMoveIndex < 0)
-                          }
+                          disabled={playback.phase === 'playing' && playback.hasFlaggedCurrentMove}
                           lastFlagResult={playback.lastFlagResult}
                           isPreGame={playback.phase === 'pregame'}
                           moveTimeMs={
