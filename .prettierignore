@@ -23,7 +23,7 @@ server/
 public/images/og/manifest.json
 public/images/og/projects/manifest.json
 
-# Generated ITF conformance traces (owned by scripts/generate-cc-traces.mjs).
+# Generated ITF conformance traces (owned by scripts/generate-*-traces.mjs).
 tests/specs/*.itf.ndjson
 
 # Vendored from chessground.

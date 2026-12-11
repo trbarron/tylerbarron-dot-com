@@ -12,7 +12,7 @@ Because the engine runs locally in the browser, no server-side computation is ne
 
 The chess engine runs entirely client-side via WebAssembly. Game state is stored in the existing Redis instance and accessed through React Router resource routes — no separate game server is needed. The server trusts each client's engine: it stores the rank a client reports without checking it against an engine of its own. It does check everything else: that the move is legal, is one of the choices sent with it, and comes from the player whose turn it is.
 
-A player id is a secret. It is the only thing `move`, `resign` and `claimWin` check, so the `state` endpoint returns a public view of the game with both ids removed and a `you` field (`"white"`, `"black"` or `null`) in their place. Joining and moving are each one atomic Redis script, so two joins can't both take a seat and a move sent twice applies once.
+A player id is a secret. It is the only thing `move`, `resign` and `claimWin` check, so the `state` endpoint returns a public view of the game with both ids removed and a `you` field (`"white"`, `"black"` or `null`) in their place. Joining, moving, resigning, claiming a win by abandonment, and presence touches are each atomic Redis Lua scripts, so two joins can't both take a seat, a move sent twice applies once, a stale resignation or abandonment claim can never overwrite a completed game or beat a live reconnect, and every move refreshes the mover's `last_seen`.
 
 ---
 
@@ -268,4 +268,12 @@ Because the transport is polling rather than WebSockets, there's no connection t
 - Engine think time reduced automatically on low-`hardwareConcurrency` devices
 - No drag-and-drop required — all interaction is button taps
 - First-load notice for the ~15 MB WASM engine download
+
+---
+
+## Testing
+
+- `tests/api/multipleChoiceChessLifecycle.test.ts`, `tests/api/multipleChoiceChessMove.test.ts`, `tests/api/multipleChoiceChessState.test.ts`: route validation, auth, turn order, and race `409` responses (Redis stubbed).
+- `tests/integration/multipleChoiceChessGame.test.ts`: `gameState.server.ts` and the API routes against a **real** Redis (since `JOIN_SCRIPT`, `MOVE_SCRIPT`, `RESIGN_SCRIPT`, `CLAIM_WIN_SCRIPT`, and `TOUCH_SCRIPT` are Lua scripts), including concurrent joiners, duplicate moves, double-resign, resign racing checkmate, abandonment claim racing reconnect/move, and expired-key presence touches.
+- `tests/integration/multipleChoiceChessConformance.test.ts`: spec-driven conformance suite replaying 30 deterministic ITF traces from `tests/specs/multiple_choice_chess.py` → `tests/specs/multiple_choice_chess.itf.ndjson` against the real API route handlers + real Redis (DB 2). Regenerate traces after editing the spec with `node scripts/generate-mcc-traces.mjs`. CI runs both real-Redis suites in `🧪 Vitest` (`redis:7-alpine`) and verifies spec + trace freshness in `📐 Formal Checks` (`formal-checks.yml`).
 

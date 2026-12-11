@@ -30,7 +30,10 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     const resigningColor: 'white' | 'black' = isWhite ? 'white' : 'black';
-    await resignGame(gameId, resigningColor);
+    const resigned = await resignGame(gameId, resigningColor);
+    if (!resigned) {
+      return Response.json({ error: 'Game is no longer active' }, { status: 409 });
+    }
 
     return Response.json({ ok: true });
   } catch (err) {

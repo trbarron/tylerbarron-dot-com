@@ -69,6 +69,8 @@ beforeEach(() => {
   vi.setSystemTime(now);
   store.getGame.mockResolvedValue({ ...active });
   store.getAvailableGames.mockResolvedValue([]);
+  store.resignGame.mockResolvedValue(true);
+  store.claimWinByAbandonment.mockResolvedValue(true);
   limiter.checkRateLimit.mockResolvedValue({ allowed: true, retryAfter: 0 });
 });
 afterEach(() => vi.useRealTimers());
@@ -114,6 +116,11 @@ describe('resign', () => {
     expect(store.getGame).toHaveBeenCalledWith('abc123');
     expect(store.resignGame).toHaveBeenCalledExactlyOnceWith('abc123', color);
   });
+
+  it('409s when the game ended between reading and resigning', async () => {
+    store.resignGame.mockResolvedValue(false);
+    expect((await post(resign, { game_id: 'abc123', player_id: 'p_white-secret' })).status).toBe(409);
+  });
 });
 
 describe('claimWin abandonment threshold', () => {
@@ -130,6 +137,12 @@ describe('claimWin abandonment threshold', () => {
     store.getGame.mockResolvedValue({ ...active, [seenField]: now - 90_000 });
     expect((await post(claimWin, { game_id: ' ABC123 ', player_id: playerId })).status).toBe(200);
     expect(store.claimWinByAbandonment).toHaveBeenCalledExactlyOnceWith('abc123', color);
+  });
+
+  it('409s when the opponent reconnected or the game ended before the claim saved', async () => {
+    store.getGame.mockResolvedValue({ ...active, black_last_seen: now - 90_000 });
+    store.claimWinByAbandonment.mockResolvedValue(false);
+    expect((await post(claimWin, { game_id: 'abc123', player_id: active.white_id })).status).toBe(409);
   });
 });
 

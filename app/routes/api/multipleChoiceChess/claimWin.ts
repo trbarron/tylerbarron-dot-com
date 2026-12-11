@@ -1,9 +1,10 @@
 import type { ActionFunctionArgs } from 'react-router';
-import { getGame, normalizeGameId, claimWinByAbandonment } from '~/utils/multipleChoiceChess/gameState.server';
-
-// A player can claim a win if their opponent's last_seen is older than this.
-// The threshold is enforced server-side; a stale client can't end a live game.
-const ABANDONMENT_THRESHOLD_MS = 90_000;
+import {
+  ABANDONMENT_THRESHOLD_MS,
+  claimWinByAbandonment,
+  getGame,
+  normalizeGameId,
+} from '~/utils/multipleChoiceChess/gameState.server';
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') {
@@ -41,7 +42,10 @@ export async function action({ request }: ActionFunctionArgs) {
       return Response.json({ error: 'Opponent is still active', inactiveForMs: inactiveFor }, { status: 409 });
     }
 
-    await claimWinByAbandonment(gameId, claimingColor);
+    const claimed = await claimWinByAbandonment(gameId, claimingColor);
+    if (!claimed) {
+      return Response.json({ error: 'Game is no longer eligible for abandonment claim' }, { status: 409 });
+    }
 
     return Response.json({ ok: true });
   } catch (err) {
