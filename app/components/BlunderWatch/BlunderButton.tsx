@@ -46,8 +46,10 @@ export function BlunderButton({
   // Flash feedback when a flag result comes in; it clears on the next move.
   const feedback: FeedbackState = useFlash(lastFlagResult, 600) ?? 'idle';
 
-  // During Black's move or fast-forward, show active style but no text/timer (cutscene)
+  // During Black's move, fast-forward, or pre-first-move pause, disable the button
+  // with muted styling instead of showing a blank active/hoverable rectangle.
   const isInactive = !isPreGame && (!isWhiteMove || isFastForward);
+  const isDisabled = !isPreGame && (disabled || isInactive);
 
   const bgClass = isPreGame
     ? 'bg-black border-black text-white hover:bg-white hover:text-black'
@@ -55,7 +57,7 @@ export function BlunderButton({
       ? 'bg-black border-black text-white'
       : feedback === 'false_positive'
         ? 'bg-gray-200 border-black text-black'
-        : disabled
+        : isDisabled
           ? 'bg-gray-200 border-gray-200 text-gray-700 cursor-not-allowed'
           : 'bg-black border-black text-white hover:bg-white hover:text-black active:scale-[0.98]';
 
@@ -67,12 +69,9 @@ export function BlunderButton({
         ? 'NOT A BLUNDER'
         : disabled
           ? 'ALREADY FLAGGED'
-          : isInactive
-            ? '\u00A0'
-            : 'BLUNDER';
+          : 'BLUNDER';
 
-  const isDisabled = !isPreGame && disabled;
-  const showTimer = !isPreGame && !disabled && !isInactive && moveTimeMs != null && moveTimeMs > 0;
+  const showTimer = !isPreGame && !isDisabled && moveTimeMs != null && moveTimeMs > 0;
 
   return (
     <>

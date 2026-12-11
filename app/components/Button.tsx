@@ -31,7 +31,7 @@ const BORDERS: Record<ButtonSize, { normal: string; danger: string }> = {
 };
 
 const BASE =
-  'font-neo inline-flex items-center justify-center gap-2 font-bold tracking-wider uppercase transition-colors duration-100 ' +
+  'font-neo inline-flex items-center justify-center gap-2 font-bold tracking-wider uppercase transition-none ' +
   'disabled:cursor-not-allowed disabled:border-neutral-300 disabled:bg-neutral-200 disabled:text-neutral-700';
 
 export interface ButtonStyle {
