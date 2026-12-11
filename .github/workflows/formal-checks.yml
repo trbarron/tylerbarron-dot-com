@@ -1,26 +1,32 @@
 name: 📐 Formal Checks
 
-# Runs only when Collaborative Checkmate, its formal specs, or the mutation
-# harness changes — zero cost on unrelated PRs.
+# Runs only when Collaborative Checkmate, Multiple Choice Chess, their formal
+# specs, or the mutation harness change — zero cost on unrelated PRs.
 on:
   push:
     branches:
       - main
     paths:
       - 'app/utils/collaborativeCheckmate/**'
+      - 'app/utils/multipleChoiceChess/**'
+      - 'app/routes/api/multipleChoiceChess/**'
       - 'tests/specs/**'
       - 'tests/utils/collaborativeCheckmateModel.test.ts'
       - 'tests/mutations/collaborativeCheckmate.mjs'
       - 'scripts/generate-cc-traces.mjs'
+      - 'scripts/generate-mcc-traces.mjs'
       - 'scripts/mutation-check.mjs'
       - '.github/workflows/formal-checks.yml'
   pull_request:
     paths:
       - 'app/utils/collaborativeCheckmate/**'
+      - 'app/utils/multipleChoiceChess/**'
+      - 'app/routes/api/multipleChoiceChess/**'
       - 'tests/specs/**'
       - 'tests/utils/collaborativeCheckmateModel.test.ts'
       - 'tests/mutations/collaborativeCheckmate.mjs'
       - 'scripts/generate-cc-traces.mjs'
+      - 'scripts/generate-mcc-traces.mjs'
       - 'scripts/mutation-check.mjs'
       - '.github/workflows/formal-checks.yml'
   workflow_dispatch:
@@ -52,7 +58,9 @@ jobs:
         uses: astral-sh/setup-uv@v6
 
       - name: 📐 Lint, model-check, and verify ITF trace freshness
-        run: node scripts/generate-cc-traces.mjs --check
+        run: |
+          node scripts/generate-cc-traces.mjs --check
+          node scripts/generate-mcc-traces.mjs --check
 
   mutations:
     name: 🧬 Model-check mutations

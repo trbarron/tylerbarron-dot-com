@@ -4,6 +4,8 @@ import { getRedisClient } from '~/utils/redis.server';
 
 const PREFIX = 'multipleChoiceChess';
 const TTL = 24 * 60 * 60; // 24 hours
+/** A player can claim a win if their opponent's last_seen is at least this old. */
+export const ABANDONMENT_THRESHOLD_MS = 90_000;
 
 export interface GameState {
   fen: string;
@@ -206,26 +208,52 @@ export async function joinGame(gameId: string, playerId: string): Promise<GameSt
   return getGame(gameId);
 }
 
+// Refresh a player's last_seen only while the game exists and is not complete,
+// so a late poll after expiry never creates a TTL-less zombie hash.
+const TOUCH_SCRIPT = `
+if redis.call('EXISTS', KEYS[1]) == 0 or redis.call('HGET', KEYS[1], 'status') == 'complete' then return 0 end
+redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+return 1`;
+
 // Mark a player as currently active. Called from the state poller so we can
 // detect abandonment when a player stops polling.
 export async function touchPlayer(gameId: string, color: 'white' | 'black'): Promise<void> {
   const redis = getRedisClient();
   const field = color === 'white' ? 'white_last_seen' : 'black_last_seen';
-  await redis.hset(gameKey(gameId), { [field]: String(Date.now()) });
+  await redis.eval(TOUCH_SCRIPT, 1, gameKey(gameId), field, String(Date.now()));
 }
 
-// End a game because the opponent abandoned. Server-side validates the
-// inactivity threshold so the client can't claim a win on a live opponent.
-export async function claimWinByAbandonment(gameId: string, claimingColor: 'white' | 'black'): Promise<void> {
+// End a game by abandonment only if it is still active AND the opponent's
+// last_seen is still at or past the inactivity threshold, in one atomic step.
+const CLAIM_WIN_SCRIPT = `
+if redis.call('HGET', KEYS[1], 'status') ~= 'active' then return 0 end
+local seen = tonumber(redis.call('HGET', KEYS[1], ARGV[1])) or 0
+if seen == 0 or (tonumber(ARGV[2]) - seen) < tonumber(ARGV[3]) then return 0 end
+redis.call('HSET', KEYS[1], 'status', 'complete', 'result', ARGV[4], 'result_reason', 'abandonment', 'last_updated', ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[5])
+return 1`;
+
+// End a game because the opponent abandoned. Returns false when the game already
+// ended or the opponent became active again before the claim could be saved.
+export async function claimWinByAbandonment(
+  gameId: string,
+  claimingColor: 'white' | 'black',
+  thresholdMs = ABANDONMENT_THRESHOLD_MS,
+): Promise<boolean> {
   const redis = getRedisClient();
   const now = Date.now();
-  await redis.hset(gameKey(gameId), {
-    status: 'complete',
-    result: claimingColor,
-    result_reason: 'abandonment',
-    last_updated: String(now),
-  });
-  await redis.expire(gameKey(gameId), TTL);
+  const opponentSeenField = claimingColor === 'white' ? 'black_last_seen' : 'white_last_seen';
+  const saved = await redis.eval(
+    CLAIM_WIN_SCRIPT,
+    1,
+    gameKey(gameId),
+    opponentSeenField,
+    String(now),
+    String(thresholdMs),
+    claimingColor,
+    String(TTL),
+  );
+  return saved === 1;
 }
 
 export interface MoveUpdate {
@@ -264,6 +292,9 @@ export async function applyMove(gameId: string, fromFen: string, update: MoveUpd
   const redis = getRedisClient();
   const now = Date.now();
 
+  // Refresh the moving player's last_seen atomically alongside the move so an
+  // opponent's in-flight abandonment claim cannot beat a live move.
+  const moverSeenField = update.turn === 'white' ? 'black_last_seen' : 'white_last_seen';
   const fields: Record<string, string> = {
     fen: update.fen,
     turn: update.turn,
@@ -286,6 +317,7 @@ export async function applyMove(gameId: string, fromFen: string, update: MoveUpd
     result: update.result,
     result_reason: update.resultReason,
     last_updated: String(now),
+    [moverSeenField]: String(now),
   };
   const saved = await redis.eval(
     MOVE_SCRIPT,
@@ -298,18 +330,22 @@ export async function applyMove(gameId: string, fromFen: string, update: MoveUpd
   return saved === 1;
 }
 
-export async function resignGame(gameId: string, resigningColor: 'white' | 'black'): Promise<void> {
+// Resign only if the game is still active, so a stale resign can never clobber
+// a completed checkmate, draw, abandonment claim, or the opponent's resignation.
+const RESIGN_SCRIPT = `
+if redis.call('HGET', KEYS[1], 'status') ~= 'active' then return 0 end
+redis.call('HSET', KEYS[1], 'status', 'complete', 'result', ARGV[1], 'result_reason', 'resignation', 'last_updated', ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+return 1`;
+
+/** Returns false when the game already ended before this resignation could be saved. */
+export async function resignGame(gameId: string, resigningColor: 'white' | 'black'): Promise<boolean> {
   const redis = getRedisClient();
   const now = Date.now();
   const winner = resigningColor === 'white' ? 'black' : 'white';
 
-  await redis.hset(gameKey(gameId), {
-    status: 'complete',
-    result: winner,
-    result_reason: 'resignation',
-    last_updated: String(now),
-  });
-  await redis.expire(gameKey(gameId), TTL);
+  const saved = await redis.eval(RESIGN_SCRIPT, 1, gameKey(gameId), winner, String(now), String(TTL));
+  return saved === 1;
 }
 
 export interface AvailableGame {

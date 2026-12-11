@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createLoaderArgs } from '../setup';
 
-const redis = vi.hoisted(() => ({ hgetall: vi.fn(), hset: vi.fn() }));
+const redis = vi.hoisted(() => ({ hgetall: vi.fn(), hset: vi.fn(), eval: vi.fn() }));
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => redis }));
 
 import { loader } from '~/routes/api/multipleChoiceChess/state';
@@ -38,6 +38,7 @@ const state = (query: string) => loader(createLoaderArgs(`/api/multipleChoiceChe
 beforeEach(() => {
   redis.hgetall.mockReset().mockResolvedValue(stored);
   redis.hset.mockReset().mockResolvedValue(1);
+  redis.eval.mockReset().mockResolvedValue(1);
 });
 
 describe('GET /api/multipleChoiceChess/state', () => {
