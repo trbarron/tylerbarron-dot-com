@@ -8,9 +8,11 @@ import { ProgressBar } from '~/components/MaiaDrills/RunProgress';
 import { useFlash } from '~/hooks/useFlash';
 import { useNow } from '~/hooks/useNow';
 import { useOpeningBlitz } from '~/hooks/useOpeningBlitz';
+import { useOpeningNames } from '~/hooks/useOpeningNames';
 import { useWindowEvent } from '~/hooks/useWindowEvent';
 import { uciArrow } from '~/utils/chess/moves';
 import { accuracy, median, type Feedback, type PlayedMove, type RunState } from '~/utils/openingBlitz/run';
+import { openingOf } from '~/utils/openingBlitz/openingNames';
 import type { RepertoireStore } from '~/utils/openingBlitz/storage';
 import {
   OPPONENT_ANIMATION_MS,
@@ -121,6 +123,8 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
     { enabled: canCall },
   );
 
+  const names = useOpeningNames(rep);
+
   const hint = state?.hint;
   const shapes = useMemo(() => (hint?.length ? hint.map((u) => uciArrow(u, 'green')) : NO_SHAPES), [hint]);
 
@@ -148,6 +152,7 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
   const remaining = ticking ? Math.min(clockSec, Math.max(0, (state.deadline! - now) / 1000)) : clockSec;
   const pct = opts.timed ? (remaining / clockSec) * 100 : 100;
   const acc = accuracy(state.correct, state.attempts);
+  const opening = names && openingOf(names, state.line.visited);
   const med = median(state.moveTimes);
   const prompt =
     state.status === 'player' || state.status === 'deviation'
@@ -214,6 +219,12 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
 
       <Panel dark title={state.line.label || 'Opening Blitz'} subtitle={`Ply ${state.line.moves.length}`}>
         <div className="font-neo space-y-4 p-4 text-black">
+          {opening && (
+            <p className="border-b-2 border-black pb-3">
+              <span className="block font-mono text-xs text-gray-600">{opening.eco}</span>
+              <span className="font-bold">{opening.name}</span>
+            </p>
+          )}
           <div aria-live="polite" className="min-h-16">
             {state.feedback ? (
               <FeedbackText feedback={state.feedback} />

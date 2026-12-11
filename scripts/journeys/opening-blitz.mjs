@@ -64,7 +64,7 @@ export default {
       });
     },
 
-    /** Paste a PGN, drill it: right moves score, a wrong one costs a strike, then the summary and practice. */
+    /** Paste a PGN, drill it: right moves score and name the opening, a wrong one costs a strike, then the summary and practice. */
     'paste-and-drill': async ({ page, step, open, expect }) => {
       const strip = page.getByLabel('Moves');
 
@@ -90,11 +90,14 @@ export default {
         await move(page, expect, 'e2', 'e4');
         await expect(strip).toHaveText(/1\. e4 e5/);
         await expect(page.getByText('1 move', { exact: true })).toBeVisible();
+        await expect(page.getByText("King's Pawn Game", { exact: true })).toBeVisible();
         await move(page, expect, 'g1', 'f3');
         await expect(page.getByText('Develop')).toBeVisible();
         await expect(strip).toHaveText(/2\. Nf3 Nc6/);
+        await expect(page.getByText("King's Knight Opening: Normal Variation")).toBeVisible();
         await move(page, expect, 'f1', 'b5');
         await expect(page.getByText('3 moves', { exact: true })).toBeVisible();
+        await expect(page.getByText('Ruy Lopez', { exact: true })).toBeVisible();
         await expect(page.getByText('Streak 3')).toBeVisible();
       });
 

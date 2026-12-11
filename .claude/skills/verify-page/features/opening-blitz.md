@@ -7,7 +7,7 @@ A timed opening-repertoire drill that runs entirely in the browser: import a Che
 - **Starters** tab: load a built-in repertoire; it is saved (IndexedDB) and selected, and survives a reload. `starter-load`.
 - **Import PGN** (paste, color toggle, name) and the **Repertoires** list. `paste-and-drill`, `type-notation`.
 - **Drill** settings: input (Board / Type notation), hide coordinates, shot clock, Branch Sprint / Full Line, **Openings** filter. Filter listing: `starter-load`; Full Line, 10 s, Type notation, hide coordinates: `paste-and-drill`, `type-notation`. Branch Sprint: not covered (its line choice is random; the unit tests cover it).
-- The drill on the board: book moves score, a wrong move costs a strike and shows the book move, playing it goes on. `paste-and-drill`.
+- The drill on the board: book moves score, the panel names the opening (Lichess's opening names, by position), a wrong move costs a strike and shows the book move, playing it goes on. `paste-and-drill`.
 - The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
 - Lichess Study import, rename, replace PGN, delete: not covered.
@@ -32,7 +32,7 @@ Preconditions: baseline (`features/README.md`). No Redis: everything is stored i
 
 - **Import PGN** with the pasted text → "1 lines · 3 positions".
 - **10 s**, **Full Line**, **Start drill** → the shot clock and "Your move".
-- Play e2–e4, g1–f3, f1–b5 by clicking squares → the strip shows `1. e4 e5`, the comment "Develop", then "3 moves" and "Streak 3".
+- Play e2–e4, g1–f3, f1–b5 by clicking squares → the strip shows `1. e4 e5`, the comment "Develop", then "3 moves" and "Streak 3". The opening name goes "King's Pawn Game" → "King's Knight Opening: Normal Variation" → "Ruy Lopez".
 - The next line starts at move 1; play d2–d4 → "Missed — try e4", "2 of 3 strikes left", "Play the green move to go on."
 - Play e2–e4 → the line goes on; the score stays at 3.
 - **End run** → **Run over**, **Personal best**, **Missed positions** with "You: d4".
