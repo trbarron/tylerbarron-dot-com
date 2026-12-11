@@ -54,8 +54,10 @@ if (!fs.existsSync(specification)) {
  * Wrap a specification for demo mode (`--no-scroll`):
  *  - drops ScrollUp and ScrollDown from every exported ActionGenerator so
  *    Bombadil never randomly scrolls around the page while demoing `--headed`
- *  - once per page load (tracked on `window`), scrolls the first off-screen
- *    button in <main> into view so controls below the fold remain clickable
+ *  - disables browser scroll restoration and `scrollIntoView` jumps (e.g.,
+ *    clicking "View Leaderboard" mid-demo) so the viewport stays on the feature
+ *  - once per page load (tracked on `window`), frames the first `<main>`
+ *    controls into view if they start below the fold, and never re-scrolls later
  */
 function writeNoScrollSpec(specPath, dir) {
   const source = fs.readFileSync(specPath, 'utf-8');
@@ -77,14 +79,25 @@ function writeNoScrollSpec(specPath, dir) {
     `import { ActionGenerator, isAction } from '@antithesishq/bombadil/actions';`,
     `import { actions, extract, registerCustomAction } from '@antithesishq/bombadil/browser';`,
     `const initialFrameY = extract((state) => {`,
-    `  const w = state.window as Window & { __bombadilFramed?: boolean };`,
+    `  const w = state.window as Window & { __bombadilFramed?: boolean; __bombadilNoScrollInstalled?: boolean };`,
+    `  if (!w.__bombadilNoScrollInstalled) {`,
+    `    w.__bombadilNoScrollInstalled = true;`,
+    `    try { w.history.scrollRestoration = 'manual'; } catch {}`,
+    `    try { (w as unknown as { Element: typeof Element }).Element.prototype.scrollIntoView = () => {}; } catch {}`,
+    `  }`,
     `  if (w.__bombadilFramed) return null;`,
     `  const vh = state.window.innerHeight;`,
-    `  const buttons = Array.from(state.document.querySelectorAll('main button'))`,
+    `  const rootEl = state.document.querySelector('main article') ?? state.document.querySelector('main');`,
+    `  const buttons = Array.from(rootEl?.querySelectorAll('button') ?? [])`,
     `    .map((el) => el.getBoundingClientRect())`,
     `    .filter((r) => r.width > 0 && r.height > 0);`,
-    `  if (!buttons.length || buttons.some((r) => r.top >= 0 && r.bottom <= vh)) return null;`,
-    `  return Math.max(0, Math.ceil(state.window.scrollY + buttons[0].bottom - vh + 24));`,
+    `  const primary = buttons.at(-1);`,
+    `  if (!primary) return null;`,
+    `  if (primary.top >= 0 && primary.bottom <= vh) {`,
+    `    w.__bombadilFramed = true;`,
+    `    return null;`,
+    `  }`,
+    `  return Math.max(0, Math.ceil(state.window.scrollY + primary.bottom - vh + 24));`,
     `});`,
     `const frameMainControls = registerCustomAction('frameMainControls', async (_doc, win, y: number) => {`,
     `  (win as Window & { __bombadilFramed?: boolean }).__bombadilFramed = true;`,
