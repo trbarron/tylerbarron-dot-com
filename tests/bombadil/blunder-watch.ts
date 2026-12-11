@@ -13,19 +13,19 @@
 // Extractors run inside the page, so they only use what they define.
 
 import { always, eventually, next } from '@antithesishq/bombadil';
-import { isAction } from '@antithesishq/bombadil/actions';
 import { actions, extract, registerCustomAction, weighted } from '@antithesishq/bombadil/browser';
-import { back, clicks, inputs, reload, scroll } from '@antithesishq/bombadil/browser/defaults/actions';
+import { back, inputs, reload, scroll } from '@antithesishq/bombadil/browser/defaults/actions';
+import { inFeature, wait } from './shared.ts';
 
-// The default page-health properties: no uncaught errors, rejected promises,
-// console errors or HTTP error pages. (Exported by name: the defaults module
-// also exports unrestricted actions, which `export *` would bring back.)
+// Shared page-health and UI invariants (re-exported by name so --no-scroll picks them up).
 export {
+  buttonsKeepReadableContrast,
   noConsoleErrors,
+  noHorizontalOverflow,
   noHttpErrorCodes,
   noUncaughtExceptions,
   noUnhandledPromiseRejections,
-} from '@antithesishq/bombadil/browser/defaults/properties';
+} from './shared.ts';
 
 /** What the playing screen shows; nulls when it isn't on screen. Desktop layout. */
 const game = extract((state) => {
@@ -64,140 +64,6 @@ const game = extract((state) => {
 const finished = extract((state) => {
   const body = state.document.body?.textContent ?? '';
   return /You already played today|Game #\d+ Complete/.test(body);
-});
-
-/**
- * Visible buttons in <main> that are either blank (no text and no icon) or fail
- * WCAG 2.1 AA text contrast (3:1 large text, 4.5:1 normal text). Uses a 1x1
- * canvas so modern CSS colors (oklch/lab/color(srgb ...)) resolve identically
- * to how Chromium paints them.
- */
-const unreadableButtons = extract((state) => {
-  const doc = state.document;
-  const win = state.window;
-  const mainEl = doc.querySelector('main');
-  if (!mainEl) return [];
-
-  const canvas = doc.createElement('canvas');
-  canvas.width = 1;
-  canvas.height = 1;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return [];
-
-  const toRgba = (cssColor: string): [number, number, number, number] => {
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0)';
-    ctx.fillStyle = cssColor;
-    ctx.fillRect(0, 0, 1, 1);
-    const d = ctx.getImageData(0, 0, 1, 1).data;
-    return [d[0], d[1], d[2], d[3] / 255];
-  };
-
-  const composite = (
-    fg: [number, number, number, number],
-    bg: [number, number, number, number],
-  ): [number, number, number, number] => {
-    const a = fg[3] + bg[3] * (1 - fg[3]);
-    if (a === 0) return [255, 255, 255, 1];
-    return [
-      (fg[0] * fg[3] + bg[0] * bg[3] * (1 - fg[3])) / a,
-      (fg[1] * fg[3] + bg[1] * bg[3] * (1 - fg[3])) / a,
-      (fg[2] * fg[3] + bg[2] * bg[3] * (1 - fg[3])) / a,
-      a,
-    ];
-  };
-
-  const effectiveBg = (el: Element): [number, number, number, number] => {
-    const layers: Array<[number, number, number, number]> = [];
-    for (let cur: Element | null = el; cur; cur = cur.parentElement) {
-      const bg = toRgba(win.getComputedStyle(cur).backgroundColor);
-      if (bg[3] > 0) layers.push(bg);
-      if (bg[3] >= 0.999) break;
-    }
-    let acc: [number, number, number, number] = [255, 255, 255, 1];
-    for (let i = layers.length - 1; i >= 0; i--) {
-      acc = composite(layers[i], acc);
-    }
-    return acc;
-  };
-
-  const channel = (v: number) => {
-    const s = v / 255;
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = (c: [number, number, number, number]) =>
-    0.2126 * channel(c[0]) + 0.7152 * channel(c[1]) + 0.0722 * channel(c[2]);
-
-  const failures: Array<{
-    reason: 'empty' | 'low-contrast';
-    text: string;
-    ratio: number | null;
-    minRatio: number | null;
-    color: string;
-    backgroundColor: string;
-    disabled: boolean;
-    hovered: boolean;
-    active: boolean;
-    transitioning: boolean;
-    className: string;
-  }> = [];
-
-  for (const btn of Array.from(mainEl.querySelectorAll('button'))) {
-    const rect = btn.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) continue;
-    const style = win.getComputedStyle(btn);
-    if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) <= 0.05) continue;
-
-    const text = (btn.textContent ?? '').trim();
-    const hasIcon = btn.querySelector('svg, img') !== null;
-    if (!text) {
-      if (!hasIcon) {
-        failures.push({
-          reason: 'empty',
-          text: btn.textContent ?? '',
-          ratio: null,
-          minRatio: null,
-          color: style.color,
-          backgroundColor: style.backgroundColor,
-          disabled: btn.disabled,
-          hovered: btn.matches(':hover'),
-          active: btn.matches(':active'),
-          transitioning: btn.getAnimations().length > 0,
-          className: btn.className,
-        });
-      }
-      continue;
-    }
-
-    const bg = effectiveBg(btn);
-    const fgRaw = toRgba(style.color);
-    const fg = composite([fgRaw[0], fgRaw[1], fgRaw[2], fgRaw[3] * Number(style.opacity)], bg);
-    const l1 = luminance(fg);
-    const l2 = luminance(bg);
-    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-
-    const fontSize = Number.parseFloat(style.fontSize) || 16;
-    const fontWeight = Number.parseInt(style.fontWeight, 10) || 400;
-    const isLarge = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700);
-    const minRatio = isLarge ? 3.0 : 4.5;
-
-    if (ratio < minRatio) {
-      failures.push({
-        reason: 'low-contrast',
-        text,
-        ratio: Math.round(ratio * 100) / 100,
-        minRatio,
-        color: style.color,
-        backgroundColor: style.backgroundColor,
-        disabled: btn.disabled,
-        hovered: btn.matches(':hover'),
-        active: btn.matches(':active'),
-        transitioning: btn.getAnimations().length > 0,
-        className: btn.className,
-      });
-    }
-  }
-  return failures;
 });
 
 // Properties
@@ -281,40 +147,10 @@ export const gameKeepsPlaying = always(() => {
   return eventually(() => game.current.played !== played).within(6, 'seconds');
 });
 
-/**
- * Visible buttons inside <main> always have readable content (non-empty text or
- * an icon) and keep WCAG 2.1 AA text contrast (3:1 large text, 4.5:1 normal text)
- * in every reachable state, including disabled and hovered.
- */
-export const buttonsKeepReadableContrast = always(() => unreadableButtons.current.length === 0);
-
 // Actions
-
-/** The page's <main>: the feature, without the site's navbar and footer (whose color controls would soak up clicks). */
-const main = extract((state) => {
-  const rect = state.document.querySelector('main')?.getBoundingClientRect();
-  return rect ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } : null;
-});
-const inMain = clicks.filter((action) => {
-  if (!isAction(action, 'Click')) return true;
-  const { x, y } = action.Click.point;
-  const rect = main.current;
-  return (
-    rect !== null &&
-    typeof x === 'number' &&
-    typeof y === 'number' &&
-    x >= rect.left &&
-    x <= rect.right &&
-    y >= rect.top &&
-    y <= rect.bottom
-  );
-});
 
 /** Space flags the current move, as the page says. */
 const space = actions(() => (game.current.played !== null ? [{ PressKey: { code: 32 } }] : []));
-
-/** Let the game play on. */
-const wait = actions(() => ['Wait']);
 
 /**
  * Another visitor: the day's game can be played once per browser, so after it
@@ -327,7 +163,7 @@ const anotherVisitor = registerCustomAction('anotherVisitor', async (_document, 
 const freshBrowser = actions(() => (finished.current ? [anotherVisitor()] : []));
 
 export const blunderWatchActions = weighted([
-  [100, inMain],
+  [100, inFeature],
   [60, space],
   [40, inputs],
   [60, wait],
