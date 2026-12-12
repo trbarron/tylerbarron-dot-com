@@ -144,7 +144,10 @@ interface GoalsYearNavProps {
 export function GoalsYearNav({ currentHref, aside }: GoalsYearNavProps) {
   const years = visibleGoalYears(currentHref);
   const reviews = years.filter((entry) => entry.kind === 'review');
-  const activePlans = years.filter((entry) => entry.kind === 'goals');
+  // Only the newest year's goals sit beside the reviews; an older goals page
+  // shows its own tab while it is open.
+  const plans = years.filter((entry) => entry.kind === 'goals');
+  const activePlans = plans.filter((entry, i) => i === plans.length - 1 || entry.href === currentHref);
 
   const reviewTabClass = 'w-full px-2 sm:w-auto sm:px-3 no-underline';
   const goalsTabClass = 'flex-1 sm:flex-none px-2.5 sm:px-3 whitespace-nowrap no-underline';
