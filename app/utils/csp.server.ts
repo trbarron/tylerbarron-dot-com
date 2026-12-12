@@ -21,10 +21,10 @@
  * Pages whose document is allowed eval. A policy belongs to a document, not a
  * URL, so a page listed here must only ever be entered with a full page load:
  * arriving by client-side navigation would keep the previous page's stricter
- * policy and the engine would fail. The Maia route forces that itself (its
- * clientLoader), so no link to it needs special care.
+ * policy and the engine would fail. Each of these routes forces that itself
+ * (its clientLoader), so no link to one needs special care.
  */
-const EVAL_PAGES = new Set(['/marginal-maia-mentor']);
+const EVAL_PAGES = new Set(['/marginal-maia-mentor', '/opening-blitz']);
 
 export function allowsEval(pathname: string): boolean {
   // Route matching ignores case and a trailing slash, so this does too.

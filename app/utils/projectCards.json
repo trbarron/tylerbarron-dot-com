@@ -10,6 +10,14 @@
       ["f3", "g5", "red"]
     ]
   },
+  "opening-blitz": {
+    "path": "/opening-blitz",
+    "title": "Opening Blitz",
+    "tagline": "Drill your opening repertoire against a shot clock",
+    "theme": "chess",
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/2B1P3/2p2N2/PP3PPP/RNBQK2R w KQkq - 0 6",
+    "arrows": [["c4", "f7", "green"]]
+  },
   "chesser-guesser": {
     "path": "/chesser-guesser",
     "title": "Chesser Guesser",

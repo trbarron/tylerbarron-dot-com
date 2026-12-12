@@ -9,8 +9,8 @@
 
 import { Chess } from 'chess.js';
 import { parseUci } from '~/utils/chess/moves';
-import type { MaiaEngine, MaiaQuery } from './maiaEngine';
-import type { StockfishPool } from './stockfishPool';
+import type { MaiaEngine, MaiaQuery } from '~/utils/chess/maia/maiaEngine';
+import type { StockfishPool } from '~/utils/chess/stockfishPool';
 import {
   DEFAULT_SETTINGS,
   LOST_CP,

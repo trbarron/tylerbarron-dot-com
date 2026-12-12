@@ -27,6 +27,7 @@ export default [
   route('collaborative-checkmate/:gameId/:playerId', 'routes/collaborativeCheckmate.$gameId.$playerId.tsx'),
   route('generative-art', 'routes/generativeArt.tsx'),
   route('marginal-maia-mentor', 'routes/maiaDrills.tsx'),
+  route('opening-blitz', 'routes/openingBlitz.tsx'),
   route('pizza-rating', 'routes/pizzaRating.tsx'),
   route('runescape-rascals', 'routes/runescapeRascals.tsx'),
   route('vampire-survivors', 'routes/vampireSurvivors.tsx'),
@@ -91,6 +92,9 @@ export default [
   route('api/blunderWatch/game', 'routes/api/blunderWatch/game.ts'),
   route('api/blunderWatch/submit', 'routes/api/blunderWatch/submit.ts'),
   route('api/blunderWatch/leaderboard', 'routes/api/blunderWatch/leaderboard.ts'),
+  route('api/openingBlitz/player', 'routes/api/openingBlitz/player.ts'),
+  route('api/openingBlitz/run', 'routes/api/openingBlitz/run.ts'),
+  route('api/openingBlitz/leaderboard', 'routes/api/openingBlitz/leaderboard.ts'),
 
   // API routes for Maia Drills
   route('api/maiaDrills/decks', 'routes/api/maiaDrills/decks.ts'),

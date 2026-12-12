@@ -10,7 +10,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // vi.mock below is hoisted above this import, so the pool gets the fake worker.
-import { SCORE_CLAMP, StockfishPool } from '~/utils/maiaDrills/stockfishPool';
+import { SCORE_CLAMP, StockfishPool } from '~/utils/chess/stockfishPool';
 
 /** Score for every candidate move, per position. */
 let scoresByFen: Record<string, Record<string, number>> = {};

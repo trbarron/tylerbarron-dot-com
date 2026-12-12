@@ -40,3 +40,4 @@ Change the journey file and its feature file in the same commit.
 | [Book Club](book-club.md) | `/book-club` | `vote` | scratch Redis |
 | [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-day` | scratch Redis |
 | [Marginal Maia Mentor](maia-drills.md) | `/marginal-maia-mentor` | `remembered-form` | scratch Redis |
+| [Opening Blitz](opening-blitz.md) | `/opening-blitz` | `starter-load`, `paste-and-drill`, `type-notation` | scratch Redis (leaderboard); repertoires in browser storage |

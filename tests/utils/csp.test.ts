@@ -14,14 +14,21 @@ describe('contentSecurityPolicy', () => {
     }
   });
 
-  it('allows eval on the Maia page only, however its URL is spelled', () => {
-    for (const path of ['/marginal-maia-mentor', '/marginal-maia-mentor/', '/Marginal-Maia-Mentor']) {
+  it('allows eval on the Maia pages only, however their URLs are spelled', () => {
+    for (const path of [
+      '/marginal-maia-mentor',
+      '/marginal-maia-mentor/',
+      '/Marginal-Maia-Mentor',
+      '/opening-blitz',
+      '/Opening-Blitz/',
+    ]) {
       expect(scriptSrc(path), path).toContain("'unsafe-eval'");
     }
     // Not a prefix match: nothing under or beside it inherits the grant.
     expect(allowsEval('/marginal-maia-mentor/x')).toBe(false);
     expect(allowsEval('/marginal-maia-mentor-2')).toBe(false);
     expect(allowsEval('/blog/marginalMaiaMentor')).toBe(false);
+    expect(allowsEval('/opening-blitz/x')).toBe(false);
   });
 
   it('is otherwise the same policy on every page', () => {

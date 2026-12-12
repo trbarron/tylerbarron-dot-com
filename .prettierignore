@@ -7,6 +7,10 @@ public/images/pizza/*.json
 # Regenerate with runscape-local's agents/map/export-routes.ts.
 app/utils/runescapeRascals/walked-routes.json
 
+# Opening Blitz's opening names, minified like the routes above.
+# Regenerate with: node scripts/generate-opening-names.mjs
+app/utils/openingBlitz/openingNames.json
+
 # Generated
 package-lock.json
 build/

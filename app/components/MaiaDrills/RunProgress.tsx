@@ -1,4 +1,4 @@
-import { isHandheld } from '~/utils/maiaDrills/device';
+import { isHandheld } from '~/utils/chess/maia/device';
 import type { AnalysisRun, Stage } from './useAnalysisRun';
 import Button from '~/components/Button';
 import Notice from '~/components/Notice';

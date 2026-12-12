@@ -13,12 +13,12 @@ import {
   vocabIndex,
   vocabMove,
   writeTokens,
-} from '~/utils/maiaDrills/maiaEncoding';
-import { parseCandidateScores } from '~/utils/maiaDrills/stockfishPool';
+} from '~/utils/chess/maia/maiaEncoding';
+import { parseCandidateScores } from '~/utils/chess/stockfishPool';
 import { speedFromTimeControl } from '~/utils/maiaDrills/gameSources';
 import { clampElo, userMoves } from '~/utils/maiaDrills/analyze';
 import { validateDeck } from '~/utils/maiaDrills/decks.server';
-import { isHandheld } from '~/utils/maiaDrills/device';
+import { isHandheld } from '~/utils/chess/maia/device';
 import { LIMITS, type DrillCard, type SourceGame } from '~/utils/maiaDrills/types';
 
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: vi.fn() }));
