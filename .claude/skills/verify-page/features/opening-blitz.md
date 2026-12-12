@@ -34,7 +34,7 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 
 - **Import PGN** with the pasted text → "1 lines · 3 positions".
 - The rules line "5 s per move · 3 strikes" and the **Leaderboard** show; **Weight replies by Elo** is checked. Uncheck it, **Start drill** → the shot clock and "Your move".
-- Play e2–e4, g1–f3, f1–b5 by clicking squares → the strip shows `1. e4 e5`, the comment "Develop", then "Score 3" and "Streak 3". The opening name goes "King's Pawn Game" → "King's Knight Opening: Normal Variation" → "Ruy Lopez".
+- Play e2–e4, g1–f3, f1–b5 by clicking squares → the moves show `1 e4 e5` (a list in the side panel on desktop, a strip under the board on a phone; the journey reads whichever is visible), the comment "Develop", then "Score 3" and "Streak 3". The opening name goes "King's Pawn Game" → "King's Knight Opening: Normal Variation" → "Ruy Lopez".
 - The next line starts at move 1; play d2–d4 → "Missed — try e4", "2 of 3 strikes left", "Play the green move to go on."
 - Play e2–e4 → the line goes on; the score stays at 3.
 - **End run** → **Run over**, **Personal best**, **Missed positions** with "You: d4".

@@ -75,7 +75,8 @@ export default {
 
     /** Paste a PGN, drill it: right moves score and name the opening, a wrong one costs a strike, then the summary and practice. */
     'paste-and-drill': async ({ page, step, open, expect, redis }) => {
-      const strip = page.getByLabel('Moves');
+      // The moves: a list in the side panel on desktop, a strip under the board on a phone.
+      const strip = page.locator('[aria-label="Moves"]:visible');
 
       await step('Paste a PGN and import it as White', async () => {
         await open();
@@ -100,12 +101,12 @@ export default {
 
       await step('Play the line: each book move scores and the opponent replies', async () => {
         await move(page, expect, 'e2', 'e4');
-        await expect(strip).toHaveText(/1\. e4 e5/);
+        await expect(strip).toHaveText(/1\.?\s*e4\s*e5/);
         await expect(page.getByText('Score 1', { exact: true })).toBeVisible();
         await expect(page.getByText("King's Pawn Game", { exact: true })).toBeVisible();
         await move(page, expect, 'g1', 'f3');
         await expect(page.getByText('Develop')).toBeVisible();
-        await expect(strip).toHaveText(/2\. Nf3 Nc6/);
+        await expect(strip).toHaveText(/2\.?\s*Nf3\s*Nc6/);
         await expect(page.getByText("King's Knight Opening: Normal Variation")).toBeVisible();
         await move(page, expect, 'f1', 'b5');
         await expect(page.getByText('Score 3', { exact: true })).toBeVisible();
@@ -124,7 +125,7 @@ export default {
 
       await step('Playing the shown move goes on without a point', async () => {
         await move(page, expect, 'e2', 'e4');
-        await expect(strip).toHaveText(/1\. e4 e5/);
+        await expect(strip).toHaveText(/1\.?\s*e4\s*e5/);
         await expect(page.getByText('Score 3', { exact: true })).toBeVisible();
       });
 
@@ -160,7 +161,8 @@ export default {
 
     /** Type Notation: moves typed in SAN, a typo costs nothing, a wrong move costs a strike, three end the run. */
     'type-notation': async ({ page, step, open, expect }) => {
-      const strip = page.getByLabel('Moves');
+      // The moves: a list in the side panel on desktop, a strip under the board on a phone.
+      const strip = page.locator('[aria-label="Moves"]:visible');
       const box = page.getByLabel('Move', { exact: true });
       const type = async (san) => {
         await box.fill(san);
@@ -188,7 +190,7 @@ export default {
 
       await step('Type e4: it scores and the opponent replies', async () => {
         await type('e4');
-        await expect(strip).toHaveText(/1\. e4 e5/);
+        await expect(strip).toHaveText(/1\.?\s*e4\s*e5/);
         await expect(page.getByText('Score 1', { exact: true })).toBeVisible();
         await expect(box).toHaveValue('');
         await expect(box).toBeFocused();
@@ -209,7 +211,7 @@ export default {
 
       await step('Type the book move in lowercase to go on, then finish the line', async () => {
         await type('nf3');
-        await expect(strip).toHaveText(/2\. Nf3 Nc6/);
+        await expect(strip).toHaveText(/2\.?\s*Nf3\s*Nc6/);
         await type('Bb5');
         await expect(page.getByText('Score 2', { exact: true })).toBeVisible();
       });
@@ -220,7 +222,7 @@ export default {
         await type('d4');
         await expect(page.getByLabel('1 of 3 strikes left')).toBeVisible();
         await type('e4');
-        await expect(strip).toHaveText(/1\. e4 e5/);
+        await expect(strip).toHaveText(/1\.?\s*e4\s*e5/);
         await type('Nc3');
         await expect(page.getByText('Missed — try Nf3')).toBeVisible();
         await expect(page.getByLabel('0 of 3 strikes left')).toBeVisible();

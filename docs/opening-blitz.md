@@ -185,7 +185,7 @@ Both features live behind clean toggles in the drill setup panel and are **off b
     - Top bar: large tabular-nums shot clock (`font-mono`, e.g. `4.2s` + subtle progress bar), score (`18 moves`), `Streak 12`, remaining strikes (`●●○`), and **End run** button.
     - Board (`Chessboard.tsx`, `orientation={repertoire.side}`, `playableColor={repertoire.side}`, `movable={inputMode === 'board'}`, `coordinates={!hideCoordinates}`, `animationDuration={180}`).
     - In **Type Notation** mode: focused move input bar directly under the board (`font-mono`, placeholder `e4, Nf3, O-O`, **Play** submit button for mobile keyboards, inline `"Illegal move"` feedback).
-    - Compact move strip below the board showing the current line's SAN moves (e.g. `1. e4 c5 2. Nf3 d6 3. d4 ...`).
+    - The line's moves: on desktop a numbered two-column list (White, Black) in the side panel, as Lichess shows it, with the current move highlighted and the list kept scrolled to it; on phones a compact strip below the board (`1. e4 c5 2. Nf3 d6 3. d4 ...`).
   - **Right column (`Panel`):**
     - Current opening label / branch depth.
     - Feedback area: plain verdict (`Correct`, `Missed — try Nf3`, `Out of book`), PGN `{comment}` if the current/missed node has one, and **Out of book (`Space`)** button when deviation mode is active.
@@ -229,7 +229,7 @@ app/
     ImportPanel.tsx                            # PGN upload/paste, Lichess study import, starter picker
     RepertoireList.tsx                         # Saved repertoires: select, rename, replace PGN, delete
     DrillSettings.tsx                          # Input mode, coordinates, shot clock, start mode, branch filter, Maia toggles
-    DrillArena.tsx                             # Board, clock bar, move strip, feedback, Out-of-book button
+    DrillArena.tsx                             # Board, clock bar, move list / strip, feedback, Out-of-book button
     MoveInput.tsx                              # Type Notation move box
     Segmented.tsx                              # Tabs / radio segmented control
     RunSummary.tsx                             # Post-run metrics, missed positions list, Practice misses

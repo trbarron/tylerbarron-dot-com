@@ -45,19 +45,64 @@ const MOVABLE = new Set<RunState['status']>(['player', 'revealed', 'deviation'])
 /** On starting, bring the clock and board to the top of the screen. Stable, so it runs once. */
 const scrollIntoView = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'start' });
 
-/** "1. e4 c5 2. Nf3", with the moves drilled in this line in bold. */
+/** How each move is shown: the line's lead-in grey, the player's moves bold. */
+const moveClass = (m: PlayedMove) => (m.by === 'prefix' ? 'text-gray-500' : m.by === 'player' ? 'font-bold' : '');
+
+/** Keep a scrolled move list on its latest move. */
+const stickToBottom = (el: HTMLElement | null) => {
+  if (el) el.scrollTop = el.scrollHeight;
+};
+
+/** Desktop: the moves as a numbered two-column list, as Lichess and Chess.com show them. */
+function MoveList({ startFen, moves }: { startFen: string; moves: PlayedMove[] }) {
+  const [, turn, , , , full] = startFen.split(' ');
+  const offset = turn === 'b' ? 1 : 0;
+  const start = Number(full) || 1;
+  const rows: { number: number; plies: (number | undefined)[] }[] = [];
+  moves.forEach((_, i) => {
+    const ply = i + offset;
+    const row = Math.floor(ply / 2);
+    rows[row] ??= { number: start + row, plies: [undefined, undefined] };
+    rows[row].plies[ply % 2] = i;
+  });
+  const cell = (i: number | undefined) => {
+    // Only White's half of the first row can be missing: the line starts with Black to move.
+    if (i === undefined) return <span className="px-3 py-1 text-gray-500">…</span>;
+    const m = moves[i];
+    return (
+      <span className={`px-3 py-1 ${i === moves.length - 1 ? 'bg-black text-white' : moveClass(m)}`}>{m.san}</span>
+    );
+  };
+  return (
+    <div
+      aria-label="Moves"
+      ref={stickToBottom}
+      className="hidden max-h-72 min-h-9 overflow-y-auto border-2 border-black font-mono text-sm lg:block"
+    >
+      {rows.map((r) => (
+        <div key={r.number} className="grid grid-cols-[2.5rem_1fr_1fr] border-black not-last:border-b">
+          <span className="border-r border-black bg-gray-100 py-1 pr-2 text-right text-gray-600">{r.number}</span>
+          {cell(r.plies[0])}
+          {r.plies[1] === undefined ? <span /> : cell(r.plies[1])}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Phones: "1. e4 c5 2. Nf3" under the board, with the moves drilled in this line in bold. */
 function MoveStrip({ startFen, moves }: { startFen: string; moves: PlayedMove[] }) {
   const [, turn, , , , full] = startFen.split(' ');
   const firstWhite = turn !== 'b';
   const start = Number(full) || 1;
   return (
-    <p className="font-mono text-sm leading-relaxed break-words" aria-label="Moves">
+    <p className="min-h-6 font-mono text-sm leading-relaxed break-words lg:hidden" aria-label="Moves">
       {moves.map((m, i) => {
         const ply = i + (firstWhite ? 0 : 1);
         const number = Math.floor(ply / 2) + start;
         const label = ply % 2 === 0 ? `${number}. ` : i === 0 ? `${number}... ` : '';
         return (
-          <span key={i} className={m.by === 'prefix' ? 'text-gray-500' : m.by === 'player' ? 'font-bold' : ''}>
+          <span key={i} className={moveClass(m)}>
             {label}
             {m.san}{' '}
           </span>
@@ -241,6 +286,7 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
         subtitle={opening && <span className="font-mono">{opening.eco}</span>}
       >
         <div className="font-neo space-y-4 p-4 text-black">
+          <MoveList startFen={state.line.startFen} moves={state.line.moves} />
           <div aria-live="polite" className="min-h-16">
             {state.feedback ? (
               <FeedbackText feedback={state.feedback} />
