@@ -28,6 +28,7 @@ import type { RepertoireStore } from '~/utils/openingBlitz/storage';
 import {
   CLOCK_SECONDS,
   DEVIATION_RATE,
+  RESET_ANIMATION_MS,
   type DrillConfig,
   type PositionKey,
   type Repertoire,
@@ -47,7 +48,7 @@ interface Options {
 
 /** Pause before the opponent replies, and before its first move of a line. */
 const REPLY_DELAY_MS = 150;
-const OPENING_DELAY_MS = 450;
+const OPENING_DELAY_MS = RESET_ANIMATION_MS + 150;
 /** Pause between lines: longer after a miss, to read the answer. */
 const NEXT_LINE_MS = 500;
 const NEXT_LINE_AFTER_MISS_MS = 1800;

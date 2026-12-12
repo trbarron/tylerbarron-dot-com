@@ -92,6 +92,8 @@ export const ELO_MAX = 2600;
 export const DEVIATION_RATE = 0.15;
 /** How long the opponent's move takes to animate. */
 export const OPPONENT_ANIMATION_MS = 180;
+/** How long the pieces take to slide back for the next line. */
+export const RESET_ANIMATION_MS = 400;
 
 /** Per-position practice history, kept across runs. */
 export interface PositionStat {

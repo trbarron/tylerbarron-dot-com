@@ -10,6 +10,7 @@ import type { OffBookGrade } from './deviation';
 import { multiplier } from './scoring';
 import {
   OPPONENT_ANIMATION_MS,
+  RESET_ANIMATION_MS,
   STRIKES,
   type MissRecord,
   type PositionKey,
@@ -100,7 +101,8 @@ export interface RunState {
   struckOut: boolean;
 }
 
-const START_GRACE_MS = 300;
+/** A new line's pieces slide back into place, then a moment to take in the position before the clock starts. */
+const START_GRACE_MS = RESET_ANIMATION_MS + 150;
 
 const EMPTY_LINE: LineState = {
   label: '',

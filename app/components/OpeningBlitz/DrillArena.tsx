@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo } from 'react';
+import { Suspense, lazy, useCallback, useMemo } from 'react';
 import type { DrawShape } from 'chessground/draw';
 import Button from '~/components/Button';
 import Notice from '~/components/Notice';
@@ -17,6 +17,7 @@ import { openingOf } from '~/utils/openingBlitz/openingNames';
 import type { RepertoireStore } from '~/utils/openingBlitz/storage';
 import {
   OPPONENT_ANIMATION_MS,
+  RESET_ANIMATION_MS,
   STRIKES,
   type DrillConfig,
   type PositionKey,
@@ -112,6 +113,32 @@ function MoveStrip({ startFen, moves }: { startFen: string; moves: PlayedMove[] 
   );
 }
 
+/**
+ * The shot clock's bar. The browser drains it from the clock's start to its
+ * deadline, so it moves every frame rather than at the 10 Hz the readout ticks.
+ * Full while the clock isn't running. Keyed by the deadline: a fresh bar per clock.
+ */
+function ClockBar({ clockStart, deadline }: { clockStart: number | null; deadline: number | null }) {
+  const drain = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el || clockStart === null || deadline === null) return;
+      // A positive delay holds it full until the clock starts; a negative one joins it part-way.
+      el.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+        duration: deadline - clockStart,
+        delay: clockStart - Date.now(),
+        easing: 'linear',
+        fill: 'both',
+      });
+    },
+    [clockStart, deadline],
+  );
+  return (
+    <div className="h-2 border-t-2 border-black bg-white">
+      <div ref={drain} className="h-full origin-left bg-black" />
+    </div>
+  );
+}
+
 function StrikeDots({ strikes }: { strikes: number }) {
   const left = STRIKES - strikes;
   return (
@@ -196,17 +223,20 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
 
   const clockSec = opts.clockMs / 1000;
   const remaining = ticking ? Math.min(clockSec, Math.max(0, (state.deadline! - now) / 1000)) : clockSec;
-  const pct = opts.timed ? (remaining / clockSec) * 100 : 100;
   const acc = accuracy(state.correct, state.attempts);
   const opening = names && openingOf(names, state.line.visited);
   const mult = multiplier(state.streak);
   const med = median(state.moveTimes);
+  // A line finished without a miss (after one, the answer stays readable on the board).
+  const lineDone = state.status === 'between' && state.feedback?.tone !== 'bad';
   const prompt =
     state.status === 'player' || state.status === 'deviation'
       ? 'Your move'
       : state.status === 'grading'
         ? 'Checking with Stockfish…'
-        : null;
+        : lineDone && !state.struckOut
+          ? 'Line complete'
+          : null;
 
   return (
     <div
@@ -242,11 +272,7 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
             </div>
           </div>
           {opts.timed && (
-            <div className="h-2 border-t-2 border-black bg-white">
-              {/* Dynamic width has no Tailwind equivalent. */}
-              {/* eslint-disable-next-line react/forbid-dom-props */}
-              <div className="h-full bg-black" style={{ width: `${pct}%` }} />
-            </div>
+            <ClockBar key={state.deadline ?? 'idle'} clockStart={state.clockStart} deadline={state.deadline} />
           )}
         </div>
 
@@ -256,21 +282,24 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
           className={`mx-auto w-full max-w-[calc(100dvh-9rem)] border-4 p-1 sm:p-2 ${flash ? 'border-red-600' : 'border-black'} bg-white`}
         >
           <Suspense fallback={<div className="aspect-square w-full bg-gray-100" />}>
-            <Chessboard
-              initialFen={state.line.fen}
-              lastMove={state.line.lastMove}
-              resetKey={state.resetKey}
-              orientation={rep.side}
-              playableColor={rep.side}
-              coordinates={!config.hideCoordinates}
-              movable={!typing && MOVABLE.has(state.status)}
-              animationDuration={OPPONENT_ANIMATION_MS}
-              onMove={move}
-              autoShapes={shapes}
-              events={NO_EVENTS}
-              selectable={NO_SELECTABLE}
-              drawable={NO_DRAWABLE}
-            />
+            {/* A finished line dims, then its pieces slide back for the next one. */}
+            <div className={`motion-safe:transition-opacity motion-safe:duration-300 ${lineDone ? 'opacity-60' : ''}`}>
+              <Chessboard
+                initialFen={state.line.fen}
+                lastMove={state.line.lastMove}
+                resetKey={state.resetKey}
+                orientation={rep.side}
+                playableColor={rep.side}
+                coordinates={!config.hideCoordinates}
+                movable={!typing && MOVABLE.has(state.status)}
+                animationDuration={state.status === 'between' ? RESET_ANIMATION_MS : OPPONENT_ANIMATION_MS}
+                onMove={move}
+                autoShapes={shapes}
+                events={NO_EVENTS}
+                selectable={NO_SELECTABLE}
+                drawable={NO_DRAWABLE}
+              />
+            </div>
           </Suspense>
         </div>
 
