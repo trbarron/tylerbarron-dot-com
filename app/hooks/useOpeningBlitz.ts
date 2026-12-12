@@ -167,14 +167,17 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   const status = state?.status;
   const line = state?.line;
 
+  // Each answer is saved as it's given (and a timed run's stats with it), so leaving mid-run loses nothing.
   const answers = state?.answers;
+  const stats = state?.stats;
   useEffect(() => {
     const run = runLog.current;
     if (!run || !answers || answers.length <= answersLogged.current) return;
     const fresh = answers.slice(answersLogged.current);
     answersLogged.current = answers.length;
     void store.addAnswers(run, fresh).catch(() => {});
-  }, [answers, store]);
+    if (run.timed && stats) void store.putStats(run.repertoireId, stats).catch(() => {});
+  }, [answers, stats, store]);
 
   // The opponent's turn.
   const opponentTurn = useEffectEvent(async (isCurrent: () => boolean) => {
@@ -252,7 +255,6 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   const advance = useEffectEvent(() => setState((s) => (s ? afterLine(s, nextLine) : s)));
   const finish = useEffectEvent(() => {
     if (!state) return;
-    if (timed) void store.putStats(rep.id, state.stats).catch(() => {});
     const result = runResult(state);
     if (runLog.current) {
       const { misses: _misses, moveTimes: _moveTimes, ...totals } = result;
