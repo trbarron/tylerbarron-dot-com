@@ -1,0 +1,83 @@
+---
+title: "2027 Goals"
+date: 2026-12-11
+wide: true
+unlisted: true
+---
+
+import { GoalsBoard } from '../app/components/GoalsSheet';
+
+<GoalsBoard
+  year="2027"
+  categories={[
+    {
+      title: 'Personal',
+      groups: [
+        {
+          title: 'Projects',
+          items: [
+            { text: 'Website: publish 20 posts or projects' },
+            { text: 'Podcast: make another episode (stretch: 3 more)' },
+          ],
+        },
+        {
+          title: 'Reading',
+          items: [
+            { text: 'Read 20 books, each logged and rated in a book log' },
+            { text: 'Book club: stay a member, and host another fun book club' },
+          ],
+        },
+        {
+          title: 'Chess',
+          items: [
+            { text: 'Play 1,000 games' },
+            { text: 'Reach 1500 Lichess blitz' },
+            { text: 'Learn 5 new openings: watch a video on each and play at least 20 games with it' },
+          ],
+        },
+        {
+          title: 'Mental Health',
+          items: [{ text: 'Go to therapy at least monthly' }],
+        },
+        {
+          title: 'Environmental',
+          items: [{ text: 'Use reusable grocery bags (6 strikes allowed)' }],
+        },
+      ],
+    },
+    {
+      title: 'Professional',
+      groups: [
+        {
+          items: [
+            { text: "Keep a reflection doc every 2 weeks: how work-life balance went, 3 bullets I'm proud of and general thoughts" },
+            { text: 'Give 6 lightning talks, each with its own blog post' },
+            { text: 'Take 16+ days of PTO including one fully unplugged week' },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Physical',
+      groups: [
+        {
+          title: 'Fitness',
+          items: [
+            { text: 'Colfax Half Marathon in under 2:30' },
+            { text: 'Alpe du Zwift in under 70 minutes (stretch: under 60)' },
+            { text: 'Yoga every other week, working up to crow into headstand (like Dua Lipa)' },
+            { text: 'Be active 2.5 times a week (130 total)' },
+            { text: 'Avoid a major injury' },
+          ],
+        },
+        {
+          title: 'Diet',
+          items: [
+            { text: '#TheYearOfTheSmoothie: recreate a chain smoothie and beat the original in a blind taste test' },
+            { text: 'Stay vegetarian' },
+          ],
+        },
+      ],
+    },
+  ]}
+/>
