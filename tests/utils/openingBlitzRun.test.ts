@@ -187,13 +187,13 @@ describe('out of book', () => {
     s = opponentDeviated(s, 'd7d6', timed, 2000);
     expect(s).toMatchObject({ status: 'deviation', deadline: 2000 + OPPONENT_ANIMATION_MS + 5000 });
     expect(s.line.key).toBeNull();
-    const called = calledOutOfBook(s, rep);
+    const called = calledOutOfBook(s, rep, 0);
     expect(called).toMatchObject({ status: 'between', score: 3, streak: 2 });
     expect(called.feedback?.text).toBe('Out of book: d6 +2');
   });
 
   it('costs a strike to call it while still in book', () => {
-    const s = calledOutOfBook(lineTo(['e4', 'e5']), rep);
+    const s = calledOutOfBook(lineTo(['e4', 'e5']), rep, 0);
     expect(s).toMatchObject({ status: 'revealed', strikes: 1 });
     expect(s.feedback?.text).toBe('Still in book — try Nf3 or Bc4');
   });
@@ -203,7 +203,7 @@ describe('out of book', () => {
     s = opponentDeviated(s, 'd7d6', timed, 2000);
     s = playerMoved(s, rep, { uci: 'd2d4', san: 'd4' }, timed, 3000);
     expect(s).toMatchObject({ status: 'grading', deadline: null });
-    expect(s.line.reply).toEqual({ uci: 'd2d4', san: 'd4' });
+    expect(s.line.reply).toEqual({ uci: 'd2d4', san: 'd4', at: 3000, ms: 3000 - 2000 - OPPONENT_ANIMATION_MS });
 
     const good = graded(s, { verdict: 'good', best: 'd2d4', loss: 0 });
     expect(good).toMatchObject({ status: 'between', score: 2 });
@@ -218,6 +218,64 @@ describe('out of book', () => {
     let s = play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3');
     s = opponentDeviated(s, 'd7d6', timed, 2000);
     expect(timedOut(s, rep)).toMatchObject({ status: 'between', strikes: 1 });
+  });
+});
+
+describe('the answer log', () => {
+  const book = keyAfter(['e4', 'e5']);
+
+  it('logs right, wrong and timed-out answers with the moves to them and the time taken', () => {
+    const right = play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3', 1180);
+    expect(right.answers).toEqual([
+      {
+        at: 1180,
+        key: book,
+        moves: ['e4', 'e5'],
+        kind: 'book',
+        outcome: 'right',
+        played: 'Nf3',
+        book: ['Nf3', 'Bc4'],
+        ms: 1000,
+        points: 1,
+        streak: 0,
+      },
+    ]);
+    const wrong = play(lineTo(['e4', 'e5']), 'd2d4', 'd4', 2180);
+    expect(wrong.answers).toEqual([expect.objectContaining({ outcome: 'wrong', played: 'd4', ms: 2000, points: 0 })]);
+    // Playing the revealed move isn't another answer.
+    expect(play(wrong, 'g1f3', 'Nf3').answers).toHaveLength(1);
+    const late = timedOut(lineTo(['e4', 'e5']), rep);
+    expect(late.answers).toEqual([expect.objectContaining({ outcome: 'time', played: 'Time', ms: 5000 })]);
+  });
+
+  it('logs untimed practice answers without a time', () => {
+    const untimed = { ...timed, timed: false };
+    const s = playerMoved(lineTo(['e4', 'e5'], untimed), rep, { uci: 'd2d4', san: 'd4' }, untimed, 1000);
+    expect(s.answers).toEqual([expect.objectContaining({ outcome: 'wrong', ms: null })]);
+  });
+
+  it('logs off-book answers at the position the opponent left', () => {
+    let s = play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3');
+    s = opponentDeviated(s, 'd7d6', timed, 2000);
+    const left = keyAfter(['e4', 'e5', 'Nf3', 'd6']);
+    const offBook = { key: left, kind: 'offBook', moves: ['e4', 'e5', 'Nf3', 'd6'] };
+    expect(calledOutOfBook(s, rep, 2680).answers[1]).toMatchObject({
+      ...offBook,
+      outcome: 'right',
+      played: 'Out of book',
+      ms: 500,
+      points: 2,
+    });
+    const replied = playerMoved(s, rep, { uci: 'd2d4', san: 'd4' }, timed, 3000);
+    expect(graded(replied, { verdict: 'blunder', best: 'c2c3', loss: 12 }).answers[1]).toMatchObject({
+      ...offBook,
+      outcome: 'wrong',
+      played: 'd4',
+      book: ['c3'],
+      at: 3000,
+    });
+    expect(graded(replied, null).answers[1]).toMatchObject({ ...offBook, outcome: 'unchecked' });
+    expect(timedOut(s, rep).answers[1]).toMatchObject({ ...offBook, outcome: 'time' });
   });
 });
 
@@ -239,7 +297,7 @@ describe('the streak multiplier', () => {
       timed,
       2000,
     );
-    expect(calledOutOfBook(deviated, rep).feedback?.text).toBe('Out of book: d6 +6');
+    expect(calledOutOfBook(deviated, rep, 0).feedback?.text).toBe('Out of book: d6 +6');
     const replied = playerMoved(deviated, rep, { uci: 'd2d4', san: 'd4' }, timed, 3000);
     expect(graded(replied, { verdict: 'good', best: 'd2d4', loss: 0 }).feedback?.text).toBe('Good off-book move +3');
   });

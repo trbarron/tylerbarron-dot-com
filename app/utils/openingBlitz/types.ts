@@ -104,6 +104,51 @@ export interface PositionStat {
 
 export type PositionStats = Record<PositionKey, PositionStat>;
 
+/** One answer, as logged for reports: every run's, timed or not. */
+export interface AnswerLog {
+  /** When it was given (epoch ms). */
+  at: number;
+  /** The position asked: a repertoire position, or the one the opponent's off-book move left. */
+  key: PositionKey;
+  /** The moves to it, in SAN from the starting position. */
+  moves: string[];
+  /** 'book': a repertoire position; 'offBook': after the opponent left the book. */
+  kind: 'book' | 'offBook';
+  /** 'unchecked': an off-book reply Stockfish couldn't grade. */
+  outcome: 'right' | 'wrong' | 'time' | 'unchecked';
+  /** What was played: a move in SAN, "Time" or "Out of book". */
+  played: string;
+  /** The right moves: the repertoire's, or Stockfish's best off book (empty when not known). */
+  book: string[];
+  /** From the clock starting to the answer; null untimed. */
+  ms: number | null;
+  points: number;
+  /** Right answers in a row before this one. */
+  streak: number;
+}
+
+/** A run, as logged for reports. */
+export interface RunLog {
+  id: string;
+  repertoireId: string;
+  startedAt: number;
+  /** Null until the run ends (and for a run left mid-way). */
+  endedAt: number | null;
+  timed: boolean;
+  /** Practice runs: the positions practised. */
+  review: PositionKey[] | null;
+  config: DrillConfig;
+  /** Whether Maia/Stockfish were loaded and used, off, or failed to load. */
+  engines: 'off' | 'ready' | 'failed';
+  result: Omit<RunResult, 'misses' | 'moveTimes'> | null;
+}
+
+/** An answer as stored: the log entry with its run and repertoire. */
+export interface StoredAnswer extends AnswerLog {
+  runId: string;
+  repertoireId: string;
+}
+
 export interface MissRecord {
   key: PositionKey;
   fen: string;

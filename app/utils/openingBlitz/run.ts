@@ -13,6 +13,7 @@ import {
   OPPONENT_ANIMATION_MS,
   RESET_ANIMATION_MS,
   STRIKES,
+  type AnswerLog,
   type MissRecord,
   type PositionKey,
   type PositionStats,
@@ -65,8 +66,8 @@ export interface LineState {
   deviateAt: number | null;
   /** The opponent's off-book move, and the position it left the player in. */
   deviation?: { uci: string; san: string; fen: string };
-  /** The player's reply to the deviation, while Stockfish checks it. */
-  reply?: PlayerMove;
+  /** The player's reply to the deviation, while Stockfish checks it, and when it was played. */
+  reply?: PlayerMove & { at: number; ms: number | null };
 }
 
 export interface RunOptions {
@@ -100,6 +101,8 @@ export interface RunState {
   seenThisRun: Set<PositionKey>;
   stats: PositionStats;
   struckOut: boolean;
+  /** Every answer this run, for the log (see AnswerLog). */
+  answers: AnswerLog[];
 }
 
 /** A new line's pieces slide back into place, then a moment to take in the position before the clock starts. */
@@ -138,6 +141,7 @@ export function newRun(stats: PositionStats): RunState {
     seenThisRun: new Set(),
     stats,
     struckOut: false,
+    answers: [],
   };
 }
 
@@ -267,6 +271,21 @@ function lineText(line: LineState): string {
   );
 }
 
+type Answer = Pick<AnswerLog, 'kind' | 'outcome' | 'played' | 'book' | 'points'> & {
+  key: PositionKey;
+  ms?: number | null;
+};
+
+/** The run's answer log with one more answer, given at `at` in the current line (before it changes). */
+function logAnswer(state: RunState, at: number, a: Answer): AnswerLog[] {
+  const moves = (a.kind === 'offBook' && state.line.reply ? state.line.moves.slice(0, -1) : state.line.moves).map(
+    (m) => m.san,
+  );
+  const ms = a.ms !== undefined ? a.ms : state.clockStart === null ? null : Math.max(0, at - state.clockStart);
+  const { key, kind, outcome, played, book, points } = a;
+  return [...state.answers, { at, key, moves, kind, outcome, played, book, ms, points, streak: state.streak }];
+}
+
 /** A right answer worth `base` points before the streak multiplier. */
 function rightAnswer(state: RunState, base: number) {
   const points = base * multiplier(state.streak);
@@ -306,7 +325,7 @@ function strike(state: RunState, miss: MissRecord, feedback: Feedback, hint: str
 }
 
 /** A miss at a book position: a strike when timed, then the answer is shown. */
-function missInBook(state: RunState, rep: Repertoire, played: string, label: string): RunState {
+function missInBook(state: RunState, rep: Repertoire, played: string, label: string, at: number): RunState {
   const key = state.line.key!;
   const node = rep.nodes[key];
   const book = node.edges.map((e) => e.san);
@@ -314,7 +333,12 @@ function missInBook(state: RunState, rep: Repertoire, played: string, label: str
   const feedback: Feedback = { tone: 'bad', text: `${label} — try ${bookList(node)}`, comment };
   const hint = node.edges.map((e) => e.uci);
   const miss: MissRecord = { key, fen: node.fen, line: lineText(state.line), played, book, comment, inBook: true };
-  const base = { ...state, resetKey: state.resetKey + 1 };
+  const outcome = played === 'Time' ? 'time' : 'wrong';
+  const answers =
+    state.status === 'player'
+      ? logAnswer(state, at, { key, kind: 'book', outcome, played, book, points: 0 })
+      : state.answers;
+  const base = { ...state, answers, resetKey: state.resetKey + 1 };
   if (state.status === 'player' && state.deadline !== null) {
     return { ...strike(base, miss, feedback, hint), status: 'revealed' };
   }
@@ -349,18 +373,24 @@ export function playerMoved(
     // The reply stays on the board while Stockfish checks it.
     const line: LineState = {
       ...state.line,
-      reply: move,
       moves: [...state.line.moves, { san: move.san, uci: move.uci, by: 'player' }],
       fen: fenAfter(state.line.fen, move.uci),
       lastMove: squares(move.uci),
     };
-    return { ...state, status: 'grading', line, clockStart: null, deadline: null };
+    const ms = state.clockStart === null ? null : Math.max(0, now - state.clockStart);
+    return {
+      ...state,
+      status: 'grading',
+      line: { ...line, reply: { ...move, at: now, ms } },
+      clockStart: null,
+      deadline: null,
+    };
   }
   if (state.status !== 'player' && state.status !== 'revealed') return state;
 
   const node = rep.nodes[state.line.key!];
   const edge = node.edges.find((e) => e.uci === move.uci);
-  if (!edge) return missInBook(state, rep, move.san, 'Missed');
+  if (!edge) return missInBook(state, rep, move.san, 'Missed', now);
 
   const line: LineState = {
     ...state.line,
@@ -381,6 +411,14 @@ export function playerMoved(
       ...scored,
       moveTimes: [...state.moveTimes, ms],
       stats: recordStat(state.stats, node.key, ms),
+      answers: logAnswer(state, now, {
+        key: node.key,
+        kind: 'book',
+        outcome: 'right',
+        played: edge.san,
+        book: node.edges.map((e) => e.san),
+        points,
+      }),
       seenThisRun: new Set(state.seenThisRun).add(node.key),
       feedback: { tone: 'good', text: `Correct +${points}`, comment: edge.comment },
     };
@@ -399,11 +437,21 @@ export function playerMoved(
 
 /** The clock ran out. */
 export function timedOut(state: RunState, rep: Repertoire): RunState {
-  if (state.status === 'player') return missInBook(state, rep, 'Time', 'Time');
+  const at = state.deadline ?? 0;
+  if (state.status === 'player') return missInBook(state, rep, 'Time', 'Time', at);
   if (state.status !== 'deviation') return state;
+  const miss = offBookMiss(state, 'Time', []);
+  const answers = logAnswer(state, at, {
+    key: miss.key,
+    kind: 'offBook',
+    outcome: 'time',
+    played: 'Time',
+    book: [],
+    points: 0,
+  });
   const struck = strike(
-    state,
-    offBookMiss(state, 'Time', []),
+    { ...state, answers },
+    miss,
     { tone: 'bad', text: `Time — ${state.line.deviation?.san} is out of book` },
     [],
   );
@@ -424,13 +472,16 @@ function offBookMiss(state: RunState, played: string, book: string[]): MissRecor
 }
 
 /** The player called "Out of book": +2 after a real deviation, a strike while still in book. */
-export function calledOutOfBook(state: RunState, rep: Repertoire): RunState {
-  if (state.status === 'player') return missInBook(state, rep, 'Out of book', 'Still in book');
+export function calledOutOfBook(state: RunState, rep: Repertoire, now: number): RunState {
+  if (state.status === 'player') return missInBook(state, rep, 'Out of book', 'Still in book', now);
   if (state.status !== 'deviation') return state;
   const { points, ...scored } = rightAnswer(state, 2);
+  const key = positionKey(state.line.fen);
+  const answer: Answer = { key, kind: 'offBook', outcome: 'right', played: 'Out of book', book: [], points };
   return endLine({
     ...state,
     ...scored,
+    answers: logAnswer(state, now, answer),
     feedback: { tone: 'good', text: `Out of book: ${state.line.deviation?.san} +${points}` },
   });
 }
@@ -445,8 +496,15 @@ export function withTopReply(state: RunState, san: string | null): RunState {
 export function graded(state: RunState, grade: OffBookGrade | null): RunState {
   const move = state.line.reply;
   if (state.status !== 'grading' || !move) return state;
+  const key = positionKey(state.line.deviation?.fen ?? state.line.fen);
+  const answer = (outcome: AnswerLog['outcome'], book: string[], points: number) =>
+    logAnswer(state, move.at, { key, kind: 'offBook', outcome, played: move.san, book, points, ms: move.ms });
   if (!grade) {
-    return endLine({ ...state, feedback: { tone: 'info', text: 'Couldn’t check that move with Stockfish' } });
+    return endLine({
+      ...state,
+      answers: answer('unchecked', [], 0),
+      feedback: { tone: 'info', text: 'Couldn’t check that move with Stockfish' },
+    });
   }
   const bestSan = sanOf(state.line.deviation?.fen ?? state.line.fen, grade.best);
   if (grade.verdict === 'good') {
@@ -454,6 +512,7 @@ export function graded(state: RunState, grade: OffBookGrade | null): RunState {
     return endLine({
       ...state,
       ...scored,
+      answers: answer('right', [bestSan], points),
       feedback: {
         tone: 'good',
         text: `Good off-book move +${points}`,
@@ -462,7 +521,7 @@ export function graded(state: RunState, grade: OffBookGrade | null): RunState {
     });
   }
   const struck = strike(
-    state,
+    { ...state, answers: answer('wrong', [bestSan], 0) },
     offBookMiss(state, move.san, [bestSan]),
     {
       tone: 'bad',

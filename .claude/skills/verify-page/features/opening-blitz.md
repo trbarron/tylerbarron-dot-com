@@ -10,7 +10,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - The drill on the board: book moves score, the panel's title bar names the opening (Lichess's opening names, by position), a wrong move costs a strike and shows the book move, playing it goes on. `paste-and-drill`.
 - The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
-- **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions** and **Practice these**. `paste-and-drill`.
+- **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions**, **Practice these** and **Download data** (the run and answer log as JSON). `paste-and-drill`.
 - **Leaderboard**: the all-players total, top totals, and **Username** (saved once; right after a run it credits that run). `paste-and-drill`. A taken username (HTTP 409) is covered by `tests/api/openingBlitz.test.ts` and `tests/integration/openingBlitzLeaderboard.test.ts`: the journey runner counts any 4xx as a failure.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
 - Lichess Study import, rename, replace PGN, delete: not covered.
@@ -41,7 +41,7 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - **End run** → **Run over**, **Personal best**, **Missed positions** with "You: d4".
 - The leaderboard shows "All players: …" and the hint "Adds this run to your total. Can’t be changed." (the run has posted). Save a fresh username → "Playing as …", its row shows 3, the field is gone, and Redis has `openingBlitz:totals` 3 for it.
 - **Practice misses** → "Untimed"; play e4 → **Practice done**, "1 / 1".
-- **Progress** → "3/3" positions practised; Weakest positions shows "Book: e4 · 1 of last 2 right". **Practice these** → "Untimed".
+- **Progress** → "3/3" positions practised; Weakest positions shows "Book: e4 · 1 of last 2 right". **Download data** → a JSON file with both runs and all 5 answers (the timed run's four, then the practice e4 with no time). **Practice these** → "Untimed".
 
 `type-notation` (same PGN):
 

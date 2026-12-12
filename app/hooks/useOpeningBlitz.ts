@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import type { DownloadProgress } from '~/utils/chess/maia/maiaEngine';
 import type { BlitzEngines } from '~/utils/openingBlitz/engines';
 import { gradeOffBook, pickDeviation, topMove } from '~/utils/openingBlitz/deviation';
-import { formatLine } from '~/utils/openingBlitz/pgnTree';
+import { formatLine, newId } from '~/utils/openingBlitz/pgnTree';
 import { buildIndex, openingBranches, pathTo, pickOpponentEdge, type PathStep } from '~/utils/openingBlitz/scheduler';
 import {
   calledOutOfBook,
@@ -32,6 +32,7 @@ import {
   type DrillConfig,
   type PositionKey,
   type Repertoire,
+  type RunLog,
   type RunResult,
 } from '~/utils/openingBlitz/types';
 
@@ -131,10 +132,26 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
     return startLine(s, rep, start, opts, Date.now());
   };
 
+  // The run's log entry: written when it starts and again when it ends; its answers as they come.
+  const runLog = useRef<RunLog | null>(null);
+  const answersLogged = useRef(0);
+
   // Start: practice history first, and the engines if the run uses them.
-  const begin = useEffectEvent((stats: Awaited<ReturnType<RepertoireStore['getStats']>>) =>
-    setState(nextLine(newRun(stats))),
-  );
+  const begin = useEffectEvent((stats: Awaited<ReturnType<RepertoireStore['getStats']>>) => {
+    runLog.current = {
+      id: newId(),
+      repertoireId: rep.id,
+      startedAt: Date.now(),
+      endedAt: null,
+      timed,
+      review: review ?? null,
+      config,
+      engines: engineStatus === 'ready' ? 'ready' : engineStatus === 'failed' ? 'failed' : 'off',
+      result: null,
+    };
+    void store.putRun(runLog.current).catch(() => {});
+    setState(nextLine(newRun(stats)));
+  });
   useEffect(() => {
     if (!engineReady) return;
     let cancelled = false;
@@ -149,6 +166,15 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
 
   const status = state?.status;
   const line = state?.line;
+
+  const answers = state?.answers;
+  useEffect(() => {
+    const run = runLog.current;
+    if (!run || !answers || answers.length <= answersLogged.current) return;
+    const fresh = answers.slice(answersLogged.current);
+    answersLogged.current = answers.length;
+    void store.addAnswers(run, fresh).catch(() => {});
+  }, [answers, store]);
 
   // The opponent's turn.
   const opponentTurn = useEffectEvent(async (isCurrent: () => boolean) => {
@@ -227,7 +253,12 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   const finish = useEffectEvent(() => {
     if (!state) return;
     if (timed) void store.putStats(rep.id, state.stats).catch(() => {});
-    onFinish(runResult(state));
+    const result = runResult(state);
+    if (runLog.current) {
+      const { misses: _misses, moveTimes: _moveTimes, ...totals } = result;
+      void store.putRun({ ...runLog.current, endedAt: Date.now(), result: totals }).catch(() => {});
+    }
+    onFinish(result);
   });
   const missed = state?.feedback?.tone === 'bad';
   useEffect(() => {
@@ -267,7 +298,7 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
       });
     }
     if (state.status === 'deviation' || state.status === 'player') {
-      setState((s) => (s ? calledOutOfBook(s, rep) : s));
+      setState((s) => (s ? calledOutOfBook(s, rep, Date.now()) : s));
     }
   };
 

@@ -3,6 +3,8 @@
 //   npm run verify -- --journey opening-blitz
 //   npm run verify -- --journey opening-blitz/paste-and-drill
 
+import { readFile } from 'node:fs/promises';
+
 // One line, so every move the drill asks for is known: White plays e4, Nf3, Bb5.
 const PGN = '[Event "Journey"]\n\n1. e4 e5 2. Nf3 {Develop} Nc6 3. Bb5 *';
 
@@ -167,6 +169,28 @@ export default {
           .locator('section')
           .filter({ has: page.getByRole('heading', { name: 'Weakest positions' }) });
         await expect(weakest).toContainText('Book: e4 · 1 of last 2 right');
+      });
+
+      await step('Download data: every run and answer', async () => {
+        const [download] = await Promise.all([
+          page.waitForEvent('download'),
+          page.getByRole('button', { name: 'Download data' }).click(),
+        ]);
+        const data = JSON.parse(await readFile(await download.path(), 'utf8'));
+        // The timed run (e4, Nf3, Bb5, then d4 for e4) and Practice misses (e4, untimed).
+        expect(data.runs.map((r) => [r.timed, r.result?.correct, r.result?.attempts])).toEqual([
+          [true, 3, 4],
+          [false, 1, 1],
+        ]);
+        expect(data.answers.map((a) => `${a.played}:${a.outcome}`)).toEqual([
+          'e4:right',
+          'Nf3:right',
+          'Bb5:right',
+          'd4:wrong',
+          'e4:right',
+        ]);
+        expect(data.answers[3]).toMatchObject({ moves: [], book: ['e4'], points: 0 });
+        expect(data.answers[4].ms).toBeNull();
       });
 
       await step('Practice these: the weakest positions, untimed', async () => {

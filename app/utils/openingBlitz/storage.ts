@@ -1,17 +1,36 @@
 // Where Opening Blitz keeps things in the browser (the leaderboard's player
-// and the API calls are in leaderboard.ts). Repertoire graphs and
-// per-position practice stats go in IndexedDB: a big Chessbook export compiles
-// to megabytes, more than localStorage holds. Settings, the active repertoire
+// and the API calls are in leaderboard.ts). Repertoire graphs, per-position
+// practice stats and the log of every run and answer go in IndexedDB: a big
+// Chessbook export compiles to megabytes, more than localStorage holds. Settings, the active repertoire
 // and best scores are small and go in localStorage. Without IndexedDB (some
 // private modes) everything lives in memory for the session.
 
 import { storageChanged } from '~/hooks/useStoredValue';
-import { DEFAULT_CONFIG, ELO_MAX, ELO_MIN, type DrillConfig, type PositionStats, type Repertoire } from './types';
+import {
+  DEFAULT_CONFIG,
+  ELO_MAX,
+  ELO_MIN,
+  type AnswerLog,
+  type DrillConfig,
+  type PositionStats,
+  type Repertoire,
+  type RunLog,
+  type StoredAnswer,
+} from './types';
 
 const DB_NAME = 'opening-blitz-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const REPERTOIRES = 'repertoires';
 const STATS = 'stats';
+const RUNS = 'runs';
+const ANSWERS = 'answers';
+const BY_REPERTOIRE = 'repertoireId';
+
+/** A repertoire's run and answer log, oldest first. */
+export interface PracticeLog {
+  runs: RunLog[];
+  answers: StoredAnswer[];
+}
 
 export const PREFS_KEY = 'openingBlitz:prefs';
 export const HISTORY_KEY = 'openingBlitz:history';
@@ -24,6 +43,10 @@ export interface RepertoireStore {
   remove(id: string): Promise<void>;
   getStats(id: string): Promise<PositionStats>;
   putStats(id: string, stats: PositionStats): Promise<void>;
+  /** Save a run's log entry (when it starts, and again when it ends). */
+  putRun(run: RunLog): Promise<void>;
+  addAnswers(run: Pick<RunLog, 'id' | 'repertoireId'>, answers: AnswerLog[]): Promise<void>;
+  getLog(repertoireId: string): Promise<PracticeLog>;
 }
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
@@ -40,8 +63,18 @@ function openDb(): Promise<IDBDatabase> {
       const db = req.result;
       if (!db.objectStoreNames.contains(REPERTOIRES)) db.createObjectStore(REPERTOIRES, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(STATS)) db.createObjectStore(STATS, { keyPath: 'repertoireId' });
+      if (!db.objectStoreNames.contains(RUNS)) {
+        db.createObjectStore(RUNS, { keyPath: 'id' }).createIndex(BY_REPERTOIRE, 'repertoireId');
+      }
+      if (!db.objectStoreNames.contains(ANSWERS)) {
+        db.createObjectStore(ANSWERS, { autoIncrement: true }).createIndex(BY_REPERTOIRE, 'repertoireId');
+      }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      // Let a newer version of the page in another tab upgrade the database.
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
     req.onblocked = () => reject(new Error('IndexedDB blocked'));
   });
@@ -67,9 +100,17 @@ function idbStore(db: IDBDatabase): RepertoireStore {
       await done(t);
     },
     async remove(id) {
-      const t = tx([REPERTOIRES, STATS], 'readwrite');
+      const t = tx([REPERTOIRES, STATS, RUNS, ANSWERS], 'readwrite');
       t.objectStore(REPERTOIRES).delete(id);
       t.objectStore(STATS).delete(id);
+      for (const name of [RUNS, ANSWERS]) {
+        const cursor = t.objectStore(name).index(BY_REPERTOIRE).openKeyCursor(IDBKeyRange.only(id));
+        cursor.onsuccess = () => {
+          if (!cursor.result) return;
+          t.objectStore(name).delete(cursor.result.primaryKey);
+          cursor.result.continue();
+        };
+      }
       await done(t);
     },
     async getStats(id) {
@@ -82,12 +123,36 @@ function idbStore(db: IDBDatabase): RepertoireStore {
       t.objectStore(STATS).put({ repertoireId: id, stats });
       await done(t);
     },
+    async putRun(run) {
+      const t = tx([RUNS], 'readwrite');
+      t.objectStore(RUNS).put(run);
+      await done(t);
+    },
+    async addAnswers(run, answers) {
+      const t = tx([ANSWERS], 'readwrite');
+      for (const a of answers) t.objectStore(ANSWERS).add({ ...a, runId: run.id, repertoireId: run.repertoireId });
+      await done(t);
+    },
+    async getLog(repertoireId) {
+      const t = tx([RUNS, ANSWERS], 'readonly');
+      const only = IDBKeyRange.only(repertoireId);
+      const [runs, answers] = await Promise.all([
+        request(t.objectStore(RUNS).index(BY_REPERTOIRE).getAll(only)),
+        request(t.objectStore(ANSWERS).index(BY_REPERTOIRE).getAll(only)),
+      ]);
+      return {
+        runs: (runs as RunLog[]).sort((a, b) => a.startedAt - b.startedAt),
+        answers: answers as StoredAnswer[],
+      };
+    },
   };
 }
 
 export function memoryStore(): RepertoireStore {
   const reps = new Map<string, Repertoire>();
   const stats = new Map<string, PositionStats>();
+  const runs = new Map<string, RunLog>();
+  let answers: StoredAnswer[] = [];
   return {
     persistent: false,
     list: async () => [...reps.values()].sort((a, b) => a.createdAt - b.createdAt),
@@ -95,9 +160,19 @@ export function memoryStore(): RepertoireStore {
     remove: async (id) => {
       reps.delete(id);
       stats.delete(id);
+      for (const run of runs.values()) if (run.repertoireId === id) runs.delete(run.id);
+      answers = answers.filter((a) => a.repertoireId !== id);
     },
     getStats: async (id) => stats.get(id) ?? {},
     putStats: async (id, s) => void stats.set(id, s),
+    putRun: async (run) => void runs.set(run.id, run),
+    addAnswers: async (run, more) => {
+      answers.push(...more.map((a) => ({ ...a, runId: run.id, repertoireId: run.repertoireId })));
+    },
+    getLog: async (id) => ({
+      runs: [...runs.values()].filter((r) => r.repertoireId === id).sort((a, b) => a.startedAt - b.startedAt),
+      answers: answers.filter((a) => a.repertoireId === id),
+    }),
   };
 }
 

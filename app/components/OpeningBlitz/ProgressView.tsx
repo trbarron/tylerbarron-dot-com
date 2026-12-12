@@ -13,6 +13,7 @@ import {
   type Grade,
   type Totals,
 } from '~/utils/openingBlitz/progress';
+import { downloadLog } from '~/utils/openingBlitz/exportLog';
 import { RECENT_ANSWERS } from '~/utils/openingBlitz/stats';
 import type { RepertoireStore } from '~/utils/openingBlitz/storage';
 import type { PositionKey, Repertoire } from '~/utils/openingBlitz/types';
@@ -77,6 +78,13 @@ export default function ProgressView({ rep, store, onPractice, onBack }: Progres
           )}
           {progress && !progress.practised && (
             <p className="mt-3 text-sm">No practice yet. Finish a run and the results show here.</p>
+          )}
+          {progress && (
+            <div className="mt-3">
+              <Button size="sm" onClick={() => void downloadLog(store, rep).catch(() => {})}>
+                Download data
+              </Button>
+            </div>
           )}
         </div>
       </Panel>
