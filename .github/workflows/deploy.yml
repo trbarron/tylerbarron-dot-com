@@ -150,8 +150,45 @@ jobs:
       - name: 🖼 Check OG cards match posts
         run: node scripts/check-og-images.mjs
 
+  # Decides whether the journeys need to run: not when no changed file can
+  # reach one (posts, docs, tests…), and not on a push to main whose tree a PR's
+  # journeys already passed on. Anything uncertain runs them.
+  # scripts/journeys-needed.mjs has the rules.
+  journeys-gate:
+    name: 🚦 Journeys needed?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      # Full history (commits and trees only) to diff the push and check the
+      # merged PR's ancestry.
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: ⎔ Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: 🚦 Decide
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/journeys-needed.mjs
+
   journeys:
+    # scripts/journeys-needed.mjs looks this check up by name on PR heads;
+    # rename both together.
     name: 🧭 Journeys
+    needs: journeys-gate
+    if: needs.journeys-gate.outputs.run == 'true'
     # Pinned: Playwright's --with-deps asks for font packages that Ubuntu 26.04
     # (ubuntu-latest since late 2026) no longer ships. Move up once Playwright
     # supports it.
@@ -200,10 +237,15 @@ jobs:
   deploy:
     name: 🚀 Deploy
     runs-on: ubuntu-latest
-    needs: [lint, format, typecheck, test, design, lambda-deps, og-cards, journeys]
+    needs: [lint, format, typecheck, test, design, lambda-deps, og-cards, journeys-gate, journeys]
     # Only main deploys. PRs run the checks above and stop here, so a PR
-    # can never publish assets or overwrite production.
-    if: github.ref == 'refs/heads/main'
+    # can never publish assets or overwrite production. The status checks keep
+    # this job from being skipped along with a skipped journeys job; journeys
+    # may only be missing when the gate decided they weren't needed.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && (needs.journeys.result == 'success' || needs.journeys-gate.outputs.run == 'false')
     # semantic-release pushes the version bump commit and tag; the step after it
     # creates the GitHub Release.
     permissions:
