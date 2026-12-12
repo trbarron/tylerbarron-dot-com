@@ -17,9 +17,10 @@ export function parsePlayer(raw: string | null): Player | null {
   }
 }
 
-function savePlayer(player: Player) {
+function savePlayer(player: Player | null) {
   try {
-    localStorage.setItem(PLAYER_KEY, JSON.stringify(player));
+    if (player) localStorage.setItem(PLAYER_KEY, JSON.stringify(player));
+    else localStorage.removeItem(PLAYER_KEY);
   } catch {
     // Blocked storage: the name holds for this page only.
   }
@@ -43,7 +44,10 @@ const post = (path: string, body: unknown) =>
 /** Post a finished timed run. Returns an id to credit it by if the browser has no username yet. */
 export async function postRun(player: Player | null, result: RunResult): Promise<{ unclaimed?: string }> {
   const { score, correct, attempts } = result;
-  return json(await post('/api/openingBlitz/run', { score, correct, attempts, token: player?.token }));
+  const res = await post('/api/openingBlitz/run', { score, correct, attempts, token: player?.token });
+  // The server no longer knows this browser's token: forget it, so a username can be chosen again.
+  if (res.status === 401 && player) savePlayer(null);
+  return json(res);
 }
 
 /** Claim a username for this browser, crediting the run posted just before (`unclaimed`). Throws with the reason. */

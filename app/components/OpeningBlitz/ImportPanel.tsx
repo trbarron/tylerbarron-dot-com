@@ -208,7 +208,12 @@ export default function ImportPanel({
           <ul className="space-y-2">
             {STARTERS.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 border-2 border-black p-3">
-                <span className="font-neo text-sm font-bold">{s.name}</span>
+                <span className="font-neo text-sm">
+                  <span className="block font-bold">{s.name}</span>
+                  <span className="text-gray-600">
+                    {s.side === 'white' ? 'White' : 'Black'} · {s.lines} lines
+                  </span>
+                </span>
                 <Button size="sm" disabled={busy} onClick={() => void run(() => onStarter(s))}>
                   Load
                 </Button>

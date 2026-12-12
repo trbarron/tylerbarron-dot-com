@@ -182,7 +182,10 @@ export default function OpeningBlitzApp() {
             </div>
           </div>
         ) : (
-          importPanel
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+            {importPanel}
+            {leaderboard}
+          </div>
         )}
       </div>
     );

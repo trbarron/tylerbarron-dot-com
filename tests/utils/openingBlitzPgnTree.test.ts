@@ -137,7 +137,7 @@ describe('Chessbook exports', () => {
     expect(detectSide(parsed)).toBe(starter.side);
     const rep = buildRepertoire(parsed, { name: starter.name, side: starter.side, source: 'starter' });
     expect(rep.stats.positionCount).toBeGreaterThan(100);
-    expect(rep.stats.lineCount).toBeGreaterThan(40);
+    expect(rep.stats.lineCount).toBe(starter.lines);
     // Headers ("[Site "chessbook.com"]") and comments come through.
     expect(Object.values(rep.nodes).some((n) => n.edges.some((e) => e.comment?.includes('queen')))).toBe(true);
   });

@@ -8,6 +8,8 @@ export interface Starter {
   id: string;
   name: string;
   side: Side;
+  /** Its line count, for the list (a test keeps it in step with the PGN). */
+  lines: number;
   pgn: string;
 }
 
@@ -32,6 +34,12 @@ const BLACK_TRAPS = `[Event "Black_tb Traps"]
 `;
 
 export const STARTERS: Starter[] = [
-  { id: 'starter-white-gambits', name: 'White: Scotch & Smith-Morra gambits', side: 'white', pgn: WHITE_GAMBITS },
-  { id: 'starter-black-traps', name: 'Black: Stafford & Benko gambits', side: 'black', pgn: BLACK_TRAPS },
+  {
+    id: 'starter-white-gambits',
+    name: 'White: Scotch & Smith-Morra gambits',
+    side: 'white',
+    lines: 71,
+    pgn: WHITE_GAMBITS,
+  },
+  { id: 'starter-black-traps', name: 'Black: Stafford & Benko gambits', side: 'black', lines: 48, pgn: BLACK_TRAPS },
 ];

@@ -31,7 +31,6 @@ export default function RunSummary({
   onChangeSettings,
 }: RunSummaryProps) {
   const acc = accuracy(result.correct, result.attempts);
-  const avg = result.moveTimes.length ? result.moveTimes.reduce((a, b) => a + b, 0) / result.moveTimes.length : null;
   const med = median(result.moveTimes);
   const practicable = result.misses.filter((m) => m.inBook);
 
@@ -46,23 +45,24 @@ export default function RunSummary({
         }
       >
         <div className="font-neo space-y-4 text-black">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {review ? (
-              <Stat label="Right first time" value={`${result.correct} / ${result.attempts}`} />
-            ) : (
-              <Stat label="Score" value={String(result.score)} />
-            )}
+          {!review && (
+            <div className="flex items-end justify-between gap-4 border-2 border-black bg-black p-4 text-white">
+              <span className="text-xs font-bold tracking-wide uppercase">Score</span>
+              <span className="font-mono text-5xl leading-none">{result.score.toLocaleString('en-US')}</span>
+            </div>
+          )}
+          <div className={`grid grid-cols-2 gap-2 ${review ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
+            {review && <Stat label="Right first time" value={`${result.correct} / ${result.attempts}`} />}
             <Stat label="Lines" value={String(result.linesCompleted)} />
             <Stat label="Accuracy" value={acc === null ? '–' : `${acc}%`} />
-            {!review && <Stat label="Avg. time" value={avg === null ? '–' : `${(avg / 1000).toFixed(1)}s`} />}
             {!review && <Stat label="Median time" value={med === null ? '–' : `${(med / 1000).toFixed(1)}s`} />}
-            {!review && <Stat label="Longest streak" value={String(result.longestStreak)} />}
+            {!review && <Stat label="Best streak" value={String(result.longestStreak)} />}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" size="lg" className="flex-1" onClick={onDrillAgain}>
               Drill again
             </Button>
-            <Button size="lg" onClick={onChangeSettings}>
+            <Button size="lg" className="flex-1" onClick={onChangeSettings}>
               Change settings
             </Button>
           </div>

@@ -154,6 +154,7 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
   const pct = opts.timed ? (remaining / clockSec) * 100 : 100;
   const acc = accuracy(state.correct, state.attempts);
   const opening = names && openingOf(names, state.line.visited);
+  const mult = multiplier(state.streak);
   const med = median(state.moveTimes);
   const prompt =
     state.status === 'player' || state.status === 'deviation'
@@ -163,25 +164,37 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
         : null;
 
   return (
-    <div key="arena" ref={scrollIntoView} className="grid scroll-mt-2 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div
+      key="arena"
+      ref={scrollIntoView}
+      className="grid scroll-mt-2 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
+    >
       <div className="space-y-3">
         {engineStatus === 'failed' && <Notice tone="info">Maia didn’t load. Drilling without it.</Notice>}
         <div className="font-neo border-4 border-black bg-white text-black">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-            <span className="font-mono text-3xl tabular-nums" aria-label="Shot clock">
-              {opts.timed ? `${remaining.toFixed(1)}s` : 'Untimed'}
-            </span>
-            <span className="text-sm font-bold uppercase">Score {state.score}</span>
-            <span className="text-sm font-bold uppercase">Streak {state.streak}</span>
-            {opts.timed && (
-              <span className="font-mono text-lg font-bold" aria-label="Multiplier">
-                ×{multiplier(state.streak)}
+          {/* Two groups, so a phone wraps them into two tidy rows. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+            <div className="flex items-center gap-4">
+              <span className="font-mono text-3xl tabular-nums" aria-label="Shot clock">
+                {opts.timed ? `${remaining.toFixed(1)}s` : 'Untimed'}
               </span>
-            )}
-            {opts.timed && <StrikeDots strikes={state.strikes} />}
-            <Button size="sm" onClick={stop}>
-              End run
-            </Button>
+              {opts.timed && <StrikeDots strikes={state.strikes} />}
+              {opts.timed && (
+                <span
+                  aria-label="Multiplier"
+                  className={`px-2 font-mono text-lg font-bold ${mult > 1 ? 'bg-black text-white' : ''}`}
+                >
+                  ×{mult}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-1 items-center justify-between gap-4 sm:flex-none">
+              <span className="text-sm font-bold uppercase">Score {state.score}</span>
+              <span className="text-sm font-bold uppercase">Streak {state.streak}</span>
+              <Button size="sm" onClick={stop}>
+                End run
+              </Button>
+            </div>
           </div>
           {opts.timed && (
             <div className="h-2 border-t-2 border-black bg-white">
@@ -221,14 +234,13 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
         <MoveStrip startFen={state.line.startFen} moves={state.line.moves} />
       </div>
 
-      <Panel dark title={state.line.label || 'Opening Blitz'} subtitle={`Ply ${state.line.moves.length}`}>
+      {/* The opening's name heads the panel, so it's learned along with the moves. */}
+      <Panel
+        dark
+        title={opening?.name ?? state.line.label}
+        subtitle={opening && <span className="font-mono">{opening.eco}</span>}
+      >
         <div className="font-neo space-y-4 p-4 text-black">
-          {opening && (
-            <p className="border-b-2 border-black pb-3">
-              <span className="block font-mono text-xs text-gray-600">{opening.eco}</span>
-              <span className="font-bold">{opening.name}</span>
-            </p>
-          )}
           <div aria-live="polite" className="min-h-16">
             {state.feedback ? (
               <FeedbackText feedback={state.feedback} />

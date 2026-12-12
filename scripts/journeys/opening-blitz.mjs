@@ -81,7 +81,7 @@ export default {
         await open();
         await page.getByRole('tab', { name: 'Import PGN' }).click();
         await page.getByLabel('Or paste PGN').fill(PGN);
-        await page.getByLabel('Name').fill('Journey line');
+        await page.getByLabel('Name', { exact: true }).fill('Journey line');
         await page.getByRole('radio', { name: 'White' }).click();
         await page.getByRole('button', { name: 'Import PGN' }).click();
         await expect(page.getByText(/1 lines · 3 positions/)).toBeVisible();
@@ -141,11 +141,11 @@ export default {
         // The run has posted once the form offers to add it.
         await expect(page.getByText('Adds this run to your total. Can’t be changed.')).toBeVisible();
         const name = newUsername();
-        await page.getByLabel('Username').fill(name);
+        await page.getByLabel('Username', { exact: true }).fill(name);
         await page.getByRole('button', { name: 'Save username' }).click();
         await expect(page.getByText(`Playing as ${name}`)).toBeVisible();
         await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('3');
-        await expect(page.getByLabel('Username')).toHaveCount(0);
+        await expect(page.getByLabel('Username', { exact: true })).toHaveCount(0);
         expect(await redis.zscore('openingBlitz:totals', name)).toBe('3');
       });
 
