@@ -111,6 +111,23 @@ describe('GoalsBoard', () => {
     expect(html).toContain('Learn to DJ');
     expect(html).toContain('Record a 30 minute set');
     expect(html).toContain('2025 Goals Review');
-    expect(html).not.toContain('Next Year →');
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+  });
+
+  it('keeps unlisted goal pages out of the nav on public pages', () => {
+    const html = render(<GoalsBoard year="2026" categories={[]} />);
+
+    expect(html).not.toContain('/blog/2026GoalsReview');
+    expect(html).not.toContain('/blog/2027Goals');
+    expect(html).not.toContain('Next →');
+  });
+
+  it('links unlisted goal pages to each other', () => {
+    const html = render(<GoalsBoard year="2027" categories={[]} />);
+
+    expect(html).toContain('/blog/2026GoalsReview');
+    expect(html).toContain('/blog/2026Goals');
+    expect(html).toContain('← Previous');
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 });

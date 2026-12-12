@@ -68,13 +68,30 @@ export interface GoalsBoardProps {
   categories: BoardCategory[];
 }
 
-export const GOAL_YEARS = [
+interface GoalYear {
+  year: string;
+  href: string;
+  title: string;
+  kind: 'review' | 'goals';
+  /** Matches the post's `unlisted` frontmatter: linked only from other unlisted goal pages. */
+  unlisted?: boolean;
+}
+
+export const GOAL_YEARS: readonly GoalYear[] = [
   { year: '2022', href: '/blog/2022GoalsReview', title: '2022 Goals Review', kind: 'review' },
   { year: '2023', href: '/blog/2023GoalsReview', title: '2023 Goals Review', kind: 'review' },
   { year: '2024', href: '/blog/2024GoalsReview', title: '2024 Goals Review', kind: 'review' },
   { year: '2025', href: '/blog/2025GoalsReview', title: '2025 Goals Review', kind: 'review' },
   { year: '2026', href: '/blog/2026Goals', title: '2026 Goals', kind: 'goals' },
-] as const;
+  { year: '2026', href: '/blog/2026GoalsReview', title: '2026 Goals Review', kind: 'review', unlisted: true },
+  { year: '2027', href: '/blog/2027Goals', title: '2027 Goals', kind: 'goals', unlisted: true },
+];
+
+/** The goal pages a page may link to: a public page never links to an unlisted one. */
+function visibleGoalYears(currentHref: string): readonly GoalYear[] {
+  const current = GOAL_YEARS.find((entry) => entry.href === currentHref);
+  return current?.unlisted ? GOAL_YEARS : GOAL_YEARS.filter((entry) => !entry.unlisted);
+}
 
 const INLINE_LINK_CLASS =
   '[&_a]:border-b-2 [&_a]:border-black [&_a]:font-bold [&_a]:text-black [&_a]:no-underline [&_a]:transition-colors [&_a]:duration-100 [&_a]:hover:bg-black [&_a]:hover:text-white';
@@ -120,13 +137,14 @@ function StatusSymbol({ status }: { status: GoalStatus }) {
 }
 
 interface GoalsYearNavProps {
-  currentYear: string;
+  currentHref: string;
   aside?: ReactNode;
 }
 
-export function GoalsYearNav({ currentYear, aside }: GoalsYearNavProps) {
-  const reviews = GOAL_YEARS.filter((entry) => entry.kind === 'review');
-  const activePlans = GOAL_YEARS.filter((entry) => entry.kind === 'goals');
+export function GoalsYearNav({ currentHref, aside }: GoalsYearNavProps) {
+  const years = visibleGoalYears(currentHref);
+  const reviews = years.filter((entry) => entry.kind === 'review');
+  const activePlans = years.filter((entry) => entry.kind === 'goals');
 
   const reviewTabClass = 'w-full px-2 sm:w-auto sm:px-3 no-underline';
   const goalsTabClass = 'flex-1 sm:flex-none px-2.5 sm:px-3 whitespace-nowrap no-underline';
@@ -140,9 +158,11 @@ export function GoalsYearNav({ currentYear, aside }: GoalsYearNavProps) {
         <span className="font-neo hidden px-2 text-xs font-extrabold tracking-wider text-neutral-600 uppercase sm:inline">
           Reviews
         </span>
-        <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
+        <div
+          className={`grid ${reviews.length > 4 ? 'grid-cols-5' : 'grid-cols-4'} gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5`}
+        >
           {reviews.map((entry) => {
-            const active = entry.year === currentYear;
+            const active = entry.href === currentHref;
             if (active) {
               return (
                 <span
@@ -175,7 +195,7 @@ export function GoalsYearNav({ currentYear, aside }: GoalsYearNavProps) {
             <span aria-hidden="true" className="mx-1 hidden h-6 w-0.5 bg-neutral-300 sm:inline-block" />
             <div className="flex items-center gap-1.5 sm:contents">
               {activePlans.map((entry) => {
-                const active = entry.year === currentYear;
+                const active = entry.href === currentHref;
                 const label = `${entry.year} Goals`;
                 if (active) {
                   return (
@@ -212,11 +232,12 @@ export function GoalsYearNav({ currentYear, aside }: GoalsYearNavProps) {
   );
 }
 
-function GoalsSeriesFooter({ currentYear }: { currentYear: string }) {
-  const idx = GOAL_YEARS.findIndex((entry) => entry.year === currentYear);
+export function GoalsSeriesFooter({ currentHref }: { currentHref: string }) {
+  const years = visibleGoalYears(currentHref);
+  const idx = years.findIndex((entry) => entry.href === currentHref);
   if (idx === -1) return null;
-  const prev = GOAL_YEARS[idx - 1];
-  const next = GOAL_YEARS[idx + 1];
+  const prev = years[idx - 1];
+  const next = years[idx + 1];
   if (!prev && !next) return null;
 
   return (
@@ -230,7 +251,7 @@ function GoalsSeriesFooter({ currentYear }: { currentYear: string }) {
           className="group flex flex-col justify-center gap-0.5 bg-white px-4 py-3.5 text-left text-black no-underline transition-colors duration-100 hover:bg-black hover:text-white"
         >
           <span className="font-neo text-xs font-bold tracking-wider text-neutral-600 uppercase group-hover:text-neutral-300">
-            ← Previous Year
+            ← Previous
           </span>
           <span className="font-neo text-base font-extrabold tracking-tight uppercase">{prev.title}</span>
         </Link>
@@ -244,7 +265,7 @@ function GoalsSeriesFooter({ currentYear }: { currentYear: string }) {
           className="group flex flex-col justify-center gap-0.5 border-t-2 border-black bg-white px-4 py-3.5 text-left text-black no-underline transition-colors duration-100 hover:bg-black hover:text-white sm:border-t-0 sm:border-l-2 sm:text-right"
         >
           <span className="font-neo text-xs font-bold tracking-wider text-neutral-600 uppercase group-hover:text-neutral-300">
-            Next Year →
+            Next →
           </span>
           <span className="font-neo text-base font-extrabold tracking-tight uppercase">{next.title}</span>
         </Link>
@@ -408,7 +429,7 @@ export function GoalsReview({
 
   return (
     <div className="not-prose font-neo text-black">
-      {showYearNav && <GoalsYearNav currentYear={year} aside={navAside} />}
+      {showYearNav && <GoalsYearNav currentHref={`/blog/${year}GoalsReview`} aside={navAside} />}
 
       {intro && (
         <p className={`font-neo mb-5 text-base leading-relaxed font-medium text-neutral-800 ${INLINE_LINK_CLASS}`}>
@@ -493,7 +514,7 @@ export function GoalsReview({
         )}
       </div>
 
-      <GoalsSeriesFooter currentYear={year} />
+      <GoalsSeriesFooter currentHref={`/blog/${year}GoalsReview`} />
 
       {originalImage && (
         <LazyLightbox
@@ -509,7 +530,7 @@ export function GoalsReview({
 export function GoalsBoard({ year, intro, categories }: GoalsBoardProps) {
   return (
     <div className="not-prose font-neo text-black">
-      <GoalsYearNav currentYear={year} />
+      <GoalsYearNav currentHref={`/blog/${year}Goals`} />
 
       {intro && (
         <p className={`font-neo mb-5 text-base leading-relaxed font-medium text-neutral-800 ${INLINE_LINK_CLASS}`}>
@@ -560,7 +581,7 @@ export function GoalsBoard({ year, intro, categories }: GoalsBoardProps) {
         ))}
       </div>
 
-      <GoalsSeriesFooter currentYear={year} />
+      <GoalsSeriesFooter currentHref={`/blog/${year}Goals`} />
     </div>
   );
 }
