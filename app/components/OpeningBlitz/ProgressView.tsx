@@ -13,6 +13,7 @@ import {
   type Grade,
   type Totals,
 } from '~/utils/openingBlitz/progress';
+import { RECENT_ANSWERS } from '~/utils/openingBlitz/stats';
 import type { RepertoireStore } from '~/utils/openingBlitz/storage';
 import type { PositionKey, Repertoire } from '~/utils/openingBlitz/types';
 
@@ -84,8 +85,9 @@ export default function ProgressView({ rep, store, onPractice, onBack }: Progres
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Panel title="Openings">
             <p className="font-neo border-b-2 border-black px-4 py-2 text-xs text-gray-600">
-              Strong: {STRONG_ACCURACY * 100}%+ right in under {SLOW_MS / 1000} s, ready for deeper lines. Weak: under{' '}
-              {WEAK_ACCURACY * 100}% right. New: under {MIN_ANSWERS} answers.
+              Graded on each position&rsquo;s last {RECENT_ANSWERS} answers. Strong: {STRONG_ACCURACY * 100}%+ right in
+              under {SLOW_MS / 1000} s, ready for deeper lines. Weak: under {WEAK_ACCURACY * 100}% right. New: under{' '}
+              {MIN_ANSWERS} answers.
             </p>
             <ul className="font-neo divide-y-2 divide-black">
               {progress.openings.map((o) => (
@@ -121,10 +123,10 @@ export default function ProgressView({ rep, store, onPractice, onBack }: Progres
               <ul className="font-neo divide-y-2 divide-black">
                 {progress.weakest.map((p) => (
                   <li key={p.key} className="space-y-1 px-4 py-3 text-sm">
-                    <p className="font-mono break-words">{p.line || 'Start'}</p>
+                    <p className="font-mono break-words">{p.line || 'Starting position'}</p>
                     <p>
-                      Book: <strong className="font-mono">{p.book.join(', ')}</strong> · {p.seen - p.missed} of {p.seen}{' '}
-                      right · {secs(p.avgMs)}
+                      Book: <strong className="font-mono">{p.book.join(', ')}</strong> · {p.seen - p.missed} of last{' '}
+                      {p.seen} right · {secs(p.avgMs)}
                     </p>
                   </li>
                 ))}

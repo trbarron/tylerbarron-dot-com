@@ -1,11 +1,12 @@
-// Where a player is strong and weak in a repertoire, from the per-position
-// practice stats the drill keeps (seen, missed, mean time of right answers).
-// Positions are grouped by opening family: the part of the Lichess name
-// before the colon ("Sicilian Defense", "Scotch Game").
+// Where a player is strong and weak in a repertoire, from each position's
+// recent answers (stats.ts), so a position stops counting as weak once it's
+// learned. Positions are grouped by opening family: the part of the Lichess
+// name before the colon ("Sicilian Defense", "Scotch Game").
 
 import type { OpeningName } from './openingNames';
 import { formatLine } from './pgnTree';
 import { buildIndex, pathTo } from './scheduler';
+import { recentOf } from './stats';
 import { CLOCK_SECONDS, type PositionKey, type PositionStats, type Repertoire } from './types';
 
 export type Grade = 'weak' | 'shaky' | 'strong' | 'new';
@@ -20,10 +21,10 @@ export const MIN_ANSWERS = 3;
 export const WEAKEST_SHOWN = 10;
 
 /** The name of positions no opening name covers: the starting position, mostly. */
-export const UNNAMED = 'Start';
+export const UNNAMED = 'First move';
 
 export interface Totals {
-  /** Answers given, and how many were wrong. */
+  /** Recent answers given, and how many were wrong. */
   seen: number;
   missed: number;
   /** Right answers' mean time; null without one. */
@@ -103,8 +104,8 @@ export function repertoireProgress(
     }
     group.positions++;
 
-    const s = stats[key];
-    if (!s?.seen) continue;
+    if (!stats[key]?.seen) continue;
+    const s = recentOf(stats[key]);
     practised++;
     group.practised++;
     add(group, s);

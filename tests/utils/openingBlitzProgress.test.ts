@@ -73,6 +73,13 @@ describe('repertoireProgress', () => {
     expect(p.weakest[0]).toMatchObject({ book: ['Nf3'], seen: 4, missed: 3 });
   });
 
+  it('grades on recent answers, so early misses stop counting', () => {
+    const recent = { seen: 12, missed: 6, avgMs: 1500, recent: [900, 900, 900, 900, 900] };
+    const p = repertoireProgress(rep, { [keyAfter('e4', 'c5')]: recent, [keyAfter('e4', 'e5')]: recent }, null);
+    expect(p).toMatchObject({ seen: 10, missed: 0, avgMs: 900, weakest: [] });
+    expect(p.openings[0]).toMatchObject({ grade: 'strong' });
+  });
+
   it('averages time over right answers only', () => {
     const p = repertoireProgress(
       rep,

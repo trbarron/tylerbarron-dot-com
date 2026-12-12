@@ -98,6 +98,8 @@ export interface PositionStat {
   missed: number;
   /** Mean response time of correct answers. */
   avgMs: number;
+  /** The last few answers, oldest first: the time in ms, or null for a miss (see stats.ts). */
+  recent?: (number | null)[];
 }
 
 export type PositionStats = Record<PositionKey, PositionStat>;

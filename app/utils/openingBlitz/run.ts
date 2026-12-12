@@ -8,6 +8,7 @@ import { formatLine, positionKey } from './pgnTree';
 import type { PathStep } from './scheduler';
 import type { OffBookGrade } from './deviation';
 import { multiplier } from './scoring';
+import { recordStat } from './stats';
 import {
   OPPONENT_ANIMATION_MS,
   RESET_ANIMATION_MS,
@@ -257,18 +258,6 @@ export function opponentDeviated(state: RunState, uci: string, opts: RunOptions,
 /** Whether this opponent move should try leaving the book. */
 export function wantsDeviation(line: LineState): boolean {
   return line.deviateAt !== null && !line.deviation && line.moves.length > 0 && line.opponentMoves >= line.deviateAt;
-}
-
-function recordStat(stats: PositionStats, key: PositionKey, ms: number | null): PositionStats {
-  const prev = stats[key] ?? { seen: 0, missed: 0, avgMs: 0 };
-  const hits = prev.seen - prev.missed;
-  return {
-    ...stats,
-    [key]:
-      ms === null
-        ? { ...prev, seen: prev.seen + 1, missed: prev.missed + 1 }
-        : { seen: prev.seen + 1, missed: prev.missed, avgMs: (prev.avgMs * hits + ms) / (hits + 1) },
-  };
 }
 
 function lineText(line: LineState): string {

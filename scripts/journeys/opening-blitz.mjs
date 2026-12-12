@@ -166,7 +166,7 @@ export default {
         const weakest = page
           .locator('section')
           .filter({ has: page.getByRole('heading', { name: 'Weakest positions' }) });
-        await expect(weakest).toContainText('Book: e4 · 1 of 2 right');
+        await expect(weakest).toContainText('Book: e4 · 1 of last 2 right');
       });
 
       await step('Practice these: the weakest positions, untimed', async () => {

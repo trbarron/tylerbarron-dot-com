@@ -41,7 +41,7 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - **End run** → **Run over**, **Personal best**, **Missed positions** with "You: d4".
 - The leaderboard shows "All players: …" and the hint "Adds this run to your total. Can’t be changed." (the run has posted). Save a fresh username → "Playing as …", its row shows 3, the field is gone, and Redis has `openingBlitz:totals` 3 for it.
 - **Practice misses** → "Untimed"; play e4 → **Practice done**, "1 / 1".
-- **Progress** → "3/3" positions practised; Weakest positions shows "Book: e4 · 1 of 2 right". **Practice these** → "Untimed".
+- **Progress** → "3/3" positions practised; Weakest positions shows "Book: e4 · 1 of last 2 right". **Practice these** → "Untimed".
 
 `type-notation` (same PGN):
 

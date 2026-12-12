@@ -2,6 +2,7 @@
 // starts (Branch Sprint or Full Line), and which reply the opponent picks.
 
 import { formatLine } from './pgnTree';
+import { recentOf } from './stats';
 import type { PositionKey, PositionStats, Repertoire, RepertoireEdge, RepertoireNode } from './types';
 
 /** A move on the way to a position. */
@@ -135,11 +136,11 @@ export function pathTo(index: DrillIndex, key: PositionKey): PathStep[] {
 }
 
 /**
- * How much a position needs practice: more for ones never practiced, missed
- * often, or answered slowly.
+ * How much a position needs practice: more for ones never practiced, or
+ * missed or answered slowly in their recent answers.
  */
 export function positionWeight(key: PositionKey, s: ScheduleState): number {
-  const stat = s.stats[key];
+  const stat = s.stats[key] && recentOf(s.stats[key]);
   if (!stat || stat.seen === 0) return 3;
   const missRate = stat.missed / stat.seen;
   const slowness = Math.min(1, stat.avgMs / s.clockMs);

@@ -69,7 +69,7 @@ describe('a line', () => {
     expect(s).toMatchObject({ status: 'opponent', score: 1, streak: 1, correct: 1, attempts: 1 });
     expect(s.moveTimes).toEqual([1000]);
     expect(s.feedback).toMatchObject({ tone: 'good', text: 'Correct +1', comment: 'Open Sicilian' });
-    expect(s.stats[keyAfter(['e4', 'c5'])]).toEqual({ seen: 1, missed: 0, avgMs: 1000 });
+    expect(s.stats[keyAfter(['e4', 'c5'])]).toEqual({ seen: 1, missed: 0, avgMs: 1000, recent: [1000] });
     expect(s.seenThisRun.has(keyAfter(['e4', 'c5']))).toBe(true);
   });
 
