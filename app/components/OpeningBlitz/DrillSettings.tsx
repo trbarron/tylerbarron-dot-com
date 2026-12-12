@@ -20,6 +20,7 @@ interface DrillSettingsProps {
   config: DrillConfig;
   onChange: (config: DrillConfig) => void;
   onStart: () => void;
+  onProgress: () => void;
 }
 
 const INPUTS: { value: InputMode; label: string }[] = [
@@ -30,7 +31,7 @@ const INPUTS: { value: InputMode; label: string }[] = [
 const SUMMARY = 'font-neo cursor-pointer text-xs font-bold tracking-wide uppercase hover:opacity-70';
 const LABEL = 'font-neo mb-1 block text-xs font-bold tracking-wide uppercase';
 
-export default function DrillSettings({ rep, config, onChange, onStart }: DrillSettingsProps) {
+export default function DrillSettings({ rep, config, onChange, onStart, onProgress }: DrillSettingsProps) {
   const branches = useMemo(() => openingBranches(rep), [rep]);
   // Saved choices from an earlier import of a different PGN may not exist any more.
   const chosen = useMemo(
@@ -59,11 +60,6 @@ export default function DrillSettings({ rep, config, onChange, onStart }: DrillS
             options={INPUTS}
             value={config.inputMode}
             onChange={(inputMode) => set({ inputMode })}
-          />
-          <Checkbox
-            label="Hide board coordinates"
-            checked={config.hideCoordinates}
-            onChange={(e) => set({ hideCoordinates: e.target.checked })}
           />
         </div>
 
@@ -142,6 +138,9 @@ export default function DrillSettings({ rep, config, onChange, onStart }: DrillS
         {!noneChosen && !decisions && (
           <p className="font-neo text-sm text-gray-700">No {rep.side} moves to drill in this repertoire.</p>
         )}
+        <Button className="w-full" onClick={onProgress}>
+          Progress
+        </Button>
       </div>
     </Panel>
   );

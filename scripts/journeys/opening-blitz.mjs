@@ -73,7 +73,7 @@ export default {
       });
     },
 
-    /** Paste a PGN, drill it: right moves score and name the opening, a wrong one costs a strike, then the summary and practice. */
+    /** Paste a PGN, drill it: right moves score and name the opening, a wrong one costs a strike, then the summary, practice and progress. */
     'paste-and-drill': async ({ page, step, open, expect, redis }) => {
       // The moves: a list in the side panel on desktop, a strip under the board on a phone.
       const strip = page.locator('[aria-label="Moves"]:visible');
@@ -157,6 +157,22 @@ export default {
         await expect(page.getByRole('heading', { name: 'Practice done' })).toBeVisible();
         await expect(page.getByText('1 / 1')).toBeVisible();
       });
+
+      await step('Progress: positions practised and the weakest one', async () => {
+        await page.getByRole('button', { name: 'Progress' }).click();
+        await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
+        // Three positions to find in the line, all practised in the timed run.
+        await expect(page.getByText('3/3', { exact: true })).toBeVisible();
+        const weakest = page
+          .locator('section')
+          .filter({ has: page.getByRole('heading', { name: 'Weakest positions' }) });
+        await expect(weakest).toContainText('Book: e4 · 1 of 2 right');
+      });
+
+      await step('Practice these: the weakest positions, untimed', async () => {
+        await page.getByRole('button', { name: 'Practice these' }).click();
+        await expect(page.getByText('Untimed')).toBeVisible();
+      });
     },
 
     /** Type Notation: moves typed in SAN, a typo costs nothing, a wrong move costs a strike, three end the run. */
@@ -169,23 +185,20 @@ export default {
         await box.press('Enter');
       };
 
-      await step('Import the PGN, then pick Type notation with hidden coordinates', async () => {
+      await step('Import the PGN, then pick Type notation', async () => {
         await open();
         await page.getByRole('tab', { name: 'Import PGN' }).click();
         await page.getByLabel('Or paste PGN').fill(PGN);
         await page.getByRole('radio', { name: 'White' }).click();
         await page.getByRole('button', { name: 'Import PGN' }).click();
         await page.getByRole('radio', { name: 'Type notation' }).click();
-        await page.getByLabel('Hide board coordinates').check();
         await maiaOff(page);
       });
 
-      await step('Start: the move box has the focus and the board has no coordinates', async () => {
+      await step('Start: the move box has the focus', async () => {
         await page.getByRole('button', { name: 'Start drill' }).click();
         await expect(box).toBeFocused();
         await expect(page.locator('cg-board')).toBeVisible();
-        // chessground draws the rim labels as <coords> elements.
-        await expect(page.locator('cg-container coords')).toHaveCount(0);
       });
 
       await step('Type e4: it scores and the opponent replies', async () => {

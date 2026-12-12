@@ -171,7 +171,6 @@ export function parsePrefs(raw: string | null): Prefs {
     activeId: typeof v.activeId === 'string' ? v.activeId : null,
     config: {
       inputMode: c.inputMode === 'type' ? 'type' : 'board',
-      hideCoordinates: c.hideCoordinates === true,
       branches:
         Array.isArray(c.branches) && c.branches.every((b) => typeof b === 'string') ? (c.branches as string[]) : null,
       maiaWeighting: c.maiaWeighting !== false,

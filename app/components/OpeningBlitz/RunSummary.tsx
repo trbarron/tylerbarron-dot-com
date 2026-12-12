@@ -11,6 +11,7 @@ interface RunSummaryProps {
   onPracticeMisses: () => void;
   onDrillAgain: () => void;
   onChangeSettings: () => void;
+  onProgress: () => void;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -29,6 +30,7 @@ export default function RunSummary({
   onPracticeMisses,
   onDrillAgain,
   onChangeSettings,
+  onProgress,
 }: RunSummaryProps) {
   const acc = accuracy(result.correct, result.attempts);
   const med = median(result.moveTimes);
@@ -61,6 +63,9 @@ export default function RunSummary({
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" size="lg" className="flex-1" onClick={onDrillAgain}>
               Drill again
+            </Button>
+            <Button size="lg" className="flex-1" onClick={onProgress}>
+              Progress
             </Button>
             <Button size="lg" className="flex-1" onClick={onChangeSettings}>
               Change settings

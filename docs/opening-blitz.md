@@ -125,7 +125,6 @@ export interface Repertoire {
 - **Board** *(default)*: drag-and-drop or click-to-move on `Chessboard.tsx` (with auto-queening on promotion).
 - **Type Notation (SAN variant):** trains board coordinates and algebraic notation simultaneously by replacing piece dragging with a keyboard move input (`e4`, `Nf3`, `Bxf7+`, `O-O`, etc.):
   - The board runs with `movable={false}` so the player cannot drag/click pieces to move; opponent moves and accepted typed moves still animate normally on the board.
-  - **Hide coordinates** toggle (available in Type Notation mode, optional in Board mode): passes `coordinates={false}` to `Chessboard.tsx` (add optional `coordinates?: boolean`, default `true`, forwarded to Chessground's `coordinates` option) so the rim `a–h` / `1–8` labels disappear for true coordinate recall.
   - **Forgiving SAN parser (`app/utils/openingBlitz/sanInput.ts`):**
     1. Trim whitespace and strip trailing `+`, `#`, `!`, `?`.
     2. Normalize `0-0` / `0-0-0` (and lowercase `o-o` / `o-o-o`) to `O-O` / `O-O-O`.
@@ -172,7 +171,7 @@ Both features live behind clean toggles in the drill setup panel and are **off b
   - Tabs: **Import PGN** (dropzone + paste box + color toggle + name input), **Lichess Study** (URL input + fetch button), **Starters** (1-click built-in repertoires).
   - Saved repertoires list: name, color badge, line/position counts, best score, **Select** / **Delete** actions.
 - **Drill settings panel (`Panel`):**
-  - Input mode (`Board` | `Type Notation`), plus **Hide board coordinates** checkbox.
+  - Input mode (`Board` | `Type Notation`).
   - A line stating the rules: `5 s per move · 3 strikes · ×5 max multiplier`.
   - Optional opening branch filter (collapsible list of top-level variations with checkboxes).
   - Collapsible **Maia Opponent** options: *Weight replies by Elo* (`600–2600`, **on by default**), *Out-of-book deviations* toggle.
@@ -183,7 +182,7 @@ Both features live behind clean toggles in the drill setup panel and are **off b
 - Two-column desktop layout (`lg:grid-cols-[minmax(0,1fr)_340px]`), stacked on mobile:
   - **Left column:**
     - Top bar: large tabular-nums shot clock (`font-mono`, e.g. `4.2s` + subtle progress bar), score (`18 moves`), `Streak 12`, remaining strikes (`●●○`), and **End run** button.
-    - Board (`Chessboard.tsx`, `orientation={repertoire.side}`, `playableColor={repertoire.side}`, `movable={inputMode === 'board'}`, `coordinates={!hideCoordinates}`, `animationDuration={180}`).
+    - Board (`Chessboard.tsx`, `orientation={repertoire.side}`, `playableColor={repertoire.side}`, `movable={inputMode === 'board'}`, `animationDuration={180}`).
     - In **Type Notation** mode: focused move input bar directly under the board (`font-mono`, placeholder `e4, Nf3, O-O`, **Play** submit button for mobile keyboards, inline `"Illegal move"` feedback).
     - The line's moves: on desktop a numbered two-column list (White, Black) in the side panel, as Lichess shows it, with the current move highlighted and the list kept scrolled to it; on phones a compact strip below the board (`1. e4 c5 2. Nf3 d6 3. d4 ...`).
   - **Right column (`Panel`):**
@@ -228,7 +227,7 @@ app/
     OpeningBlitzApp.tsx                        # Header + setup / drill / summary views
     ImportPanel.tsx                            # PGN upload/paste, Lichess study import, starter picker
     RepertoireList.tsx                         # Saved repertoires: select, rename, replace PGN, delete
-    DrillSettings.tsx                          # Input mode, coordinates, shot clock, start mode, branch filter, Maia toggles
+    DrillSettings.tsx                          # Input mode, branch filter, Maia toggles
     DrillArena.tsx                             # Board, clock bar, move list / strip, feedback, Out-of-book button
     MoveInput.tsx                              # Type Notation move box
     Segmented.tsx                              # Tabs / radio segmented control
@@ -303,3 +302,4 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
 - **Clock, start and Maia defaults (December 2026):** the 3 s / 10 s clocks and Branch Sprint were removed, leaving a fixed 5 s clock and Full Line; Maia weighting is on by default (the first drill downloads the model, with a progress bar; if it fails the drill runs without it).
 - **Leaderboard:** `app/utils/openingBlitz/leaderboard.server.ts` (Redis: `openingBlitz:total`, `:runs`, the `:totals` sorted set, `:name:<lowercase>` claims, `:token:<sha256>` → username, and `:unclaimed:<id>` for a run posted before a name, kept an hour) behind `/api/openingBlitz/{player,run,leaderboard}`. The browser keeps `{ username, token }` in `localStorage` (`openingBlitz:player`). Runs are scored in the browser, since repertoires never leave it, so the server only rejects impossible runs (more right answers than attempts, more points than the multiplier allows, over 5,000 answers) and rate-limits by address (120 runs and 10 usernames an hour). The token is sent in the POST body because CloudFront doesn't forward `Authorization` headers it doesn't key the cache on.
 - **Clock bar and line changes:** the shot-clock bar is drained by the browser (a Web Animation from the clock's start to its deadline), so it moves every frame; the tenths readout ticks at 10 Hz. When a line ends without a miss the board dims and the panel says "Line complete"; the next line's pieces slide back over 400 ms (`RESET_ANIMATION_MS`, against 180 ms for a reply), and its clock, or the opponent's first move, waits until they've landed. After a miss the board isn't dimmed, so the answer stays readable.
+- **Progress:** a Progress view (from Drill settings or the run summary) reads the per-position stats. It groups the repertoire's positions by opening family (the Lichess name before the colon) and grades each: *new* under 3 answers, *weak* under 70% right, *shaky* under 90% or slower than 2.5 s on average, otherwise *strong* (ready for deeper lines). *Weakest positions* lists up to 10 positions seen at least twice with a miss or a slow average, ranked by miss rate plus a time penalty, with the line and book move; *Practice these* drills them untimed. Stats stay per browser, so a phone and a desktop keep separate progress. The board-coordinates toggle was removed.

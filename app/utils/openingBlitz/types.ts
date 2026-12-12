@@ -59,8 +59,6 @@ export type InputMode = 'board' | 'type';
 
 export interface DrillConfig {
   inputMode: InputMode;
-  /** Hide the board's a–h and 1–8 labels. */
-  hideCoordinates: boolean;
   /** Opening branches to drill (Branch ids); null drills everything. */
   branches: string[] | null;
   /** Weight the opponent's replies by how often Maia expects them at `elo`. */
@@ -72,7 +70,6 @@ export interface DrillConfig {
 
 export const DEFAULT_CONFIG: DrillConfig = {
   inputMode: 'board',
-  hideCoordinates: false,
   branches: null,
   maiaWeighting: true,
   elo: 1500,

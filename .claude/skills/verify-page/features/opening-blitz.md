@@ -6,10 +6,11 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 
 - **Starters** tab: load a built-in repertoire; it is saved (IndexedDB) and selected, and survives a reload. `starter-load`.
 - **Import PGN** (paste, color toggle, name) and the **Repertoires** list. `paste-and-drill`, `type-notation`.
-- **Drill** settings: input (Board / Type notation), hide coordinates, **Openings** filter, **Maia opponent**; the fixed rules line (5 s, 3 strikes, ×5). Filter listing: `starter-load`; the rest: `paste-and-drill`, `type-notation`.
+- **Drill** settings: input (Board / Type notation), **Openings** filter, **Maia opponent**; the fixed rules line (5 s, 3 strikes, ×5). Filter listing: `starter-load`; the rest: `paste-and-drill`, `type-notation`.
 - The drill on the board: book moves score, the panel's title bar names the opening (Lichess's opening names, by position), a wrong move costs a strike and shows the book move, playing it goes on. `paste-and-drill`.
 - The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
+- **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions** and **Practice these**. `paste-and-drill`.
 - **Leaderboard**: the all-players total, top totals, and **Username** (saved once; right after a run it credits that run). `paste-and-drill`. A taken username (HTTP 409) is covered by `tests/api/openingBlitz.test.ts` and `tests/integration/openingBlitzLeaderboard.test.ts`: the journey runner counts any 4xx as a failure.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
 - Lichess Study import, rename, replace PGN, delete: not covered.
@@ -40,10 +41,11 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - **End run** → **Run over**, **Personal best**, **Missed positions** with "You: d4".
 - The leaderboard shows "All players: …" and the hint "Adds this run to your total. Can’t be changed." (the run has posted). Save a fresh username → "Playing as …", its row shows 3, the field is gone, and Redis has `openingBlitz:totals` 3 for it.
 - **Practice misses** → "Untimed"; play e4 → **Practice done**, "1 / 1".
+- **Progress** → "3/3" positions practised; Weakest positions shows "Book: e4 · 1 of 2 right". **Practice these** → "Untimed".
 
 `type-notation` (same PGN):
 
-- Pick **Type notation**, **Hide board coordinates**, uncheck Maia weighting, **Start drill** → the **Move** box has the focus; the board has no `<coords>`.
+- Pick **Type notation**, uncheck Maia weighting, **Start drill** → the **Move** box has the focus.
 - Type `e4` + Enter → `1. e4 e5`, "Score 1", the box is empty and still focused.
 - Type `Nff3` → "Illegal move", still "3 of 3 strikes left".
 - Type `nc3` → "Missed — try Nf3", "2 of 3 strikes left", "Type the book move to go on."

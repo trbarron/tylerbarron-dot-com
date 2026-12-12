@@ -11,6 +11,7 @@ import type { PositionKey, RunResult } from '~/utils/openingBlitz/types';
 import DrillArena from './DrillArena';
 import DrillSettings from './DrillSettings';
 import ImportPanel from './ImportPanel';
+import ProgressView from './ProgressView';
 import Leaderboard from './Leaderboard';
 import RepertoireList from './RepertoireList';
 import RunSummary from './RunSummary';
@@ -18,7 +19,8 @@ import RunSummary from './RunSummary';
 type View =
   | { kind: 'setup' }
   | { kind: 'drill'; run: number; review?: PositionKey[] }
-  | { kind: 'summary'; run: number; result: RunResult; review: boolean; personalBest: boolean };
+  | { kind: 'summary'; run: number; result: RunResult; review: boolean; personalBest: boolean }
+  | { kind: 'progress'; run: number };
 
 const runNumber = (v: View) => (v.kind === 'setup' ? 0 : v.run);
 
@@ -64,6 +66,8 @@ export default function OpeningBlitzApp() {
       }}
     />
   );
+
+  const showProgress = () => setView((v) => ({ kind: 'progress', run: runNumber(v) }));
 
   const startRun = (review?: PositionKey[]) => setView((v) => ({ kind: 'drill', run: runNumber(v) + 1, review }));
 
@@ -125,6 +129,17 @@ export default function OpeningBlitzApp() {
       );
     }
 
+    if (view.kind === 'progress' && current) {
+      return (
+        <ProgressView
+          rep={current}
+          store={store}
+          onPractice={(keys) => startRun(keys)}
+          onBack={() => setView({ kind: 'setup' })}
+        />
+      );
+    }
+
     if (view.kind === 'summary') {
       return (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -137,6 +152,7 @@ export default function OpeningBlitzApp() {
             }
             onDrillAgain={() => startRun()}
             onChangeSettings={() => setView({ kind: 'setup' })}
+            onProgress={showProgress}
           />
           {leaderboard}
         </div>
@@ -165,7 +181,13 @@ export default function OpeningBlitzApp() {
         {current ? (
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <div className="space-y-4">
-              <DrillSettings rep={current} config={config} onChange={setConfig} onStart={() => startRun()} />
+              <DrillSettings
+                rep={current}
+                config={config}
+                onChange={setConfig}
+                onStart={() => startRun()}
+                onProgress={showProgress}
+              />
               {leaderboard}
             </div>
             <div className="space-y-4">

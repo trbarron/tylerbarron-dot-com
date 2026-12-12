@@ -290,7 +290,6 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
                 resetKey={state.resetKey}
                 orientation={rep.side}
                 playableColor={rep.side}
-                coordinates={!config.hideCoordinates}
                 movable={!typing && MOVABLE.has(state.status)}
                 animationDuration={state.status === 'between' ? RESET_ANIMATION_MS : OPPONENT_ANIMATION_MS}
                 onMove={move}
