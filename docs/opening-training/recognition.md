@@ -2,6 +2,8 @@
 
 [Roadmap](roadmap.md) · [Study](study.md) · [Beyond the Book](beyond-the-book.md)
 
+**Status.** Practice mode and the first content pack are built (`docs/opening-blitz.md`, *Recognition*). Not yet: the blind assessment, the optional 15-second target and scheduling missed cards. Engine checks changed three claims below; see *Corrections from the engine check*.
+
 **Question.** Can the player tell when a familiar tactic has stopped working? A correct move earns recall credit. Explaining why it works and seeing the next decision are separate skills.
 
 ## One round
@@ -24,6 +26,14 @@ Author four pairs, eight positions total, split across both colors. Validate eac
 | `1.d4 Nf6` | `2.c4 e5 3.dxe5 Ng4` | `2.Nf3 g6 3.c4 Bg7` | The knight on f3 controls e5. The Budapest depends on move order. |
 
 For the first pair, use this worked contrast. After **5...Nf6**, ask why **6.Bxf7+ Kxf7 7.Qd5+** fails. The correct cue is **the f6 knight guards d5**. Distractors include “the bishop on c5 has moved” and “the king can castle out of check.” Show **7...Nxd5** on the board. On the other board the g8 knight cannot do that. Include the recapture example in the roadmap as a follow-on lesson about gaining a tempo.
+
+## Corrections from the engine check
+
+Stockfish 19, depth 20–25, from the side to move:
+
+- **Scotch, 5…Nf6.** `6.Bxf7+ Kxf7 7.Qd5+` is illegal: Black's pawn still stands on d4. The sacrifice simply loses a piece (about −4). The built card's cue is *the d4 pawn blocks the queen from d5*; the f6 knight covering d5 is the second reason, in the explanation. The starter PGNs' comment on 6.e5 ("would lose the queen after Qd5+ Nxd5") has the same mistake.
+- **Scandinavian.** `4.b4` against …Qa5 is a level gambit (about 0.0), and the engine prefers `4.d4` by about 0.7 on both boards. The pair teaches that b4 gains time only when it hits the queen; the …Qd6 board has no tempting move, so it doesn't count toward false sacrifices.
+- **Budapest.** `2…e5` against `2.c4` is a gambit (about +0.8 for White). Against `2.Nf3` it loses a pawn: `3.dxe5` (+2.7), and after `3…Ng4 4.h3` about +4.9.
 
 ## Content and scoring
 

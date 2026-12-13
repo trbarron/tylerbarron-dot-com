@@ -120,6 +120,17 @@ Spec: `docs/opening-training/study.md`. Code: `app/utils/openingBlitz/study.ts` 
 - **Review cards** (`reviewCards` store, one per repertoire and position) record the accepted answers, interval level and due day. The first unassisted book answer in Study or a timed run enrolls a position for tomorrow. A first right answer when due steps the interval through 1, 3, 7, 14 and 30 days; a miss or a reveal resets it to 1 day; early right answers change nothing. Days are local calendar days. Replacing a PGN keeps cards whose position still has the same answers and drops the rest. Existing timed history isn't scheduled until the player chooses **Add previously practised positions**.
 - Answers given when due record `recall` (days since the last scheduled answer, and the input mode); **Progress** shows them as **Scheduled recall**.
 
+### Recognition
+
+Spec: `docs/opening-training/recognition.md`. Code: `app/utils/openingBlitz/recognition.ts` (the cards, matching, order, scoring), `RecognitionSettings.tsx` and `RecognitionArena.tsx`.
+
+- Eight curated cards in four pairs, four per color: the same idea on two similar boards, working on one and failing on the other. Each card has its route, book move, book reply and next move, three reasons (the right one, the other board's right one, and one that is false on both), an explanation, and for the failing boards the tempting move and its refutation. `tests/utils/openingBlitzRecognition.test.ts` checks every card against the full 2027 books; Stockfish 19 checked the tactical claims (noted in the source).
+- A card is in the repertoire when its board has its book move; the others are offered behind **Include positions outside this repertoire**. The opening filter doesn't apply.
+- A round: the move (no opening name, comments or move list until then), **What changed?** (shuffled, plus **Unsure**), then the next move after the book reply. When the first move wasn't the book's, the book move is shown first and the next move is practice only. The result shows the reason, the explanation, and the book line and the mistake to step through.
+- Sessions are ordered from a seed: pairs shuffled, then one board of each pair before the other board of any, so two boards of a pair are as far apart as the session allows.
+- Scores: moves, reasons and next moves, each over its own count; **Tactic found** (the book move on boards where it works); **False sacrifices** (the refuted move on boards that have one); **Pairs solved** (move and reason right on both boards). Rounds are logged as `recognition` answers, which never change practice stats or the review schedule.
+- Not built yet: the blind monthly assessment, a 15-second target, and scheduling missed cards.
+
 ### Line selection & pacing
 
 - Opponent replies animate rapidly (`180 ms`) with `lastMove` highlighted so the player stays in flow.

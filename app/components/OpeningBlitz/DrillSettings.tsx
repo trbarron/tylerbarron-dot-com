@@ -15,6 +15,8 @@ import {
 } from '~/utils/openingBlitz/types';
 import type { RepertoireStore } from '~/utils/openingBlitz/storage';
 import type { StudyPlan } from '~/utils/openingBlitz/study';
+import type { RecognitionCard } from '~/utils/openingBlitz/recognition';
+import RecognitionSettings from './RecognitionSettings';
 import StudySettings from './StudySettings';
 import Segmented from './Segmented';
 
@@ -22,6 +24,7 @@ interface DrillSettingsProps {
   rep: Repertoire;
   store: RepertoireStore;
   onStudy: (plan: StudyPlan) => void;
+  onRecognition: (cards: RecognitionCard[]) => void;
   config: DrillConfig;
   onChange: (config: DrillConfig) => void;
   onStart: () => void;
@@ -44,6 +47,7 @@ export default function DrillSettings({
   onProgress,
   store,
   onStudy,
+  onRecognition,
 }: DrillSettingsProps) {
   const branches = useMemo(() => openingBranches(rep), [rep]);
   // Saved choices from an earlier import of a different PGN may not exist any more.
@@ -74,6 +78,7 @@ export default function DrillSettings({
             options={[
               { value: 'timed', label: 'Timed' },
               { value: 'study', label: 'Study' },
+              { value: 'recognition', label: 'Recognition' },
             ]}
             value={config.mode}
             onChange={(mode) => set({ mode })}
@@ -90,7 +95,9 @@ export default function DrillSettings({
         </div>
 
         <p className="font-neo text-sm">
-          {config.mode === 'study' ? (
+          {config.mode === 'recognition' ? (
+            'Find the move, then say what decides it'
+          ) : config.mode === 'study' ? (
             'Untimed · Book moves only'
           ) : (
             <>
@@ -99,7 +106,7 @@ export default function DrillSettings({
           )}
         </p>
 
-        {branches.length > 1 && (
+        {config.mode !== 'recognition' && branches.length > 1 && (
           <details className="border-2 border-black p-3">
             <summary className={SUMMARY}>
               Openings · {chosen ? `${chosen.length} of ${branches.length}` : 'all'}
@@ -131,7 +138,9 @@ export default function DrillSettings({
           </details>
         )}
 
-        {config.mode === 'study' ? (
+        {config.mode === 'recognition' ? (
+          <RecognitionSettings rep={rep} onStart={onRecognition} />
+        ) : config.mode === 'study' ? (
           <StudySettings index={index} disabled={noneChosen} store={store} onStart={onStudy} />
         ) : (
           <>

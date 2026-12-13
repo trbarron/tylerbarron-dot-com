@@ -370,6 +370,84 @@ export default {
       });
     },
 
+    recognition: async ({ page, step, open, expect }) => {
+      const panel = page
+        .locator('[aria-live="polite"]')
+        .filter({ hasText: /Your move|What changed|Your next move|Move:/ });
+
+      await step('Recognition on the White starter: three positions, one more outside it', async () => {
+        await open();
+        const white = page
+          .getByRole('listitem')
+          .filter({ has: page.getByText('White · Scotch & Smith-Morra', { exact: true }) });
+        await white.getByRole('button', { name: 'Load' }).click();
+        await expect(white.getByText('Selected')).toBeVisible();
+        await page.getByRole('radio', { name: 'Recognition' }).click();
+        await expect(page.getByText('Find the move, then say what decides it')).toBeVisible();
+        // The opening filter doesn't apply to curated positions.
+        await expect(page.getByText(/^Openings ·/)).toHaveCount(0);
+        await expect(page.getByText('3 positions · Untimed')).toBeVisible();
+        await page.getByLabel('Include positions outside this repertoire (1)').check();
+        await expect(page.getByText('4 positions · Untimed')).toBeVisible();
+        await page.getByLabel('Theme').selectOption({ label: 'Queen check on d5' });
+        await expect(page.getByText('2 positions · Untimed')).toBeVisible();
+        await page.getByRole('button', { name: 'Start recognition' }).click();
+        await expect(page.getByText('Position 1 of 2')).toBeVisible();
+        // No opening name, comments or move list before the move.
+        await expect(page.getByText('White to play')).toBeVisible();
+        await expect(page.locator('[aria-label="Moves"]')).toHaveCount(0);
+      });
+
+      // The order is random: sacrifice on f7 both times, and read which board it was.
+      const round = async (n) => {
+        await expect(page.getByText(`Position ${n} of 2`)).toBeVisible();
+        await move(page, expect, 'c4', 'f7');
+        await expect(page.getByRole('group', { name: 'What changed?' })).toBeVisible();
+        const open = /dxc3/.test(await page.locator('[aria-label="Moves"]').innerText());
+        if (open) {
+          await page.getByRole('button', { name: 'The d4 pawn has gone, so the queen can reach d5' }).click();
+          await expect(panel.getByText('Your next move')).toBeVisible();
+          await move(page, expect, 'd1', 'd5');
+          await expect(page.getByText('Move: Bxf7+ · Right')).toBeVisible();
+          await expect(page.getByText('Reason: Right ·')).toBeVisible();
+          await expect(page.getByText('Next move: Qd5+ · Right')).toBeVisible();
+        } else {
+          await page.getByRole('button', { name: 'Unsure' }).click();
+          await expect(page.getByText('Book move: e5')).toBeVisible();
+          await move(page, expect, 'c4', 'b5');
+          await expect(page.getByText('Move: Bxf7+ · Book: e5')).toBeVisible();
+          await expect(page.getByText('White has given a bishop for a pawn')).toBeVisible();
+          await expect(page.getByText('Next move: Bb5 · Right · Practice only')).toBeVisible();
+          await page.getByRole('radio', { name: 'The mistake' }).click();
+          await expect(page.getByText(/Bxf7\+\s*Kxf7/)).toBeVisible();
+        }
+        return open;
+      };
+
+      await step('First position: move, reason, next move', async () => {
+        await round(1);
+      });
+
+      await step('Second position: the other board of the pair', async () => {
+        await page.getByRole('button', { name: 'Next position' }).click();
+        await round(2);
+      });
+
+      await step('Results: the tactic found once and one false sacrifice', async () => {
+        await page.getByRole('button', { name: 'See results' }).click();
+        await expect(page.getByRole('heading', { name: 'Recognition done' })).toBeVisible();
+        const row = (label) => page.getByRole('listitem').filter({ hasText: new RegExp(`^${label}`) });
+        await expect(row('Moves')).toContainText('1 / 2');
+        await expect(row('Reasons')).toContainText('1 / 2');
+        await expect(row('Next moves')).toContainText('1 / 1');
+        await expect(row('Tactic found')).toContainText('1 / 1');
+        await expect(row('False sacrifices')).toContainText('1 / 1');
+        await expect(row('Pairs solved')).toContainText('0 / 1');
+        await page.getByRole('button', { name: 'Back' }).click();
+        await expect(page.getByRole('button', { name: 'Start recognition' })).toBeVisible();
+      });
+    },
+
     study: async ({ page, step, open, expect }) => {
       const strip = page.locator('[aria-label="Moves"]:visible');
       // Time runs from here; a jump to the next day makes the answers due.
