@@ -3,7 +3,7 @@ import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
 import { useLeaderboard } from '~/hooks/useLeaderboard';
 import { useRepertoires } from '~/hooks/useRepertoires';
-import { buildRepertoire, parsePgn } from '~/utils/openingBlitz/pgnTree';
+import { buildRepertoire } from '~/utils/openingBlitz/pgnTree';
 import type { Starter } from '~/utils/openingBlitz/starters';
 import { recordRun } from '~/utils/openingBlitz/storage';
 import type { DrillConfig, Repertoire, PositionKey, RunResult } from '~/utils/openingBlitz/types';
@@ -69,7 +69,11 @@ export default function OpeningBlitzApp() {
       select(starter.id);
       return;
     }
-    const rep = buildRepertoire(parsePgn(starter.pgn), {
+    const [{ parseOffThread }, pgn] = await Promise.all([
+      import('~/utils/openingBlitz/parseOffThread'),
+      starter.loadPgn(),
+    ]);
+    const rep = buildRepertoire(await parseOffThread(pgn), {
       name: starter.name,
       side: starter.side,
       source: 'starter',
@@ -91,9 +95,7 @@ export default function OpeningBlitzApp() {
             Opening Blitz
           </h1>
         </button>
-        <p className="font-neo mt-2 text-sm text-white/80">
-          Drill your Chessbook opening repertoire against the clock.
-        </p>
+        <p className="font-neo mt-2 text-sm text-white/80">Drill your opening repertoire against the clock.</p>
       </header>
       {content()}
     </>

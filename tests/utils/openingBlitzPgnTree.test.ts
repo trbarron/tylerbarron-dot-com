@@ -131,19 +131,43 @@ describe('detectSide', () => {
   });
 });
 
-describe('Chessbook exports', () => {
-  it.each(STARTERS)('parses the $name starter as $side', (starter) => {
-    const parsed = parsePgn(starter.pgn);
-    expect(detectSide(parsed)).toBe(starter.side);
-    const rep = buildRepertoire(parsed, { name: starter.name, side: starter.side, source: 'starter' });
-    expect(rep.stats.positionCount).toBeGreaterThan(100);
-    expect(rep.stats.lineCount).toBe(starter.lines);
-    // Headers ("[Site "chessbook.com"]") and comments come through.
-    expect(Object.values(rep.nodes).some((n) => n.edges.some((e) => e.comment?.includes('queen')))).toBe(true);
+describe('2027 built-in repertoires', () => {
+  it('uses separate saved copies for each book and preserves the previous edition', () => {
+    const ids = STARTERS.map((s) => s.id);
+    expect(new Set(ids).size).toBe(4);
+    expect(ids).not.toContain('starter-white-gambits');
+    expect(ids).not.toContain('starter-black-traps');
   });
 
-  it('merges the Scotch Gambit transposition in the white starter', () => {
-    const parsed = parsePgn(STARTERS[0].pgn);
+  it.each(STARTERS)('parses $name as $side with one answer per decision', async (starter) => {
+    const parsed = parsePgn(await starter.loadPgn());
+    expect(detectSide(parsed)).toBe(starter.side);
+    const rep = buildRepertoire(parsed, { name: starter.name, side: starter.side, source: 'starter' });
+    const positions: Record<string, number> = {
+      'starter-2027-black': 96,
+      'starter-2027-white': 79,
+      'starter-2027-black-full': 922,
+      'starter-2027-white-full': 487,
+    };
+    expect(rep.stats.positionCount).toBe(positions[starter.id]);
+    expect(rep.stats.lineCount).toBe(starter.lines);
+    const decisions = Object.values(rep.nodes).filter((n) => n.turn === starter.side);
+    expect(decisions.every((n) => n.edges.length === 1)).toBe(true);
+    expect(decisions.some((n) => n.edges[0].comment?.includes('queen'))).toBe(true);
+    if (starter.side === 'black') {
+      expect(sansAt(parsed, ['e4'])).toEqual(['e5']);
+      expect(sansAt(parsed, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'])).toEqual(['Nf6']);
+      expect(sansAt(parsed, ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'])).toEqual(['f5']);
+      expect(sansAt(parsed, ['d4', 'Nf6', 'c4'])).toEqual(['e5']);
+    } else {
+      expect(sansAt(parsed, ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4'])).toEqual(['Bc4']);
+      expect(sansAt(parsed, ['e4', 'c5', 'd4', 'cxd4'])).toEqual(['c3']);
+    }
+  });
+
+  it('merges the Scotch Gambit transposition in the full White book', async () => {
+    const book = STARTERS.find((s) => s.id === 'starter-2027-white-full')!;
+    const parsed = parsePgn(await book.loadPgn());
     // 1. e4 Nc6 2. Nf3 e5 3. d4 exd4 4. Bc4 and the mainline 1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 meet.
     const viaNc6 = nodeAfter(parsed, ['e4', 'Nc6', 'Nf3', 'e5', 'd4', 'exd4', 'Bc4']);
     const mainline = nodeAfter(parsed, ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'Bc4']);

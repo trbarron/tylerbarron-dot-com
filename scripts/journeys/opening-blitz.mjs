@@ -86,7 +86,7 @@ export default {
         await page.getByRole('tab', { name: 'Starters' }).click();
         await page
           .getByRole('listitem')
-          .filter({ hasText: 'White: Scotch' })
+          .filter({ has: page.getByText('White · Scotch & Smith-Morra', { exact: true }) })
           .getByRole('button', { name: 'Load' })
           .click();
         await page.getByRole('button', { name: 'Progress' }).click();
@@ -99,7 +99,7 @@ export default {
             const stats = req.result.createObjectStore('stats', { keyPath: 'repertoireId' });
             const key = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
             stats.put({
-              repertoireId: 'starter-white-gambits',
+              repertoireId: 'starter-2027-white',
               stats: { [key]: { seen: 4, missed: 1, avgMs: 1500, recent: [null, 1000, 1500, 2000] } },
             });
           };
@@ -122,21 +122,22 @@ export default {
 
     /** A first visit loads a starter, which the list and the opening filter then show. */
     'starter-load': async ({ page, step, open, expect }) => {
+      const rowFor = (name) => page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) });
+      const black = rowFor('Black · Two Knights & Budapest');
+      const full = rowFor('Black · Two Knights & Budapest (full)');
       await step('First visit: the starters are offered', async () => {
         await open();
         await expect(page.getByRole('tab', { name: 'Starters' })).toHaveAttribute('aria-selected', 'true');
-        await expect(page.getByText('Black: Stafford & Benko gambits')).toBeVisible();
+        await expect(black).toContainText('21 lines');
+        await expect(rowFor('White · Scotch & Smith-Morra')).toContainText('15 lines');
+        await expect(full).toContainText('582 lines');
+        await expect(rowFor('White · Scotch & Smith-Morra (full)')).toContainText('275 lines');
       });
 
       await step('Load the Black starter: it is saved and selected', async () => {
-        await page
-          .getByRole('listitem')
-          .filter({ hasText: 'Black: Stafford & Benko gambits' })
-          .getByRole('button', { name: 'Load' })
-          .click();
-        const row = page.getByRole('listitem').filter({ hasText: 'Black: Stafford & Benko gambits' });
-        await expect(row.getByText('Selected')).toBeVisible();
-        await expect(row.getByText(/48 lines · 129 positions/)).toBeVisible();
+        await black.getByRole('button', { name: 'Load' }).click();
+        await expect(black.getByText('Selected')).toBeVisible();
+        await expect(black.getByText('21 lines · 96 positions')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Start drill' })).toBeEnabled();
       });
 
@@ -148,8 +149,16 @@ export default {
 
       await step('A reload keeps the saved repertoire', async () => {
         await open();
-        await expect(page.getByRole('listitem').filter({ hasText: 'Black: Stafford & Benko gambits' })).toBeVisible();
+        await expect(black.getByText('Selected')).toBeVisible();
         await expect(page.getByText('Drill', { exact: true })).toBeVisible();
+      });
+
+      await step('Load the full book alongside the starter', async () => {
+        await page.getByRole('tab', { name: 'Starters' }).click();
+        await full.getByRole('button', { name: 'Load' }).click();
+        await expect(full.getByText('Selected')).toBeVisible();
+        await expect(full.getByText('582 lines · 922 positions')).toBeVisible();
+        await expect(black.getByRole('button', { name: 'Select' })).toBeVisible();
       });
     },
 

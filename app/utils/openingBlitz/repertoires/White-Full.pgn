@@ -1,0 +1,271 @@
+[Event "Gambit Lab 2027 / White-Full"]
+[Site "Local study"]
+[Date "2026.12.12"]
+[Round "1"]
+[White "trbarron"]
+[Black "?"]
+[Result "*"]
+[Orientation "White"]
+
+{ 2027 v1. Play White. The alternatives show opponent replies. A line ends at a handoff to independent play. }
+1. e4
+{ Claim d5 and f5. Invite open files and rapid development. Look for a second target before sacrificing. }
+1... e5 ( 1... c5 2. d4
+{ Offer the Smith-Morra. If Black delays taking, re-evaluate the center instead of playing c3 by habit. }
+2... cxd4 ( 2... e6 3. Nf3 cxd4 4. c3 dxc3 5. Nxc3 Nc6 ( 5... d6 6. Bc4 Nf6 7. O-O Be7 8. Qe2
+) 6. Bc4 a6 7. O-O b5 8. Bb3 Na5 9. Re1 Nxb3 10. Qxb3 ) ( 2... d6 3. dxc5 Qa5+ 4. Nc3 Qxc5 5.
+Be3 ) ( 2... Nc6 3. d5 Ne5 4. f4 Ng6 5. Nf3 ) 3. c3
+{ Offer a pawn to clear c3 for the knight and the c-file for a rook. } 3... dxc3 ( 3... Nc6
+4. cxd4 { The pawn is still on d4. Recover it and use the extra central space. } 4... d5 (
+4... e6 5. Nc3 d5 6. e5 ) ( 4... g6 5. d5 ) 5. exd5 Qxd5 6. Nf3 ) ( 3... d5 4. exd5 Qxd5 5.
+cxd4 ) ( 3... Nf6 4. e5
+{ Gain a tempo. This becomes an Alapin-type center. Prepare to recapture on d4. } 4... Nd5 5.
+Nf3 Nc6 6. cxd4 d6 7. Bc4 ) ( 3... d3 4. Bxd3
+{ The pawn has advanced onto the bishop's developing square. } ) ( 3... e5 4. Nf3 Nc6 5. cxd4
+exd4 6. Nxd4 ) ( 3... e6 4. cxd4 d5 5. e5 Nc6 6. Nf3 Qb6 7. Bd3 Nxd4 ( 7... Bd7 8. O-O
+{ The bishop on d7 blocks Bb5+. Castle and prepare Nc3 with tempo if the queen takes on d4. }
+8... Nxd4 9. Nxd4 Qxd4 10. Nc3 Qxe5 ( 10... a6 11. Re1 ) 11. Re1 Qd6 12. Nb5 ) 8. Nxd4 Qxd4
+9. Bb5+
+{ Clear d3 with check. Your queen now attacks d4. Remove an interposing bishop with check if needed. }
+9... Bd7 10. Bxd7+ Kxd7 11. Qxd4 ) 4. Nxc3
+{ A pawn down, a knight developed and no white c- or d-pawn. Get the king safe before the lead fades. }
+4... Nc6 ( 4... e6 5. Nf3 Nc6 ( 5... d6 6. Bc4 Nf6 7. O-O Be7 8. Qe2 ) 6. Bc4 a6 7. O-O b5 8.
+Bb3 Na5 9. Re1 Nxb3 10. Qxb3 ) ( 4... g6 5. Nf3 Bg7 6. Bc4 ) ( 4... d6 5. Nf3 Nc6 ( 5... Nf6
+6. Bc4 e6 7. O-O Be7 8. Qe2 ) 6. Bc4 e6 7. O-O Nf6 8. Qe2
+{ Clear d1 for a rook and reinforce e4. Check the e5 break against both possible captures. }
+8... Be7 9. Rd1
+{ The rook faces the queen along the d-file. Look for a pawn break that clears d6. } 9... O-O
+10. e5
+{ Open the d-file with tempo against the knight. After dxe5 calculate the rook capture on d8 before recapturing the pawn. }
+10... dxe5 11. Rxd8 Rxd8 12. Nxe5 ) ( 4... e5 5. Nf3 Nc6 6. Bc4 Nf6 7. Ng5 d5 8. Bxd5 Nxd5 9.
+exd5 ) ( 4... a6 5. Nf3 e6 6. Bc4 b5 7. Bd3 Nc6 8. O-O ) 5. Nf3 d6 ( 5... e6 6. Bc4 a6 7. O-O
+b5 8. Bb3 Na5 9. Re1 Nxb3 10. Qxb3 ) ( 5... g6 6. Bc4 Bg7 7. O-O d6 8. Ng5 Ne5 9. Qb3 ) (
+5... e5 6. Bc4 Nf6 7. Ng5 d5 8. Bxd5 Nxd5 9. exd5 ) 6. Bc4 e6 7. O-O Nf6 8. Qe2
+{ Clear d1 for a rook and reinforce e4. Check the e5 break against both possible captures. }
+8... Be7 9. Rd1
+{ The rook faces the queen along the d-file. Look for a pawn break that clears d6. } 9... O-O
+10. e5
+{ Open the d-file with tempo against the knight. After dxe5 calculate the rook capture on d8 before recapturing the pawn. }
+10... dxe5 11. Rxd8 Rxd8 12. Nxe5 ) ( 1... e6 2. d4 d5 ( 2... c5 3. Nf3 cxd4 4. c3 dxc3 5.
+Nxc3 Nc6 ( 5... d6 6. Bc4 Nf6 7. O-O Be7 8. Qe2 ) 6. Bc4 a6 7. O-O b5 8. Bb3 Na5 9. Re1 Nxb3
+10. Qxb3 ) ( 2... d6 3. Nf3 ) ( 2... Nf6 3. e5 Nd5 4. Nf3 ) ( 2... c6 3. Nf3 d5 4. Nc3 ) (
+2... b6 3. Bd3 ) ( 2... Nc6 3. Nf3 ) 3. e5
+{ French Advance. Space comes with an obligation to defend d4. } 3... c5 ( 3... Nc6 4. Nf3 f6
+5. Bb5 ) ( 3... f6 4. Bd3 ) ( 3... b6 4. Nf3 Ba6 5. Bxa6 Nxa6 6. O-O ) 4. c3
+{ Build the base of the chain. If Black exchanges, the c-pawn can recover d4. } 4... Nc6 (
+4... Qb6 5. Nf3 Nc6 6. Bd3
+{ Milner-Barry. The bishop can leave d3 with check only if the b5-e8 diagonal clears. Check d7. }
+6... cxd4 ( 6... Bd7 7. dxc5
+{ The c5 pawn is still there. Change the structure now that d7 blocks the checking trick. }
+7... Bxc5 8. O-O a5 9. Qe2 f6 10. c4 ) ( 6... Nge7 7. dxc5
+{ Invite the queen onto c5 where b4 can gain a tempo. } 7... Qxc5 8. b4 Qb6 9. b5 Na5 10. Qe2
+) 7. cxd4 Nxd4 ( 7... Bd7 8. O-O
+{ The bishop on d7 blocks Bb5+. Castle and prepare Nc3 with tempo if the queen takes on d4. }
+8... Nxd4 9. Nxd4 Qxd4 10. Nc3 Qxe5 ( 10... a6 11. Re1 ) 11. Re1 Qd6 12. Nb5 ) 8. Nxd4 Qxd4
+9. Bb5+
+{ Clear d3 with check. Your queen now attacks d4. Remove an interposing bishop with check if needed. }
+9... Bd7 10. Bxd7+ Kxd7 11. Qxd4 ) ( 4... cxd4 5. cxd4 Nc6 6. Nf3 Qb6 7. Bd3 Nxd4 ( 7... Bd7
+8. O-O
+{ The bishop on d7 blocks Bb5+. Castle and prepare Nc3 with tempo if the queen takes on d4. }
+8... Nxd4 9. Nxd4 Qxd4 10. Nc3 Qxe5 ( 10... a6 11. Re1 ) 11. Re1 Qd6 12. Nb5 ) 8. Nxd4 Qxd4
+9. Bb5+
+{ Clear d3 with check. Your queen now attacks d4. Remove an interposing bishop with check if needed. }
+9... Bd7 10. Bxd7+ Kxd7 11. Qxd4 ) 5. Nf3 Qb6 ( 5... Bd7 6. Bd3 cxd4 7. cxd4 Qb6 8. O-O
+{ The bishop on d7 blocks Bb5+. Castle and prepare Nc3 with tempo if the queen takes on d4. }
+8... Nxd4 9. Nxd4 Qxd4 10. Nc3 Qxe5 ( 10... a6 11. Re1 ) 11. Re1 Qd6 12. Nb5 ) ( 5... cxd4 6.
+cxd4 Qb6 7. Bd3 Nxd4 ( 7... Bd7 8. O-O
+{ The bishop on d7 blocks Bb5+. Castle and prepare Nc3 with tempo if the queen takes on d4. }
+8... Nxd4 9. Nxd4 Qxd4 10. Nc3 Qxe5 ( 10... a6 11. Re1 ) 11. Re1 Qd6 12. Nb5 ) 8. Nxd4 Qxd4
+9. Bb5+
+{ Clear d3 with check. Your queen now attacks d4. Remove an interposing bishop with check if needed. }
+9... Bd7 10. Bxd7+ Kxd7 11. Qxd4 ) ( 5... Nge7 6. Bd3 cxd4 7. cxd4 ) 6. Bd3
+{ Milner-Barry. The bishop can leave d3 with check only if the b5-e8 diagonal clears. Check d7. }
+6... cxd4 ( 6... Bd7 7. dxc5
+{ The c5 pawn is still there. Change the structure now that d7 blocks the checking trick. }
+7... Bxc5 8. O-O a5 9. Qe2 f6 10. c4 ) ( 6... Nge7 7. dxc5
+{ Invite the queen onto c5 where b4 can gain a tempo. } 7... Qxc5 8. b4 Qb6 9. b5 Na5 10. Qe2
+) 7. cxd4 Nxd4 ( 7... Bd7 8. O-O
+{ The bishop on d7 blocks Bb5+. Castle and prepare Nc3 with tempo if the queen takes on d4. }
+8... Nxd4 9. Nxd4 Qxd4 10. Nc3 Qxe5 ( 10... a6 11. Re1 ) 11. Re1 Qd6 12. Nb5 ) 8. Nxd4 Qxd4
+9. Bb5+
+{ Clear d3 with check. Your queen now attacks d4. Remove an interposing bishop with check if needed. }
+9... Bd7 10. Bxd7+ Kxd7 11. Qxd4 ) ( 1... c6 2. d4 d5 ( 2... d6 3. Nf3 ) ( 2... Nf6 3. e5 ) (
+2... e6 3. Nf3 d5 4. Nc3 ) 3. f3
+{ Fantasy. Reinforce e4 and plan to open the f-file. Watch checks on h4 and a5 while your king is in the middle. }
+3... dxe4 ( 3... e6 4. Nc3 Nf6 ( 4... Bb4 5. Bf4 dxe4 ( 5... Nf6 6. e5 Nfd7 7. a3 Be7 8. Be3
+) 6. fxe4 Nf6 7. Qd3 c5 8. Nf3 cxd4 9. Nxd4 ) ( 4... dxe4 5. fxe4 e5 6. dxe5 Qxd1+ 7. Nxd1 )
+5. e5
+{ Closed center. Gain time against the knight and prepare f4. Watch the counterstrike against d4. }
+5... Nfd7 6. f4 c5 7. Nf3 Nc6 8. Be3 a6 9. Qd2 ) ( 3... g6 4. Nc3 Bg7 5. Be3 Nf6 6. e5 Ng8 7.
+Qd2 h5 8. O-O-O ) ( 3... Nf6 4. e5 Nfd7 5. f4 e6 6. Nf3 Be7 7. c3 c5 8. Be2 ) ( 3... e5 4.
+dxe5 Qb6 5. Nc3 Bc5 6. Na4 ) 4. fxe4
+{ The knight can use f3 again. Get the king off the central files. } 4... e5 ( 4... Nf6 5. e5
+Nd5 6. Nf3 g6 7. c4 Nc7 8. Nc3 ) ( 4... Nd7 5. Nf3 e5 6. dxe5 f6 7. Nbd2 Qc7 8. Nc4 ) 5. Nf3
+exd4 ( 5... Bg4 6. Bc4 Nd7 ( 6... Bxf3 7. Qxf3 Nf6 8. dxe5 Qa5+ 9. Nc3 Qxe5 10. Bf4 ) 7. O-O
+Ngf6 8. c3 Bd6 9. Bg5 ) ( 5... Be6 6. c3 Nf6 7. Bd3 Nbd7 8. O-O ) 6. Bc4 Bb4+ ( 6... Nf6 7.
+O-O Bc5 8. Ng5 O-O 9. Bxf7+
+{ Bishop first. A knight capture would allow Qe7. The bishop gives check now. } 9... Rxf7 10.
+Nxf7
+{ Win the rook and hit d8, but calculate the discovered check from the c5 bishop after d3. }
+10... d3+ 11. Kh1 ) ( 6... Be7 7. O-O Nf6 8. Ng5 O-O 9. Nxf7 ) 7. c3 dxc3 8. Bxf7+
+{ The d-file has just cleared. Deflect the king from the queen on d8. } 8... Kxf7 9. Qxd8
+cxb2+ 10. Kd1 ) ( 1... d5 2. exd5 Qxd5 ( 2... Nf6 3. Nf3 Nxd5 ( 3... Qxd5 4. Nc3 ) 4. d4 Bg4
+( 4... Nc6 5. Bb5 ) ( 4... e6 5. Be2 ) 5. Be2 e6 6. O-O ) ( 2... c6 3. d4 cxd5 4. Nf3 ) (
+2... e6 3. Bb5+ ) 3. Nc3 { Develop with tempo. Only use the b-pawn if the queen goes to a5. }
+3... Qa5 ( 3... Qd8 4. d4 Nf6 ( 4... e6 5. Bd3 ) ( 4... Nc6 5. d5 ) ( 4... Bf5 5. g4 ) 5. Nf3
+c6 ( 5... e6 6. Bd3 ) ( 5... Bg4 6. h3 ) 6. Bc4 ) ( 3... Qe6+ 4. Be2 Nc6 ( 4... Qg6 5. Nf3 )
+5. d4 ) ( 3... Qd6 4. Nf3
+{ The queen is off a5. Develop and prepare d4 instead of sacrificing the b-pawn. } 4... Nf6
+5. d4 g6 6. Nb5 Qd8 7. Bf4 ) ( 3... Qe5+ 4. Be2 c6 ( 4... Bg4 5. d4 ) 5. Nf3 ) 4. b4
+{ Leonhardt. The offer buys a rook move with tempo. Stop the chase once the queen is safe. }
+4... Qxb4 ( 4... Qb6 5. Nd5 Qd6 6. c4 Nf6 7. Ne3 Qxb4 8. Nf3 ) 5. Rb1
+{ Hit the queen, then develop the kingside. Watch the exposed rook on the diagonal from f5. }
+5... Qd6 ( 5... Qa5 6. Rb5 Qa6 7. Rb3 ) 6. Nf3 Nf6 ( 6... Bg4 7. Rxb7 Qe6+ 8. Qe2 Qc8 9. Rb1
+) 7. d4 g6 8. g3 Bg7 9. Bg2 ) ( 1... d6 2. d4 Nf6 ( 2... g6 3. Nc3 Bg7 4. Be3 Nf6 5. Qd2 O-O
+( 5... c6 6. Bh6 Bxh6 7. Qxh6 e5 8. O-O-O ) 6. Bh6
+{ Challenge the main defender. The queen can recover on h6 after a trade. } 6... Bxh6 7. Qxh6
+e5 8. Nf3 exd4 9. Nxd4 Nc6 10. Nf3 ) ( 2... e5 3. Nf3 exd4 ( 3... Nd7 4. Bc4 Be7 5. dxe5 dxe5
+6. Qd5 ) ( 3... Bg4 4. dxe5 Bxf3 ( 4... Nc6 5. h3 ) ( 4... dxe5 5. Qxd8+ Kxd8 6. Nxe5 Be6 7.
+Be3 ) 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 ) ( 3... Nf6 4. Nc3 exd4 ( 4... Nbd7 5. Bc4 Be7 6. O-O )
+5. Nxd4 Be7 ( 5... c5 6. Bb5+ Nbd7 7. Nf5 a6 8. Bxd7+ ) 6. Bc4 O-O 7. O-O ) ( 3... Nc6 4. Bc4
+exd4 ( 4... Bg4 5. h3 Bxf3 6. Qxf3 ) ( 4... Nf6 5. d5 ) ( 4... h6 5. dxe5 ) 5. c3 dxc3 ( 5...
+Nf6 6. O-O Be7 7. Nxd4 Nxe4 8. Nxc6 ) 6. Nxc3 Nf6 ( 6... Bg4 7. Qb3 ) 7. Qb3 Qd7 8. Be2 ) (
+3... f6 4. Bc4 ) 4. Nxd4 Nf6 ( 4... c5 5. Nb5 a6 6. N5c3 ) ( 4... Be7 5. Nc3 Nf6 6. Bc4 O-O
+7. O-O ) ( 4... Bd7 5. Nc3 ) ( 4... Nc6 5. Nc3 ) 5. Nc3 Be7 ( 5... c5 6. Bb5+ Nbd7 7. Nf5 a6
+8. Bxd7+ ) 6. Bc4 O-O 7. O-O ) ( 2... Nc6 3. d5 ) 3. Nc3 g6 ( 3... e5 4. Nf3 exd4 ( 4... Nbd7
+5. Bc4 Be7 6. O-O ) 5. Nxd4 Be7 ( 5... c5 6. Bb5+ Nbd7 7. Nf5 a6 8. Bxd7+ ) 6. Bc4 O-O 7. O-O
+) 4. Be3
+{ 150 Attack. Prepare Qd2 and the exchange of the g7 bishop. Watch the center before a pawn storm. }
+4... Bg7 ( 4... c6 5. Qd2 b5 6. f3 Nbd7 7. g4 Bg7 8. h4 ) 5. Qd2 O-O ( 5... c6 6. Bh6 Bxh6 7.
+Qxh6 e5 8. O-O-O ) 6. Bh6
+{ Challenge the main defender. The queen can recover on h6 after a trade. } 6... Bxh6 7. Qxh6
+e5 8. Nf3 exd4 9. Nxd4 Nc6 10. Nf3 ) ( 1... g6 2. d4
+{ Modern. Take space. Look for the 150 Attack when the knight reaches f6. } 2... Bg7 3. Nc3
+d6 ( 3... c6 4. Be3 d5 5. Qd2 ) ( 3... e6 4. h4 ) 4. Be3 Nf6 5. Qd2 O-O ( 5... c6 6. Bh6 Bxh6
+7. Qxh6 e5 8. O-O-O ) 6. Bh6
+{ Challenge the main defender. The queen can recover on h6 after a trade. } 6... Bxh6 7. Qxh6
+e5 8. Nf3 exd4 9. Nxd4 Nc6 10. Nf3 ) ( 1... Nc6 2. Nf3 e5 ( 2... d6 3. d4 Nf6 4. Nc3 ) ( 2...
+d5 3. exd5 Qxd5 4. Nc3 ) 3. d4
+{ Scotch. Challenge the center before Black castles. If the pawn takes, develop the bishop first. }
+3... exd4 ( 3... d6 4. Bc4 exd4 ( 4... Bg4 5. h3 Bxf3 6. Qxf3 ) ( 4... Nf6 5. d5 ) ( 4... h6
+5. dxe5 ) 5. c3 dxc3 ( 5... Nf6 6. O-O Be7 7. Nxd4 Nxe4 8. Nxc6 ) 6. Nxc3 Nf6 ( 6... Bg4 7.
+Qb3 ) 7. Qb3 Qd7 8. Be2 ) ( 3... Nf6 4. dxe5 Nxe4 5. Bc4 Bc5 6. Qd5 ) ( 3... f6 4. dxe5 fxe5
+( 4... Nxe5 5. Nxe5 ) 5. Bc4 ) ( 3... Nxd4 4. Nxd4 exd4 5. Qxd4 ) ( 3... Bb4+ 4. c3 Ba5 5. d5
+) ( 3... Bd6 4. c3 ) ( 3... d5 4. Nxe5 ) 4. Bc4
+{ Scotch Gambit. Leave the pawn on d4 temporarily. Count defenders of d5 before calculating a check on f7. }
+4... Bc5 ( 4... Nf6 5. e5
+{ Gain time against the knight. Calculate the counterblow d5 against your bishop. } 5... d5 (
+5... Ng4 6. O-O Ngxe5 7. Nxe5 Nxe5 8. Re1 Qe7 ( 8... d6 9. f4 ) 9. f4 ) ( 5... Ne4 6. O-O Bc5
+7. Re1 Nxf2 8. Kxf2 h6 9. Nbd2 ) ( 5... Qe7 6. O-O
+{ If the queen stays on the e-file, the rook can attack it after the center clears. } 6...
+Ng4 7. Bf4 d6 8. exd6 ) ( 5... Ng8 6. O-O d5 7. exd6 Qxd6 8. b4 ) 6. Bb5
+{ Pin the c6 knight. Black has hit your bishop, so deal with that before recovering the pawn. }
+6... Ne4 7. Nxd4
+{ Recover the pawn with the knight and watch the counterattack on c3 or f2. Compare the Black Scotch module. }
+7... Bd7 ( 7... Bc5 8. O-O O-O 9. Bxc6 bxc6 10. Be3 f6 11. Nxc6 ) 8. Bxc6 bxc6 9. O-O Bc5 10.
+f3 ) ( 4... Bb4+ 5. c3 dxc3 6. bxc3
+{ The b-pawn recaptures with tempo on the bishop. Recheck the fork if the bishop retreats to c5. }
+6... Bc5 ( 6... Ba5 7. O-O Bb6 8. a4 d6 9. Qb3 ) 7. Bxf7+ Kxf7 8. Qd5+ Kf8 9. Qxc5+ Qe7 10.
+Qe3 ) ( 4... d6 5. c3 dxc3 ( 5... Nf6 6. O-O Be7 7. Nxd4 Nxe4 8. Nxc6 ) 6. Nxc3 Nf6 ( 6...
+Bg4 7. Qb3 ) 7. Qb3 Qd7 8. Be2 ) ( 4... h6 5. c3
+{ Attack d4. If the pawn takes, develop with Nxc3. There is no loose bishop on c5 yet. } 5...
+dxc3 ( 5... Nf6 6. O-O
+{ Castle before opening more lines. If Nxe4, inspect the pressure on b7 and f7. } 6... dxc3
+7. Nxc3 d6 8. Qb3 Qd7 9. Rd1 ) ( 5... d3 6. O-O d6 7. Bxd3 g6 8. Re1 ) ( 5... d6 6. cxd4 Nf6
+7. Nc3 Be7 8. Bd3 ) 6. Nxc3 Bb4 ( 6... d6 7. O-O ) ( 6... Nf6 7. Qb3 Qe7 8. O-O Na5 9. Qb5 )
+( 6... Bc5 7. Bxf7+ Kxf7 8. Qd5+ Kf8 ( 8... Ke8 9. Qxc5 ) 9. Qxc5+ ) 7. O-O Bxc3 8. bxc3 d6
+9. Nd4 ) ( 4... Be7 5. c3 dxc3 6. Nxc3 d6 7. Qb3 Na5 ( 7... Nh6 8. Bxh6 ) 8. Bxf7+ Kf8 9. Qa4
+) ( 4... Qf6 5. O-O d6 6. c3 Bg4 7. Qb3 ) ( 4... f6 5. Nxd4 Nge7 6. Nc3 Nxd4 7. Qxd4 ) 5. c3
+{ If the pawn takes, the bishop on c5 gives you a second target. Watch the knight on g8. }
+5... dxc3 ( 5... Nf6 6. e5
+{ The f6 knight now covers d5. Drive it away. A premature bishop sacrifice would lose the queen after Qd5+ Nxd5. }
+6... d5 7. Bb5 Ne4 8. cxd4 Bb6 9. Nc3 O-O 10. h3 ) ( 5... d6 6. cxd4 Bb6 7. O-O Bg4 8. Bb5
+Bxf3 9. gxf3 ) ( 5... Bb6 6. cxd4 d6 7. O-O Bg4 8. Bb5 Bxf3 9. gxf3 ) ( 5... h6 6. cxd4 Bb6
+7. d5 Nce7 8. a4 ) 6. Bxf7+
+{ The knight has not reached f6. Draw the king to f7 and fork king and bishop on d5. } 6...
+Kxf7 7. Qd5+
+{ Check along d5-e6-f7 while hitting c5. Follow the king before collecting the bishop. } 7...
+Ke8 ( 7... Kf8 8. Qxc5+ d6 9. Qe3 c2 10. Na3 ) 8. Qh5+
+{ Gain another tempo and provoke g6. The c5 bishop remains loose. } 8... g6 9. Qxc5
+{ The combination is over. Check the pawn on c3 and get your remaining pieces into play. }
+9... cxb2 ( 9... d6 10. Qb5 ) 10. Bxb2 ) ( 1... Nf6 2. e5
+{ Alekhine. Gain space with tempo, then build d4 and develop. Avoid overextending to chase the knight. }
+2... Nd5 ( 2... Ne4 3. d3 Nc5 4. d4 ) ( 2... Ng8 3. d4 ) 3. d4 d6 ( 3... e6 4. Nf3 ) 4. Nf3
+Bg4 ( 4... dxe5 5. Nxe5 c6 6. Be2 ) ( 4... g6 5. Bc4 Nb6 6. Bb3 ) 5. Be2 e6 6. O-O ) ( 1...
+b6 2. d4 Bb7 3. Bd3
+{ Protect e4 and prepare Nf3. Do not leave the long diagonal unattended. } 3... e6 ( 3... f5
+4. exf5 Bxg2 5. Qh5+ g6 6. fxg6 ) ( 3... Nf6 4. Qe2 ) ( 3... g6 4. h4 ) 4. Nf3 Nf6 ( 4... c5
+5. c3 ) 5. Qe2 ) ( 1... a6 2. d4 b5 3. Bd3 ) ( 1... f5 2. exf5 Nf6 3. d4 ) ( 1... b5 2. Bxb5
+Bb7 3. Nc3 ) ( 1... g5 2. d4 Bg7 3. Nc3 ) 2. Nf3
+{ Hit e5 while clearing the way to castle. Identify which black knight develops next. } 2...
+Nc6 ( 2... d6 3. d4
+{ Philidor. Attack the base before Black untangles. Recapture with a knight if the center opens. }
+3... exd4 ( 3... Nd7 4. Bc4 Be7 5. dxe5 dxe5 6. Qd5 ) ( 3... Bg4 4. dxe5 Bxf3 ( 4... Nc6 5.
+h3 ) ( 4... dxe5 5. Qxd8+ Kxd8 6. Nxe5 Be6 7. Be3 ) 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 ) ( 3...
+Nf6 4. Nc3 exd4 ( 4... Nbd7 5. Bc4 Be7 6. O-O ) 5. Nxd4 Be7 ( 5... c5 6. Bb5+ Nbd7 7. Nf5 a6
+8. Bxd7+ ) 6. Bc4 O-O 7. O-O ) ( 3... Nc6 4. Bc4 exd4 ( 4... Bg4 5. h3 Bxf3 6. Qxf3 ) ( 4...
+Nf6 5. d5 ) ( 4... h6 5. dxe5 ) 5. c3 dxc3 ( 5... Nf6 6. O-O Be7 7. Nxd4 Nxe4 8. Nxc6 ) 6.
+Nxc3 Nf6 ( 6... Bg4 7. Qb3 ) 7. Qb3 Qd7 8. Be2 ) ( 3... f6 4. Bc4 ) 4. Nxd4 Nf6 ( 4... c5 5.
+Nb5 a6 6. N5c3 ) ( 4... Be7 5. Nc3 Nf6 6. Bc4 O-O 7. O-O ) ( 4... Bd7 5. Nc3 ) ( 4... Nc6 5.
+Nc3 ) 5. Nc3 Be7 ( 5... c5 6. Bb5+ Nbd7 7. Nf5 a6 8. Bxd7+ ) 6. Bc4 O-O 7. O-O ) ( 2... Bc5
+3. Nxe5 Bxf2+ ( 3... Qf6 4. d4 ) ( 3... d6 4. Nf3 ) ( 3... Nf6 4. d4 ) ( 3... Qh4 4. d4 ) 4.
+Kxf2 ) ( 2... Nf6 3. d4
+{ Petroff. Open the center and invite a knight onto e4. This replaces the riskier Boden line. }
+3... Nxe4 ( 3... exd4 4. e5 { The knight is the target. Take back on d4 once it moves. } 4...
+Ne4 ( 4... Nd5 5. Qxd4 Nb6 ( 5... c6 6. Bc4 ) 6. Qe4 Qe7 7. Nc3 ) ( 4... Ng4 5. h3 Nh6 6.
+Qxd4 Nc6 7. Qe4 ) ( 4... Qe7 5. Be2 Ng4 6. O-O Nxe5 7. Nxd4 ) 5. Qxd4 d5 6. exd6 Nxd6 7. Nc3
+Nc6 8. Qa4 Be7 9. Bf4 ) ( 3... d6 4. Nc3 exd4 ( 4... Nbd7 5. Bc4 Be7 6. O-O ) 5. Nxd4 Be7 (
+5... c5 6. Bb5+ Nbd7 7. Nf5 a6 8. Bxd7+ ) 6. Bc4 O-O 7. O-O ) ( 3... Nc6 4. dxe5 Nxe4 5. Bc4
+Bc5 6. Qd5 ) 4. Bd3
+{ Develop with tempo against the exposed knight. The bishop can later look at h7. } 4... d5 (
+4... Nf6 5. dxe5 Nd5 6. O-O Be7 7. Bxh7 Rxh7 8. Qxd5 ) 5. Nxe5 Nd7 6. Nxd7 Bxd7 7. O-O Bd6 8.
+c4 O-O 9. cxd5 Re8 10. Nc3 ) ( 2... Qf6 3. Nc3 c6 4. d4 exd4 5. Bg5 ) ( 2... d5 3. exd5 e4 4.
+Qe2 Nf6 5. Nc3 ) ( 2... f6 3. Nxe5
+{ Damiano. The f-pawn has left the king. Calculate Qh5+ before releasing the knight. } 3...
+fxe5 ( 3... Qe7 4. Nf3 Qxe4+ 5. Be2 ) 4. Qh5+
+{ After g6 take e5 with check. If the king runs, keep checking while bringing the bishop into play. }
+4... Ke7 ( 4... g6 5. Qxe5+ Qe7 6. Qxh8 ) 5. Qxe5+ Kf7 6. Bc4+ d5 7. Bxd5+ Kg6 8. h4 ) ( 2...
+Bd6 3. c3 ) ( 2... c6 3. Nxe5 ) ( 2... Qe7 3. Nc3 ) 3. d4
+{ Scotch. Challenge the center before Black castles. If the pawn takes, develop the bishop first. }
+3... exd4 ( 3... d6 4. Bc4 exd4 ( 4... Bg4 5. h3 Bxf3 6. Qxf3 ) ( 4... Nf6 5. d5 ) ( 4... h6
+5. dxe5 ) 5. c3 dxc3 ( 5... Nf6 6. O-O Be7 7. Nxd4 Nxe4 8. Nxc6 ) 6. Nxc3 Nf6 ( 6... Bg4 7.
+Qb3 ) 7. Qb3 Qd7 8. Be2 ) ( 3... Nf6 4. dxe5 Nxe4 5. Bc4 Bc5 6. Qd5 ) ( 3... f6 4. dxe5 fxe5
+( 4... Nxe5 5. Nxe5 ) 5. Bc4 ) ( 3... Nxd4 4. Nxd4 exd4 5. Qxd4 ) ( 3... Bb4+ 4. c3 Ba5 5. d5
+) ( 3... Bd6 4. c3 ) ( 3... d5 4. Nxe5 ) 4. Bc4
+{ Scotch Gambit. Leave the pawn on d4 temporarily. Count defenders of d5 before calculating a check on f7. }
+4... Bc5 ( 4... Nf6 5. e5
+{ Gain time against the knight. Calculate the counterblow d5 against your bishop. } 5... d5 (
+5... Ng4 6. O-O Ngxe5 7. Nxe5 Nxe5 8. Re1 Qe7 ( 8... d6 9. f4 ) 9. f4 ) ( 5... Ne4 6. O-O Bc5
+7. Re1 Nxf2 8. Kxf2 h6 9. Nbd2 ) ( 5... Qe7 6. O-O
+{ If the queen stays on the e-file, the rook can attack it after the center clears. } 6...
+Ng4 7. Bf4 d6 8. exd6 ) ( 5... Ng8 6. O-O d5 7. exd6 Qxd6 8. b4 ) 6. Bb5
+{ Pin the c6 knight. Black has hit your bishop, so deal with that before recovering the pawn. }
+6... Ne4 7. Nxd4
+{ Recover the pawn with the knight and watch the counterattack on c3 or f2. Compare the Black Scotch module. }
+7... Bd7 ( 7... Bc5 8. O-O O-O 9. Bxc6 bxc6 10. Be3 f6 11. Nxc6 ) 8. Bxc6 bxc6 9. O-O Bc5 10.
+f3 ) ( 4... Bb4+ 5. c3 dxc3 6. bxc3
+{ The b-pawn recaptures with tempo on the bishop. Recheck the fork if the bishop retreats to c5. }
+6... Bc5 ( 6... Ba5 7. O-O Bb6 8. a4 d6 9. Qb3 ) 7. Bxf7+ Kxf7 8. Qd5+ Kf8 9. Qxc5+ Qe7 10.
+Qe3 ) ( 4... d6 5. c3 dxc3 ( 5... Nf6 6. O-O Be7 7. Nxd4 Nxe4 8. Nxc6 ) 6. Nxc3 Nf6 ( 6...
+Bg4 7. Qb3 ) 7. Qb3 Qd7 8. Be2 ) ( 4... h6 5. c3
+{ Attack d4. If the pawn takes, develop with Nxc3. There is no loose bishop on c5 yet. } 5...
+dxc3 ( 5... Nf6 6. O-O
+{ Castle before opening more lines. If Nxe4, inspect the pressure on b7 and f7. } 6... dxc3
+7. Nxc3 d6 8. Qb3 Qd7 9. Rd1 ) ( 5... d3 6. O-O d6 7. Bxd3 g6 8. Re1 ) ( 5... d6 6. cxd4 Nf6
+7. Nc3 Be7 8. Bd3 ) 6. Nxc3 Bb4 ( 6... d6 7. O-O ) ( 6... Nf6 7. Qb3 Qe7 8. O-O Na5 9. Qb5 )
+( 6... Bc5 7. Bxf7+ Kxf7 8. Qd5+ Kf8 ( 8... Ke8 9. Qxc5 ) 9. Qxc5+ ) 7. O-O Bxc3 8. bxc3 d6
+9. Nd4 ) ( 4... Be7 5. c3 dxc3 6. Nxc3 d6 7. Qb3 Na5 ( 7... Nh6 8. Bxh6 ) 8. Bxf7+ Kf8 9. Qa4
+) ( 4... Qf6 5. O-O d6 6. c3 Bg4 7. Qb3 ) ( 4... f6 5. Nxd4 Nge7 6. Nc3 Nxd4 7. Qxd4 ) 5. c3
+{ If the pawn takes, the bishop on c5 gives you a second target. Watch the knight on g8. }
+5... dxc3 ( 5... Nf6 6. e5
+{ The f6 knight now covers d5. Drive it away. A premature bishop sacrifice would lose the queen after Qd5+ Nxd5. }
+6... d5 7. Bb5 Ne4 8. cxd4 Bb6 9. Nc3 O-O 10. h3 ) ( 5... d6 6. cxd4 Bb6 7. O-O Bg4 8. Bb5
+Bxf3 9. gxf3 ) ( 5... Bb6 6. cxd4 d6 7. O-O Bg4 8. Bb5 Bxf3 9. gxf3 ) ( 5... h6 6. cxd4 Bb6
+7. d5 Nce7 8. a4 ) 6. Bxf7+
+{ The knight has not reached f6. Draw the king to f7 and fork king and bishop on d5. } 6...
+Kxf7 7. Qd5+
+{ Check along d5-e6-f7 while hitting c5. Follow the king before collecting the bishop. } 7...
+Ke8 ( 7... Kf8 8. Qxc5+ d6 9. Qe3 c2 10. Na3 ) 8. Qh5+
+{ Gain another tempo and provoke g6. The c5 bishop remains loose. } 8... g6 9. Qxc5
+{ The combination is over. Check the pawn on c3 and get your remaining pieces into play. }
+9... cxb2 ( 9... d6 10. Qb5 ) 10. Bxb2 *
