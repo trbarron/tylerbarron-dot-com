@@ -59,6 +59,7 @@ export const unreachable = (file) => UNREACHABLE.some((re) => re.test(file));
 
 // Only known owners can narrow a run. Keep shared imports above directory rules.
 const owners = new Map([
+  ['beyondTheBook', 'beyond-the-book'],
   ['blunderWatch', 'blunder-watch'],
   ['bookClub', 'book-club'],
   ['chesserGuesser', 'chesser-guesser'],
@@ -71,7 +72,13 @@ function affected(file) {
   if (file === 'app/components/ChesserGuesser/UsernameModal.tsx') return ['blunder-watch', 'chesser-guesser'];
   if (file === 'app/components/MaiaDrills/RunProgress.tsx') return ['maia-drills', 'opening-blitz'];
   if (file === 'app/components/Chessboard.tsx' || file.startsWith('app/utils/chess/'))
-    return ['blunder-watch', 'chesser-guesser', 'maia-drills', 'opening-blitz'];
+    return ['beyond-the-book', 'blunder-watch', 'chesser-guesser', 'maia-drills', 'opening-blitz'];
+  // Beyond the Book reads Opening Blitz's repertoires and reuses its move pickers.
+  if (
+    /^app\/utils\/openingBlitz\/(deviation|pgnTree|reviews|scheduler|stats|storage|types)\.ts$/.test(file) ||
+    /^app\/components\/OpeningBlitz\/(Promotions|Segmented)\.tsx$/.test(file)
+  )
+    return ['beyond-the-book', 'opening-blitz'];
   if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
   if (
     /^app\/hooks\/use(BlitzEngines|BlitzRunLog|OpeningBlitz|OpeningNames|Leaderboard|Repertoires|RepertoireStats|Study)\.ts$/.test(

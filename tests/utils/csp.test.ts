@@ -21,6 +21,7 @@ describe('contentSecurityPolicy', () => {
       '/Marginal-Maia-Mentor',
       '/opening-blitz',
       '/Opening-Blitz/',
+      '/beyond-the-book',
     ]) {
       expect(scriptSrc(path), path).toContain("'unsafe-eval'");
     }

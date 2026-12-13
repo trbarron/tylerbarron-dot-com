@@ -1,4 +1,18 @@
 {
+  "beyond-the-book": {
+    "arrows": [
+      [
+        "c5",
+        "c3",
+        "green"
+      ]
+    ],
+    "fen": "r1bqk2r/ppppn2p/2n3p1/2Q5/4P3/2p2N2/PP3PPP/RNB1K2R w KQ - 1 10",
+    "path": "/beyond-the-book",
+    "tagline": "Play on against Maia where your preparation ends",
+    "theme": "chess",
+    "title": "Beyond the Book"
+  },
   "blunder-watch": {
     "arrows": [
       [
