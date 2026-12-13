@@ -5,6 +5,7 @@ import { useRepertoireStats } from '~/hooks/useRepertoireStats';
 import { useReviewCards } from '~/hooks/useStudy';
 import { useNow } from '~/hooks/useNow';
 import { dueKeys, localDay, REVIEW_LIMIT } from '~/utils/openingBlitz/reviews';
+import { isForcedStart } from '~/utils/openingBlitz/stats';
 import { buildIndex, pathTo, type DrillIndex } from '~/utils/openingBlitz/scheduler';
 import { moveNumber, pickStudyStart, studyStarts, type StudyPlan } from '~/utils/openingBlitz/study';
 import type { RepertoireStore } from '~/utils/openingBlitz/storage';
@@ -28,11 +29,21 @@ export default function StudySettings({ index, disabled, store, onStart }: Props
   const { starts, deepest, limited } = useMemo(() => studyStarts(index, number), [index, number]);
   const valid = Number.isSafeInteger(number) && number >= first;
   const count = valid && !disabled ? starts.length : 0;
-  const due = useMemo(() => dueKeys(cards ?? [], day, stats ?? {}), [cards, day, stats]);
+  // Cards for the forced first move may predate the rule that stopped making them.
+  const due = useMemo(
+    () =>
+      dueKeys(
+        (cards ?? []).filter((c) => !isForcedStart(rep, c.key)),
+        day,
+        stats ?? {},
+      ),
+    [rep, cards, day, stats],
+  );
   const old = useMemo(() => {
     const scheduled = new Set(cards?.map((c) => c.key));
     return Object.keys(stats ?? {}).filter(
-      (k) => !scheduled.has(k) && rep.nodes[k]?.turn === rep.side && rep.nodes[k].edges.length,
+      (k) =>
+        !scheduled.has(k) && !isForcedStart(rep, k) && rep.nodes[k]?.turn === rep.side && rep.nodes[k].edges.length,
     );
   }, [rep, cards, stats]);
   const start = () => {

@@ -40,13 +40,13 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - **Import PGN** with the pasted text → "1 lines · 3 positions".
 - The rules line "5 s per move · 3 strikes" and the **Leaderboard** show; **Weight replies by Elo** is checked. Uncheck it, **Start drill** → the shot clock and "Your move".
 - Play e2–e4, g1–f3, f1–b5 by clicking squares → the moves show `1 e4 e5` (a list in the side panel on desktop, a strip under the board on a phone; the journey reads whichever is visible), the comment "Develop", then "Score 3" and "Streak 3". The opening name goes "King's Pawn Game" → "King's Knight Opening: Normal Variation" → "Ruy Lopez".
-- The next line starts at move 1; play d2–d4 → "Missed — try e4", "2 of 3 strikes left", "Play the green move to go on."
-- Play e2–e4 → the line goes on; the score stays at 3.
+- The next line starts at move 1; play e2–e4 → "Score 4", then d2–d4 → "Missed — try Nf3", "2 of 3 strikes left", "Play the green move to go on." (The miss is at move 2 because a one-move book's 1.e4 is left out of progress and reviews.)
+- Play g1–f3 → the line goes on; the score stays at 4.
 - **End run** → **Run over**, **Personal best**, **Missed positions** with "You: d4".
-- The leaderboard shows "All players: …" and the hint "Adds this run to your total. Use the same name on other devices." (the run has posted). Save a fresh username → "Playing as …", its row shows 3, the field is gone, and Redis has `openingBlitz:totals` 3 for it.
-- **Practice misses** → "Untimed"; play e4 → **Practice done**, "1 / 1".
-- **Progress** → "3/3" positions practised; Weakest positions shows "Book: e4 · 1 of last 2 right". **Download data** → a JSON file with both runs and all 5 answers (the timed run's four, then the practice e4 with no time). **Practice these** → "Untimed".
-- Forget the saved player and reload (a second device), enter the same username in capitals → "Playing as" the original spelling, and its row still shows 3.
+- The leaderboard shows "All players: …" and the hint "Adds this run to your total. Use the same name on other devices." (the run has posted). Save a fresh username → "Playing as …", its row shows 4, the field is gone, and Redis has `openingBlitz:totals` 4 for it.
+- **Practice misses** → "Untimed"; play Nf3 → **Practice done**, "1 / 1".
+- **Progress** → "2/2" positions practised (the forced 1.e4 isn't counted); Weakest positions shows "Book: Nf3 · 1 of last 2 right". **Download data** → a JSON file with both runs and all 6 answers (the timed run's five, 1.e4 included, then the practice Nf3 with no time). **Practice these** → "Untimed".
+- Forget the saved player and reload (a second device), enter the same username in capitals → "Playing as" the original spelling, and its row still shows 4.
 
 `type-notation` (same PGN):
 

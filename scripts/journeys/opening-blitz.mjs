@@ -97,7 +97,8 @@ export default {
           const req = indexedDB.open('opening-blitz-db', 2);
           req.onupgradeneeded = () => {
             const stats = req.result.createObjectStore('stats', { keyPath: 'repertoireId' });
-            const key = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+            // After 1.e4 e5: the forced 1.e4 itself isn't counted in Progress.
+            const key = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -';
             stats.put({
               repertoireId: 'starter-2027-white',
               stats: { [key]: { seen: 4, missed: 1, avgMs: 1500, recent: [null, 1000, 1500, 2000] } },
@@ -205,18 +206,23 @@ export default {
       });
 
       await step('A wrong move costs a strike and shows the book move', async () => {
-        // The next line starts from move 1 again.
+        // The next line starts from move 1 again. The miss is at move 2: a one-move
+        // book's 1.e4 is left out of progress.
         await expect(strip).toHaveText('');
+        await move(page, expect, 'e2', 'e4');
+        await expect(page.getByText('Score 4', { exact: true })).toBeVisible();
+        // Wait for the reply: a click while it lands becomes a premove.
+        await expect(strip).toHaveText(/1\.?\s*e4\s*e5/);
         await move(page, expect, 'd2', 'd4');
-        await expect(page.getByText('Missed — try e4')).toBeVisible();
+        await expect(page.getByText('Missed — try Nf3')).toBeVisible();
         await expect(page.getByLabel('2 of 3 strikes left')).toBeVisible();
         await expect(page.getByText('Play the green move to go on.')).toBeVisible();
       });
 
       await step('Playing the shown move goes on without a point', async () => {
-        await move(page, expect, 'e2', 'e4');
-        await expect(strip).toHaveText(/1\.?\s*e4\s*e5/);
-        await expect(page.getByText('Score 3', { exact: true })).toBeVisible();
+        await move(page, expect, 'g1', 'f3');
+        await expect(strip).toHaveText(/2\.?\s*Nf3\s*Nc6/);
+        await expect(page.getByText('Score 4', { exact: true })).toBeVisible();
       });
 
       await step('End run: the summary lists the miss', async () => {
@@ -234,15 +240,15 @@ export default {
         await page.getByLabel('Username', { exact: true }).fill(name);
         await page.getByRole('button', { name: 'Save username' }).click();
         await expect(page.getByText(`Playing as ${name}`)).toBeVisible();
-        await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('3');
+        await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('4');
         await expect(page.getByLabel('Username', { exact: true })).toHaveCount(0);
-        expect(await redis.zscore('openingBlitz:totals', name)).toBe('3');
+        expect(await redis.zscore('openingBlitz:totals', name)).toBe('4');
       });
 
       await step('Practice misses: the missed position again, untimed', async () => {
         await page.getByRole('button', { name: 'Practice misses' }).click();
         await expect(page.getByText('Untimed')).toBeVisible();
-        await move(page, expect, 'e2', 'e4');
+        await move(page, expect, 'g1', 'f3');
         await expect(page.getByRole('heading', { name: 'Practice done' })).toBeVisible();
         await expect(page.getByText('1 / 1')).toBeVisible();
       });
@@ -250,12 +256,12 @@ export default {
       await step('Progress: positions practised and the weakest one', async () => {
         await page.getByRole('button', { name: 'Progress' }).click();
         await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
-        // Three positions to find in the line, all practised in the timed run.
-        await expect(page.getByText('3/3', { exact: true })).toBeVisible();
+        // Two positions to find after the forced 1.e4, both practised in the timed run.
+        await expect(page.getByText('2/2', { exact: true })).toBeVisible();
         const weakest = page
           .locator('section')
           .filter({ has: page.getByRole('heading', { name: 'Weakest positions' }) });
-        await expect(weakest).toContainText('Book: e4 · 1 of last 2 right');
+        await expect(weakest).toContainText('Book: Nf3 · 1 of last 2 right');
       });
 
       await step('Download data: every run and answer', async () => {
@@ -264,20 +270,22 @@ export default {
           page.getByRole('button', { name: 'Download data' }).click(),
         ]);
         const data = JSON.parse(await readFile(await download.path(), 'utf8'));
-        // The timed run (e4, Nf3, Bb5, then d4 for e4) and Practice misses (e4, untimed).
+        // The timed run (e4, Nf3, Bb5, then e4 and d4 for Nf3) and Practice misses (Nf3, untimed).
+        // The log keeps every answer, the forced 1.e4 included.
         expect(data.runs.map((r) => [r.timed, r.result?.correct, r.result?.attempts])).toEqual([
-          [true, 3, 4],
+          [true, 4, 5],
           [false, 1, 1],
         ]);
         expect(data.answers.map((a) => `${a.played}:${a.outcome}`)).toEqual([
           'e4:right',
           'Nf3:right',
           'Bb5:right',
-          'd4:wrong',
           'e4:right',
+          'd4:wrong',
+          'Nf3:right',
         ]);
-        expect(data.answers[3]).toMatchObject({ moves: [], book: ['e4'], points: 0 });
-        expect(data.answers[4].ms).toBeNull();
+        expect(data.answers[4]).toMatchObject({ moves: ['e4', 'e5'], book: ['Nf3'], points: 0 });
+        expect(data.answers[5].ms).toBeNull();
       });
 
       await step('Practice these: the weakest positions, untimed', async () => {
@@ -292,7 +300,7 @@ export default {
         await page.getByLabel('Username', { exact: true }).fill(name.toUpperCase());
         await page.getByRole('button', { name: 'Save username' }).click();
         await expect(page.getByText(`Playing as ${name}`)).toBeVisible();
-        await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('3');
+        await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('4');
       });
     },
 
