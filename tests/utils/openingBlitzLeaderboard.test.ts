@@ -19,6 +19,7 @@ describe('parseRun', () => {
 
   it.each([
     ['not an object', null],
+    ['bad run id', { score: 1, correct: 1, attempts: 1, runId: 'bad' }],
     ['no answers', { score: 0, correct: 0, attempts: 0 }],
     ['more right than asked', { score: 3, correct: 3, attempts: 2 }],
     ['more points than the multiplier allows', { score: 11, correct: 5, attempts: 5 }],

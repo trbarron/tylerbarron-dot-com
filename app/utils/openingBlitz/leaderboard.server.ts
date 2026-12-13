@@ -37,16 +37,19 @@ export interface RunPost {
   score: number;
   correct: number;
   attempts: number;
+  runId?: string;
 }
 
 /** A run's numbers, if a real run could have them. */
 export function parseRun(body: unknown): RunPost | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { score, correct, attempts } = body as Record<string, unknown>;
+  const { score, correct, attempts, runId } = body as Record<string, unknown>;
   if (!count(score) || !count(correct) || !count(attempts)) return null;
   if (attempts < 1 || attempts > MAX_ATTEMPTS || correct > attempts) return null;
   if (score > maxScore(correct)) return null;
-  return { score, correct, attempts };
+  // Older tabs post without an id.
+  if (runId !== undefined && (typeof runId !== 'string' || !/^[A-Za-z0-9_-]{12,64}$/.test(runId))) return null;
+  return { score, correct, attempts, runId };
 }
 
 export async function usernameFor(redis: Redis, token: string): Promise<string | null> {
@@ -72,17 +75,41 @@ export async function claimUsername(
   return { token };
 }
 
-/** Add a run to the totals. Without a username, returns an id to credit it by later. */
+// The receipt and increments must commit together. A retry after a lost
+// response returns the original claim id, even for concurrent requests.
+const RECORD_RUN = `
+local receipt = redis.call('GET', KEYS[1])
+if receipt then return receipt end
+redis.call('INCRBY', KEYS[2], ARGV[1])
+redis.call('INCR', KEYS[3])
+if tonumber(ARGV[1]) > 0 then
+  if ARGV[2] ~= '' then
+    redis.call('ZINCRBY', KEYS[4], ARGV[1], ARGV[2])
+  else
+    redis.call('SET', KEYS[5], ARGV[1], 'EX', ARGV[4])
+  end
+end
+redis.call('SET', KEYS[1], ARGV[3], 'EX', ARGV[4])
+return ARGV[3]
+`;
+
 export async function recordRun(redis: Redis, username: string | null, run: RunPost): Promise<{ unclaimed?: string }> {
-  const tx = redis.multi().incrby(KEYS.total, run.score).incr(KEYS.runs);
-  if (username && run.score > 0) tx.zincrby(KEYS.totals, run.score, username);
-  let unclaimed: string | undefined;
-  if (!username && run.score > 0) {
-    unclaimed = randomBytes(12).toString('base64url');
-    tx.set(KEYS.unclaimed(unclaimed), run.score, 'EX', UNCLAIMED_TTL_SECONDS);
-  }
-  await tx.exec();
-  return unclaimed ? { unclaimed } : {};
+  const id = run.runId ?? randomBytes(16).toString('base64url');
+  const claim = !username && run.score > 0 ? randomBytes(12).toString('base64url') : '';
+  const receipt = await redis.eval(
+    RECORD_RUN,
+    5,
+    `openingBlitz:receipt:${username ?? ''}:${id}`,
+    KEYS.total,
+    KEYS.runs,
+    KEYS.totals,
+    KEYS.unclaimed(claim),
+    run.score,
+    username ?? '',
+    claim,
+    UNCLAIMED_TTL_SECONDS,
+  );
+  return typeof receipt === 'string' && receipt ? { unclaimed: receipt } : {};
 }
 
 export async function standings(redis: Redis, username: string | null): Promise<Standings> {

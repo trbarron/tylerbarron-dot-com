@@ -369,6 +369,7 @@ export function playerMoved(
   opts: RunOptions,
   now: number,
 ): RunState {
+  if (state.deadline !== null && now >= state.deadline) return timedOut(state, rep);
   if (state.status === 'deviation') {
     // The reply stays on the board while Stockfish checks it.
     const line: LineState = {
@@ -473,6 +474,7 @@ function offBookMiss(state: RunState, played: string, book: string[]): MissRecor
 
 /** The player called "Out of book": +2 after a real deviation, a strike while still in book. */
 export function calledOutOfBook(state: RunState, rep: Repertoire, now: number): RunState {
+  if (state.deadline !== null && now >= state.deadline) return timedOut(state, rep);
   if (state.status === 'player') return missInBook(state, rep, 'Out of book', 'Still in book', now);
   if (state.status !== 'deviation') return state;
   const { points, ...scored } = rightAnswer(state, 2);

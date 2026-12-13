@@ -160,3 +160,7 @@ describe('formatLine', () => {
     expect(formatLine(START_FEN, [])).toBe('');
   });
 });
+
+it('rejects an unmatched closing brace instead of stalling the tokenizer', () => {
+  expect(() => parsePgn('1. e4\n} *')).toThrow('Line 2: unexpected }');
+});

@@ -15,7 +15,7 @@
  *
  *   --mask       extra volatile-region selector; repeat for multiple regions
  *   --no-masks   include volatile values for debugging
- *   --scenario   named multi-page fixture suite (book-club); captures all states
+ *   --scenario   named multi-page fixture suite (book-club or opening-blitz); captures all states
  *   --route      page path (default /)
  *   --prod       production origin (default https://tylerbarron.com)
  *   --local      local origin (default http://localhost:5173)
@@ -149,6 +149,7 @@ try {
         if (!response?.ok() && !missingBefore)
           throw new Error(`${name} page returned HTTP ${response?.status() ?? 'unknown'}`);
         await readyForCapture(page, capture.readySelector ?? config.readySelector);
+        await capture.setup?.(page);
         for (const selector of capture.steps ?? []) await page.locator(selector).click();
         if (name === 'after') {
           for (const selector of capture.afterSteps ?? []) await page.locator(selector).click();
@@ -316,7 +317,7 @@ async function postComment() {
         sections.push(block);
       }
     }
-    const body = `${MARKER}\n## Screenshots\n\n${scenario ? 'Production vs. this branch, identical synthetic data and browser sessions. API responses are intercepted; no production polls or votes are created.' : 'Production vs. this branch, live data.'} Made by \`npm run pr-screenshots\`; re-running it updates this comment.\n\n${sections.join('\n\n')}\n`;
+    const body = `${MARKER}\n## Screenshots\n\n${scenario ? 'Production vs. this branch, identical synthetic data and browser sessions. API responses are intercepted; no production data is written.' : 'Production vs. this branch, live data.'} Made by \`npm run pr-screenshots\`; re-running it updates this comment.\n\n${sections.join('\n\n')}\n`;
 
     const comments = JSON.parse(
       run('gh', ['api', `repos/${repo.nameWithOwner}/issues/${pr.number}/comments`, '--paginate']),

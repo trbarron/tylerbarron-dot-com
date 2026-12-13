@@ -38,15 +38,26 @@ export async function fetchStandings(username: string | null): Promise<Standings
   return json(await fetch(`/api/openingBlitz/leaderboard${query}`));
 }
 
-const post = (path: string, body: unknown) =>
-  fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const post = (path: string, body: unknown, signal?: AbortSignal) =>
+  fetch(path, { signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** Post a finished timed run. Returns an id to credit it by if the browser has no username yet. */
-export async function postRun(player: Player | null, result: RunResult): Promise<{ unclaimed?: string }> {
+export async function postRun(
+  player: Player | null,
+  result: Pick<RunResult, 'score' | 'correct' | 'attempts'>,
+  runId: string,
+): Promise<{ unclaimed?: string }> {
   const { score, correct, attempts } = result;
-  const res = await post('/api/openingBlitz/run', { score, correct, attempts, token: player?.token });
+  const res = await post(
+    '/api/openingBlitz/run',
+    { score, correct, attempts, runId, token: player?.token },
+    AbortSignal.timeout(15000),
+  );
   // The server no longer knows this browser's token: forget it, so a username can be chosen again.
-  if (res.status === 401 && player) savePlayer(null);
+  if (res.status === 401 && player) {
+    savePlayer(null);
+    return postRun(null, result, runId);
+  }
   return json(res);
 }
 

@@ -113,12 +113,10 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   const engineReady = engineStatus === 'ready' || engineStatus === 'off' || engineStatus === 'failed';
   const [state, setState] = useState<RunState | null>(null);
 
+  const outOfBookEnabled = timed && config.deviations && engineStatus === 'ready';
   const nextLine = (s: RunState): RunState => {
     const rootFen = rep.nodes[rep.rootKey].fen;
-    const deviateAt =
-      timed && config.deviations && engineStatus === 'ready' && Math.random() < DEVIATION_RATE
-        ? Math.floor(Math.random() * 3)
-        : null;
+    const deviateAt = outOfBookEnabled && Math.random() < DEVIATION_RATE ? Math.floor(Math.random() * 3) : null;
     let start: LineStart;
     if (review) {
       const key = review[s.linesCompleted];
@@ -274,8 +272,10 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   }, [status, line, missed]);
 
   /** A move from the board or typed, in UCI with its SAN. */
-  const playMove = (uci: string, san: string) =>
-    setState((s) => (s ? playerMoved(s, rep, { uci, san }, opts, Date.now()) : s));
+  const playMove = (uci: string, san: string) => {
+    const now = Date.now();
+    setState((s) => (s ? playerMoved(s, rep, { uci, san }, opts, now) : s));
+  };
 
   /** A move on the board, from-square to to-square (promotions become queens). */
   const move = (from: string, to: string) => {
@@ -291,8 +291,9 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
 
   /** "Out of book": right after a deviation, a strike while still in book. */
   const callOutOfBook = () => {
-    if (!state || !config.deviations || !timed) return;
-    if (state.status === 'deviation') {
+    if (!state || !outOfBookEnabled) return;
+    const now = Date.now();
+    if (state.status === 'deviation' && state.deadline !== null && now < state.deadline) {
       const { fen } = state.line;
       void engines.current?.scores(fen).then((scores) => {
         const best = scores && topMove(scores);
@@ -300,7 +301,7 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
       });
     }
     if (state.status === 'deviation' || state.status === 'player') {
-      setState((s) => (s ? calledOutOfBook(s, rep, Date.now()) : s));
+      setState((s) => (s ? calledOutOfBook(s, rep, now) : s));
     }
   };
 
@@ -315,6 +316,6 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
     playMove,
     callOutOfBook,
     stop,
-    outOfBookEnabled: timed && config.deviations,
+    outOfBookEnabled,
   };
 }
