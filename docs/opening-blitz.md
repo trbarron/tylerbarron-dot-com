@@ -103,7 +103,7 @@ export interface Repertoire {
 - **Per-move shot clock:** a fixed `5 s`. The clock starts as soon as the opponent's move finishes animating and resets to full on every correct move.
 - **3 strikes:** a wrong move or a shot-clock expiration costs **1 strike** and resets the current streak. The run ends on the **3rd strike** (or when the player clicks **End run**).
 - **Scoring:** `+1` per correct repertoire move, times a **streak multiplier**: `×1` for the first 5 right in a row, `×2` for the next 5, and so on up to `×5` (from the 21st in a row). A miss resets it with the streak. Out-of-book calls (`+2`) and good off-book replies (`+1`) are multiplied too. The summary also shows lines completed, longest streak, accuracy `%` and median ms/move.
-- **Leaderboard:** every finished timed run adds its points to an all-players total; a player who has chosen a username also adds them to their own total, ranked on a shared leaderboard. A username is chosen once (case-insensitive, unique) and can't be changed; choosing one right after a run credits that run.
+- **Leaderboard:** every finished timed run adds its points to an all-players total; a player who has chosen a username also adds them to their own total, ranked on a shared leaderboard. Usernames are case-insensitive and can't be renamed. Entering a name already in use signs this browser in to it (keeping the first spelling), so one player can use several devices; anyone who types a name can add points to it. Choosing one right after a run credits that run.
 
 ### Start point
 

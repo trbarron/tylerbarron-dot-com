@@ -1,5 +1,6 @@
 // POST /api/openingBlitz/player  { username, unclaimed? } → { username, token }
-// Claims a username for good. `unclaimed` credits a run posted just before.
+// Uses a username in this browser, claiming it if it's new; another device can
+// enter the same name. `unclaimed` credits a run posted just before.
 
 import type { ActionFunctionArgs } from 'react-router';
 import { claimUsername, validUsername } from '~/utils/openingBlitz/leaderboard.server';
@@ -26,9 +27,7 @@ export async function action({ request }: ActionFunctionArgs) {
     );
   }
   try {
-    const claimed = await claimUsername(getRedisClient(), username, unclaimed);
-    if (!claimed) return Response.json({ error: 'That username is taken.' }, { status: 409 });
-    return Response.json({ username, token: claimed.token });
+    return Response.json(await claimUsername(getRedisClient(), username, unclaimed));
   } catch (error) {
     console.error('Opening Blitz username claim failed:', error);
     return Response.json({ error: 'Couldn’t save the username.' }, { status: 500 });

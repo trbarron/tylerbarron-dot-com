@@ -38,17 +38,17 @@ beforeEach(() => {
 
 describe('POST /api/openingBlitz/player', () => {
   it('claims a free username', async () => {
-    mocks.claimUsername.mockResolvedValue({ token: TOKEN });
+    mocks.claimUsername.mockResolvedValue({ username: 'ann_1', token: TOKEN });
     const res = await player(post('/api/openingBlitz/player', { username: 'ann_1', unclaimed: 'x' }));
     expect(await res.json()).toEqual({ username: 'ann_1', token: TOKEN });
     expect(mocks.claimUsername).toHaveBeenCalledWith({}, 'ann_1', 'x');
   });
 
-  it('refuses a taken one', async () => {
-    mocks.claimUsername.mockResolvedValue(null);
+  it('signs another browser in to a name in use, with its first spelling', async () => {
+    mocks.claimUsername.mockResolvedValue({ username: 'Ann', token: TOKEN });
     const res = await player(post('/api/openingBlitz/player', { username: 'ann' }));
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ error: 'That username is taken.' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ username: 'Ann', token: TOKEN });
   });
 
   it('refuses a bad one before touching Redis', async () => {

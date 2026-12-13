@@ -77,7 +77,7 @@ export default {
         } finally {
           release();
         }
-        await expect(page.getByText('Adds this run to your total. Can’t be changed.')).toBeVisible();
+        await expect(page.getByText('Adds this run to your total. Use the same name on other devices.')).toBeVisible();
       });
     },
 
@@ -166,6 +166,7 @@ export default {
     'paste-and-drill': async ({ page, step, open, expect, redis }) => {
       // The moves: a list in the side panel on desktop, a strip under the board on a phone.
       const strip = page.locator('[aria-label="Moves"]:visible');
+      const name = newUsername();
 
       await step('Paste a PGN and import it as White', async () => {
         await open();
@@ -229,8 +230,7 @@ export default {
       await step('The run counts for all players; a username claims it', async () => {
         await expect(page.getByText(/^All players: \d/)).toBeVisible();
         // The run has posted once the form offers to add it.
-        await expect(page.getByText('Adds this run to your total. Can’t be changed.')).toBeVisible();
-        const name = newUsername();
+        await expect(page.getByText('Adds this run to your total. Use the same name on other devices.')).toBeVisible();
         await page.getByLabel('Username', { exact: true }).fill(name);
         await page.getByRole('button', { name: 'Save username' }).click();
         await expect(page.getByText(`Playing as ${name}`)).toBeVisible();
@@ -283,6 +283,16 @@ export default {
       await step('Practice these: the weakest positions, untimed', async () => {
         await page.getByRole('button', { name: 'Practice these' }).click();
         await expect(page.getByText('Untimed')).toBeVisible();
+      });
+
+      await step('Another device can use the same username', async () => {
+        // A browser with no saved player, as on a second device.
+        await page.evaluate(() => localStorage.removeItem('openingBlitz:player'));
+        await page.reload();
+        await page.getByLabel('Username', { exact: true }).fill(name.toUpperCase());
+        await page.getByRole('button', { name: 'Save username' }).click();
+        await expect(page.getByText(`Playing as ${name}`)).toBeVisible();
+        await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('3');
       });
     },
 

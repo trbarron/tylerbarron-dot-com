@@ -12,7 +12,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
 - **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions**, **Practice these** and **Download data** (the run and answer log as JSON). `paste-and-drill`.
-- **Leaderboard**: the all-players total, top totals, and **Username** (saved once; right after a run it credits that run). `paste-and-drill`. A taken username (HTTP 409) is covered by `tests/api/openingBlitz.test.ts` and `tests/integration/openingBlitzLeaderboard.test.ts`: the journey runner counts any 4xx as a failure.
+- **Leaderboard**: the all-players total, top totals, and **Username** (no rename; right after a run it credits that run; another browser can enter the same name, in any case, and shares its total). `paste-and-drill`.
 - **Study** (start at a move, try again, **Show move**, **Review line**, **Retry position**) and **Due review** the next day (a faked clock): `study`. Scheduling rules, starting moves in the starter books, transpositions and time zones: `tests/utils/openingBlitzStudy.test.ts`.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
 - Lichess Study import, rename, replace PGN, delete of an imported PGN: not covered. Migration from the previous database and deleting and reloading a starter are covered by `upgrade-progress`.
@@ -42,9 +42,10 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - The next line starts at move 1; play d2–d4 → "Missed — try e4", "2 of 3 strikes left", "Play the green move to go on."
 - Play e2–e4 → the line goes on; the score stays at 3.
 - **End run** → **Run over**, **Personal best**, **Missed positions** with "You: d4".
-- The leaderboard shows "All players: …" and the hint "Adds this run to your total. Can’t be changed." (the run has posted). Save a fresh username → "Playing as …", its row shows 3, the field is gone, and Redis has `openingBlitz:totals` 3 for it.
+- The leaderboard shows "All players: …" and the hint "Adds this run to your total. Use the same name on other devices." (the run has posted). Save a fresh username → "Playing as …", its row shows 3, the field is gone, and Redis has `openingBlitz:totals` 3 for it.
 - **Practice misses** → "Untimed"; play e4 → **Practice done**, "1 / 1".
 - **Progress** → "3/3" positions practised; Weakest positions shows "Book: e4 · 1 of last 2 right". **Download data** → a JSON file with both runs and all 5 answers (the timed run's four, then the practice e4 with no time). **Practice these** → "Untimed".
+- Forget the saved player and reload (a second device), enter the same username in capitals → "Playing as" the original spelling, and its row still shows 3.
 
 `type-notation` (same PGN):
 
