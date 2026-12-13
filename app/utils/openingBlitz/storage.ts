@@ -5,6 +5,7 @@
 // and best scores are small and go in localStorage. Without IndexedDB (some
 // private modes) everything lives in memory for the session.
 
+import { updateStat } from './stats';
 import { storageChanged } from '~/hooks/useStoredValue';
 import {
   DEFAULT_CONFIG,
@@ -12,6 +13,7 @@ import {
   ELO_MIN,
   type AnswerLog,
   type DrillConfig,
+  type PositionStat,
   type PositionStats,
   type Repertoire,
   type RunLog,
@@ -19,9 +21,9 @@ import {
 } from './types';
 
 const DB_NAME = 'opening-blitz-db';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const REPERTOIRES = 'repertoires';
-const STATS = 'stats';
+const STATS = 'positionStats';
 const RUNS = 'runs';
 const ANSWERS = 'answers';
 const BY_REPERTOIRE = 'repertoireId';
@@ -42,10 +44,10 @@ export interface RepertoireStore {
   put(rep: Repertoire): Promise<void>;
   remove(id: string): Promise<void>;
   getStats(id: string): Promise<PositionStats>;
-  putStats(id: string, stats: PositionStats): Promise<void>;
   /** Save a run's log entry (when it starts, and again when it ends). */
   putRun(run: RunLog): Promise<void>;
-  addAnswers(run: Pick<RunLog, 'id' | 'repertoireId'>, answers: AnswerLog[]): Promise<void>;
+  /** Append one answer and update its timed book stats in the same transaction. */
+  addAnswer(run: Pick<RunLog, 'id' | 'repertoireId' | 'timed'>, answer: AnswerLog): Promise<void>;
   getLog(repertoireId: string): Promise<PracticeLog>;
 }
 
@@ -56,13 +58,37 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
+interface StatRow {
+  repertoireId: string;
+  key: string;
+  stat: PositionStat;
+}
+
+// Versions 1 and 2 stored a whole repertoire's progress in one row.
+// The version-change transaction rolls back both stores if copying fails.
+function upgradeStats(db: IDBDatabase, transaction: IDBTransaction) {
+  const rows = db.createObjectStore(STATS, { keyPath: ['repertoireId', 'key'] });
+  rows.createIndex(BY_REPERTOIRE, 'repertoireId');
+  if (!db.objectStoreNames.contains('stats')) return;
+  const cursor = transaction.objectStore('stats').openCursor();
+  cursor.onsuccess = () => {
+    if (!cursor.result) {
+      db.deleteObjectStore('stats');
+      return;
+    }
+    const { repertoireId, stats } = cursor.result.value as { repertoireId: string; stats: PositionStats };
+    for (const [key, stat] of Object.entries(stats)) rows.add({ repertoireId, key, stat });
+    cursor.result.continue();
+  };
+}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(REPERTOIRES)) db.createObjectStore(REPERTOIRES, { keyPath: 'id' });
-      if (!db.objectStoreNames.contains(STATS)) db.createObjectStore(STATS, { keyPath: 'repertoireId' });
+      if (!db.objectStoreNames.contains(STATS)) upgradeStats(db, req.transaction!);
       if (!db.objectStoreNames.contains(RUNS)) {
         db.createObjectStore(RUNS, { keyPath: 'id' }).createIndex(BY_REPERTOIRE, 'repertoireId');
       }
@@ -102,8 +128,7 @@ function idbStore(db: IDBDatabase): RepertoireStore {
     async remove(id) {
       const t = tx([REPERTOIRES, STATS, RUNS, ANSWERS], 'readwrite');
       t.objectStore(REPERTOIRES).delete(id);
-      t.objectStore(STATS).delete(id);
-      for (const name of [RUNS, ANSWERS]) {
+      for (const name of [STATS, RUNS, ANSWERS]) {
         const cursor = t.objectStore(name).index(BY_REPERTOIRE).openKeyCursor(IDBKeyRange.only(id));
         cursor.onsuccess = () => {
           if (!cursor.result) return;
@@ -114,23 +139,30 @@ function idbStore(db: IDBDatabase): RepertoireStore {
       await done(t);
     },
     async getStats(id) {
-      const row = (await request(tx([STATS], 'readonly').objectStore(STATS).get(id))) as
-        { stats: PositionStats } | undefined;
-      return row?.stats ?? {};
-    },
-    async putStats(id, stats) {
-      const t = tx([STATS], 'readwrite');
-      t.objectStore(STATS).put({ repertoireId: id, stats });
-      await done(t);
+      const index = tx([STATS], 'readonly').objectStore(STATS).index(BY_REPERTOIRE);
+      const rows = await request<StatRow[]>(index.getAll(id));
+      return Object.fromEntries(rows.map(({ key, stat }) => [key, stat]));
     },
     async putRun(run) {
       const t = tx([RUNS], 'readwrite');
       t.objectStore(RUNS).put(run);
       await done(t);
     },
-    async addAnswers(run, answers) {
-      const t = tx([ANSWERS], 'readwrite');
-      for (const a of answers) t.objectStore(ANSWERS).add({ ...a, runId: run.id, repertoireId: run.repertoireId });
+    async addAnswer(run, answer) {
+      const { repertoireId } = run;
+      const { key, outcome, ms } = answer;
+      const t = tx([ANSWERS, STATS], 'readwrite');
+      t.objectStore(ANSWERS).add({ ...answer, runId: run.id, repertoireId });
+      if (run.timed && answer.kind === 'book') {
+        // Read inside the write transaction so concurrent drills can't
+        // overwrite each other's progress from a stale in-memory snapshot.
+        const rows = t.objectStore(STATS);
+        const previous: IDBRequest<StatRow | undefined> = rows.get([repertoireId, key]);
+        previous.onsuccess = () => {
+          const stat = updateStat(previous.result?.stat, outcome === 'right' ? ms : null);
+          rows.put({ repertoireId, key, stat });
+        };
+      }
       await done(t);
     },
     async getLog(repertoireId) {
@@ -164,10 +196,15 @@ export function memoryStore(): RepertoireStore {
       answers = answers.filter((a) => a.repertoireId !== id);
     },
     getStats: async (id) => stats.get(id) ?? {},
-    putStats: async (id, s) => void stats.set(id, s),
     putRun: async (run) => void runs.set(run.id, run),
-    addAnswers: async (run, more) => {
-      answers.push(...more.map((a) => ({ ...a, runId: run.id, repertoireId: run.repertoireId })));
+    addAnswer: async (run, answer) => {
+      const { repertoireId } = run;
+      answers.push({ ...answer, runId: run.id, repertoireId });
+      if (run.timed && answer.kind === 'book') {
+        const current = stats.get(repertoireId) ?? {};
+        const stat = updateStat(current[answer.key], answer.outcome === 'right' ? answer.ms : null);
+        stats.set(repertoireId, { ...current, [answer.key]: stat });
+      }
     },
     getLog: async (id) => ({
       runs: [...runs.values()].filter((r) => r.repertoireId === id).sort((a, b) => a.startedAt - b.startedAt),

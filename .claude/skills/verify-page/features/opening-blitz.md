@@ -14,7 +14,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions**, **Practice these** and **Download data** (the run and answer log as JSON). `paste-and-drill`.
 - **Leaderboard**: the all-players total, top totals, and **Username** (saved once; right after a run it credits that run). `paste-and-drill`. A taken username (HTTP 409) is covered by `tests/api/openingBlitz.test.ts` and `tests/integration/openingBlitzLeaderboard.test.ts`: the journey runner counts any 4xx as a failure.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
-- Lichess Study import, rename, replace PGN, delete: not covered.
+- Lichess Study import, rename, replace PGN, delete of an imported PGN: not covered. Migration from the previous database and deleting and reloading a starter are covered by `upgrade-progress`.
 - **Maia opponent** (Elo weighting, out-of-book deviations, Stockfish grading): not covered, beyond weighting being checked by default; it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
 
 ## How to get to it (user POV)
