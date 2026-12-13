@@ -5,6 +5,8 @@
 // and best scores are small and go in localStorage. Without IndexedDB (some
 // private modes) everything lives in memory for the session.
 
+import type { SavedGame } from '../beyondTheBook/game';
+import { PAGE, type PracticeEvent } from './practiceLog';
 import { matches, schedule, type ReviewCard } from './reviews';
 import { isForcedAnswer, updateStat } from './stats';
 import { storageChanged } from '~/hooks/useStoredValue';
@@ -22,7 +24,12 @@ import {
 } from './types';
 
 const DB_NAME = 'opening-blitz-db';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
+const CHANGES = 'practiceChanges';
+const GAMES = 'practiceGames';
+const CURSORS = 'practiceCursors';
+type Change = { store: string; key: IDBValidKey };
+export const LOG_CHANGED = 'openingBlitz:logChanged';
 const CARDS = 'reviewCards';
 const REPERTOIRES = 'repertoires';
 const STATS = 'positionStats';
@@ -57,6 +64,9 @@ function shouldSchedule(run: AnswerRun, answer: AnswerLog) {
 export interface RepertoireStore {
   /** False when IndexedDB is unavailable and nothing outlives the tab. */
   persistent: boolean;
+  /** A small journal of local keys. An upload cursor advances only after a server receipt. */
+  changes?(player: string, games: SavedGame[]): Promise<{ events: PracticeEvent[]; cursor: number; more: boolean }>;
+  acknowledge?(player: string, cursor: number): Promise<void>;
   list(): Promise<Repertoire[]>;
   cards(id: string): Promise<ReviewCard[]>;
   enroll(cards: ReviewCard[]): Promise<void>;
@@ -117,6 +127,19 @@ function openDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(ANSWERS)) {
         db.createObjectStore(ANSWERS, { autoIncrement: true }).createIndex(BY_REPERTOIRE, 'repertoireId');
       }
+      if (!db.objectStoreNames.contains(CHANGES)) {
+        const changes = db.createObjectStore(CHANGES, { autoIncrement: true });
+        db.createObjectStore(GAMES);
+        db.createObjectStore(CURSORS);
+        for (const store of [RUNS, ANSWERS]) {
+          const keys = req.transaction!.objectStore(store).openKeyCursor();
+          keys.onsuccess = () => {
+            if (!keys.result) return;
+            changes.add({ store, key: keys.result.primaryKey });
+            keys.result.continue();
+          };
+        }
+      }
     };
     req.onsuccess = () => {
       // Let a newer version of the page in another tab upgrade the database.
@@ -138,6 +161,48 @@ function idbStore(db: IDBDatabase): RepertoireStore {
     });
   return {
     persistent: true,
+    async acknowledge(player, cursor) {
+      const t = tx([CURSORS], 'readwrite');
+      const cursors = t.objectStore(CURSORS);
+      const prev = cursors.get(player);
+      prev.onsuccess = () => cursors.put(Math.max(cursor, prev.result ?? 0), player);
+      await done(t);
+    },
+    async changes(player, games) {
+      const after = (await request(tx([CURSORS], 'readonly').objectStore(CURSORS).get(player))) ?? 0;
+      // Keep opted-in games even after Beyond the Book rolls off its oldest 50.
+      if (games.length) {
+        const write = tx([GAMES, CHANGES], 'readwrite');
+        const saved = write.objectStore(GAMES);
+        for (const game of games) {
+          const key = game.game.id;
+          const prev = saved.getKey(key);
+          prev.onsuccess = () => {
+            if (prev.result !== undefined) return;
+            saved.put(game, key);
+            write.objectStore(CHANGES).add({ store: GAMES, key });
+          };
+        }
+        await done(write);
+      }
+      const read = tx([CHANGES, RUNS, ANSWERS, GAMES], 'readonly');
+      const journal = read.objectStore(CHANGES);
+      const range = IDBKeyRange.lowerBound(after, true);
+      const [keys, changes] = await Promise.all([
+        request(journal.getAllKeys(range, PAGE)),
+        request<Change[]>(journal.getAll(range, PAGE)),
+      ]);
+      const events: PracticeEvent[] = [];
+      const values = await Promise.all(changes.map(({ store, key }) => request(read.objectStore(store).get(key))));
+      for (const [i, data] of values.entries()) {
+        if (!data) continue; // Repertoire removed locally before upload.
+        const { store, key } = changes[i];
+        if (store === RUNS) events.push({ kind: 'run', data });
+        else if (store === GAMES) events.push({ kind: 'game', data });
+        else events.push({ kind: 'answer', data: { ...data, eventId: data.runId + '-' + key } });
+      }
+      return { events, cursor: Number(keys.at(-1) ?? after), more: keys.length === PAGE };
+    },
     async list() {
       const all = await request(tx([REPERTOIRES], 'readonly').objectStore(REPERTOIRES).getAll());
       return (all as Repertoire[]).sort((a, b) => a.createdAt - b.createdAt);
@@ -187,14 +252,20 @@ function idbStore(db: IDBDatabase): RepertoireStore {
       return Object.fromEntries(rows.map(({ key, stat }) => [key, stat]));
     },
     async putRun(run) {
-      const t = tx([RUNS], 'readwrite');
+      const t = tx([RUNS, CHANGES], 'readwrite');
       t.objectStore(RUNS).put(run);
+      t.objectStore(CHANGES).add({ store: RUNS, key: run.id });
       await done(t);
+      window.dispatchEvent(new Event(LOG_CHANGED));
     },
     async addAnswer(run, answer) {
       const { repertoireId } = run;
       const { key, outcome, ms } = answer;
-      const t = tx([ANSWERS, STATS, CARDS], 'readwrite');
+      const t = tx([ANSWERS, STATS, CARDS, CHANGES], 'readwrite');
+      const append = (row: StoredAnswer) => {
+        const added = t.objectStore(ANSWERS).add(row);
+        added.onsuccess = () => t.objectStore(CHANGES).add({ store: ANSWERS, key: added.result });
+      };
       const stored = { ...answer, runId: run.id, repertoireId };
       if (shouldSchedule(run, answer)) {
         const cards = t.objectStore(CARDS);
@@ -202,9 +273,9 @@ function idbStore(db: IDBDatabase): RepertoireStore {
         prev.onsuccess = () => {
           const { card, recall } = schedule(prev.result, repertoireId, answer, run.config?.inputMode ?? 'board');
           cards.put(card);
-          t.objectStore(ANSWERS).add({ ...stored, recall });
+          append({ ...stored, recall });
         };
-      } else t.objectStore(ANSWERS).add(stored);
+      } else append(stored);
       if (countsForStats(run, answer)) {
         // Read inside the write transaction so concurrent drills can't
         // overwrite each other's progress from a stale in-memory snapshot.
@@ -216,6 +287,7 @@ function idbStore(db: IDBDatabase): RepertoireStore {
         };
       }
       await done(t);
+      window.dispatchEvent(new Event(LOG_CHANGED));
     },
     async getLog(repertoireId) {
       const t = tx([RUNS, ANSWERS], 'readonly');

@@ -96,7 +96,7 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
     return startLine(s, rep, start, opts, Date.now());
   };
 
-  const log = useBlitzRunLog(store, state?.answers);
+  const log = useBlitzRunLog(store, rep, state?.answers);
   const begin = useEffectEvent((stats: PositionStats) => {
     if (engineStatus === 'loading') return;
     log.start({ repertoireId: rep.id, timed, review: review ?? null, config, engines: engineStatus });

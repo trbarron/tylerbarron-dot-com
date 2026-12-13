@@ -261,6 +261,25 @@ certificate no public CA signed needs `REDIS_TLS_REJECT_UNAUTHORIZED=0` in `@env
 (`arc env --add --env production REDIS_TLS_REJECT_UNAUTHORIZED 0`); prefer fixing the
 certificate. Commands time out after 5 seconds.
 
+## Opening Blitz practice logs
+
+The Architect deploy plugin in `infra/practice-log.mjs` adds a retained DynamoDB
+Standard table to the production stack in us-west-2. CloudFormation assigns its
+physical name and passes it to the Lambda as `PRACTICE_LOG_TABLE`. The role gets
+`PutItem` and `Query` on this table only. The deploy identity needs permission to
+create that table and update the role. Fixed provisioned capacity is 5 reads and
+10 writes per second. There are no indexes, autoscaling, replicas or TTL.
+A rollback that removes the resource retains the data. Reattach the retained table
+before re-enabling sync on a replacement stack.
+
+The practice API uses the runtime's `@aws-sdk/client-dynamodb` through a dynamic
+import. With no table configured, the dev server uses scratch Redis for journeys.
+Production fails closed and browsers keep pending changes. To exercise the SDK
+locally, point `AWS_ENDPOINT_URL_DYNAMODB` at a local emulator with dummy
+credentials and set `PRACTICE_LOG_TABLE` to its table name. The string partition
+and sort keys are `player` and `eventId`. Run the `opening-blitz/practice-sync`
+and `opening-blitz/practice-backfill` journeys.
+
 ## Lambda response size cap is 6 MB (effectively ~4.5 MB raw)
 
 API Gateway rejects Lambda responses larger than 6 MB. Because the handler

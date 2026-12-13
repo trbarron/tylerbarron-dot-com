@@ -29,3 +29,7 @@ production
   GA_TRACKING_ID G-S3MFTCJ7ZW
   CAMEL_NOTIFY_TOPIC_ARN
   ORIGIN_VERIFY
+
+@plugins
+practice-log
+  src infra/practice-log.mjs

@@ -282,7 +282,7 @@ export default function RecognitionArena({ rep, cards, config, store, onExit }: 
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [answers, setAnswers] = useState<AnswerLog[]>([]);
-  const log = useBlitzRunLog(store, answers);
+  const log = useBlitzRunLog(store, rep, answers);
   const done = index >= queue.length;
 
   const record = (answer: AnswerLog) => {

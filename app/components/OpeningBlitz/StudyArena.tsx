@@ -44,7 +44,7 @@ export default function StudyArena({ plan, config, store, onExit }: Props) {
   const [replay, setReplay] = useState<number | null>(null);
   const [answers, setAnswers] = useState<AnswerLog[]>([]);
   const [seen, setSeen] = useState(() => new Set([plan.initial.key]));
-  const log = useBlitzRunLog(store, answers);
+  const log = useBlitzRunLog(store, rep, answers);
   const names = useOpeningNames(rep);
   const schedule = useMemo(() => ({ stats, seenThisRun: seen, clockMs: CLOCK_SECONDS * 1000 }), [stats, seen]);
   const reviewing = replay !== null;

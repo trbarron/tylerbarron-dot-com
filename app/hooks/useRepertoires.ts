@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { bookRevision } from '~/utils/openingBlitz/practiceLog';
 import { useStoredValue } from '~/hooks/useStoredValue';
 import {
   HISTORY_KEY,
@@ -28,6 +29,9 @@ export function useRepertoires() {
       let list: Repertoire[];
       try {
         list = await s.list();
+        for (const rep of list) {
+          if (!rep.revision) rep.revision = await bookRevision(rep);
+        }
       } catch {
         s = memoryStore();
         list = [];
@@ -51,6 +55,7 @@ export function useRepertoires() {
 
   /** Save a repertoire (new, or replacing one with the same id) and make it the active one. */
   const save = async (rep: Repertoire) => {
+    rep = { ...rep, revision: await bookRevision(rep) };
     await store?.put(rep);
     setRepertoires((list) => [...(list ?? []).filter((r) => r.id !== rep.id), rep]);
     savePrefs({ activeId: rep.id, config: { ...prefs.config, branches: null } });
