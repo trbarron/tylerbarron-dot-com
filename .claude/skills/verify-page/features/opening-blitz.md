@@ -13,6 +13,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
 - **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions**, **Practice these** and **Download data** (the run and answer log as JSON). `paste-and-drill`.
 - **Leaderboard**: the all-players total, top totals, and **Username** (saved once; right after a run it credits that run). `paste-and-drill`. A taken username (HTTP 409) is covered by `tests/api/openingBlitz.test.ts` and `tests/integration/openingBlitzLeaderboard.test.ts`: the journey runner counts any 4xx as a failure.
+- **Study** (start at a move, try again, **Show move**, **Review line**, **Retry position**) and **Due review** the next day (a faked clock): `study`. Scheduling rules, starting moves in the starter books, transpositions and time zones: `tests/utils/openingBlitzStudy.test.ts`.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
 - Lichess Study import, rename, replace PGN, delete of an imported PGN: not covered. Migration from the previous database and deleting and reloading a starter are covered by `upgrade-progress`.
 - **Maia opponent** (Elo weighting, out-of-book deviations, Stockfish grading): not covered, beyond weighting being checked by default; it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
@@ -55,6 +56,16 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - Next line: type `d4` → "1 of 3 strikes left"; `e4`; then `Nc3` → "Missed — try Nf3", "0 of 3 strikes left", "Type the book move to see your results."
 - Type `Nf3` → **Three strikes** summary with "You: d4".
 
+`study` (same PGN; the page clock is faked from local noon):
+
+- **Study** → "Untimed · Book moves only", "1 starting position"; **Start at move** 9 → "Last available move: 3"; 2 → "1 starting position", "Due today · 0".
+- **Start study** → `1. e4 e5`, "Your move · 2". Play d2–d4 → "d4 is outside this repertoire. Try again."; **Show move** → "Play Nf3", "Nf3 · Develop".
+- Play Nf3, then Bb5 → **Line complete**, "Right first time · 1 / 2" (the reveal and the corrected move don't count).
+- **Review line** → "Ply 2 of 5", "You: d4 · Book: Nf3"; **Next** → "Ply 3 of 5".
+- **Previous**, **Retry position** → "Your move · 2"; play the line again → **Line complete**, still "1 / 2".
+- **End study** → "Due today · 0". Move the clock a day on and reload → Study is still picked, "Due today · 2".
+- **Review due** → "Position 1 of 2" asks for Nf3 (the miss first); play it → **Position complete** and **Continue line**; **Next position**, play Bb5, **Finish review** → "Due today · 0".
+
 ## Gotchas
 
 - Each journey starts with empty storage (a fresh browser context), so the first visit always shows the Starters tab.
@@ -62,3 +73,4 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - At 1280×900 the board's first rank sits low on the page; the drill scrolls itself into view when it starts, and `move()` scrolls the board in before measuring it.
 - After a wrong move the board animates the piece back (180 ms); a screenshot taken right after the feedback appears can still show it on the wrong square.
 - The opponent's replies are random, which is why the journeys use a single-line PGN.
+- The shared board takes premoves but never plays them: a click on your piece during the opponent's reply (450 ms in Study) is lost. Wait for "Your move" before moving.

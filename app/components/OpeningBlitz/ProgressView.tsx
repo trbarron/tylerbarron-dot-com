@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
 import { useOpeningNames } from '~/hooks/useOpeningNames';
+import { useRecallReport } from '~/hooks/useStudy';
 import { useRepertoireStats } from '~/hooks/useRepertoireStats';
 import {
   MIN_ANSWERS,
@@ -50,6 +51,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 /** Where the player is strong and weak in a repertoire, from the drill's practice stats. */
 export default function ProgressView({ rep, store, onPractice, onBack }: ProgressViewProps) {
+  const recall = useRecallReport(store, rep.id);
   const stats = useRepertoireStats(store, rep.id);
   const names = useOpeningNames(rep);
   const progress = useMemo(() => stats && repertoireProgress(rep, stats, names), [rep, stats, names]);
@@ -76,9 +78,7 @@ export default function ProgressView({ rep, store, onPractice, onBack }: Progres
               <Stat label="Avg. time" value={secs(progress.avgMs)} />
             </div>
           )}
-          {progress && !progress.practised && (
-            <p className="mt-3 text-sm">No practice yet. Finish a run and the results show here.</p>
-          )}
+          {progress && !progress.practised && <p className="mt-3 text-sm">No practice yet in timed drills.</p>}
           {progress && (
             <div className="mt-3">
               <Button size="sm" onClick={() => void downloadLog(store, rep).catch(() => {})}>
@@ -89,6 +89,21 @@ export default function ProgressView({ rep, store, onPractice, onBack }: Progres
         </div>
       </Panel>
 
+      {recall.length > 0 && (
+        <Panel title="Scheduled recall" padded>
+          <p className="mb-2 text-sm">First answers when due, grouped by days since the last scheduled attempt.</p>
+          <ul className="divide-y divide-black">
+            {recall.map((row) => (
+              <li key={row.label} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                <strong>{row.label}</strong>
+                <span>
+                  {row.correct}/{row.total} right · {row.keys.size} distinct positions
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       {progress && progress.practised > 0 && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Panel title="Openings">

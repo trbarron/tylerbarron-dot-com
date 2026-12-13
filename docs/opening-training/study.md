@@ -2,6 +2,8 @@
 
 [Roadmap](roadmap.md) · [Next feature](recognition.md)
 
+**Status.** Releases 1A and 1B are built (`docs/opening-blitz.md`, *Study and due reviews*).
+
 **Goal.** Spend practice time where the player starts thinking. Preserve the current five-second Full Line drill as the default. Today, Practice misses is untimed and the scheduler uses the last five answers to favor weak or slow positions. It has no calendar of due reviews.
 
 ## Release 1A · Pick a starting move and study a line
