@@ -22,6 +22,8 @@ function getGitCommit() {
 const cdnUrl = process.env.VITE_CDN_URL?.replace(/\/?$/, '/');
 
 export default defineConfig({
+  // Concurrent journey servers must not replace each other's optimized dependencies.
+  cacheDir: process.env.JOURNEY_VITE_CACHE,
   base: cdnUrl ?? '/',
   resolve: { tsconfigPaths: true },
   plugins: [mdxPosts(), postsIndex(), tailwindcss(), reactRouter()],

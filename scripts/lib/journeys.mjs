@@ -85,7 +85,7 @@ const slug = (text) =>
     .slice(0, 50);
 
 /** Run one journey at one width in a fresh browser context (empty storage). */
-export async function runJourney({ browser, origin, feature, name, width, out, redis }) {
+export async function runJourney({ browser, origin, feature, name, width, out, redis, failureScreenshots = false }) {
   const dir = path.join(out, 'journeys', `${feature.feature}-${name}-${widthLabel(width)}`);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -103,7 +103,7 @@ export async function runJourney({ browser, origin, feature, name, width, out, r
   const newPage = async (who) => {
     const otherContext = await browser.newContext({ viewport: { width, height: 900 } });
     const other = await otherContext.newPage();
-    others.push({ who, context: otherContext, problems: watchPage(other, origin) });
+    others.push({ who, page: other, context: otherContext, problems: watchPage(other, origin) });
     return other;
   };
 
@@ -114,8 +114,8 @@ export async function runJourney({ browser, origin, feature, name, width, out, r
     const file = path.join(dir, `${String(steps.length + 1).padStart(2, '0')}-${slug(title)}.png`);
     try {
       await fn();
-      await shoot(file, on);
-      steps.push({ title, ok: true, screenshot: file });
+      if (!failureScreenshots) await shoot(file, on);
+      steps.push({ title, ok: true, screenshot: failureScreenshots ? undefined : file });
     } catch (error) {
       await shoot(file, on).catch(() => {});
       steps.push({ title, ok: false, error: firstLines(error.message), screenshot: file });
@@ -136,6 +136,12 @@ export async function runJourney({ browser, origin, feature, name, width, out, r
     if (!(error instanceof StepFailed))
       steps.push({ title: '(outside a step)', ok: false, error: firstLines(error.message) });
   } finally {
+    // Browser problems can fail a journey even when every step succeeded.
+    if (failureScreenshots && (problems.length || steps.some((s) => !s.ok && !s.screenshot)))
+      await shoot(path.join(dir, 'failure.png')).catch(() => {});
+    if (failureScreenshots)
+      for (const [index, other] of others.entries())
+        if (other.problems.length) await shoot(path.join(dir, `failure-${index + 1}.png`), other.page).catch(() => {});
     await context.close();
     for (const other of others) {
       problems.push(...other.problems.map((p) => `${other.who}: ${p}`));

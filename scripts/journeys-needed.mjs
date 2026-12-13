@@ -14,7 +14,7 @@
  * Anything it can't be sure of runs the journeys: a manual run, a new or
  * force-pushed branch, a GitHub API error, a file not on the list below.
  *
- * Writes `run=true|false` to $GITHUB_OUTPUT and the reason to the job summary.
+ * Writes `run=true|false` and space-separated `features` (or all) to $GITHUB_OUTPUT and the reason to the job summary.
  * Dependency-free. Needs the full history (checkout with fetch-depth: 0;
  * filter: blob:none is enough, since only trees are compared).
  */
@@ -27,9 +27,7 @@ export const JOURNEYS_CHECK = '🧭 Journeys';
 
 /**
  * Paths no journey loads. Journey pages are app routes served by the dev
- * server, so anything the app, the server, the Vite config, the dependencies
- * or the journey runner (scripts/journeys/, scripts/lib/, verify-page.mjs)
- * touches is left off and always runs them.
+ * server. Only skip known unrelated paths. See affected() for partial runs.
  */
 const UNREACHABLE = [
   // Posts are lazily imported chunks only blog routes load (app/utils/postModules.ts).
@@ -46,6 +44,12 @@ const UNREACHABLE = [
   /^scripts\/og-assets\//,
   /^scripts\/(generate-og-image|generate-pizza-data|build-runescape-font)\.py$/,
   /^scripts\/(check-og-images|check-design|check-lint-disables|check-live-site|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|bombadil|analyze-bundle|generate-cc-traces|generate-mcc-traces)\.mjs$/,
+  // Blog-only component and projects with no journey or imports from journey pages.
+  /^app\/components\/GoalsSheet\.tsx$/,
+  /^app\/components\/(CollaborativeCheckmate|MultipleChoiceChess|RunescapeRascals)\//,
+  /^app\/(utils|routes\/api)\/(camelUpCup|collaborativeCheckmate|mediaProfile|multipleChoiceChess|runescapeRascals|vampireSurvivors)\//,
+  /^app\/routes\/(camelUpCup|collaborativeCheckmate|multipleChoiceChess|runescapeRascals|vampireSurvivors|pizzaRating)\./,
+  /^\.github\/workflows\/formal-checks\.yml$/,
   // Tooling config the dev server never reads.
   /^\.husky\//,
   /^(\.prettierignore|\.gitignore|\.git-blame-ignore-revs|commitlint\.config\.js|eslint\.config\.js|vitest\.config\.ts)$/,
@@ -53,16 +57,56 @@ const UNREACHABLE = [
 
 export const unreachable = (file) => UNREACHABLE.some((re) => re.test(file));
 
-const run = (reason) => ({ run: true, reason });
-const skip = (reason) => ({ run: false, reason });
+// Only known owners can narrow a run. Keep shared imports above directory rules.
+const owners = new Map([
+  ['blunderWatch', 'blunder-watch'],
+  ['bookClub', 'book-club'],
+  ['chesserGuesser', 'chesser-guesser'],
+  ['maiaDrills', 'maia-drills'],
+  ['openingBlitz', 'opening-blitz'],
+]);
+
+function affected(file) {
+  if (file === 'app/utils/bookClub/types.ts') return ['all']; // isBookClubPath in root.tsx
+  if (file === 'app/components/ChesserGuesser/UsernameModal.tsx') return ['blunder-watch', 'chesser-guesser'];
+  if (file === 'app/components/MaiaDrills/RunProgress.tsx') return ['maia-drills', 'opening-blitz'];
+  if (file === 'app/components/Chessboard.tsx' || file.startsWith('app/utils/chess/'))
+    return ['blunder-watch', 'chesser-guesser', 'maia-drills', 'opening-blitz'];
+  if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
+  if (
+    /^app\/hooks\/use(BlitzEngines|BlitzRunLog|OpeningBlitz|OpeningNames|Leaderboard|Repertoires|RepertoireStats)\.ts$/.test(
+      file,
+    )
+  )
+    return ['opening-blitz'];
+  for (const [key, feature] of owners) {
+    const component = key[0].toUpperCase() + key.slice(1);
+    if (
+      file.startsWith(`app/routes/${key}.`) ||
+      file.startsWith(`app/routes/api/${key}/`) ||
+      file.startsWith(`app/utils/${key}/`) ||
+      file.startsWith(`app/components/${component}/`) ||
+      file.startsWith(`public/images/${component}/`) ||
+      file === `scripts/journeys/${feature}.mjs`
+    )
+      return [feature];
+  }
+  return ['all'];
+}
+
+const run = (reason, features = 'all') => ({ run: true, reason, features });
+const skip = (reason) => ({ run: false, reason, features: '' });
 
 function byFiles(files) {
   if (files.length === 0) return skip('No files changed.');
   const reachable = files.filter((f) => !unreachable(f));
   if (reachable.length === 0) return skip(`None of the ${files.length} changed file(s) can reach a journey.`);
+  const selected = new Set(reachable.flatMap(affected));
+  const features = selected.has('all') ? 'all' : [...selected].sort().join(' ');
   const shown = reachable.slice(0, 5).join(', ');
   return run(
     `Changed files a journey can reach: ${shown}${reachable.length > 5 ? `, and ${reachable.length - 5} more` : ''}.`,
+    features,
   );
 }
 
@@ -90,15 +134,22 @@ export async function decide({ eventName, before, sha }, io) {
   const byPath = byFiles(files);
   if (!byPath.run) return byPath;
 
+  const verify = (why) => run(`${byPath.reason} ${why}`, byPath.features);
   const pr = await io.mergedPr(sha);
-  if (!pr) return run(`${byPath.reason} Not a pull request merge.`);
+  if (!pr) return verify(`Not a pull request merge.`);
   if (!(await io.sameTree(sha, pr.headSha)))
-    return run(`${byPath.reason} The merge differs from #${pr.number}'s head, so its checks don't cover it.`);
+    return verify(`The merge differs from #${pr.number}'s head, so its checks don't cover it.`);
   if (!(await io.contains(pr.headSha, before)))
-    return run(`${byPath.reason} #${pr.number} was behind main when merged, so its checks ran on other code.`);
-  const conclusion = await io.journeysConclusion(pr.headSha);
+    return verify(`#${pr.number} was behind main when merged, so its checks ran on other code.`);
+  let conclusion = await io.journeysConclusion(pr.headSha);
+  // A merge can beat the PR browser job. Only wait for an existing matching
+  // check, for at most 90 seconds of sleep. Never treat a timeout as success.
+  for (let attempt = 0; conclusion === 'unfinished' && attempt < 9; attempt++) {
+    await io.wait(10_000);
+    conclusion = await io.journeysConclusion(pr.headSha);
+  }
   if (conclusion !== 'success')
-    return run(`${byPath.reason} #${pr.number}'s journeys ${conclusion ? `ended ${conclusion}` : 'have no result'}.`);
+    return verify(`#${pr.number}'s journeys ${conclusion ? `ended ${conclusion}` : 'have no result'}.`);
   return skip(`#${pr.number} passed the journeys on this exact tree (${pr.headSha.slice(0, 7)}).`);
 }
 
@@ -121,6 +172,7 @@ function githubIo() {
   const token = process.env.GITHUB_TOKEN;
   const get = async (path) => {
     const res = await fetch(`${api}/repos/${repo}${path}`, {
+      signal: AbortSignal.timeout(10_000),
       headers: {
         accept: 'application/vnd.github+json',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -130,6 +182,7 @@ function githubIo() {
     return res.json();
   };
   return {
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     changedFiles(from, to) {
       if (!gitOk('cat-file', '-e', `${from}^{commit}`)) return null;
       // --no-renames lists both ends of a move, so moving a file out of app/ still counts.
@@ -178,9 +231,10 @@ async function main() {
   } catch (error) {
     decision = run(`Could not decide (${error.message}), so running them.`);
   }
-  const line = `Journeys ${decision.run ? 'run' : 'skipped'}: ${decision.reason}`;
+  const line = `Journeys ${decision.run ? `run (${decision.features})` : 'skipped'}: ${decision.reason}`;
   console.log(line);
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `run=${decision.run}\n`);
+  if (process.env.GITHUB_OUTPUT)
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `run=${decision.run}\nfeatures=${decision.features}\n`);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
 }
 

@@ -1,0 +1,22 @@
+name: Nightly journeys
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  journeys:
+    name: All journeys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/journeys
+        with:
+          features: all

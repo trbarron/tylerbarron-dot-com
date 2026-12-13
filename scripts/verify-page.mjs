@@ -24,6 +24,7 @@
  *                         `all` runs every feature's).
  *                         Journeys that write data get a scratch Redis and their own dev
  *                         server (default port 5199), never the database in .env.
+ *   --failure-screenshots  only capture journey failures (default: every step)
  *   --doctor              check the browser, redis-server, the checkout and the port; start nothing
  *   --click <selector>    click after load, in order (repeatable); errors after clicking count too
  *   --wait <selector>     wait for this to be visible before checking (default: config readySelector)
@@ -63,6 +64,7 @@ const waitFor = flag('wait', config.readySelector);
 let local = flag('local', config.localUrl).replace(/\/$/, '');
 const branch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: root }).toString().trim().replace(/\//g, '-');
 const out = flag('out', path.join(os.tmpdir(), 'verify-page', branch));
+const failureScreenshots = argv.includes('--failure-screenshots');
 const asJson = argv.includes('--json');
 
 const env = { ...process.env };
@@ -191,7 +193,16 @@ try {
     await warmUp(browser, local, feature);
     for (const name of feature.selected)
       for (const width of widths) {
-        const result = await runJourney({ browser, origin: local, feature, name, width, out, redis });
+        const result = await runJourney({
+          browser,
+          origin: local,
+          feature,
+          name,
+          width,
+          out,
+          redis,
+          failureScreenshots,
+        });
         journeyResults.push(result);
         if (!asJson) printJourney(result);
       }
