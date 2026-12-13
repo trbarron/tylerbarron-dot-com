@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import type { usePracticeSync } from '~/hooks/usePracticeSync';
 import Button from '~/components/Button';
 import { TextField } from '~/components/Field';
 import Panel from '~/components/Panel';
@@ -6,6 +7,7 @@ import { claimUsername } from '~/utils/openingBlitz/leaderboard';
 import type { Player, Standing, Standings } from '~/utils/openingBlitz/types';
 
 interface LeaderboardProps {
+  sync: ReturnType<typeof usePracticeSync>;
   player: Player | null;
   standings: Standings | null;
   failed: boolean;
@@ -71,6 +73,7 @@ function UsernameForm({ unclaimed, onClaimed }: { unclaimed?: string; onClaimed:
 
 /** The shared leaderboard: all players' points, the top totals, and this browser's username. */
 export default function Leaderboard({
+  sync,
   player,
   standings,
   failed,
@@ -79,6 +82,7 @@ export default function Leaderboard({
   unclaimed,
   onClaimed,
 }: LeaderboardProps) {
+  const [changing, setChanging] = useState(false);
   const you = standings?.you;
   const youShown = you && standings.top.some((s) => s.rank === you.rank);
   return (
@@ -113,12 +117,68 @@ export default function Leaderboard({
               Retry
             </Button>
           </div>
-        ) : player ? (
-          <p className="border-t-2 border-black p-4 text-sm">
-            Playing as <strong>{player.username}</strong>
-          </p>
+        ) : player && !changing ? (
+          <div className="space-y-3 border-t-2 border-black p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Playing as <strong className="break-all">{player.username}</strong>
+              </span>
+              <Button size="sm" onClick={() => setChanging(true)}>
+                Change username
+              </Button>
+            </div>
+            {sync.enabled ? (
+              <>
+                <p role="status">
+                  {sync.status === 'synced'
+                    ? 'Practice synced'
+                    : sync.status === 'failed'
+                      ? 'Practice saved locally. Sync will retry.'
+                      : 'Syncing practice…'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {sync.status === 'failed' && (
+                    <Button size="sm" onClick={sync.retry}>
+                      Retry sync
+                    </Button>
+                  )}
+                  <Button size="sm" disabled={sync.exporting || sync.status !== 'synced'} onClick={sync.download}>
+                    {sync.exporting ? 'Downloading…' : 'Download combined log'}
+                  </Button>
+                  <Button size="sm" onClick={sync.toggle}>
+                    Pause sync
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
+                  Include past and future practice from this browser. Anyone using this username can download the log.
+                </p>
+                <Button size="sm" onClick={sync.toggle}>
+                  Sync practice
+                </Button>
+              </>
+            )}
+            {sync.error && <p role="alert">{sync.error}</p>}
+          </div>
         ) : (
-          <UsernameForm unclaimed={unclaimed} onClaimed={onClaimed} />
+          <>
+            <UsernameForm
+              unclaimed={unclaimed}
+              onClaimed={() => {
+                setChanging(false);
+                onClaimed();
+              }}
+            />
+            {player && (
+              <div className="px-4 pb-4">
+                <Button size="sm" onClick={() => setChanging(false)}>
+                  Cancel
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </Panel>

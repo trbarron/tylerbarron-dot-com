@@ -41,6 +41,7 @@ export interface RepertoireStats {
 }
 
 export interface Repertoire {
+  revision?: string;
   id: string;
   name: string;
   side: Side;
@@ -137,6 +138,7 @@ export interface AnswerLog {
 
 /** A run, as logged for reports. */
 export interface RunLog {
+  bookSnapshot?: Pick<Repertoire, 'name' | 'side' | 'revision'>;
   study?: 'line' | 'due' | 'recognition';
   id: string;
   repertoireId: string;

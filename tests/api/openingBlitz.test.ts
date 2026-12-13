@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createActionArgs, createLoaderArgs } from '../setup';
 
 const mocks = vi.hoisted(() => ({
+  readPage: vi.fn(),
   claimUsername: vi.fn(),
   recordRun: vi.fn(),
   standings: vi.fn(),
@@ -18,6 +19,8 @@ vi.mock('~/utils/openingBlitz/leaderboard.server', async (original) => ({
   usernameFor: mocks.usernameFor,
 }));
 
+vi.mock('~/utils/openingBlitz/practiceLog.server', () => ({ readPage: mocks.readPage }));
+import { action as practice } from '~/routes/api/openingBlitz/practice';
 import { loader as leaderboard } from '~/routes/api/openingBlitz/leaderboard';
 import { action as player } from '~/routes/api/openingBlitz/player';
 import { action as run } from '~/routes/api/openingBlitz/run';
@@ -102,5 +105,31 @@ describe('GET /api/openingBlitz/leaderboard', () => {
     expect(mocks.standings).toHaveBeenCalledWith({}, 'ann');
     await leaderboard(createLoaderArgs('/api/openingBlitz/leaderboard?username=not%20valid'));
     expect(mocks.standings).toHaveBeenLastCalledWith({}, null);
+  });
+});
+
+describe('POST /api/openingBlitz/practice', () => {
+  const read = () =>
+    practice(
+      post('/api/openingBlitz/practice', {
+        token: TOKEN,
+        action: 'read',
+        username: 'someone_else',
+        after: 'answer-last',
+      }),
+    );
+  it('uses the name attached to this token for every page', async () => {
+    mocks.usernameFor.mockResolvedValue('Sly');
+    mocks.readPage.mockResolvedValue({ rows: [] });
+    const res = await read();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(mocks.readPage).toHaveBeenCalledWith('sly', 'answer-last');
+  });
+  it('rejects unknown players and throttles requests before reading logs', async () => {
+    expect((await read()).status).toBe(401);
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false });
+    expect((await read()).status).toBe(429);
+    expect(mocks.readPage).not.toHaveBeenCalled();
   });
 });

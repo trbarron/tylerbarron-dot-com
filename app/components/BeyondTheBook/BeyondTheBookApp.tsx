@@ -1,3 +1,4 @@
+import { usePracticeSync } from '~/hooks/usePracticeSync';
 import { useRef, useState } from 'react';
 import { storageChanged } from '~/hooks/useStoredValue';
 import { useGameEngines } from '~/hooks/useGameEngines';
@@ -46,6 +47,7 @@ function save(game: Game, review: Review | null, versions: { maia: string; stock
 }
 
 export default function BeyondTheBookApp() {
+  usePracticeSync();
   const { get, download } = useGameEngines();
   const [game, setGame] = useState<Game | null>(null);
   const [options, setOptions] = useState<StartOptions | null>(null);

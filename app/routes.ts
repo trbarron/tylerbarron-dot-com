@@ -94,6 +94,7 @@ export default [
   route('api/blunderWatch/submit', 'routes/api/blunderWatch/submit.ts'),
   route('api/blunderWatch/leaderboard', 'routes/api/blunderWatch/leaderboard.ts'),
   route('api/openingBlitz/player', 'routes/api/openingBlitz/player.ts'),
+  route('api/openingBlitz/practice', 'routes/api/openingBlitz/practice.ts'),
   route('api/openingBlitz/run', 'routes/api/openingBlitz/run.ts'),
   route('api/openingBlitz/leaderboard', 'routes/api/openingBlitz/leaderboard.ts'),
 

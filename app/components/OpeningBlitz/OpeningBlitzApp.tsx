@@ -1,3 +1,4 @@
+import { usePracticeSync } from '~/hooks/usePracticeSync';
 import { useState } from 'react';
 import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
@@ -37,6 +38,7 @@ const runNumber = (v: View) => (v.kind === 'setup' ? 0 : v.run);
 
 /** The page: setup, a run, and its summary. */
 export default function OpeningBlitzApp() {
+  const sync = usePracticeSync();
   const { store, repertoires, active, config, history, persistent, save, remove, rename, select, setConfig } =
     useRepertoires();
   const [view, setView] = useState<View>({ kind: 'setup' });
@@ -62,7 +64,7 @@ export default function OpeningBlitzApp() {
     submit(result);
   };
 
-  const leaderboard = <Leaderboard {...leaderboardProps} />;
+  const leaderboard = <Leaderboard {...leaderboardProps} sync={sync} />;
 
   const showProgress = () =>
     current && setView({ kind: 'progress', rep: current, config: settings, run: runNumber(view) });

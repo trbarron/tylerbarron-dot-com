@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { newId } from '~/utils/openingBlitz/pgnTree';
 import type { RepertoireStore } from '~/utils/openingBlitz/storage';
-import type { AnswerLog, RunLog, RunResult } from '~/utils/openingBlitz/types';
+import type { Repertoire, AnswerLog, RunLog, RunResult } from '~/utils/openingBlitz/types';
 
 type Start = Omit<RunLog, 'id' | 'startedAt' | 'endedAt' | 'result'>;
 
@@ -11,12 +11,20 @@ function logFailure(error: unknown) {
 
 /** One mounted drill owns one log. Save answers as they arrive, including
  * answers from drills that are left before their summary. */
-export function useBlitzRunLog(store: RepertoireStore, answers: AnswerLog[] | undefined) {
+export function useBlitzRunLog(store: RepertoireStore, rep: Repertoire, answers: AnswerLog[] | undefined) {
   const run = useRef<RunLog | null>(null);
   const queued = useRef(0);
 
   const start = (options: Start) => {
-    run.current = { ...options, id: newId(), startedAt: Date.now(), endedAt: null, result: null };
+    const { name, side, revision } = rep;
+    run.current = {
+      ...options,
+      bookSnapshot: { name, side, revision },
+      id: newId(),
+      startedAt: Date.now(),
+      endedAt: null,
+      result: null,
+    };
     queued.current = 0;
     void store.putRun(run.current).catch(logFailure);
   };

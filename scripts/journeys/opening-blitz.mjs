@@ -51,6 +51,143 @@ export default {
   route: '/opening-blitz',
   redis: true,
   journeys: {
+    'practice-backfill': async ({ page, open, expect, step }) => {
+      await step('Upgrade a pre-sync browser with an unfinished drill and a saved game', async () => {
+        await page.addInitScript(() => {
+          if (window !== top || location.pathname !== '/opening-blitz') return;
+          const db = indexedDB.open('opening-blitz-db', 4);
+          db.onupgradeneeded = () => {
+            const runs = db.result.createObjectStore('runs', { keyPath: 'id' });
+            const answers = db.result.createObjectStore('answers', { autoIncrement: true });
+            for (const store of [runs, answers]) store.createIndex('repertoireId', 'repertoireId');
+            const repertoireId = 'starter-2027-white';
+            const runId = 'legacy-run';
+            runs.add({
+              id: runId,
+              repertoireId,
+              startedAt: 10,
+              endedAt: null,
+              timed: true,
+              review: null,
+              engines: 'off',
+              config: { inputMode: 'board' },
+              result: null,
+            });
+            for (let i = 0; i < 52; i++)
+              answers.add({
+                runId,
+                repertoireId,
+                at: 100 + i,
+                key: 'start',
+                kind: 'book',
+                outcome: 'right',
+                played: 'e4',
+                book: ['e4'],
+                moves: [],
+                ms: 500,
+                points: 1,
+                streak: i,
+              });
+            localStorage.setItem(
+              'beyondTheBook:games',
+              JSON.stringify([
+                {
+                  game: {
+                    id: 'saved-game',
+                    scenario: { side: 'white' },
+                    moves: [],
+                    startedAt: 12,
+                    endedAt: 15,
+                    result: { kind: 'resigned' },
+                  },
+                  grades: null,
+                },
+              ]),
+            );
+          };
+          db.onsuccess = () => db.result.close();
+        });
+        await open();
+        await page.getByLabel('Username', { exact: true }).fill(newUsername());
+        await page.getByRole('button', { name: 'Save username' }).click();
+        await page.getByRole('button', { name: 'Sync practice' }).click();
+        await expect(page.getByText('Practice synced', { exact: true })).toBeVisible({ timeout: 30000 });
+      });
+      await step('Export every page of the backfill', async () => {
+        const [file] = await Promise.all([
+          page.waitForEvent('download'),
+          page.getByRole('button', { name: 'Download combined log' }).click(),
+        ]);
+        const log = JSON.parse(await readFile(await file.path(), 'utf8'));
+        expect(log.runs).toHaveLength(1);
+        expect(log.runs[0].endedAt).toBeNull();
+        expect(log.answers.map((a) => a.streak)).toEqual(Array.from({ length: 52 }, (_, i) => i));
+        expect(log.games.map((g) => g.game.id)).toEqual(['saved-game']);
+      });
+    },
+
+    'practice-sync': async ({ page, newPage, step, open, expect, origin, redis }) => {
+      const name = newUsername();
+      const old = newUsername();
+      const other = await newPage('phone');
+      const button = (p, label) => p.getByRole('button', { name: label, exact: true });
+      const login = async (p, value) => {
+        await p.getByLabel('Username', { exact: true }).fill(value);
+        await button(p, 'Save username').click();
+        await expect(p.getByText('Playing as ' + value, { exact: false })).toBeVisible();
+      };
+      const drill = async (p) => {
+        await startPromotion(p);
+        await button(p, 'a8=N').click();
+        await expect(p.getByText('Score 1', { exact: true })).toBeVisible();
+        await button(p, 'End run').click();
+        await expect(button(p, 'Change username')).toBeVisible();
+      };
+      await step('Save a phone run before switching names', async () => {
+        await other.goto(origin + '/opening-blitz');
+        await login(other, old);
+        await drill(other);
+        await button(other, 'Change username').click();
+        await login(other, name);
+        expect(await redis.zscore('openingBlitz:totals', old)).toBe('1');
+        expect(await redis.zscore('openingBlitz:totals', name)).toBeNull();
+      });
+      await step('Retry a lost upload receipt without duplicating history', async () => {
+        await other.route(
+          '**/api/openingBlitz/practice',
+          async (route) => {
+            await route.fetch();
+            await route.fulfill({ json: {} });
+          },
+          { times: 1 },
+        );
+        await button(other, 'Sync practice').click();
+        await expect(button(other, 'Retry sync')).toBeVisible();
+        await button(other, 'Retry sync').click();
+        await expect(other.getByText('Practice synced', { exact: true })).toBeVisible();
+      });
+      await step('Log a second run on the laptop and export both devices', async () => {
+        await open();
+        await login(page, name);
+        await button(page, 'Sync practice').click();
+        await expect(page.getByText('Practice synced', { exact: true })).toBeVisible();
+        await drill(page);
+        await expect(page.getByText('Practice synced', { exact: true })).toBeVisible();
+        const [file] = await Promise.all([
+          page.waitForEvent('download'),
+          button(page, 'Download combined log').click(),
+        ]);
+        const data = JSON.parse(await readFile(await file.path(), 'utf8'));
+        expect(data.runs).toHaveLength(2);
+        expect(data.runs.every((r) => r.endedAt && r.result.correct === 1)).toBe(true);
+        expect(data.runs[0].bookSnapshot.revision).toHaveLength(64);
+        expect(data.runs[0].bookSnapshot.revision).toBe(data.runs[1].bookSnapshot.revision);
+        expect(data.answers.map((a) => a.played)).toEqual(['a8=N', 'a8=N']);
+        expect(new Set(data.answers.map((a) => a.device)).size).toBe(2);
+        expect(new Set(data.answers.map((a) => a.eventId)).size).toBe(2);
+      });
+    },
+
     promotion: async ({ page, step, open, expect }) => {
       await step('Start a board drill with an underpromotion', async () => {
         await open();

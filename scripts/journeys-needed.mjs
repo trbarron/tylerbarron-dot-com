@@ -75,7 +75,12 @@ function affected(file) {
     return ['beyond-the-book', 'blunder-watch', 'chesser-guesser', 'maia-drills', 'opening-blitz'];
   // Beyond the Book reads Opening Blitz's repertoires and reuses its move pickers.
   if (
-    /^app\/utils\/openingBlitz\/(deviation|pgnTree|reviews|scheduler|stats|storage|types)\.ts$/.test(file) ||
+    file === 'app/hooks/usePracticeSync.ts' ||
+    file === 'app/utils/beyondTheBook/game.ts' ||
+    file === 'app/routes/api/openingBlitz/practice.ts' ||
+    /^app\/utils\/openingBlitz\/(practiceLog|practiceLog\.server|leaderboard|leaderboard\.server|deviation|pgnTree|reviews|scheduler|stats|storage|types)\.ts$/.test(
+      file,
+    ) ||
     /^app\/components\/OpeningBlitz\/(Promotions|Segmented)\.tsx$/.test(file)
   )
     return ['beyond-the-book', 'opening-blitz'];
