@@ -74,7 +74,7 @@ function affected(file) {
     return ['blunder-watch', 'chesser-guesser', 'maia-drills', 'opening-blitz'];
   if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
   if (
-    /^app\/hooks\/use(BlitzEngines|BlitzRunLog|OpeningBlitz|OpeningNames|Leaderboard|Repertoires|RepertoireStats)\.ts$/.test(
+    /^app\/hooks\/use(BlitzEngines|BlitzRunLog|OpeningBlitz|OpeningNames|Leaderboard|Repertoires|RepertoireStats|Study)\.ts$/.test(
       file,
     )
   )

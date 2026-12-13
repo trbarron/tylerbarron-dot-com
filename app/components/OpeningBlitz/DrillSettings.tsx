@@ -13,10 +13,15 @@ import {
   type InputMode,
   type Repertoire,
 } from '~/utils/openingBlitz/types';
+import type { RepertoireStore } from '~/utils/openingBlitz/storage';
+import type { StudyPlan } from '~/utils/openingBlitz/study';
+import StudySettings from './StudySettings';
 import Segmented from './Segmented';
 
 interface DrillSettingsProps {
   rep: Repertoire;
+  store: RepertoireStore;
+  onStudy: (plan: StudyPlan) => void;
   config: DrillConfig;
   onChange: (config: DrillConfig) => void;
   onStart: () => void;
@@ -31,14 +36,23 @@ const INPUTS: { value: InputMode; label: string }[] = [
 const SUMMARY = 'font-neo cursor-pointer text-xs font-bold tracking-wide uppercase hover:opacity-70';
 const LABEL = 'font-neo mb-1 block text-xs font-bold tracking-wide uppercase';
 
-export default function DrillSettings({ rep, config, onChange, onStart, onProgress }: DrillSettingsProps) {
+export default function DrillSettings({
+  rep,
+  config,
+  onChange,
+  onStart,
+  onProgress,
+  store,
+  onStudy,
+}: DrillSettingsProps) {
   const branches = useMemo(() => openingBranches(rep), [rep]);
   // Saved choices from an earlier import of a different PGN may not exist any more.
   const chosen = useMemo(
     () => config.branches?.filter((id) => branches.some((b) => b.id === id)) ?? null,
     [config.branches, branches],
   );
-  const decisions = useMemo(() => buildIndex(rep, chosen).decisions.length, [rep, chosen]);
+  const index = useMemo(() => buildIndex(rep, chosen), [rep, chosen]);
+  const decisions = index.decisions.length;
   const eloId = useId();
   const set = (patch: Partial<DrillConfig>) => onChange({ ...config, ...patch });
 
@@ -54,6 +68,18 @@ export default function DrillSettings({ rep, config, onChange, onStart, onProgre
     <Panel padded title="Drill" subtitle={rep.name}>
       <div className="space-y-5">
         <div className="space-y-2">
+          <span className={LABEL}>Mode</span>
+          <Segmented
+            label="Mode"
+            options={[
+              { value: 'timed', label: 'Timed' },
+              { value: 'study', label: 'Study' },
+            ]}
+            value={config.mode}
+            onChange={(mode) => set({ mode })}
+          />
+        </div>
+        <div className="space-y-2">
           <span className={LABEL}>Input</span>
           <Segmented
             label="Input"
@@ -64,7 +90,13 @@ export default function DrillSettings({ rep, config, onChange, onStart, onProgre
         </div>
 
         <p className="font-neo text-sm">
-          {CLOCK_SECONDS} s per move · {STRIKES} strikes · ×{MAX_MULTIPLIER} max multiplier
+          {config.mode === 'study' ? (
+            'Untimed · Book moves only'
+          ) : (
+            <>
+              {CLOCK_SECONDS} s per move · {STRIKES} strikes · ×{MAX_MULTIPLIER} max multiplier
+            </>
+          )}
         </p>
 
         {branches.length > 1 && (
@@ -99,44 +131,56 @@ export default function DrillSettings({ rep, config, onChange, onStart, onProgre
           </details>
         )}
 
-        <details className="border-2 border-black p-3">
-          <summary className={SUMMARY}>Maia opponent</summary>
-          <div className="mt-3 space-y-3">
-            <Checkbox
-              label="Weight replies by Elo"
-              checked={config.maiaWeighting}
-              onChange={(e) => set({ maiaWeighting: e.target.checked })}
-            />
-            <Checkbox
-              label="Include out-of-book deviations"
-              checked={config.deviations}
-              onChange={(e) => set({ deviations: e.target.checked })}
-            />
-            <div>
-              <label htmlFor={eloId} className={LABEL}>
-                Opponent Elo · <span className="font-mono">{config.elo}</span>
-              </label>
-              <input
-                id={eloId}
-                type="range"
-                className="w-full"
-                min={ELO_MIN}
-                max={ELO_MAX}
-                step={100}
-                value={config.elo}
-                disabled={!config.maiaWeighting && !config.deviations}
-                onChange={(e) => set({ elo: Number(e.target.value) })}
-              />
-            </div>
-            <p className="font-neo text-xs text-gray-600">Downloads Maia (~44 MB) the first time.</p>
-          </div>
-        </details>
+        {config.mode === 'study' ? (
+          <StudySettings index={index} disabled={noneChosen} store={store} onStart={onStudy} />
+        ) : (
+          <>
+            <details className="border-2 border-black p-3">
+              <summary className={SUMMARY}>Maia opponent</summary>
+              <div className="mt-3 space-y-3">
+                <Checkbox
+                  label="Weight replies by Elo"
+                  checked={config.maiaWeighting}
+                  onChange={(e) => set({ maiaWeighting: e.target.checked })}
+                />
+                <Checkbox
+                  label="Include out-of-book deviations"
+                  checked={config.deviations}
+                  onChange={(e) => set({ deviations: e.target.checked })}
+                />
+                <div>
+                  <label htmlFor={eloId} className={LABEL}>
+                    Opponent Elo · <span className="font-mono">{config.elo}</span>
+                  </label>
+                  <input
+                    id={eloId}
+                    type="range"
+                    className="w-full"
+                    min={ELO_MIN}
+                    max={ELO_MAX}
+                    step={100}
+                    value={config.elo}
+                    disabled={!config.maiaWeighting && !config.deviations}
+                    onChange={(e) => set({ elo: Number(e.target.value) })}
+                  />
+                </div>
+                <p className="font-neo text-xs text-gray-600">Downloads Maia (~44 MB) the first time.</p>
+              </div>
+            </details>
 
-        <Button variant="primary" size="lg" className="w-full" disabled={noneChosen || !decisions} onClick={onStart}>
-          Start drill
-        </Button>
-        {!noneChosen && !decisions && (
-          <p className="font-neo text-sm text-gray-700">No {rep.side} moves to drill in this repertoire.</p>
+            <Button
+              variant="primary"
+              size="lg"
+              className="w-full"
+              disabled={noneChosen || !decisions}
+              onClick={onStart}
+            >
+              Start drill
+            </Button>
+            {!noneChosen && !decisions && (
+              <p className="font-neo text-sm text-gray-700">No {rep.side} moves to drill in this repertoire.</p>
+            )}
+          </>
         )}
         <Button className="w-full" onClick={onProgress}>
           Progress

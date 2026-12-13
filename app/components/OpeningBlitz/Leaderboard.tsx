@@ -55,7 +55,12 @@ function UsernameForm({ unclaimed, onClaimed }: { unclaimed?: string; onClaimed:
         onChange={(e) => setName(e.target.value)}
         maxLength={20}
         autoComplete="nickname"
-        hint={error ?? (unclaimed ? 'Adds this run to your total. Can’t be changed.' : 'Can’t be changed.')}
+        hint={
+          error ??
+          (unclaimed
+            ? 'Adds this run to your total. Use the same name on other devices.'
+            : 'Use the same name on other devices.')
+        }
       />
       <Button type="submit" size="sm" disabled={saving || !name.trim()}>
         Save username

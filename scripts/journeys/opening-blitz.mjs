@@ -77,7 +77,7 @@ export default {
         } finally {
           release();
         }
-        await expect(page.getByText('Adds this run to your total. Can’t be changed.')).toBeVisible();
+        await expect(page.getByText('Adds this run to your total. Use the same name on other devices.')).toBeVisible();
       });
     },
 
@@ -166,6 +166,7 @@ export default {
     'paste-and-drill': async ({ page, step, open, expect, redis }) => {
       // The moves: a list in the side panel on desktop, a strip under the board on a phone.
       const strip = page.locator('[aria-label="Moves"]:visible');
+      const name = newUsername();
 
       await step('Paste a PGN and import it as White', async () => {
         await open();
@@ -229,8 +230,7 @@ export default {
       await step('The run counts for all players; a username claims it', async () => {
         await expect(page.getByText(/^All players: \d/)).toBeVisible();
         // The run has posted once the form offers to add it.
-        await expect(page.getByText('Adds this run to your total. Can’t be changed.')).toBeVisible();
-        const name = newUsername();
+        await expect(page.getByText('Adds this run to your total. Use the same name on other devices.')).toBeVisible();
         await page.getByLabel('Username', { exact: true }).fill(name);
         await page.getByRole('button', { name: 'Save username' }).click();
         await expect(page.getByText(`Playing as ${name}`)).toBeVisible();
@@ -283,6 +283,16 @@ export default {
       await step('Practice these: the weakest positions, untimed', async () => {
         await page.getByRole('button', { name: 'Practice these' }).click();
         await expect(page.getByText('Untimed')).toBeVisible();
+      });
+
+      await step('Another device can use the same username', async () => {
+        // A browser with no saved player, as on a second device.
+        await page.evaluate(() => localStorage.removeItem('openingBlitz:player'));
+        await page.reload();
+        await page.getByLabel('Username', { exact: true }).fill(name.toUpperCase());
+        await page.getByRole('button', { name: 'Save username' }).click();
+        await expect(page.getByText(`Playing as ${name}`)).toBeVisible();
+        await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('3');
       });
     },
 
@@ -357,6 +367,93 @@ export default {
         await type('Nf3');
         await expect(page.getByRole('heading', { name: 'Three strikes' })).toBeVisible();
         await expect(page.getByText('You: d4')).toBeVisible();
+      });
+    },
+
+    study: async ({ page, step, open, expect }) => {
+      const strip = page.locator('[aria-label="Moves"]:visible');
+      // Time runs from here; a jump to the next day makes the answers due.
+      const today = new Date();
+      today.setHours(12, 0, 0, 0);
+      await page.clock.install({ time: today });
+
+      await step('Pick Study and start at move 2', async () => {
+        await open();
+        await page.getByRole('tab', { name: 'Import PGN' }).click();
+        await page.getByLabel('Or paste PGN').fill(PGN);
+        await page.getByRole('radio', { name: 'White' }).click();
+        await page.getByRole('button', { name: 'Import PGN' }).click();
+        await page.getByRole('radio', { name: 'Study' }).click();
+        await expect(page.getByText('Untimed · Book moves only')).toBeVisible();
+        await expect(page.getByText('1 starting position')).toBeVisible();
+        await page.getByLabel('Start at move').fill('9');
+        await expect(page.getByText('Last available move: 3')).toBeVisible();
+        await page.getByLabel('Start at move').fill('2');
+        await expect(page.getByText('1 starting position')).toBeVisible();
+        await expect(page.getByText('Due today · 0')).toBeVisible();
+        await page.getByRole('button', { name: 'Start study' }).click();
+        await expect(strip).toHaveText(/1\.?\s*e4\s*e5/);
+        await expect(page.getByText('Your move · 2')).toBeVisible();
+      });
+
+      await step('A move outside the book: try again, then show the move', async () => {
+        await move(page, expect, 'd2', 'd4');
+        await expect(page.getByText('d4 is outside this repertoire. Try again.')).toBeVisible();
+        await page.getByRole('button', { name: 'Show move' }).click();
+        await expect(page.getByText('Play Nf3')).toBeVisible();
+        await expect(page.getByText('Nf3 · Develop')).toBeVisible();
+      });
+
+      await step('Finish the line with no clock', async () => {
+        await move(page, expect, 'g1', 'f3');
+        await expect(strip).toHaveText(/2\.?\s*Nf3\s*Nc6/);
+        await move(page, expect, 'f1', 'b5');
+        await expect(page.getByText('Line complete')).toBeVisible();
+        // The miss, then Bb5; the reveal and the corrected Nf3 don't count.
+        await expect(page.getByText('Right first time · 1 / 2')).toBeVisible();
+      });
+
+      await step('Review line: the first miss beside the book move', async () => {
+        await page.getByRole('button', { name: 'Review line' }).click();
+        await expect(page.getByText('Ply 2 of 5')).toBeVisible();
+        await expect(page.getByText('You: d4 · Book: Nf3')).toBeVisible();
+        await page.getByRole('button', { name: 'Next', exact: true }).click();
+        await expect(page.getByText('Ply 3 of 5')).toBeVisible();
+      });
+
+      await step('Retry position: the same board again', async () => {
+        await page.getByRole('button', { name: 'Previous', exact: true }).click();
+        await page.getByRole('button', { name: 'Retry position' }).click();
+        await expect(page.getByText('Your move · 2')).toBeVisible();
+        await move(page, expect, 'g1', 'f3');
+        await expect(page.getByText('Your move · 3')).toBeVisible();
+        await move(page, expect, 'f1', 'b5');
+        await expect(page.getByText('Line complete')).toBeVisible();
+        await expect(page.getByText('Right first time · 1 / 2')).toBeVisible();
+      });
+
+      await step('The next day both answered positions are due', async () => {
+        await page.getByRole('button', { name: 'End study' }).click();
+        await expect(page.getByText('Due today · 0')).toBeVisible();
+        await page.clock.setSystemTime(new Date(today.getTime() + 24 * 60 * 60 * 1000));
+        await page.reload();
+        // Study stays picked.
+        await expect(page.getByText('Due today · 2')).toBeVisible();
+        await expect(page.getByText('All openings · 2 positions this session')).toBeVisible();
+      });
+
+      await step('Review due: one move per position, the miss first', async () => {
+        await page.getByRole('button', { name: 'Review due' }).click();
+        await expect(page.getByText(/Position 1 of 2/)).toBeVisible();
+        await expect(page.getByText('Your move · 2')).toBeVisible();
+        await move(page, expect, 'g1', 'f3');
+        await expect(page.getByText('Position complete')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Continue line' })).toBeVisible();
+        await page.getByRole('button', { name: 'Next position' }).click();
+        await expect(page.getByText(/Position 2 of 2/)).toBeVisible();
+        await move(page, expect, 'f1', 'b5');
+        await page.getByRole('button', { name: 'Finish review' }).click();
+        await expect(page.getByText('Due today · 0')).toBeVisible();
       });
     },
   },

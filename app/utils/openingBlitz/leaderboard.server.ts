@@ -1,7 +1,7 @@
 // Opening Blitz's shared leaderboard: every run's points add to one total for
-// all players, and named players also add to their own. A username is claimed
-// once, case-insensitively, and comes with a secret token the browser keeps;
-// there is no rename. Runs are scored in the browser (repertoires never leave
+// all players, and named players also add to their own. Usernames are
+// case-insensitive; each browser that enters one gets its own secret token for
+// it, so one name can be used on several devices. There is no rename. Runs are scored in the browser (repertoires never leave
 // it), so the server can only check that a run's numbers are possible.
 
 import { createHash, randomBytes } from 'node:crypto';
@@ -57,22 +57,25 @@ export async function usernameFor(redis: Redis, token: string): Promise<string |
 }
 
 /**
- * Claim a username; null if someone has it. `unclaimed` credits a run posted
- * from this browser before it had a name.
+ * Use a username in this browser, claiming it if it's new. A name already in
+ * use keeps its first spelling. `unclaimed` credits a run posted from this
+ * browser before it had a name.
  */
 export async function claimUsername(
   redis: Redis,
-  username: string,
+  requested: string,
   unclaimed?: unknown,
-): Promise<{ token: string } | null> {
-  if (!(await redis.set(KEYS.name(username), username, 'NX'))) return null;
+): Promise<{ username: string; token: string }> {
+  const username = (await redis.set(KEYS.name(requested), requested, 'NX'))
+    ? requested
+    : ((await redis.get(KEYS.name(requested))) ?? requested);
   const token = randomBytes(24).toString('base64url');
   await redis.set(KEYS.token(token), username);
   if (validId(unclaimed)) {
     const points = Number(await redis.getdel(KEYS.unclaimed(unclaimed)));
     if (points > 0) await redis.zincrby(KEYS.totals, points, username);
   }
-  return { token };
+  return { username, token };
 }
 
 // The receipt and increments must commit together. A retry after a lost

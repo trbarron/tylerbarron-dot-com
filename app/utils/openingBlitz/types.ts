@@ -58,6 +58,8 @@ export type RepertoireSummary = Omit<Repertoire, 'nodes'>;
 export type InputMode = 'board' | 'type';
 
 export interface DrillConfig {
+  /** Timed runs score; Study is untimed and picks a starting move. */
+  mode: 'timed' | 'study';
   inputMode: InputMode;
   /** Opening branches to drill (Branch ids); null drills everything. */
   branches: string[] | null;
@@ -69,6 +71,7 @@ export interface DrillConfig {
 }
 
 export const DEFAULT_CONFIG: DrillConfig = {
+  mode: 'timed',
   inputMode: 'board',
   branches: null,
   maiaWeighting: true,
@@ -106,6 +109,9 @@ export type PositionStats = Record<PositionKey, PositionStat>;
 
 /** One answer, as logged for reports: every run's, timed or not. */
 export interface AnswerLog {
+  /** Study corrections and retries stay in the log without changing the review interval. */
+  assisted?: boolean;
+  revealed?: boolean;
   /** When it was given (epoch ms). */
   at: number;
   /** The position asked: a repertoire position, or the one the opponent's off-book move left. */
@@ -129,6 +135,7 @@ export interface AnswerLog {
 
 /** A run, as logged for reports. */
 export interface RunLog {
+  study?: 'line' | 'due';
   id: string;
   repertoireId: string;
   startedAt: number;
@@ -145,6 +152,7 @@ export interface RunLog {
 
 /** An answer as stored: the log entry with its run and repertoire. */
 export interface StoredAnswer extends AnswerLog {
+  recall?: import('./reviews').Recall;
   runId: string;
   repertoireId: string;
 }

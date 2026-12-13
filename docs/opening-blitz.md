@@ -5,6 +5,8 @@
 **Category:** `chess`  
 **Commitlint scope:** `opening-blitz`
 
+See the [2027 opening training roadmap](opening-training/roadmap.md) for proposed study, recognition, continuation play and game review.
+
 ## 1. Overview
 
 **Opening Blitz** is a single-player, client-side timed opening repertoire trainer designed around **Chessbook** PGN exports (plus Lichess Studies and built-in starter repertoires). You import your repertoire once and drill your lines under a 5 s per-move shot clock with 3 strikes; points go to a shared leaderboard.
@@ -101,11 +103,22 @@ export interface Repertoire {
 - **Per-move shot clock:** a fixed `5 s`. The clock starts as soon as the opponent's move finishes animating and resets to full on every correct move.
 - **3 strikes:** a wrong move or a shot-clock expiration costs **1 strike** and resets the current streak. The run ends on the **3rd strike** (or when the player clicks **End run**).
 - **Scoring:** `+1` per correct repertoire move, times a **streak multiplier**: `×1` for the first 5 right in a row, `×2` for the next 5, and so on up to `×5` (from the 21st in a row). A miss resets it with the streak. Out-of-book calls (`+2`) and good off-book replies (`+1`) are multiplied too. The summary also shows lines completed, longest streak, accuracy `%` and median ms/move.
-- **Leaderboard:** every finished timed run adds its points to an all-players total; a player who has chosen a username also adds them to their own total, ranked on a shared leaderboard. A username is chosen once (case-insensitive, unique) and can't be changed; choosing one right after a run credits that run.
+- **Leaderboard:** every finished timed run adds its points to an all-players total; a player who has chosen a username also adds them to their own total, ranked on a shared leaderboard. Usernames are case-insensitive and can't be renamed. Entering a name already in use signs this browser in to it (keeping the first spelling), so one player can use several devices; anyone who types a name can add points to it. Choosing one right after a run credits that run.
 
 ### Start point
 
-- **Full Line** only: every line starts from move 1 (or the root of the selected opening filter) and plays through to a leaf. (An earlier *Branch Sprint* mode that jumped to a due decision point was dropped.)
+- **Timed** runs are **Full Line** only: every line starts from move 1 (or the root of the selected opening filter) and plays through to a leaf. (An earlier *Branch Sprint* mode that jumped to a due decision point was dropped.)
+- **Study** starts at a chosen move instead; see below.
+
+### Study and due reviews
+
+Spec: `docs/opening-training/study.md`. Code: `app/utils/openingBlitz/study.ts` (starting positions, answers, the line), `reviews.ts` (the schedule), `StudySettings.tsx` and `StudyArena.tsx`.
+
+- **Study** is untimed and never posts a score. **Start at move** counts full moves on the player's side (White 5 is after Black's fourth move; Black 4 is after White's fourth), from the root FEN's own move number. `studyStarts` walks every path from the selected branches, one route per board per depth, stopping at repeated positions and after 200,000 steps; it offers the first player decision at or after the requested move, and when no line gets that far it shows the deepest one.
+- A non-book move says try again; **Show move** draws the answer and its PGN comment. Only the first try at each position counts: later tries, and every answer on a **Retry position**, are logged as `assisted` and never move the schedule.
+- **Review due** serves up to 10 due positions (oldest due first, then recent misses, then the weakest by practice stats) for one decision each. A first-try miss comes back once after three other positions, assisted.
+- **Review cards** (`reviewCards` store, one per repertoire and position) record the accepted answers, interval level and due day. The first unassisted book answer in Study or a timed run enrolls a position for tomorrow. A first right answer when due steps the interval through 1, 3, 7, 14 and 30 days; a miss or a reveal resets it to 1 day; early right answers change nothing. Days are local calendar days. Replacing a PGN keeps cards whose position still has the same answers and drops the rest. Existing timed history isn't scheduled until the player chooses **Add previously practised positions**.
+- Answers given when due record `recall` (days since the last scheduled answer, and the input mode); **Progress** shows them as **Scheduled recall**.
 
 ### Line selection & pacing
 
@@ -166,11 +179,12 @@ Both features live behind clean toggles in the drill setup panel and are **off b
 ## 5. User Interface & Screens
 
 ### 1. Setup / Library View (when no drill is active)
-- **Header:** **Opening Blitz** + one-line subtitle (*"Drill your Chessbook opening repertoire against the clock."*).
+- **Header:** **Opening Blitz** + one-line subtitle (*"Study opening lines or drill against the clock."*).
 - **Repertoire selector / Import panel (`Panel`):**
   - Tabs: **Import PGN** (dropzone + paste box + color toggle + name input), **Lichess Study** (URL input + fetch button), **Starters** (1-click built-in repertoires).
   - Saved repertoires list: name, color badge, line/position counts, best score, **Select** / **Delete** actions.
 - **Drill settings panel (`Panel`):**
+  - Mode (`Timed` | `Study`), saved with the other settings.
   - Input mode (`Board` | `Type Notation`).
   - A line stating the rules: `5 s per move · 3 strikes · ×5 max multiplier`.
   - Optional opening branch filter (collapsible list of top-level variations with checkboxes).

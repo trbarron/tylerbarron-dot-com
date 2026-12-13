@@ -7,6 +7,8 @@ import { buildRepertoire } from '~/utils/openingBlitz/pgnTree';
 import type { Starter } from '~/utils/openingBlitz/starters';
 import { recordRun } from '~/utils/openingBlitz/storage';
 import type { DrillConfig, Repertoire, PositionKey, RunResult } from '~/utils/openingBlitz/types';
+import type { StudyPlan } from '~/utils/openingBlitz/study';
+import StudyArena from './StudyArena';
 import DrillArena from './DrillArena';
 import DrillSettings from './DrillSettings';
 import ImportPanel from './ImportPanel';
@@ -22,6 +24,7 @@ type View =
   | { kind: 'setup' }
   | (Session &
       (
+        | { kind: 'study'; plan: StudyPlan }
         | { kind: 'drill'; review?: PositionKey[] }
         | { kind: 'summary'; result: RunResult; review: boolean; personalBest: boolean }
         | { kind: 'progress' }
@@ -95,7 +98,7 @@ export default function OpeningBlitzApp() {
             Opening Blitz
           </h1>
         </button>
-        <p className="font-neo mt-2 text-sm text-white/80">Drill your opening repertoire against the clock.</p>
+        <p className="font-neo mt-2 text-sm text-white/80">Study opening lines or drill against the clock.</p>
       </header>
       {content()}
     </>
@@ -107,6 +110,12 @@ export default function OpeningBlitzApp() {
         <Panel padded>
           <p className="font-neo text-sm text-gray-600">Loading…</p>
         </Panel>
+      );
+    }
+
+    if (view.kind === 'study') {
+      return (
+        <StudyArena plan={view.plan} config={view.config} store={store} onExit={() => setView({ kind: 'setup' })} />
       );
     }
 
@@ -177,6 +186,9 @@ export default function OpeningBlitzApp() {
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <div className="space-y-4">
               <DrillSettings
+                key={current.id}
+                store={store}
+                onStudy={(plan) => setView({ kind: 'study', plan, rep: current, config, run: 0 })}
                 rep={current}
                 config={config}
                 onChange={setConfig}

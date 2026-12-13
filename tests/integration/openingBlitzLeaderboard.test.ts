@@ -55,9 +55,15 @@ describe.skipIf(!isLocal)('Opening Blitz leaderboard (real Redis)', () => {
     expect(s.top.find((r) => r.username === name)?.total ?? 15).toBe(15);
   });
 
-  it('gives a username out once, whatever the case', async () => {
+  it('lets another browser use the same name, whatever the case', async () => {
     const redis = getRedisClient();
-    expect(await claimUsername(redis, name.toUpperCase())).toBeNull();
-    expect(await claimUsername(redis, name)).toBeNull();
+    const before = (await standings(redis, name)).you!.total;
+    const anonymous = await recordRun(redis, null, run(4));
+    const other = await claimUsername(redis, name.toUpperCase(), anonymous.unclaimed);
+    // The first spelling stays, with a token of its own.
+    expect(other.username).toBe(name);
+    expect(await usernameFor(redis, other.token)).toBe(name);
+    await recordRun(redis, name, run(2));
+    expect((await standings(redis, name)).you!.total).toBe(before + 6);
   });
 });

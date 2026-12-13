@@ -61,7 +61,7 @@ export async function postRun(
   return json(res);
 }
 
-/** Claim a username for this browser, crediting the run posted just before (`unclaimed`). Throws with the reason. */
+/** Use a username in this browser (an existing one too), crediting the run posted just before (`unclaimed`). Throws with the reason. */
 export async function claimUsername(username: string, unclaimed?: string): Promise<Player> {
   const player = await json<Player>(await post('/api/openingBlitz/player', { username, unclaimed }));
   savePlayer(player);
