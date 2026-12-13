@@ -2,7 +2,9 @@
 
 [Roadmap](roadmap.md) · [Recognition](recognition.md) · [Analytics](analytics.md)
 
-**Proposed standalone game** at `/beyond-the-book`. One player plays five decisions against Maia, starting where preparation ends. Today Opening Blitz ends a deviation after one graded reply or a correct out-of-book call. This game continues so the player can test a plan and see its consequences.
+**Status.** The first playable version is built at `/beyond-the-book`: both launch fixtures, Transition from the end of any saved repertoire line, Retry position, Play another defense, PGN export and the last 50 games in `localStorage`. Not yet: deep links from Opening Blitz review or saved practice positions, **Offer ten moves later**, a smoke test with the real engines, the later scenarios, and a separate log of assisted replays (a game records only whether it was a retry).
+
+**Standalone game** at `/beyond-the-book`. One player plays five decisions against Maia, starting where preparation ends. Today Opening Blitz ends a deviation after one graded reply or a correct out-of-book call. This game continues so the player can test a plan and see its consequences.
 
 ## First playable version
 

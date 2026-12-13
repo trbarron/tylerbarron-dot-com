@@ -24,7 +24,7 @@
  * policy and the engine would fail. Each of these routes forces that itself
  * (its clientLoader), so no link to one needs special care.
  */
-const EVAL_PAGES = new Set(['/marginal-maia-mentor', '/opening-blitz']);
+const EVAL_PAGES = new Set(['/beyond-the-book', '/marginal-maia-mentor', '/opening-blitz']);
 
 export function allowsEval(pathname: string): boolean {
   // Route matching ignores case and a trailing slash, so this does too.

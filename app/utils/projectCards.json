@@ -18,6 +18,14 @@
     "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/2B1P3/2p2N2/PP3PPP/RNBQK2R w KQkq - 0 6",
     "arrows": [["c4", "f7", "green"]]
   },
+  "beyond-the-book": {
+    "path": "/beyond-the-book",
+    "title": "Beyond the Book",
+    "tagline": "Play on against Maia where your preparation ends",
+    "theme": "chess",
+    "fen": "r1bqk2r/ppppn2p/2n3p1/2Q5/4P3/2p2N2/PP3PPP/RNB1K2R w KQ - 1 10",
+    "arrows": [["c5", "c3", "green"]]
+  },
   "chesser-guesser": {
     "path": "/chesser-guesser",
     "title": "Chesser Guesser",

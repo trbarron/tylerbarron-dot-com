@@ -14,6 +14,7 @@ export default [
   route('api/bookClub/poll', 'routes/api/bookClub/poll.ts'),
 
   // Kebab-case routes (preferred)
+  route('beyond-the-book', 'routes/beyondTheBook.tsx'),
   route('blunder-watch', 'routes/blunderWatch.tsx'),
   route('bouldering-tracker', 'routes/boulderingTracker.tsx'),
   route('camel-up-cup', 'routes/camelUpCup._index.tsx'),

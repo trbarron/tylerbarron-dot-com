@@ -62,6 +62,12 @@ export const PROJECTS: Project[] = [
     url: '/opening-blitz',
     category: 'chess',
   },
+  {
+    title: 'Beyond the Book',
+    description: 'Play on against Maia where your opening preparation ends',
+    url: '/beyond-the-book',
+    category: 'chess',
+  },
 
   // Games
   {
