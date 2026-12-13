@@ -8,7 +8,7 @@ description: Run this site in a real browser after changing it — check a page 
 Two levels, one command (`npm run verify`, `scripts/verify-page.mjs`):
 
 - **Page check** (`--route`): does the page load cleanly at desktop and phone width? Every route is listed in `docs/feature-map.md`, which names each page's parts (use those names in your report).
-- **Journey** (`--journey`): does a feature work when someone uses it? Clicks through the real path, checks what the user sees after each step and the data written, and screenshots every step. Features with journeys: `features/README.md` in this directory. CI runs every journey on each PR (the `journeys` job) and attaches the screenshots to the run; a deploy waits for it. CI has no `.env`, so a journey must not depend on one.
+- **Journey** (`--journey`): does a feature work when someone uses it? Clicks through the real path, checks what the user sees after each step and the data written, and screenshots every step. Features with journeys: `features/README.md` in this directory. CI runs affected journeys at both widths on PRs and main. The deploy waits for a pass or explicit skip. CI uploads step reports and failure screenshots. The nightly run covers all features with every screenshot. CI has no `.env`, so a journey must not depend on one.
 
 Changed a page with a journey? Run its journeys. A page check alone passes on a page whose buttons do nothing.
 
@@ -35,7 +35,7 @@ npm run verify -- --route / --route /writing                 # several pages
 npm run verify -- --route /chesser-guesser --click "text=Start" --wait ".cg-wrap"
 npm run verify -- --journey chesser-guesser                   # every journey for a feature
 npm run verify -- --journey chesser-guesser/ranked-day        # one journey
-npm run verify -- --journey all                               # every feature's journeys (what CI runs)
+npm run verify -- --journey all                               # every feature's journeys (the nightly suite)
 npm run verify -- --journey chesser-guesser --widths 390      # phone only
 npm run verify -- --journey chesser-guesser --json            # machine-readable report
 ```

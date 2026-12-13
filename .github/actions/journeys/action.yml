@@ -1,0 +1,49 @@
+name: Verify journeys
+description: Exercise the selected features at desktop and phone widths on Ubuntu 24.04.
+inputs:
+  features:
+    description: Space-separated feature names, or all
+    required: true
+  failure-screenshots:
+    description: Capture only failed steps and page problems
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: ⎔ Setup node + deps
+      uses: ./.github/actions/setup
+
+    - name: 🔑 Playwright version
+      id: pw
+      shell: bash
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: 🗄 Browser cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-shell-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+    # The journeys start their own redis-server on a free port; stop the
+    # service the package starts so nothing else answers.
+    - name: 📥 Chromium and redis-server
+      shell: bash
+      run: |
+        npx playwright install --with-deps --only-shell chromium
+        sudo apt-get install -y --no-install-recommends redis-server
+        sudo systemctl stop redis-server || true
+
+    - name: 🧭 Run selected journeys
+      env:
+        FAILURE_SCREENSHOTS: ${{ inputs.failure-screenshots }}
+        FEATURES: ${{ inputs.features }}
+      shell: bash
+      run: bash scripts/ci-journeys.sh
+
+    - name: 📸 Upload evidence
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: journeys
+        path: ${{ runner.temp }}/verify-page
+        retention-days: 14

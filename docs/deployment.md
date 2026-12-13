@@ -68,6 +68,28 @@ Runs on `main` are never cancelled by a newer push (`concurrency` in `deploy.yml
 deploy cancelled between publishing assets and updating the Lambda is the half-state this
 avoids.
 
+## Browser journeys
+
+The Deploy workflow runs `scripts/journeys-needed.mjs` before installing browser
+dependencies. The job summary lists the selected features or explains a skip.
+Known feature paths select the union of their journeys. Shared or unknown code
+defaults to all features unless the gate lists its consumers. Vitest checks
+the ownership rules against runtime imports from the root, pages and API routes.
+Keep the rules current for dependencies outside that graph, including assets.
+
+On main, the gate can reuse the PR check only if the PR contained the previous
+main and its tree matches the push. For a pending check it waits up to nine
+10-second intervals. Only success counts. Otherwise main runs its own checks.
+
+`scripts/ci-journeys.sh` runs desktop and phone on one runner with separate
+servers, Vite caches and scratch Redis instances. The journeys artifact includes
+a report per scenario and screenshots of failures. Reproduce locally with
+`npm run verify -- --journey book-club --journey opening-blitz` (substitute
+the selected features), or `--journey all` for the full suite.
+
+Nightly journeys runs the full suite at 09:23 UTC with screenshots of every
+step. It can also be dispatched manually. This workflow has no deploy job.
+
 ## Pages cached at the edge
 
 Routes that render the same HTML for everyone export `headers` from `~/utils/cache`
