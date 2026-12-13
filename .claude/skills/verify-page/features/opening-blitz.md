@@ -27,10 +27,11 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 
 `starter-load`:
 
-- **First visit** → the **Starters** tab is selected and lists **Black: Stafford & Benko gambits**.
-- **Load** it → its row says **Selected** with "48 lines · 129 positions", and **Start drill** is enabled.
+- **First visit** → the **Starters** tab is selected and lists the 2027 short and full repertoires for both colors.
+- **Load** the short **Black · Two Knights & Budapest** repertoire → its row says **Selected** with "21 lines · 96 positions", and **Start drill** is enabled.
 - Open **Openings · all** → `1. e4 e5` and `1. d4 Nf6` are listed, checked.
 - **Reload** → the repertoire is still listed and the **Drill** panel is back.
+- Load the full Black book → it is selected with 582 lines and 922 positions, and the short book remains available.
 
 `paste-and-drill` (PGN `1. e4 e5 2. Nf3 {Develop} Nc6 3. Bb5`, as White):
 

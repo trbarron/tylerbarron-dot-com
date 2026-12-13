@@ -1,0 +1,82 @@
+[Event "Gambit Lab 2027 / White-Starter"]
+[Site "Local study"]
+[Date "2026.12.12"]
+[Round "1"]
+[White "trbarron"]
+[Black "?"]
+[Result "*"]
+[Orientation "White"]
+
+{ 2027 v1. Play White. The alternatives show opponent replies. A line ends at a handoff to independent play. }
+1. e4
+{ Claim d5 and f5. Invite open files and rapid development. Look for a second target before sacrificing. }
+1... e5 ( 1... c5 2. d4
+{ Offer the Smith-Morra. If Black delays taking, re-evaluate the center instead of playing c3 by habit. }
+2... cxd4 3. c3 { Offer a pawn to clear c3 for the knight and the c-file for a rook. } 3...
+dxc3 ( 3... Nc6 4. cxd4
+{ The pawn is still on d4. Recover it and use the extra central space. } 4... d5 5. exd5 Qxd5
+6. Nf3 ) ( 3... Nf6 4. e5
+{ Gain a tempo. This becomes an Alapin-type center. Prepare to recapture on d4. } 4... Nd5 5.
+Nf3 Nc6 6. cxd4 d6 7. Bc4 ) 4. Nxc3
+{ A pawn down, a knight developed and no white c- or d-pawn. Get the king safe before the lead fades. }
+4... Nc6 5. Nf3 d6 6. Bc4 e6 7. O-O Nf6 8. Qe2
+{ Clear d1 for a rook and reinforce e4. Check the e5 break against both possible captures. }
+8... Be7 9. Rd1
+{ The rook faces the queen along the d-file. Look for a pawn break that clears d6. } ) ( 1...
+e6 2. d4 d5 3. e5 { French Advance. Space comes with an obligation to defend d4. } 3... c5 4.
+c3 { Build the base of the chain. If Black exchanges, the c-pawn can recover d4. } 4... Nc6
+5. Nf3 Qb6 6. Bd3
+{ Milner-Barry. The bishop can leave d3 with check only if the b5-e8 diagonal clears. Check d7. }
+6... cxd4 ( 6... Bd7 7. dxc5
+{ The c5 pawn is still there. Change the structure now that d7 blocks the checking trick. }
+7... Bxc5 8. O-O ) 7. cxd4 Nxd4 8. Nxd4 Qxd4 9. Bb5+
+{ Clear d3 with check. Your queen now attacks d4. Remove an interposing bishop with check if needed. }
+9... Bd7 10. Bxd7+ Kxd7 11. Qxd4 ) ( 1... c6 2. d4 d5 3. f3
+{ Fantasy. Reinforce e4 and plan to open the f-file. Watch checks on h4 and a5 while your king is in the middle. }
+3... dxe4 ( 3... e6 4. Nc3 Nf6 5. e5
+{ Closed center. Gain time against the knight and prepare f4. Watch the counterstrike against d4. }
+5... Nfd7 6. f4 c5 7. Nf3 ) 4. fxe4
+{ The knight can use f3 again. Get the king off the central files. } 4... e5 5. Nf3 exd4 6.
+Bc4 Bb4+ 7. c3 dxc3 8. Bxf7+
+{ The d-file has just cleared. Deflect the king from the queen on d8. } 8... Kxf7 9. Qxd8 ) (
+1... d5 2. exd5 Qxd5 3. Nc3
+{ Develop with tempo. Only use the b-pawn if the queen goes to a5. } 3... Qa5 4. b4
+{ Leonhardt. The offer buys a rook move with tempo. Stop the chase once the queen is safe. }
+4... Qxb4 5. Rb1
+{ Hit the queen, then develop the kingside. Watch the exposed rook on the diagonal from f5. }
+5... Qd6 6. Nf3 Nf6 7. d4 ) ( 1... d6 2. d4 Nf6 3. Nc3 g6 4. Be3
+{ 150 Attack. Prepare Qd2 and the exchange of the g7 bishop. Watch the center before a pawn storm. }
+4... Bg7 5. Qd2 O-O 6. Bh6
+{ Challenge the main defender. The queen can recover on h6 after a trade. } 6... Bxh6 7. Qxh6
+) 2. Nf3
+{ Hit e5 while clearing the way to castle. Identify which black knight develops next. } 2...
+Nc6 ( 2... d6 3. d4
+{ Philidor. Attack the base before Black untangles. Recapture with a knight if the center opens. }
+3... exd4 4. Nxd4 Nf6 5. Nc3 ) ( 2... Nf6 3. d4
+{ Petroff. Open the center and invite a knight onto e4. This replaces the riskier Boden line. }
+3... Nxe4 4. Bd3
+{ Develop with tempo against the exposed knight. The bishop can later look at h7. } 4... d5
+5. Nxe5 Nd7 6. Nxd7 Bxd7 7. O-O ) 3. d4
+{ Scotch. Challenge the center before Black castles. If the pawn takes, develop the bishop first. }
+3... exd4 4. Bc4
+{ Scotch Gambit. Leave the pawn on d4 temporarily. Count defenders of d5 before calculating a check on f7. }
+4... Bc5 ( 4... Nf6 5. e5
+{ Gain time against the knight. Calculate the counterblow d5 against your bishop. } 5... d5
+6. Bb5
+{ Pin the c6 knight. Black has hit your bishop, so deal with that before recovering the pawn. }
+6... Ne4 7. Nxd4
+{ Recover the pawn with the knight and watch the counterattack on c3 or f2. Compare the Black Scotch module. }
+7... Bd7 8. Bxc6 bxc6 9. O-O ) ( 4... h6 5. c3
+{ Attack d4. If the pawn takes, develop with Nxc3. There is no loose bishop on c5 yet. } 5...
+Nf6 6. O-O { Castle before opening more lines. If Nxe4, inspect the pressure on b7 and f7. }
+) 5. c3
+{ If the pawn takes, the bishop on c5 gives you a second target. Watch the knight on g8. }
+5... dxc3 ( 5... Nf6 6. e5
+{ The f6 knight now covers d5. Drive it away. A premature bishop sacrifice would lose the queen after Qd5+ Nxd5. }
+6... d5 7. Bb5 Ne4 8. cxd4 Bb6 9. Nc3 ) 6. Bxf7+
+{ The knight has not reached f6. Draw the king to f7 and fork king and bishop on d5. } 6...
+Kxf7 7. Qd5+
+{ Check along d5-e6-f7 while hitting c5. Follow the king before collecting the bishop. } 7...
+Ke8 8. Qh5+ { Gain another tempo and provoke g6. The c5 bishop remains loose. } 8... g6 9.
+Qxc5
+{ The combination is over. Check the pawn on c3 and get your remaining pieces into play. } *

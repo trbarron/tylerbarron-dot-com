@@ -33,7 +33,7 @@ An optional **Maia-3 Opponent** toggle uses the site's browser-hosted Maia-3 ONN
    - Accepts `https://lichess.org/study/<studyId>` (or bare 8-char study ID).
    - Fetches `https://lichess.org/api/study/<studyId>.pgn` directly from the browser (`https://lichess.org` is already granted in `app/utils/csp.server.ts`).
 3. **Built-in Starter Repertoires:**
-   - Two compact, curated starter PGNs bundled in `app/utils/openingBlitz/starters.ts` (e.g. **White: Italian & Vienna**, **Black: Caro-Kann & Queen's Gambit Declined**) so visitors can test the drill in one click and automated Playwright journeys work offline.
+   - The **Starters** tab opens on a first visit. It offers the 2027 Black Two Knights & Budapest and White Scotch & Smith-Morra drills first (21 and 15 lines), then the corresponding full books (582 and 275 lines). Each Load button selects one color and edition.
 
 ### Color & line selection
 
@@ -243,7 +243,8 @@ app/
     pgnTree.ts                                 # RAV-aware recursive PGN parser -> transposition-aware graph
     sanInput.ts                                # Forgiving SAN input parser for Type Notation mode
     lichessStudy.ts                            # Fetch + parse Lichess study PGN
-    starters.ts                                # Two built-in starter repertoires (Chessbook exports)
+    starters.ts                                # Built-in repertoire IDs, counts and PGN loaders
+    repertoires/                               # 2027 starter and full PGNs for each color
     scheduler.ts                               # Line starts, miss weighting, Maia weighting
     run.ts                                     # The drill's state transitions (pure; unit-tested)
     deviation.ts                               # Out-of-book move selection (Maia-3) & off-book grading (Stockfish)
@@ -290,7 +291,7 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
 ## 9. As built: differences from this spec
 
 - **Shared engines:** `maiaEngine.ts`, `maiaEncoding.ts` and `device.ts` moved to `app/utils/chess/maia/` (no re-exports; every import was updated), and `stockfishPool.ts` moved to `app/utils/chess/` since both tools use it now. `MODEL_CACHE` and the model revision are unchanged, so a model cached by Marginal Maia Mentor is reused.
-- **Starters:** the two built-ins are Chessbook exports, *White: Scotch & Smith-Morra gambits* and *Black: Stafford & Benko gambits*, rather than Italian/Vienna and Caro-Kann/QGD. The PGN tests use them as the Chessbook fixtures.
+- **Starters:** The four 2027 PGNs load on demand through the import worker. Each has its own saved copy, progress and best score. Give new editions fresh IDs so older saved copies, including any replaced PGNs, stay available. Update the line counts in `starters.ts` and check the parser tests and `starter-load` journey when updating a book.
 - **Journeys** live in `scripts/journeys/opening-blitz.mjs` (where the runner looks), with the feature notes in `.claude/skills/verify-page/features/opening-blitz.md`: `starter-load`, `paste-and-drill` (Board) and `type-notation`.
 - **Deviations:** on a deviation line (15%), the opponent tries to leave the book from its 1st, 2nd or 3rd move of the line (chosen at random), and keeps trying at later moves if Maia has no off-book move at ≥ 8%. A blunder against a deviation, and running out of time after one, cost a strike; the line then ends. Off-book misses are listed in the summary but not in Practice misses, since they aren't repertoire positions.
 - **Practice misses** records misses without strikes, so its summary shows "right first time".
