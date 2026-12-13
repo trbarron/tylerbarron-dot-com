@@ -9,6 +9,8 @@ interface LeaderboardProps {
   player: Player | null;
   standings: Standings | null;
   failed: boolean;
+  posting: boolean;
+  retry?: () => void;
   /** A run posted before this browser had a username, to credit to the name chosen here. */
   unclaimed?: string;
   onClaimed: () => void;
@@ -63,7 +65,15 @@ function UsernameForm({ unclaimed, onClaimed }: { unclaimed?: string; onClaimed:
 }
 
 /** The shared leaderboard: all players' points, the top totals, and this browser's username. */
-export default function Leaderboard({ player, standings, failed, unclaimed, onClaimed }: LeaderboardProps) {
+export default function Leaderboard({
+  player,
+  standings,
+  failed,
+  posting,
+  retry,
+  unclaimed,
+  onClaimed,
+}: LeaderboardProps) {
   const you = standings?.you;
   const youShown = you && standings.top.some((s) => s.rank === you.rank);
   return (
@@ -87,7 +97,18 @@ export default function Leaderboard({ player, standings, failed, unclaimed, onCl
         ) : (
           <p className="p-4 text-sm text-gray-600">{failed ? 'Leaderboard unavailable.' : 'Loading…'}</p>
         )}
-        {player ? (
+        {posting ? (
+          <p role="status" className="p-4 text-sm">
+            Posting score…
+          </p>
+        ) : retry ? (
+          <div role="alert" className="space-y-2 p-4 text-sm">
+            <p>Couldn’t post score.</p>
+            <Button size="sm" onClick={retry}>
+              Retry
+            </Button>
+          </div>
+        ) : player ? (
           <p className="border-t-2 border-black p-4 text-sm">
             Playing as <strong>{player.username}</strong>
           </p>

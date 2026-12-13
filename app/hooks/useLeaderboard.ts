@@ -1,8 +1,16 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { usePolling } from '~/hooks/usePolling';
 import { useStoredValue } from '~/hooks/useStoredValue';
-import { fetchStandings, parsePlayer, PLAYER_KEY } from '~/utils/openingBlitz/leaderboard';
-import type { Standings } from '~/utils/openingBlitz/types';
+import { fetchStandings, postRun, parsePlayer, PLAYER_KEY } from '~/utils/openingBlitz/leaderboard';
+import { newId } from '~/utils/openingBlitz/pgnTree';
+import type { Player, RunResult, Standings } from '~/utils/openingBlitz/types';
+
+interface Submission {
+  id: string;
+  player: Player | null;
+  result: Pick<RunResult, 'score' | 'correct' | 'attempts'>;
+  started: number;
+}
 
 /** This browser's player, and the shared leaderboard (refreshed every minute, or on `refresh`). */
 export function useLeaderboard() {
@@ -22,5 +30,52 @@ export function useLeaderboard() {
   }, [player?.username]);
   usePolling(load, 60_000, { restartKey: `${player?.username ?? ''}|${version}` });
 
-  return { player, standings, failed, refresh: () => setVersion((v) => v + 1) };
+  const refresh = () => setVersion((v) => v + 1);
+  const latest = useRef<string | null>(null);
+  const [pending, setPending] = useState(0);
+  const [errors, setErrors] = useState<Submission[]>([]);
+  const [unclaimed, setUnclaimed] = useState<string>();
+
+  const send = async (submission: Submission) => {
+    setPending((n) => n + 1);
+    try {
+      const posted = await postRun(submission.player, submission.result, submission.id);
+      if (latest.current === submission.id) setUnclaimed(posted.unclaimed);
+      refresh();
+    } catch {
+      setErrors((previous) => [...previous, submission]);
+    } finally {
+      setPending((n) => n - 1);
+    }
+  };
+
+  const submit = ({ score, correct, attempts }: RunResult) => {
+    const id = newId();
+    latest.current = id;
+    setUnclaimed(undefined);
+    void send({ id, player, result: { score, correct, attempts }, started: Date.now() });
+  };
+
+  const retry = () => {
+    setErrors([]);
+    for (const entry of errors) {
+      // Stay inside the server's one-hour receipt lifetime.
+      if (Date.now() - entry.started < 55 * 60_000) void send(entry);
+    }
+  };
+
+  const onClaimed = () => {
+    setUnclaimed(undefined);
+    refresh();
+  };
+  return {
+    player,
+    standings,
+    failed,
+    submit,
+    posting: pending > 0,
+    retry: errors.length ? retry : undefined,
+    unclaimed,
+    onClaimed,
+  };
 }

@@ -76,6 +76,7 @@ export async function openControl(locator) {
  * @property {Record<string, string>} [storage]
  * @property {Record<string, unknown>} [responses]
  * @property {string} [readySelector]
+ * @property {(page: import('@playwright/test').Page) => Promise<void>} [setup]
  * @property {string[]} [steps]
  * @property {string[]} [afterSteps]
  * @property {string[]} [expectEnabled]
@@ -89,6 +90,20 @@ export async function openControl(locator) {
  */
 export async function captureScenarios(name, route) {
   if (!name) return [{ route }];
+  if (name === 'opening-blitz') {
+    const { startPromotion } = await import('../journeys/opening-blitz.mjs');
+    return [
+      {
+        name: 'promotion',
+        title: 'Promotion choices',
+        route: '/opening-blitz',
+        readySelector: '[role="tab"]',
+        setup: startPromotion,
+        finalReady: 'cg-board',
+        responses: { '/api/openingBlitz/leaderboard': { total: 0, runs: 0, players: 0, top: [], you: null } },
+      },
+    ];
+  }
   if (name !== 'book-club') throw new Error(`Unknown screenshot scenario: ${name}`);
   const { scenarios } = await import('../fixtures/book-club.mjs');
   return scenarios();

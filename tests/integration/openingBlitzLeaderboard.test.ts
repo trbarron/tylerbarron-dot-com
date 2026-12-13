@@ -30,7 +30,9 @@ describe.skipIf(!isLocal)('Opening Blitz leaderboard (real Redis)', () => {
 
   it('counts anonymous runs in the total, and credits one to the name chosen next', async () => {
     const redis = getRedisClient();
-    const anonymous = await recordRun(redis, null, run(4));
+    const first = { ...run(4), runId: randomUUID() };
+    const [anonymous, retry] = await Promise.all([recordRun(redis, null, first), recordRun(redis, null, first)]);
+    expect(retry).toEqual(anonymous);
     expect(anonymous.unclaimed).toMatch(/^[A-Za-z0-9_-]{16}$/);
 
     const claimed = await claimUsername(redis, name, anonymous.unclaimed);
@@ -39,7 +41,11 @@ describe.skipIf(!isLocal)('Opening Blitz leaderboard (real Redis)', () => {
     // Each unclaimed run credits once.
     expect(await redis.exists(KEYS.unclaimed(anonymous.unclaimed!))).toBe(0);
 
-    expect(await recordRun(redis, name, run(6))).toEqual({});
+    expect(await recordRun(redis, null, first)).toEqual(anonymous);
+    expect(await redis.exists(KEYS.unclaimed(anonymous.unclaimed!))).toBe(0);
+    const second = { ...run(6), runId: randomUUID() };
+    expect(await recordRun(redis, name, second)).toEqual({});
+    expect(await recordRun(redis, name, second)).toEqual({});
     expect(await recordRun(redis, name, run(5))).toEqual({});
 
     const s = await standings(redis, name);

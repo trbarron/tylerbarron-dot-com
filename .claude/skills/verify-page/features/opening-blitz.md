@@ -7,6 +7,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - **Starters** tab: load a built-in repertoire; it is saved (IndexedDB) and selected, and survives a reload. `starter-load`.
 - **Import PGN** (paste, color toggle, name) and the **Repertoires** list. `paste-and-drill`, `type-notation`.
 - **Drill** settings: input (Board / Type notation), **Openings** filter, **Maia opponent**; the fixed rules line (5 s, 3 strikes, ×5). Filter listing: `starter-load`; the rest: `paste-and-drill`, `type-notation`.
+- Promotion choices and waiting for score credit before claiming a username. `promotion`.
 - The drill on the board: book moves score, the panel's title bar names the opening (Lichess's opening names, by position), a wrong move costs a strike and shows the book move, playing it goes on. `paste-and-drill`.
 - The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.

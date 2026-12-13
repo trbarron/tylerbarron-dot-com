@@ -106,6 +106,7 @@ function tokenize(text: string): Token[] {
     } else {
       let j = i;
       while (j < n && !WORD_END.test(text[j])) j++;
+      if (j === i) throw new PgnError(`Line ${line}: unexpected ${c}.`);
       pushWord(tokens, text.slice(i, j), line);
       i = j;
     }

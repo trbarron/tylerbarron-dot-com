@@ -38,10 +38,49 @@ async function maiaOff(page) {
 /** A username no earlier journey in this scratch Redis has taken. */
 const newUsername = () => `j_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 
+export async function startPromotion(page) {
+  await page.getByRole('tab', { name: 'Import PGN' }).click();
+  await page.getByLabel('Or paste PGN').fill('[FEN "7k/P7/8/8/8/8/8/7K w - - 0 1"]\n1. a8=N *');
+  await page.getByRole('button', { name: 'Import PGN' }).click();
+  await maiaOff(page);
+  await page.getByRole('button', { name: 'Start drill' }).click();
+  await page.locator('cg-board').waitFor();
+}
+
 export default {
   route: '/opening-blitz',
   redis: true,
   journeys: {
+    promotion: async ({ page, step, open, expect }) => {
+      await step('Start a board drill with an underpromotion', async () => {
+        await open();
+        await startPromotion(page);
+        await expect(page.getByRole('group', { name: 'Promotion' }).getByRole('button')).toHaveCount(4);
+      });
+
+      await step('Promote to a knight and hold the score response', async () => {
+        let release;
+        const wait = new Promise((resolve) => {
+          release = resolve;
+        });
+        await page.route('**/api/openingBlitz/run', async (route) => {
+          const response = await route.fetch();
+          await wait;
+          await route.fulfill({ response });
+        });
+        try {
+          await page.getByRole('button', { name: 'a8=N' }).click();
+          await expect(page.getByText('Score 1', { exact: true })).toBeVisible();
+          await page.getByRole('button', { name: 'End run' }).click();
+          await expect(page.getByText('Posting score…')).toBeVisible();
+          await expect(page.getByRole('button', { name: 'Save username' })).toHaveCount(0);
+        } finally {
+          release();
+        }
+        await expect(page.getByText('Adds this run to your total. Can’t be changed.')).toBeVisible();
+      });
+    },
+
     /** A first visit loads a starter, which the list and the opening filter then show. */
     'starter-load': async ({ page, step, open, expect }) => {
       await step('First visit: the starters are offered', async () => {

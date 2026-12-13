@@ -307,3 +307,18 @@ describe('the streak multiplier', () => {
     expect(multiplier(s.streak)).toBe(1);
   });
 });
+
+describe('input racing a delayed timeout', () => {
+  it('uses the deadline for book answers, including the exact boundary', () => {
+    const s = lineTo(['e4', 'e5']);
+    expect(play(s, 'g1f3', 'Nf3', s.deadline! - 1).score).toBe(1);
+    expect(play(s, 'g1f3', 'Nf3', s.deadline!)).toEqual(timedOut(s, rep));
+    expect(calledOutOfBook(s, rep, s.deadline! + 100)).toEqual(timedOut(s, rep));
+  });
+
+  it('does not grade or reward late answers to a deviation', () => {
+    const s = opponentDeviated(play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3'), 'd7d6', timed, 2000);
+    expect(play(s, 'd2d4', 'd4', s.deadline! + 100)).toEqual(timedOut(s, rep));
+    expect(calledOutOfBook(s, rep, s.deadline!)).toEqual(timedOut(s, rep));
+  });
+});

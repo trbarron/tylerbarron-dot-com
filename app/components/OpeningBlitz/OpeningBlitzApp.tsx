@@ -3,11 +3,10 @@ import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
 import { useLeaderboard } from '~/hooks/useLeaderboard';
 import { useRepertoires } from '~/hooks/useRepertoires';
-import { postRun } from '~/utils/openingBlitz/leaderboard';
 import { buildRepertoire, parsePgn } from '~/utils/openingBlitz/pgnTree';
 import type { Starter } from '~/utils/openingBlitz/starters';
 import { recordRun } from '~/utils/openingBlitz/storage';
-import type { PositionKey, RunResult } from '~/utils/openingBlitz/types';
+import type { DrillConfig, Repertoire, PositionKey, RunResult } from '~/utils/openingBlitz/types';
 import DrillArena from './DrillArena';
 import DrillSettings from './DrillSettings';
 import ImportPanel from './ImportPanel';
@@ -16,11 +15,17 @@ import Leaderboard from './Leaderboard';
 import RepertoireList from './RepertoireList';
 import RunSummary from './RunSummary';
 
+// Keep a drill, its summary and practice on the same repertoire even if
+// another tab changes the saved settings.
+type Session = { run: number; rep: Repertoire; config: DrillConfig };
 type View =
   | { kind: 'setup' }
-  | { kind: 'drill'; run: number; review?: PositionKey[] }
-  | { kind: 'summary'; run: number; result: RunResult; review: boolean; personalBest: boolean }
-  | { kind: 'progress'; run: number };
+  | (Session &
+      (
+        | { kind: 'drill'; review?: PositionKey[] }
+        | { kind: 'summary'; result: RunResult; review: boolean; personalBest: boolean }
+        | { kind: 'progress' }
+      ));
 
 const runNumber = (v: View) => (v.kind === 'setup' ? 0 : v.run);
 
@@ -30,46 +35,34 @@ export default function OpeningBlitzApp() {
     useRepertoires();
   const [view, setView] = useState<View>({ kind: 'setup' });
   const [replacingId, setReplacingId] = useState<string | null>(null);
-  const { player, standings, failed, refresh } = useLeaderboard();
-  // The last run posted without a username, so choosing one can credit it.
-  const [unclaimed, setUnclaimed] = useState<string | undefined>();
+  const { submit, ...leaderboardProps } = useLeaderboard();
 
-  const current = active ?? repertoires?.at(-1) ?? null;
+  const current = view.kind === 'setup' ? (active ?? repertoires?.at(-1) ?? null) : view.rep;
+  const settings = view.kind === 'setup' ? config : view.config;
   const replacing = repertoires?.find((r) => r.id === replacingId) ?? null;
 
   const finishRun = (run: number, result: RunResult, review?: PositionKey[]) => {
+    if (!current) return;
     setView({
       kind: 'summary',
+      rep: current,
+      config: settings,
       run,
       result,
       review: !!review,
-      personalBest: !review && !!current && recordRun(current.id, result.score),
+      personalBest: !review && recordRun(current.id, result.score),
     });
     if (review || !result.attempts) return;
-    postRun(player, result)
-      .then((posted) => {
-        setUnclaimed(posted.unclaimed);
-        refresh();
-      })
-      .catch(() => {});
+    submit(result);
   };
 
-  const leaderboard = (
-    <Leaderboard
-      player={player}
-      standings={standings}
-      failed={failed}
-      unclaimed={unclaimed}
-      onClaimed={() => {
-        setUnclaimed(undefined);
-        refresh();
-      }}
-    />
-  );
+  const leaderboard = <Leaderboard {...leaderboardProps} />;
 
-  const showProgress = () => setView((v) => ({ kind: 'progress', run: runNumber(v) }));
+  const showProgress = () =>
+    current && setView({ kind: 'progress', rep: current, config: settings, run: runNumber(view) });
 
-  const startRun = (review?: PositionKey[]) => setView((v) => ({ kind: 'drill', run: runNumber(v) + 1, review }));
+  const startRun = (review?: PositionKey[]) =>
+    current && setView({ kind: 'drill', rep: current, config: settings, run: runNumber(view) + 1, review });
 
   const loadStarter = async (starter: Starter) => {
     if (repertoires?.some((r) => r.id === starter.id)) {
@@ -121,7 +114,7 @@ export default function OpeningBlitzApp() {
         <DrillArena
           key={view.run}
           rep={current}
-          config={config}
+          config={view.config}
           store={store}
           review={review}
           onFinish={(result) => finishRun(view.run, result, review)}
