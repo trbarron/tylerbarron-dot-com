@@ -13,6 +13,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
 - **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions**, **Practice these** and **Download data** (the run and answer log as JSON). `paste-and-drill`.
 - **Leaderboard**: the all-players total, top totals, and **Username** (no rename; right after a run it credits that run; another browser can enter the same name, in any case, and shares its total). `paste-and-drill`.
+- **Recognition** on the White starter (counts, the opt-in for the extra position, the theme filter, both boards of the Scotch pair, the results): `recognition`. Card content against the full books, pair separation, seeded order and scoring: `tests/utils/openingBlitzRecognition.test.ts`.
 - **Study** (start at a move, try again, **Show move**, **Review line**, **Retry position**) and **Due review** the next day (a faked clock): `study`. Scheduling rules, starting moves in the starter books, transpositions and time zones: `tests/utils/openingBlitzStudy.test.ts`.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
 - Lichess Study import, rename, replace PGN, delete of an imported PGN: not covered. Migration from the previous database and deleting and reloading a starter are covered by `upgrade-progress`.
@@ -56,6 +57,12 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - Type `nf3`, then `Bb5` → `2. Nf3 Nc6`, then "Score 2".
 - Next line: type `d4` → "1 of 3 strikes left"; `e4`; then `Nc3` → "Missed — try Nf3", "0 of 3 strikes left", "Type the book move to see your results."
 - Type `Nf3` → **Three strikes** summary with "You: d4".
+
+`recognition` (the short White starter):
+
+- Load **White · Scotch & Smith-Morra**, pick **Recognition** → "Find the move, then say what decides it", no Openings filter, "3 positions · Untimed". Check **Include positions outside this repertoire (1)** → 4; Theme **Queen check on d5** → 2. **Start recognition** → "Position 1 of 2", "White to play", no move list.
+- The order is random, so the journey plays Bxf7+ on both boards and reads the move list to tell them apart. After …dxc3: pick "The d4 pawn has gone, so the queen can reach d5", play Qd5+ → "Move: Bxf7+ · Right", "Next move: Qd5+ · Right". After …Nf6: **Unsure** → "Book move: e5"; play Bb5 → "Move: Bxf7+ · Book: e5", the refutation note, "Next move: Bb5 · Right · Practice only"; **The mistake** shows `Bxf7+ Kxf7`.
+- **See results** → **Recognition done**: Moves 1 / 2, Reasons 1 / 2, Next moves 1 / 1, Tactic found 1 / 1, False sacrifices 1 / 1, Pairs solved 0 / 1. **Back** → the settings.
 
 `study` (same PGN; the page clock is faked from local noon):
 

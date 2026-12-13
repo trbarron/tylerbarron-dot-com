@@ -58,8 +58,8 @@ export type RepertoireSummary = Omit<Repertoire, 'nodes'>;
 export type InputMode = 'board' | 'type';
 
 export interface DrillConfig {
-  /** Timed runs score; Study is untimed and picks a starting move. */
-  mode: 'timed' | 'study';
+  /** Timed runs score; Study is untimed and picks a starting move; Recognition plays curated position pairs. */
+  mode: 'timed' | 'study' | 'recognition';
   inputMode: InputMode;
   /** Opening branches to drill (Branch ids); null drills everything. */
   branches: string[] | null;
@@ -118,8 +118,10 @@ export interface AnswerLog {
   key: PositionKey;
   /** The moves to it, in SAN from the starting position. */
   moves: string[];
-  /** 'book': a repertoire position; 'offBook': after the opponent left the book. */
-  kind: 'book' | 'offBook';
+  /** 'book': a repertoire position; 'offBook': after the opponent left the book; 'recognition': a curated card. */
+  kind: 'book' | 'offBook' | 'recognition';
+  /** A Recognition round's three parts. Never changes stats or the review schedule. */
+  recognition?: import('./recognition').RoundResult;
   /** 'unchecked': an off-book reply Stockfish couldn't grade. */
   outcome: 'right' | 'wrong' | 'time' | 'unchecked';
   /** What was played: a move in SAN, "Time" or "Out of book". */
@@ -135,7 +137,7 @@ export interface AnswerLog {
 
 /** A run, as logged for reports. */
 export interface RunLog {
-  study?: 'line' | 'due';
+  study?: 'line' | 'due' | 'recognition';
   id: string;
   repertoireId: string;
   startedAt: number;
