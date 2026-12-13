@@ -228,6 +228,7 @@ export function opponentMoved(
   opts: RunOptions,
   now: number,
 ): RunState {
+  if (state.status !== 'opponent') return state;
   const node = rep.nodes[edge.nextKey];
   const line: LineState = {
     ...state.line,
@@ -245,6 +246,7 @@ export function opponentMoved(
 
 /** The opponent played a move outside the book. */
 export function opponentDeviated(state: RunState, uci: string, opts: RunOptions, now: number): RunState {
+  if (state.status !== 'opponent') return state;
   const san = sanOf(state.line.fen, uci);
   const fen = fenAfter(state.line.fen, uci);
   const line: LineState = {
@@ -490,7 +492,7 @@ export function calledOutOfBook(state: RunState, rep: Repertoire, now: number): 
 
 /** Add Stockfish's best reply to the feedback after an out-of-book call. */
 export function withTopReply(state: RunState, san: string | null): RunState {
-  if (!san || !state.feedback) return state;
+  if (state.status !== 'between' || !san || !state.feedback) return state;
   return { ...state, feedback: { ...state.feedback, comment: `Stockfish plays ${san}` } };
 }
 

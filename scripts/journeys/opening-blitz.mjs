@@ -81,6 +81,45 @@ export default {
       });
     },
 
+    'upgrade-progress': async ({ page, open, step, expect }) => {
+      const load = async () => {
+        await page.getByRole('tab', { name: 'Starters' }).click();
+        await page
+          .getByRole('listitem')
+          .filter({ hasText: 'White: Scotch' })
+          .getByRole('button', { name: 'Load' })
+          .click();
+        await page.getByRole('button', { name: 'Progress' }).click();
+      };
+      await step('Keep progress from the previous database version', async () => {
+        await page.addInitScript(() => {
+          if (window !== top || location.pathname !== '/opening-blitz') return;
+          const req = indexedDB.open('opening-blitz-db', 2);
+          req.onupgradeneeded = () => {
+            const stats = req.result.createObjectStore('stats', { keyPath: 'repertoireId' });
+            const key = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+            stats.put({
+              repertoireId: 'starter-white-gambits',
+              stats: { [key]: { seen: 4, missed: 1, avgMs: 1500, recent: [null, 1000, 1500, 2000] } },
+            });
+          };
+          req.onsuccess = () => req.result.close();
+        });
+        await open();
+        await load();
+        await expect(page.getByText('75%', { exact: true }).first()).toBeVisible();
+        await expect(page.getByText('1.5s', { exact: true }).first()).toBeVisible();
+      });
+      await step('Delete and reload the starter with no remaining history', async () => {
+        await page.getByRole('button', { name: 'Back' }).click();
+        await page.getByRole('button', { name: 'Delete' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+        await expect(page.getByRole('button', { name: 'Start drill' })).toHaveCount(0);
+        await load();
+        await expect(page.getByText(/No practice yet/)).toBeVisible();
+      });
+    },
+
     /** A first visit loads a starter, which the list and the opening filter then show. */
     'starter-load': async ({ page, step, open, expect }) => {
       await step('First visit: the starters are offered', async () => {

@@ -1,9 +1,9 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
-import type { DownloadProgress } from '~/utils/chess/maia/maiaEngine';
-import type { BlitzEngines } from '~/utils/openingBlitz/engines';
+import { useBlitzEngines } from './useBlitzEngines';
+import { useBlitzRunLog } from './useBlitzRunLog';
 import { gradeOffBook, pickDeviation, topMove } from '~/utils/openingBlitz/deviation';
-import { formatLine, newId } from '~/utils/openingBlitz/pgnTree';
+import { formatLine } from '~/utils/openingBlitz/pgnTree';
 import { buildIndex, openingBranches, pathTo, pickOpponentEdge, type PathStep } from '~/utils/openingBlitz/scheduler';
 import {
   calledOutOfBook,
@@ -32,11 +32,9 @@ import {
   type DrillConfig,
   type PositionKey,
   type Repertoire,
-  type RunLog,
+  type PositionStats,
   type RunResult,
 } from '~/utils/openingBlitz/types';
-
-export type EngineStatus = 'off' | 'loading' | 'ready' | 'failed';
 
 interface Options {
   rep: Repertoire;
@@ -64,38 +62,6 @@ function familyLabel(branches: { id: string; label: string }[], startFen: string
   return formatLine(startFen, sans);
 }
 
-/** Load Maia and Stockfish when this run needs them. */
-function useEngines(config: DrillConfig, timed: boolean) {
-  const needMaia = timed && (config.maiaWeighting || config.deviations);
-  const needStockfish = timed && config.deviations;
-  const engines = useRef<BlitzEngines | null>(null);
-  const [status, setStatus] = useState<EngineStatus>(needMaia ? 'loading' : 'off');
-  const [download, setDownload] = useState<DownloadProgress | null>(null);
-
-  useEffect(() => {
-    if (!needMaia) return;
-    let cancelled = false;
-    let created: BlitzEngines | null = null;
-    import('~/utils/openingBlitz/engines')
-      .then(async ({ BlitzEngines }) => {
-        if (cancelled) return;
-        created = new BlitzEngines({ maia: true, stockfish: needStockfish, onProgress: setDownload });
-        await created.ready();
-        if (cancelled) return;
-        engines.current = created;
-        setStatus('ready');
-      })
-      .catch(() => !cancelled && setStatus('failed'));
-    return () => {
-      cancelled = true;
-      created?.terminate();
-      engines.current = null;
-    };
-  }, [needMaia, needStockfish]);
-
-  return { engines, status, download };
-}
-
 /**
  * One run of the drill: picks lines, plays the opponent, runs the shot clock,
  * and asks the engines when the run uses them. The moves themselves are the
@@ -109,8 +75,8 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   );
   const index = useMemo(() => buildIndex(rep, review ? null : config.branches), [rep, review, config.branches]);
   const branches = useMemo(() => openingBranches(rep), [rep]);
-  const { engines, status: engineStatus, download } = useEngines(config, timed);
-  const engineReady = engineStatus === 'ready' || engineStatus === 'off' || engineStatus === 'failed';
+  const { engines, status: engineStatus, download } = useBlitzEngines(config, timed);
+  const engineReady = engineStatus !== 'loading';
   const [state, setState] = useState<RunState | null>(null);
 
   const outOfBookEnabled = timed && config.deviations && engineStatus === 'ready';
@@ -130,24 +96,10 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
     return startLine(s, rep, start, opts, Date.now());
   };
 
-  // The run's log entry: written when it starts and again when it ends; its answers as they come.
-  const runLog = useRef<RunLog | null>(null);
-  const answersLogged = useRef(0);
-
-  // Start: practice history first, and the engines if the run uses them.
-  const begin = useEffectEvent((stats: Awaited<ReturnType<RepertoireStore['getStats']>>) => {
-    runLog.current = {
-      id: newId(),
-      repertoireId: rep.id,
-      startedAt: Date.now(),
-      endedAt: null,
-      timed,
-      review: review ?? null,
-      config,
-      engines: engineStatus === 'ready' ? 'ready' : engineStatus === 'failed' ? 'failed' : 'off',
-      result: null,
-    };
-    void store.putRun(runLog.current).catch(() => {});
+  const log = useBlitzRunLog(store, state?.answers);
+  const begin = useEffectEvent((stats: PositionStats) => {
+    if (engineStatus === 'loading') return;
+    log.start({ repertoireId: rep.id, timed, review: review ?? null, config, engines: engineStatus });
     setState(nextLine(newRun(stats)));
   });
   useEffect(() => {
@@ -165,18 +117,6 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   const status = state?.status;
   const line = state?.line;
 
-  // Each answer is saved as it's given (and a timed run's stats with it), so leaving mid-run loses nothing.
-  const answers = state?.answers;
-  const stats = state?.stats;
-  useEffect(() => {
-    const run = runLog.current;
-    if (!run || !answers || answers.length <= answersLogged.current) return;
-    const fresh = answers.slice(answersLogged.current);
-    answersLogged.current = answers.length;
-    void store.addAnswers(run, fresh).catch(() => {});
-    if (run.timed && stats) void store.putStats(run.repertoireId, stats).catch(() => {});
-  }, [answers, stats, store]);
-
   // The opponent's turn.
   const opponentTurn = useEffectEvent(async (isCurrent: () => boolean) => {
     if (!state || !line?.key) return;
@@ -190,9 +130,10 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
           node.edges.map((x) => x.uci),
         );
         if (deviation) {
+          const now = Date.now();
           if (isCurrent())
             setState((s) =>
-              s?.line === line && s.status === 'opponent' ? opponentDeviated(s, deviation.uci, opts, Date.now()) : s,
+              s?.line === line && s.status === 'opponent' ? opponentDeviated(s, deviation.uci, opts, now) : s,
             );
           return;
         }
@@ -203,10 +144,9 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
     }
     const sched = { seenThisRun: state.seenThisRun, stats: state.stats, clockMs: opts.clockMs };
     const edge = pickOpponentEdge(index, node, sched, Math.random, probs);
+    const now = Date.now();
     if (isCurrent())
-      setState((s) =>
-        s?.line === line && s.status === 'opponent' ? opponentMoved(s, rep, edge, opts, Date.now()) : s,
-      );
+      setState((s) => (s?.line === line && s.status === 'opponent' ? opponentMoved(s, rep, edge, opts, now) : s));
   });
   useEffect(() => {
     if (status !== 'opponent') return;
@@ -250,14 +190,16 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   }, [status, line]);
 
   // Between lines, and the end.
-  const advance = useEffectEvent(() => setState((s) => (s ? afterLine(s, nextLine) : s)));
+  const advance = useEffectEvent(() => {
+    if (!state || state.status !== 'between') return;
+    // Choose the line and read the clock once, outside React's updater.
+    const next = afterLine(state, nextLine);
+    setState((s) => (s === state ? next : s));
+  });
   const finish = useEffectEvent(() => {
     if (!state) return;
     const result = runResult(state);
-    if (runLog.current) {
-      const { misses: _misses, moveTimes: _moveTimes, ...totals } = result;
-      void store.putRun({ ...runLog.current, endedAt: Date.now(), result: totals }).catch(() => {});
-    }
+    log.finish(result);
     onFinish(result);
   });
   const missed = state?.feedback?.tone === 'bad';

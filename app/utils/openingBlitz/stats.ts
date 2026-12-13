@@ -24,14 +24,14 @@ export function recentOf(s: PositionStat): AnswerTotals {
 
 /** Record an answer at `key`: its time in ms, or null for a miss. */
 export function recordStat(stats: PositionStats, key: PositionKey, ms: number | null): PositionStats {
-  const prev = stats[key] ?? { seen: 0, missed: 0, avgMs: 0 };
+  return { ...stats, [key]: updateStat(stats[key], ms) };
+}
+
+export function updateStat(previous: PositionStat | undefined, ms: number | null): PositionStat {
+  const prev = previous ?? { seen: 0, missed: 0, avgMs: 0 };
   const hits = prev.seen - prev.missed;
   const recent = [...(prev.recent ?? []), ms].slice(-RECENT_ANSWERS);
-  return {
-    ...stats,
-    [key]:
-      ms === null
-        ? { ...prev, seen: prev.seen + 1, missed: prev.missed + 1, recent }
-        : { seen: prev.seen + 1, missed: prev.missed, avgMs: (prev.avgMs * hits + ms) / (hits + 1), recent },
-  };
+  return ms === null
+    ? { ...prev, seen: prev.seen + 1, missed: prev.missed + 1, recent }
+    : { seen: prev.seen + 1, missed: prev.missed, avgMs: (prev.avgMs * hits + ms) / (hits + 1), recent };
 }
