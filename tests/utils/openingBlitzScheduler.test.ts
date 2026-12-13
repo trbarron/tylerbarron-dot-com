@@ -107,17 +107,34 @@ describe('pickOpponentEdge', () => {
 
   it('weights replies by Maia, with a floor for rare ones', () => {
     const probs = { e7e5: 0.6, c7c5: 0.3, e7e6: 0 };
-    expect(maiaFactor(0)).toBe(0.05);
-    expect(maiaFactor(undefined)).toBe(0.05);
+    expect(maiaFactor(0)).toBe(0.01);
+    expect(maiaFactor(undefined)).toBe(0.01);
     const counts: Record<string, number> = {};
     for (let i = 0; i < 1000; i++) {
       const san = pickOpponentEdge(index, afterE4, sched(), seq((i + 0.5) / 1000), probs).san;
       counts[san] = (counts[san] ?? 0) + 1;
     }
-    // e5 : c5 : e6 is 0.6 : 0.3 : 0.05 (the subtrees weigh the same otherwise).
+    // e5 : c5 : e6 is 0.6 : 0.3 : 0.01 (the subtrees weigh the same otherwise).
     expect(counts.e5 / counts.c5).toBeCloseTo(2, 0);
-    expect(counts.e6).toBeGreaterThan(30);
-    expect(counts.e6).toBeLessThan(80);
+    expect(counts.e6).toBeGreaterThan(3);
+    expect(counts.e6).toBeLessThan(25);
+  });
+
+  it('keeps a full book of sidelines from crowding out the main replies', () => {
+    // The 2027 White full book answers 15 first moves; Maia at 1500 plays few of them.
+    const sidelines = ['a6', 'a5', 'b6', 'b5', 'g5', 'f5', 'h6', 'h5', 'Na6', 'Nh6'];
+    const wide = rep(`1. e4 e5 (1... c5) (1... e6) ${sidelines.map((m) => `(1... ${m})`).join(' ')} *`, 'white');
+    const wideIndex = buildIndex(wide, null);
+    const node = wide.nodes[wide.nodes[wide.rootKey].edges[0].nextKey];
+    const probs = { e7e5: 0.5, c7c5: 0.3, e7e6: 0.1 };
+    let rare = 0;
+    for (let i = 0; i < 1000; i++) {
+      const san = pickOpponentEdge(wideIndex, node, sched(), seq((i + 0.5) / 1000), probs).san;
+      if (sidelines.includes(san)) rare++;
+    }
+    // Ten sidelines at the floor: about 0.1 / 1.0 of the picks, not most of them.
+    expect(rare).toBeGreaterThan(60);
+    expect(rare).toBeLessThan(150);
   });
 
   it('stays inside the chosen openings', () => {

@@ -4,6 +4,7 @@ import { dueKeys, localDay, matches, schedule, type ReviewCard } from '~/utils/o
 import { buildIndex, openingBranches } from '~/utils/openingBlitz/scheduler';
 import { STARTERS } from '~/utils/openingBlitz/starters';
 import { memoryStore } from '~/utils/openingBlitz/storage';
+import { isForcedStart } from '~/utils/openingBlitz/stats';
 import {
   finished,
   moveNumber,
@@ -210,10 +211,10 @@ describe('review schedule', () => {
 
 describe('review storage', () => {
   const pgn = '1. e4 e5 2. Nf3 Nc6 3. Bc4 *\n\n1. d4 d5 2. c4 *';
-  const answer = (key: string, played: string, book: string[]): AnswerLog => ({
+  const answer = (key: string, played: string, book: string[], moves: string[] = []): AnswerLog => ({
     key,
     at: new Date(2027, 0, 1, 12).getTime(),
-    moves: [],
+    moves,
     kind: 'book',
     outcome: 'right',
     played,
@@ -242,7 +243,7 @@ describe('review storage', () => {
     const run = { id: '1', repertoireId: r.id, timed: true };
     const afterE5 = r.nodes[r.nodes[r.nodes[r.rootKey].edges[0].nextKey].edges[0].nextKey];
     await store.addAnswer(run, answer(r.rootKey, 'e4', ['e4', 'd4']));
-    await store.addAnswer(run, answer(afterE5.key, 'Nf3', ['Nf3']));
+    await store.addAnswer(run, answer(afterE5.key, 'Nf3', ['Nf3'], ['e4', 'e5']));
 
     const reordered = rep('1. d4 d5 2. c4 *\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 *', 'white');
     await store.put(reordered);
@@ -254,6 +255,18 @@ describe('review storage', () => {
 
     await store.remove(r.id);
     expect(await store.cards(r.id)).toEqual([]);
+  });
+
+  it('logs the forced first move but leaves it out of reviews and stats', async () => {
+    const store = memoryStore();
+    const r = rep('1. e4 e5 2. Nf3 *', 'white');
+    expect(isForcedStart(r, r.rootKey)).toBe(true);
+    expect(isForcedStart(rep('1. e4 e5 2. Nf3 *', 'black'), r.rootKey)).toBe(false);
+    const run = { id: '1', repertoireId: r.id, timed: true };
+    await store.addAnswer(run, { ...answer(r.rootKey, 'e4', ['e4']), outcome: 'wrong' });
+    expect(await store.cards(r.id)).toEqual([]);
+    expect(await store.getStats(r.id)).toEqual({});
+    expect((await store.getLog(r.id)).answers).toHaveLength(1);
   });
 
   it('does not overwrite a scheduled card when enrolling old positions', async () => {

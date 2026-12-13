@@ -2,7 +2,21 @@
 // grades and practice weighting read only the last few answers, so a position
 // you've since learned stops counting as weak.
 
-import type { PositionKey, PositionStat, PositionStats } from './types';
+import type { AnswerLog, PositionKey, PositionStat, PositionStats, Repertoire } from './types';
+
+/**
+ * A book's only first move (1.e4 in a White book). Every line starts with it, so
+ * it's logged like any answer but left out of progress, stats and reviews.
+ */
+export function isForcedStart(rep: Repertoire, key: PositionKey): boolean {
+  const node = rep.nodes[key];
+  return key === rep.rootKey && node?.turn === rep.side && node.edges.length === 1;
+}
+
+/** The same check from an answer alone: no moves played yet and one book move. */
+export function isForcedAnswer(answer: Pick<AnswerLog, 'moves' | 'book'>): boolean {
+  return answer.moves.length === 0 && answer.book.length === 1;
+}
 
 /** How many of a position's answers count towards its grade and practice weight. */
 export const RECENT_ANSWERS = 5;

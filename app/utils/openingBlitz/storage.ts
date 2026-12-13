@@ -6,7 +6,7 @@
 // private modes) everything lives in memory for the session.
 
 import { matches, schedule, type ReviewCard } from './reviews';
-import { updateStat } from './stats';
+import { isForcedAnswer, updateStat } from './stats';
 import { storageChanged } from '~/hooks/useStoredValue';
 import {
   DEFAULT_CONFIG,
@@ -40,8 +40,18 @@ export const PREFS_KEY = 'openingBlitz:prefs';
 export const HISTORY_KEY = 'openingBlitz:history';
 
 type AnswerRun = Pick<RunLog, 'id' | 'repertoireId' | 'timed' | 'study'> & Partial<Pick<RunLog, 'config'>>;
+function countsForStats(run: AnswerRun, answer: AnswerLog) {
+  return run.timed && answer.kind === 'book' && !isForcedAnswer(answer);
+}
+
 function shouldSchedule(run: AnswerRun, answer: AnswerLog) {
-  return (run.timed || run.study) && answer.kind === 'book' && !answer.assisted && answer.outcome !== 'unchecked';
+  return (
+    (run.timed || run.study) &&
+    answer.kind === 'book' &&
+    !answer.assisted &&
+    answer.outcome !== 'unchecked' &&
+    !isForcedAnswer(answer)
+  );
 }
 
 export interface RepertoireStore {
@@ -195,7 +205,7 @@ function idbStore(db: IDBDatabase): RepertoireStore {
           t.objectStore(ANSWERS).add({ ...stored, recall });
         };
       } else t.objectStore(ANSWERS).add(stored);
-      if (run.timed && answer.kind === 'book') {
+      if (countsForStats(run, answer)) {
         // Read inside the write transaction so concurrent drills can't
         // overwrite each other's progress from a stale in-memory snapshot.
         const rows = t.objectStore(STATS);
@@ -266,7 +276,7 @@ export function memoryStore(): RepertoireStore {
         stored.recall = recall;
       }
       answers.push(stored);
-      if (run.timed && answer.kind === 'book') {
+      if (countsForStats(run, answer)) {
         const current = stats.get(repertoireId) ?? {};
         const stat = updateStat(current[answer.key], answer.outcome === 'right' ? answer.ms : null);
         stats.set(repertoireId, { ...current, [answer.key]: stat });

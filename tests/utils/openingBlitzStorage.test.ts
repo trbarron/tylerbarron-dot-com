@@ -12,7 +12,8 @@ it('logs all answers but updates progress only for timed book decisions', async 
     kind: 'book',
     outcome: 'right',
     played: 'e4',
-    book: ['e4'],
+    // A choice of first move: the forced 1.e4 of a one-move book isn't counted.
+    book: ['e4', 'd4'],
     ms: 600,
     points: 1,
     streak: 0,

@@ -173,9 +173,15 @@ function hasFresh(index: DrillIndex, key: PositionKey, s: ScheduleState): boolea
   return false;
 }
 
+/**
+ * The least weight Maia gives a book reply. A full book has a dozen first moves
+ * Maia almost never plays; at 5% together they outweighed 1...e5 and 1...c5.
+ */
+export const MAIA_FLOOR = 0.01;
+
 /** Maia's chance of a reply, floored so rare book lines still come up now and then. */
 export function maiaFactor(prob: number | undefined): number {
-  return Math.max(0.05, prob ?? 0);
+  return Math.max(MAIA_FLOOR, prob ?? 0);
 }
 
 /**

@@ -6,7 +6,7 @@
 import type { OpeningName } from './openingNames';
 import { formatLine } from './pgnTree';
 import { buildIndex, pathTo } from './scheduler';
-import { recentOf } from './stats';
+import { isForcedStart, recentOf } from './stats';
 import { CLOCK_SECONDS, type PositionKey, type PositionStats, type Repertoire } from './types';
 
 export type Grade = 'weak' | 'shaky' | 'strong' | 'new';
@@ -88,7 +88,8 @@ export function repertoireProgress(
   const groups = new Map<string, OpeningProgress & { hitMs: number; minPly?: number }>();
   const scored: { position: PositionProgress; weight: number }[] = [];
 
-  for (const key of index.decisions) {
+  const decisions = index.decisions.filter((key) => !isForcedStart(rep, key));
+  for (const key of decisions) {
     const node = rep.nodes[key];
     const opening = names?.get(key);
     const name = opening ? opening.name.split(':')[0] : UNNAMED;
@@ -144,7 +145,7 @@ export function repertoireProgress(
     seen: all.seen,
     missed: all.missed,
     avgMs: all.avgMs,
-    positions: index.decisions.length,
+    positions: decisions.length,
     practised,
     openings,
     weakest,
