@@ -5,6 +5,8 @@
 **Category:** `chess`  
 **Commitlint scope:** `opening-blitz`
 
+See the [2027 opening training roadmap](opening-training/roadmap.md) for proposed study, recognition, continuation play and game review.
+
 ## 1. Overview
 
 **Opening Blitz** is a single-player, client-side timed opening repertoire trainer designed around **Chessbook** PGN exports (plus Lichess Studies and built-in starter repertoires). You import your repertoire once and drill your lines under a 5 s per-move shot clock with 3 strikes; points go to a shared leaderboard.
