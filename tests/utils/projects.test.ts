@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PROJECT_CATEGORIES, PROJECTS, PROJECT_PATHS } from '~/utils/projects';
+import { CHESS_CATEGORIES, PROJECT_CATEGORIES, PROJECTS, PROJECT_PATHS } from '~/utils/projects';
 
 const postsDir = path.resolve(__dirname, '../../posts');
 
@@ -33,11 +33,21 @@ describe('projects', () => {
   it('has unique urls and known categories', () => {
     const urls = PROJECTS.map((p) => p.url);
     expect(new Set(urls).size).toBe(urls.length);
-    const ids = new Set(PROJECT_CATEGORIES.map((c) => c.id));
-    for (const p of PROJECTS) expect(ids.has(p.category), p.title).toBe(true);
+    const ids = new Set([...PROJECT_CATEGORIES, ...CHESS_CATEGORIES].map((c) => c.id));
+    for (const p of PROJECTS) {
+      if (p.category === 'article') {
+        const slug = p.article.slice('/blog/'.length);
+        const article = fs.readFileSync(path.join(postsDir, slug + '.mdx'), 'utf8');
+        expect(article, p.title).not.toMatch(/^unlisted:\s*true/m);
+        expect(article, p.title).toContain(p.url);
+      } else {
+        expect(ids.has(p.category), p.title).toBe(true);
+      }
+    }
   });
 
   it('gives the sitemap only on-site project pages', () => {
+    expect(PROJECT_PATHS).toContain('/chess');
     expect(PROJECT_PATHS).toContain('/chesser-guesser');
     expect(PROJECT_PATHS.some((p) => p.startsWith('/blog/') || p.startsWith('http'))).toBe(false);
   });

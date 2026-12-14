@@ -35,6 +35,8 @@ export default [
   route('vampire-survivors/rl', 'routes/vampireSurvivorsRl.tsx'),
   route('api/vampire-survivors/scores', 'routes/api/vampireSurvivors/scores.ts'),
   route('the-riddler', 'routes/theRiddler.tsx'),
+  route('projects', 'routes/projects.tsx'),
+  route('chess', 'routes/chess.tsx'),
   route('writing', 'routes/writing.tsx'),
 
   // Legacy camelCase and PascalCase URLs 301-redirect to the kebab-case

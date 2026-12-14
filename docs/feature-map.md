@@ -8,7 +8,17 @@ Every page a visitor can open, described from their side: what the page is for, 
 
 ## /
 
-Homepage. **Sections** nav, featured project cards (`FEATURED_URLS` in `app/utils/projects.ts`), project list by category, recent posts. Data: static (`projects.ts`, post index).
+Homepage. **Projects** shows curated cards (`FEATURED_URLS` in `app/utils/projects.ts`). **Recent writing** shows the five newest public posts, including project write-ups. **All projects** and **All writing** open the full indexes. Data: static project and post indexes.
+
+## /projects
+
+Project directory. **Tools & games** includes the chess collection. **Experiments** links directly to the Rascals and Vampire Survivors dashboards until their articles are published. **Archive** collects earlier projects. Data: static project index.
+
+When an article becomes the way to find a dashboard, link to it in the post and set `category: 'article'` and `article: '/blog/<slug>'` on the dashboard entry in `app/utils/projects.ts`. Remove it from `FEATURED_URLS` if featured. Its route and sitemap entry stay intact.
+
+## /chess
+
+Chess tools grouped by **Play**, **Practice** and **Evaluate**. Data: static project index.
 
 ## /blog/:slug
 

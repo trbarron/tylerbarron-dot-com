@@ -45,6 +45,9 @@ const UNREACHABLE = [
   /^scripts\/(generate-og-image|generate-pizza-data|build-runescape-font)\.py$/,
   /^scripts\/(check-og-images|check-design|check-lint-disables|check-live-site|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|bombadil|analyze-bundle|generate-cc-traces|generate-mcc-traces)\.mjs$/,
   // Blog-only component and projects with no journey or imports from journey pages.
+  /^app\/routes\/(projects|chess)\.tsx$/,
+  /^app\/components\/(DirectoryPage|ProjectDirectory)\.tsx$/,
+  /^app\/utils\/projects\.ts$/,
   /^app\/components\/GoalsSheet\.tsx$/,
   /^app\/components\/(CollaborativeCheckmate|MultipleChoiceChess|RunescapeRascals)\//,
   /^app\/(utils|routes\/api)\/(camelUpCup|collaborativeCheckmate|mediaProfile|multipleChoiceChess|runescapeRascals|vampireSurvivors)\//,

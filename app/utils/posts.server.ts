@@ -14,6 +14,7 @@ export type Frontmatter = {
   date: string;
   type?: string;
   subtitle?: string;
+  logo?: string;
   readingMinutes?: number;
 } & Record<string, unknown>;
 
@@ -23,6 +24,7 @@ export interface PostMeta {
   date: string;
   type?: string;
   subtitle?: string;
+  logo?: string;
   readingMinutes?: number;
   /** `unlisted: true` frontmatter: reachable by URL, but absent from every list. */
   unlisted: boolean;
@@ -37,6 +39,7 @@ function toMeta(slug: string, frontmatter: Frontmatter): PostMeta {
     date: frontmatter.date,
     type: frontmatter.type,
     subtitle: frontmatter.subtitle,
+    logo: frontmatter.logo,
     readingMinutes: typeof frontmatter.readingMinutes === 'number' ? frontmatter.readingMinutes : undefined,
     unlisted: frontmatter.unlisted === true || frontmatter.unlisted === 'true',
   };

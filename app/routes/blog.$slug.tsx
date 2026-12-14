@@ -173,8 +173,13 @@ export default function BlogPost() {
           </div>
 
           <header className="mb-6 pb-2">
+            {frontmatter.logo && (
+              <img src={frontmatter.logo} alt="" width={64} height={64} className="mx-auto mb-2 size-16" />
+            )}
             <h1 className="font-neo mb-3 text-center text-3xl leading-[1.05] font-extrabold tracking-tight text-black lg:mb-4 lg:text-5xl">
-              {frontmatter.title.toUpperCase()}
+              <span className={frontmatter.logo ? 'block text-balance' : undefined}>
+                {frontmatter.title.toUpperCase()}
+              </span>
             </h1>
             {subtitle && (
               <p className="font-neo mx-auto mb-4 max-w-2xl text-center text-base leading-snug font-medium text-neutral-700 lg:text-lg">
