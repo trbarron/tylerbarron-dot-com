@@ -4,6 +4,7 @@ export interface PostListItem {
   slug: string;
   title: string;
   date: string;
+  logo?: string;
 }
 
 function pad2(n: number) {
@@ -31,8 +32,17 @@ export function PostRows({ posts }: { posts: PostListItem[] }) {
             <span className="font-mono text-xs text-neutral-500 uppercase [@media(hover:hover)]:group-hover:text-white/80">
               {formatPostDate(post.date)}
             </span>
-            <span className="font-neo text-base font-black tracking-tight text-black md:text-lg [@media(hover:hover)]:group-hover:text-white">
-              {post.title}
+            <span className="font-neo flex items-center gap-2 text-base font-black tracking-tight text-black md:text-lg [@media(hover:hover)]:group-hover:text-white">
+              {post.logo && (
+                <img
+                  src={post.logo}
+                  alt=""
+                  width={36}
+                  height={36}
+                  className="size-9 shrink-0 [@media(hover:hover)]:group-hover:invert"
+                />
+              )}
+              <span className={post.logo ? 'text-balance' : undefined}>{post.title}</span>
             </span>
             <span
               aria-hidden="true"

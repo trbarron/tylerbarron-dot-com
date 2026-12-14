@@ -10,7 +10,7 @@ export function meta() {
 export async function loader() {
   const { getAllPostMeta } = await import('~/utils/posts.server');
   const posts = await getAllPostMeta();
-  return { posts: posts.map(({ slug, title, date }) => ({ slug, title, date })) };
+  return { posts: posts.map(({ slug, title, date, logo }) => ({ slug, title, date, logo })) };
 }
 
 export default function Writing() {

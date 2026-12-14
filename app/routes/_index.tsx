@@ -23,7 +23,7 @@ export function meta() {
 export async function loader() {
   const { getAllPostMeta } = await import('~/utils/posts.server');
   const posts = await getAllPostMeta();
-  return { posts: posts.slice(0, 5).map(({ slug, title, date }) => ({ slug, title, date })) };
+  return { posts: posts.slice(0, 5).map(({ slug, title, date, logo }) => ({ slug, title, date, logo })) };
 }
 
 function ProjectCard({ url, title, description }: Project) {
