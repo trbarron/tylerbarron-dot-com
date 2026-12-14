@@ -2,10 +2,10 @@ import { Suspense } from 'react';
 import { DEFAULT_POSITION } from 'chess.js';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
-import Promotions from '~/components/OpeningBlitz/Promotions';
+import Promotions from '~/features/openingBlitz/components/Promotions';
 import type { DownloadProgress } from '~/utils/chess/maia/maiaEngine';
 import { MOVES, next, playerMoves, replay, type Game } from '~/utils/beyondTheBook/game';
-import { formatLine } from '~/utils/openingBlitz/pgnTree';
+import { formatLine } from '~/features/openingBlitz/lib/pgnTree';
 import { Chessboard } from './board';
 
 const scrollToBoard = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'start' });

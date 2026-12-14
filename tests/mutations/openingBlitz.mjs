@@ -1,7 +1,7 @@
 export default {
   check: 'tests/utils/openingBlitzModel.test.ts',
   covers: {
-    file: 'app/utils/openingBlitz/run.ts',
+    file: 'app/features/openingBlitz/lib/run.ts',
     functions: [
       'playerMoved',
       'calledOutOfBook',
@@ -14,7 +14,7 @@ export default {
     ],
     notCovered: ['practice', 'opening selection', 'clock display'],
   },
-  syncedAt: '35fd3c4',
+  syncedAt: '35fd3c4:app/utils/openingBlitz/run.ts',
   mutations: [
     {
       name: 'late-move',

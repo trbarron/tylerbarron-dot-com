@@ -3,9 +3,9 @@
 // Everything here is pure; the engines live in ./engines (client only).
 
 import { Chess, DEFAULT_POSITION } from 'chess.js';
-import { gradeOffBook, OFF_BOOK_MAX_LOSS } from '~/utils/openingBlitz/deviation';
-import { positionKey } from '~/utils/openingBlitz/pgnTree';
-import type { Side } from '~/utils/openingBlitz/types';
+import { gradeOffBook, OFF_BOOK_MAX_LOSS } from '~/features/openingBlitz/lib/deviation';
+import { positionKey } from '~/features/openingBlitz/lib/pgnTree';
+import type { Side } from '~/features/openingBlitz/lib/types';
 
 /** Player moves per game. */
 export const MOVES = 5;

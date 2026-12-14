@@ -2,14 +2,14 @@ import { usePracticeSync } from '~/hooks/usePracticeSync';
 import { useState } from 'react';
 import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
-import { useLeaderboard } from '~/hooks/useLeaderboard';
-import { useRepertoires } from '~/hooks/useRepertoires';
-import { buildRepertoire } from '~/utils/openingBlitz/pgnTree';
-import type { Starter } from '~/utils/openingBlitz/starters';
-import { recordRun } from '~/utils/openingBlitz/storage';
-import type { DrillConfig, Repertoire, PositionKey, RunResult } from '~/utils/openingBlitz/types';
-import type { StudyPlan } from '~/utils/openingBlitz/study';
-import type { RecognitionCard } from '~/utils/openingBlitz/recognition';
+import { useLeaderboard } from '../hooks/useLeaderboard';
+import { useRepertoires } from '../hooks/useRepertoires';
+import { buildRepertoire } from '../lib/pgnTree';
+import type { Starter } from '../lib/starters';
+import { recordRun } from '../lib/storage';
+import type { DrillConfig, Repertoire, PositionKey, RunResult } from '../lib/types';
+import type { StudyPlan } from '../lib/study';
+import type { RecognitionCard } from '../lib/recognition';
 import RecognitionArena from './RecognitionArena';
 import StudyArena from './StudyArena';
 import DrillArena from './DrillArena';
@@ -77,10 +77,7 @@ export default function OpeningBlitzApp() {
       select(starter.id);
       return;
     }
-    const [{ parseOffThread }, pgn] = await Promise.all([
-      import('~/utils/openingBlitz/parseOffThread'),
-      starter.loadPgn(),
-    ]);
+    const [{ parseOffThread }, pgn] = await Promise.all([import('../lib/parseOffThread'), starter.loadPgn()]);
     const rep = buildRepertoire(await parseOffThread(pgn), {
       name: starter.name,
       side: starter.side,

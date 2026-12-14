@@ -5,7 +5,7 @@ import Panel from '~/components/Panel';
 import { uciArrow } from '~/utils/chess/moves';
 import { formatEval } from '~/utils/chess/evaluation';
 import { MAX_LOSS, replay, resultText, toPgn, type Game, type Grade } from '~/utils/beyondTheBook/game';
-import { formatLine } from '~/utils/openingBlitz/pgnTree';
+import { formatLine } from '~/features/openingBlitz/lib/pgnTree';
 import type { Analysis } from './BeyondTheBookApp';
 import { Chessboard } from './board';
 

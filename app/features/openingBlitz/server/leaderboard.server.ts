@@ -6,8 +6,8 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import type Redis from 'ioredis';
-import { maxScore } from './scoring';
-import type { Standing, Standings } from './types';
+import { maxScore } from '../lib/scoring';
+import type { Standing, Standings } from '../lib/types';
 
 export const KEYS = {
   total: 'openingBlitz:total',

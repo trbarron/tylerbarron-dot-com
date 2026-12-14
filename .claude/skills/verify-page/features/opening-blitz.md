@@ -12,6 +12,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
 - **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions**, **Practice these** and **Download data** (the run and answer log as JSON). `paste-and-drill`.
+- `leaderboard-refresh` checks that a late anonymous response cannot replace standings after choosing a username.
 - **Leaderboard**: the all-players total, top totals, and **Username** (no rename; right after a run it credits that run; another browser can enter the same name, in any case, and shares its total). `paste-and-drill`.
 - **Recognition** on the White starter (counts, the opt-in for the extra position, the theme filter, both boards of the Scotch pair, the results): `recognition`. Card content against the full books, pair separation, seeded order and scoring: `tests/utils/openingBlitzRecognition.test.ts`.
 - **Study** (start at a move, try again, **Show move**, **Review line**, **Retry position**) and **Due review** the next day (a faked clock): `study`. Scheduling rules, starting moves in the starter books, transpositions and time zones: `tests/utils/openingBlitzStudy.test.ts`.

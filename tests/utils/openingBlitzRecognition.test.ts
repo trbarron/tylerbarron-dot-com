@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { buildRepertoire, parsePgn } from '~/utils/openingBlitz/pgnTree';
+import { buildRepertoire, parsePgn } from '~/features/openingBlitz/lib/pgnTree';
 import {
   CARDS,
   THEMES,
@@ -14,9 +14,9 @@ import {
   summarize,
   type RecognitionCard,
   type RoundResult,
-} from '~/utils/openingBlitz/recognition';
-import { STARTERS } from '~/utils/openingBlitz/starters';
-import type { Repertoire } from '~/utils/openingBlitz/types';
+} from '~/features/openingBlitz/lib/recognition';
+import { STARTERS } from '~/features/openingBlitz/lib/starters';
+import type { Repertoire } from '~/features/openingBlitz/lib/types';
 
 async function starter(id: string): Promise<Repertoire> {
   const s = STARTERS.find((x) => x.id === id)!;

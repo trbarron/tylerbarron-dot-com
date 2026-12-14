@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { loadOpeningNames, nameRepertoire, type NameTable, type OpeningName } from '~/utils/openingBlitz/openingNames';
-import type { PositionKey, Repertoire } from '~/utils/openingBlitz/types';
+import { loadOpeningNames, nameRepertoire, type NameTable, type OpeningName } from '../lib/openingNames';
+import type { PositionKey, Repertoire } from '../lib/types';
 
 /** Opening names for a repertoire's positions, once the name table has loaded (null until then, or if it fails). */
 export function useOpeningNames(rep: Repertoire): Map<PositionKey, OpeningName> | null {

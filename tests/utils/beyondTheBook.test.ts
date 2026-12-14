@@ -23,8 +23,8 @@ import {
   type Scenario,
   type Scores,
 } from '~/utils/beyondTheBook/game';
-import { buildRepertoire, parsePgn, positionKey } from '~/utils/openingBlitz/pgnTree';
-import { STARTERS } from '~/utils/openingBlitz/starters';
+import { buildRepertoire, parsePgn, positionKey } from '~/features/openingBlitz/lib/pgnTree';
+import { STARTERS } from '~/features/openingBlitz/lib/starters';
 import { winDrop } from '~/utils/chess/winChance';
 
 const [transition, declined] = SCENARIOS;

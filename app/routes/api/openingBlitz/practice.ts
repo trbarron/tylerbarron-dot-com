@@ -1,6 +1,6 @@
 import type { ActionFunctionArgs } from 'react-router';
-import { usernameFor, validToken } from '~/utils/openingBlitz/leaderboard.server';
-import { append, entries, readPage } from '~/utils/openingBlitz/practiceLog.server';
+import { usernameFor, validToken } from '~/features/openingBlitz/server/leaderboard.server';
+import { append, entries, readPage } from '~/features/openingBlitz/server/practiceLog.server';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { getRedisClient } from '~/utils/redis.server';
 

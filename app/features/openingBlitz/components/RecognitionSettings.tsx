@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import Button from '~/components/Button';
 import { Checkbox } from '~/components/Field';
-import { THEMES, cardsFor, type RecognitionCard } from '~/utils/openingBlitz/recognition';
-import type { Repertoire } from '~/utils/openingBlitz/types';
+import { THEMES, cardsFor, type RecognitionCard } from '../lib/recognition';
+import type { Repertoire } from '../lib/types';
 
 interface Props {
   rep: Repertoire;

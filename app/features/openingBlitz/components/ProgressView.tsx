@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
-import { useOpeningNames } from '~/hooks/useOpeningNames';
-import { useRecallReport } from '~/hooks/useStudy';
-import { useRepertoireStats } from '~/hooks/useRepertoireStats';
+import { useOpeningNames } from '../hooks/useOpeningNames';
+import { useRecallReport } from '../hooks/useStudy';
+import { useRepertoireStats } from '../hooks/useRepertoireStats';
 import {
   MIN_ANSWERS,
   SLOW_MS,
@@ -13,11 +13,11 @@ import {
   repertoireProgress,
   type Grade,
   type Totals,
-} from '~/utils/openingBlitz/progress';
-import { downloadLog } from '~/utils/openingBlitz/exportLog';
-import { RECENT_ANSWERS } from '~/utils/openingBlitz/stats';
-import type { RepertoireStore } from '~/utils/openingBlitz/storage';
-import type { PositionKey, Repertoire } from '~/utils/openingBlitz/types';
+} from '../lib/progress';
+import { downloadLog } from '../lib/exportLog';
+import { RECENT_ANSWERS } from '../lib/stats';
+import type { RepertoireStore } from '../lib/storage';
+import type { PositionKey, Repertoire } from '../lib/types';
 
 interface ProgressViewProps {
   rep: Repertoire;

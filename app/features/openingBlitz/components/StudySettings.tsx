@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import Button from '~/components/Button';
 import { TextField } from '~/components/Field';
-import { useRepertoireStats } from '~/hooks/useRepertoireStats';
-import { useReviewCards } from '~/hooks/useStudy';
+import { useRepertoireStats } from '../hooks/useRepertoireStats';
+import { useReviewCards } from '../hooks/useStudy';
 import { useNow } from '~/hooks/useNow';
-import { dueKeys, localDay, REVIEW_LIMIT } from '~/utils/openingBlitz/reviews';
-import { isForcedStart } from '~/utils/openingBlitz/stats';
-import { buildIndex, pathTo, type DrillIndex } from '~/utils/openingBlitz/scheduler';
-import { moveNumber, pickStudyStart, studyStarts, type StudyPlan } from '~/utils/openingBlitz/study';
-import type { RepertoireStore } from '~/utils/openingBlitz/storage';
-import { CLOCK_SECONDS } from '~/utils/openingBlitz/types';
+import { dueKeys, localDay, REVIEW_LIMIT } from '../lib/reviews';
+import { isForcedStart } from '../lib/stats';
+import { buildIndex, pathTo, type DrillIndex } from '../lib/scheduler';
+import { moveNumber, pickStudyStart, studyStarts, type StudyPlan } from '../lib/study';
+import type { RepertoireStore } from '../lib/storage';
+import { CLOCK_SECONDS } from '../lib/types';
 
 interface Props {
   index: DrillIndex;

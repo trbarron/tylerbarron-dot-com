@@ -19,29 +19,34 @@ export function Leaderboard({ currentUsername, date, refreshKey }: LeaderboardPr
   const [totalPlayers, setTotalPlayers] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchLeaderboard = useCallback(async () => {
-    try {
-      setIsLoading(true);
+  const fetchLeaderboard = useCallback(
+    async (signal: AbortSignal) => {
+      try {
+        setIsLoading(true);
 
-      const params = new URLSearchParams();
-      if (date) params.append('date', date);
-      if (currentUsername) params.append('username', currentUsername);
-      params.append('limit', '50');
+        const params = new URLSearchParams();
+        if (date) params.append('date', date);
+        if (currentUsername) params.append('username', currentUsername);
+        params.append('limit', '50');
 
-      const response = await fetch(`/api/chesserGuesser/leaderboard?${params}&t=${Date.now()}`);
-      if (!response.ok) throw new Error('Failed to fetch leaderboard');
+        const response = await fetch(`/api/chesserGuesser/leaderboard?${params}&t=${Date.now()}`, { signal });
+        if (!response.ok) throw new Error('Failed to fetch leaderboard');
 
-      const data = await response.json();
-      setLeaderboard(data.leaderboard || []);
-      setTotalPlayers(data.totalPlayers || 0);
-    } catch (err) {
-      console.error('Error fetching leaderboard:', err);
-      setLeaderboard([]);
-      setTotalPlayers(0);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [date, currentUsername]);
+        const data = await response.json();
+        if (signal.aborted) return;
+        setLeaderboard(data.leaderboard || []);
+        setTotalPlayers(data.totalPlayers || 0);
+      } catch (err) {
+        if (signal.aborted) return;
+        console.error('Error fetching leaderboard:', err);
+        setLeaderboard([]);
+        setTotalPlayers(0);
+      } finally {
+        if (!signal.aborted) setIsLoading(false);
+      }
+    },
+    [date, currentUsername],
+  );
 
   usePolling(fetchLeaderboard, 60_000, {
     restartKey: `${date ?? ''}|${currentUsername ?? ''}|${refreshKey ?? ''}`,

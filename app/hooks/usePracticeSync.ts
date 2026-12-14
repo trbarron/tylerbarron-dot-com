@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { storageChanged, useStoredValue } from './useStoredValue';
 import { GAMES_KEY, parseGames } from '~/utils/beyondTheBook/game';
-import { parsePlayer, PLAYER_KEY } from '~/utils/openingBlitz/leaderboard';
-import { newId } from '~/utils/openingBlitz/pgnTree';
-import { LOG_CHANGED, openStore, type RepertoireStore } from '~/utils/openingBlitz/storage';
-import { combinedLog, type PracticeRow } from '~/utils/openingBlitz/practiceLog';
+import { parsePlayer, PLAYER_KEY } from '~/features/openingBlitz/lib/leaderboard';
+import { newId } from '~/features/openingBlitz/lib/pgnTree';
+import { LOG_CHANGED, openStore, type RepertoireStore } from '~/features/openingBlitz/lib/storage';
+import { combinedLog, type PracticeRow } from '~/features/openingBlitz/lib/practiceLog';
 
 const OWNER = 'openingBlitz:sync';
 const DEVICE = 'openingBlitz:device';

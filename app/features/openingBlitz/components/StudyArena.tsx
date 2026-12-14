@@ -2,12 +2,12 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
-import { useBlitzRunLog } from '~/hooks/useBlitzRunLog';
-import { useOpeningNames } from '~/hooks/useOpeningNames';
-import { useStudyReply } from '~/hooks/useStudy';
+import { useBlitzRunLog } from '../hooks/useBlitzRunLog';
+import { useOpeningNames } from '../hooks/useOpeningNames';
+import { useStudyReply } from '../hooks/useStudy';
 import { uciArrow } from '~/utils/chess/moves';
-import { openingOf } from '~/utils/openingBlitz/openingNames';
-import { formatLine } from '~/utils/openingBlitz/pgnTree';
+import { openingOf } from '../lib/openingNames';
+import { formatLine } from '../lib/pgnTree';
 import {
   commentFor,
   finished,
@@ -18,9 +18,9 @@ import {
   studyAnswer,
   studyKey,
   type StudyPlan,
-} from '~/utils/openingBlitz/study';
-import type { RepertoireStore } from '~/utils/openingBlitz/storage';
-import { CLOCK_SECONDS, type AnswerLog, type DrillConfig } from '~/utils/openingBlitz/types';
+} from '../lib/study';
+import type { RepertoireStore } from '../lib/storage';
+import { CLOCK_SECONDS, type AnswerLog, type DrillConfig } from '../lib/types';
 import MoveInput from './MoveInput';
 import Promotions from './Promotions';
 

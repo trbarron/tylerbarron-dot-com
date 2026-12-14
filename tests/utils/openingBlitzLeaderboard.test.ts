@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseRun, validToken, validUsername } from '~/utils/openingBlitz/leaderboard.server';
-import { maxScore, multiplier } from '~/utils/openingBlitz/scoring';
+import { parseRun, validToken, validUsername } from '~/features/openingBlitz/server/leaderboard.server';
+import { maxScore, multiplier } from '~/features/openingBlitz/lib/scoring';
 
 describe('maxScore', () => {
   it('is every answer an Out of book call (2) at the multiplier its streak reached', () => {

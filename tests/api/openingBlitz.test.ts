@@ -11,15 +11,15 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => ({}) }));
 vi.mock('~/utils/rateLimit.server', () => ({ checkRateLimit: mocks.checkRateLimit }));
-vi.mock('~/utils/openingBlitz/leaderboard.server', async (original) => ({
-  ...(await original<typeof import('~/utils/openingBlitz/leaderboard.server')>()),
+vi.mock('~/features/openingBlitz/server/leaderboard.server', async (original) => ({
+  ...(await original<typeof import('~/features/openingBlitz/server/leaderboard.server')>()),
   claimUsername: mocks.claimUsername,
   recordRun: mocks.recordRun,
   standings: mocks.standings,
   usernameFor: mocks.usernameFor,
 }));
 
-vi.mock('~/utils/openingBlitz/practiceLog.server', () => ({ readPage: mocks.readPage }));
+vi.mock('~/features/openingBlitz/server/practiceLog.server', () => ({ readPage: mocks.readPage }));
 import { action as practice } from '~/routes/api/openingBlitz/practice';
 import { loader as leaderboard } from '~/routes/api/openingBlitz/leaderboard';
 import { action as player } from '~/routes/api/openingBlitz/player';

@@ -9,7 +9,7 @@ app/utils/runescapeRascals/walked-routes.json
 
 # Opening Blitz's opening names, minified like the routes above.
 # Regenerate with: node scripts/generate-opening-names.mjs
-app/utils/openingBlitz/openingNames.json
+app/features/openingBlitz/lib/openingNames.json
 
 # Generated
 package-lock.json

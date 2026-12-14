@@ -6,7 +6,7 @@ import { Chess } from 'chess.js';
 import { MaiaEngine, type DownloadProgress } from '~/utils/chess/maia/maiaEngine';
 import { STOCKFISH_VERSION } from '~/utils/chess/stockfish';
 import { StockfishPool } from '~/utils/chess/stockfishPool';
-import { positionKey } from '~/utils/openingBlitz/pgnTree';
+import { positionKey } from '~/features/openingBlitz/lib/pgnTree';
 import { DEPTH, sample, type Scores } from './game';
 
 export interface GameEngines {

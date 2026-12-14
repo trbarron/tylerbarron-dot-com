@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { buildRepertoire, parsePgn, positionKey } from '~/utils/openingBlitz/pgnTree';
-import { loadOpeningNames, nameRepertoire, openingOf } from '~/utils/openingBlitz/openingNames';
+import { buildRepertoire, parsePgn, positionKey } from '~/features/openingBlitz/lib/pgnTree';
+import { loadOpeningNames, nameRepertoire, openingOf } from '~/features/openingBlitz/lib/openingNames';
 
 function keyAfter(...sans: string[]) {
   const chess = new Chess();

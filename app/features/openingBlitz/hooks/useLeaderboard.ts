@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { usePolling } from '~/hooks/usePolling';
 import { useStoredValue } from '~/hooks/useStoredValue';
-import { fetchStandings, postRun, parsePlayer, PLAYER_KEY } from '~/utils/openingBlitz/leaderboard';
-import { newId } from '~/utils/openingBlitz/pgnTree';
-import type { Player, RunResult, Standings } from '~/utils/openingBlitz/types';
+import { fetchStandings, postRun, parsePlayer, PLAYER_KEY } from '../lib/leaderboard';
+import { newId } from '../lib/pgnTree';
+import type { Player, RunResult, Standings } from '../lib/types';
 
 interface Submission {
   id: string;
@@ -20,14 +20,19 @@ export function useLeaderboard() {
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
 
-  const load = useCallback(async () => {
-    try {
-      setStandings(await fetchStandings(player?.username ?? null));
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, [player?.username]);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      try {
+        const result = await fetchStandings(player?.username ?? null, signal);
+        if (signal.aborted) return;
+        setStandings(result);
+        setFailed(false);
+      } catch {
+        if (!signal.aborted) setFailed(true);
+      }
+    },
+    [player?.username],
+  );
   usePolling(load, 60_000, { restartKey: `${player?.username ?? ''}|${version}` });
 
   const refresh = () => setVersion((v) => v + 1);

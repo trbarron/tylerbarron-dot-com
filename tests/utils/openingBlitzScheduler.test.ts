@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { buildRepertoire, parsePgn, positionKey } from '~/utils/openingBlitz/pgnTree';
+import { buildRepertoire, parsePgn, positionKey } from '~/features/openingBlitz/lib/pgnTree';
 import {
   bookEdge,
   buildIndex,
@@ -11,8 +11,8 @@ import {
   pickWeighted,
   positionWeight,
   type ScheduleState,
-} from '~/utils/openingBlitz/scheduler';
-import type { PositionKey, Repertoire, Side } from '~/utils/openingBlitz/types';
+} from '~/features/openingBlitz/lib/scheduler';
+import type { PositionKey, Repertoire, Side } from '~/features/openingBlitz/lib/types';
 
 const WHITE_PGN = '1. e4 e5 (1... c5 2. Nf3 d6 3. d4) (1... e6 2. d4 d5 3. Nc3) 2. Nf3 Nc6 (2... Nf6 3. Nxe5) 3. Bb5 *';
 

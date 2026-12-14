@@ -3,7 +3,7 @@
 // enter the same name. `unclaimed` credits a run posted just before.
 
 import type { ActionFunctionArgs } from 'react-router';
-import { claimUsername, validUsername } from '~/utils/openingBlitz/leaderboard.server';
+import { claimUsername, validUsername } from '~/features/openingBlitz/server/leaderboard.server';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { getRedisClient } from '~/utils/redis.server';
 

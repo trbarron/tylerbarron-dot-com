@@ -2,9 +2,9 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { useBlitzEngines } from './useBlitzEngines';
 import { useBlitzRunLog } from './useBlitzRunLog';
-import { gradeOffBook, pickDeviation, topMove } from '~/utils/openingBlitz/deviation';
-import { formatLine } from '~/utils/openingBlitz/pgnTree';
-import { buildIndex, openingBranches, pathTo, pickOpponentEdge, type PathStep } from '~/utils/openingBlitz/scheduler';
+import { gradeOffBook, pickDeviation, topMove } from '../lib/deviation';
+import { formatLine } from '../lib/pgnTree';
+import { buildIndex, openingBranches, pathTo, pickOpponentEdge, type PathStep } from '../lib/scheduler';
 import {
   calledOutOfBook,
   afterLine,
@@ -23,8 +23,8 @@ import {
   type LineStart,
   type RunOptions,
   type RunState,
-} from '~/utils/openingBlitz/run';
-import type { RepertoireStore } from '~/utils/openingBlitz/storage';
+} from '../lib/run';
+import type { RepertoireStore } from '../lib/storage';
 import {
   CLOCK_SECONDS,
   DEVIATION_RATE,
@@ -34,7 +34,7 @@ import {
   type Repertoire,
   type PositionStats,
   type RunResult,
-} from '~/utils/openingBlitz/types';
+} from '../lib/types';
 
 interface Options {
   rep: Repertoire;
@@ -65,7 +65,7 @@ function familyLabel(branches: { id: string; label: string }[], startFen: string
 /**
  * One run of the drill: picks lines, plays the opponent, runs the shot clock,
  * and asks the engines when the run uses them. The moves themselves are the
- * state transitions in ~/utils/openingBlitz/run.
+ * state transitions in ../lib/run.
  */
 export function useOpeningBlitz({ rep, config, store, review, onFinish }: Options) {
   const timed = !review;

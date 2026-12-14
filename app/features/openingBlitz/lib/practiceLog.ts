@@ -1,4 +1,4 @@
-import type { SavedGame } from '../beyondTheBook/game';
+import type { SavedGame } from '~/utils/beyondTheBook/game';
 import type { Repertoire, RunLog, StoredAnswer } from './types';
 
 export type PracticeEvent =

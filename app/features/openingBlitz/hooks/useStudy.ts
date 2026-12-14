@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { RepertoireStore } from '~/utils/openingBlitz/storage';
-import { enroll, matches, type ReviewCard } from '~/utils/openingBlitz/reviews';
-import { extend, recallGroups, type StudyLine } from '~/utils/openingBlitz/study';
-import { pickOpponentEdge, type DrillIndex, type ScheduleState } from '~/utils/openingBlitz/scheduler';
-import type { Repertoire } from '~/utils/openingBlitz/types';
+import type { RepertoireStore } from '../lib/storage';
+import { enroll, matches, type ReviewCard } from '../lib/reviews';
+import { extend, recallGroups, type StudyLine } from '../lib/study';
+import { pickOpponentEdge, type DrillIndex, type ScheduleState } from '../lib/scheduler';
+import type { Repertoire } from '../lib/types';
 
 export function useReviewCards(store: RepertoireStore, rep: Repertoire) {
   const [cards, setCards] = useState<ReviewCard[] | null>(null);

@@ -1,8 +1,42 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { planRelease } from '../../scripts/plan-release.mjs';
 import { checkLiveSite, ROUTES } from '../../scripts/check-live-site.mjs';
+
+describe('asset publication', () => {
+  const steps = parse(readFileSync('.github/workflows/deploy.yml', 'utf8')).jobs.deploy.steps;
+  const publish = steps.find((step: { run?: string }) => step.run?.includes('aws s3 sync')).run;
+
+  function upload(directory?: string) {
+    const cwd = mkdtempSync(join(tmpdir(), 'publish-assets-'));
+    try {
+      if (directory) mkdirSync(join(cwd, directory), { recursive: true });
+      // Only mandatory uploads succeed. No real AWS commands or credentials.
+      const stub = 'aws() { [[ "$3" == build/client/assets/ || "$3" == public/images/ ]]; }';
+      return spawnSync('bash', ['-eo', 'pipefail', '-c', `${stub}\n${publish}`], {
+        cwd,
+        env: { PATH: process.env.PATH },
+      }).status;
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  }
+
+  it('skips missing optional directories', () => {
+    expect(upload()).toBe(0);
+  });
+
+  it.each(['build/client/fonts/', 'public/images/models/', 'public/images/pizza/', 'public/images/og/projects/'])(
+    'stops deployment when uploading %s fails',
+    (directory) => {
+      expect(upload(directory)).toBe(1);
+    },
+  );
+});
 
 describe('release planning', () => {
   it('uses the next version without publishing', async () => {

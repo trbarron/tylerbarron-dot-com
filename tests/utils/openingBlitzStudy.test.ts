@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildRepertoire, parsePgn } from '~/utils/openingBlitz/pgnTree';
-import { dueKeys, localDay, matches, schedule, type ReviewCard } from '~/utils/openingBlitz/reviews';
-import { buildIndex, openingBranches } from '~/utils/openingBlitz/scheduler';
-import { STARTERS } from '~/utils/openingBlitz/starters';
-import { memoryStore } from '~/utils/openingBlitz/storage';
-import { isForcedStart } from '~/utils/openingBlitz/stats';
+import { buildRepertoire, parsePgn } from '~/features/openingBlitz/lib/pgnTree';
+import { dueKeys, localDay, matches, schedule, type ReviewCard } from '~/features/openingBlitz/lib/reviews';
+import { buildIndex, openingBranches } from '~/features/openingBlitz/lib/scheduler';
+import { STARTERS } from '~/features/openingBlitz/lib/starters';
+import { memoryStore } from '~/features/openingBlitz/lib/storage';
+import { isForcedStart } from '~/features/openingBlitz/lib/stats';
 import {
   finished,
   moveNumber,
@@ -13,8 +13,8 @@ import {
   studyAnswer,
   studyKey,
   studyStarts,
-} from '~/utils/openingBlitz/study';
-import type { AnswerLog, Repertoire, Side } from '~/utils/openingBlitz/types';
+} from '~/features/openingBlitz/lib/study';
+import type { AnswerLog, Repertoire, Side } from '~/features/openingBlitz/lib/types';
 
 async function starter(id: string) {
   const s = STARTERS.find((x) => x.id === id)!;

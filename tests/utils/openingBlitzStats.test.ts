@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { positionWeight } from '~/utils/openingBlitz/scheduler';
-import { RECENT_ANSWERS, recentOf, recordStat } from '~/utils/openingBlitz/stats';
-import type { PositionStats } from '~/utils/openingBlitz/types';
+import { positionWeight } from '~/features/openingBlitz/lib/scheduler';
+import { RECENT_ANSWERS, recentOf, recordStat } from '~/features/openingBlitz/lib/stats';
+import type { PositionStats } from '~/features/openingBlitz/lib/types';
 
 function answer(stats: PositionStats, ...answers: (number | null)[]): PositionStats {
   return answers.reduce((s, ms) => recordStat(s, 'p', ms), stats);

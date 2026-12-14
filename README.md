@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Pages live in `app/routes/`, shared components in `app/components/`, and helpers in `app/utils/`. The site uses React Router 7, React 19, TypeScript, and Vite 8. Chessground renders chessboards, D3 draws maps and charts, and yet-another-react-lightbox displays galleries.
+Pages and API handlers live in `app/routes/`. For a project with its own UI, hooks and data access, follow `app/features/openingBlitz/`. Other projects still use the older layout under `app/components/`, `app/hooks/` and `app/utils/`. Keep shared code in those directories. The site uses React Router 7, React 19, TypeScript, and Vite 8. Chessground renders chessboards, D3 draws maps and charts, and yet-another-react-lightbox displays galleries.
 
 ## Check a change
 

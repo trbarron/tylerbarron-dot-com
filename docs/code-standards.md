@@ -61,7 +61,7 @@ A component never calls `useEffect` or `useLayoutEffect` itself: the `local/effe
 
 The shared hooks cover the common cases: `useStoredValue` (localStorage), `usePolling`, `useNow` (a ticking clock), `useWindowEvent`, `useScrollLock`, and `usePageViews` / `useTrackNotFound` (analytics). A handler that needs the latest props inside an effect is a `useEffectEvent`, not a ref copied in an effect.
 
-What's left keeps something outside React in sync, such as a chessground board, a WebGL canvas or a request. Put it in a hook named for what it syncs (`useChessground`, `useDeck`), in the same file when only one component uses it, otherwise in `app/hooks/`.
+What's left keeps something outside React in sync, such as a chessground board, a WebGL canvas or a request. Put it in a hook named for what it syncs (`useChessground`, `useDeck`), in the same file when only one component uses it, in the project’s `hooks/` directory when several project components use it, or in `app/hooks/` when multiple projects share it.
 
 ### Export Conventions
 
@@ -224,7 +224,7 @@ export default function MyRoute() {
 
 ### Custom Hooks
 
-Extract complex logic from components to custom hooks in `app/hooks/`.
+Keep project hooks in `app/features/<project>/hooks/` and shared hooks in `app/hooks/`. When a poll can restart, pass its signal to fetch and check `signal.aborted` before updating state.
 
 **Naming**: `use` prefix, descriptive name, camelCase
 

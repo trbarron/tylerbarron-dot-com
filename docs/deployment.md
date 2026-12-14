@@ -272,6 +272,11 @@ create that table and update the role. Fixed provisioned capacity is 5 reads and
 A rollback that removes the resource retains the data. Reattach the retained table
 before re-enabling sync on a replacement stack.
 
+Run `bash scripts/test-practice-log.sh` with Docker running to check conditional
+writes, concurrent retries, pagination and exports against DynamoDB Local. The
+Opening Blitz and nightly journey jobs run this check alongside the browser tests.
+The script starts a disposable container on a random loopback port.
+
 The practice API uses the runtime's `@aws-sdk/client-dynamodb` through a dynamic
 import. With no table configured, the dev server uses scratch Redis for journeys.
 Production fails closed and browsers keep pending changes. To exercise the SDK

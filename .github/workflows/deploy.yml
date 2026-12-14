@@ -266,8 +266,10 @@ jobs:
           aws s3 sync build/client/assets/ "s3://$AWS_BUCKET_NAME/assets/" \
             --cache-control "public,max-age=31536000,immutable"
           # Fonts have fixed names: skip --delete, shorter TTL.
-          [ -d build/client/fonts ] && aws s3 sync build/client/fonts/ "s3://$AWS_BUCKET_NAME/fonts/" \
-            --cache-control "public,max-age=86400" || true
+          if [ -d build/client/fonts ]; then
+            aws s3 sync build/client/fonts/ "s3://$AWS_BUCKET_NAME/fonts/" \
+              --cache-control "public,max-age=86400"
+          fi
           # All project and post images come from public/images. Fixed filenames
           # can be replaced, so ordinary images revalidate after one day.
           # Local manifests are not web assets; replaceable models, pizza data
@@ -280,18 +282,24 @@ jobs:
             --exclude "pizza/*" \
             --cache-control "public,max-age=86400"
           # Replaceable 3D models: 1-hour TTL so overwriting a .glb propagates.
-          [ -d public/images/models ] && aws s3 sync public/images/models/ "s3://$AWS_BUCKET_NAME/images/models/" \
-            --cache-control "public,max-age=3600" || true
+          if [ -d public/images/models ]; then
+            aws s3 sync public/images/models/ "s3://$AWS_BUCKET_NAME/images/models/" \
+              --cache-control "public,max-age=3600"
+          fi
           # Pizza-map data (scripts/generate-pizza-data.py). Regenerated in place
           # from the Places scrape, so same 1-hour TTL as models/. CloudFront
           # compresses JSON at the edge: ~700 KB raw, ~76 KB brotli.
-          [ -d public/images/pizza ] && aws s3 sync public/images/pizza/ "s3://$AWS_BUCKET_NAME/images/pizza/" \
-            --cache-control "public,max-age=3600" || true
+          if [ -d public/images/pizza ]; then
+            aws s3 sync public/images/pizza/ "s3://$AWS_BUCKET_NAME/images/pizza/" \
+              --cache-control "public,max-age=3600"
+          fi
           # Project share cards (projectCards.json): re-rendered in place when a
           # card's text or position changes, so the same 1-hour TTL.
-          [ -d public/images/og/projects ] && aws s3 sync public/images/og/projects/ "s3://$AWS_BUCKET_NAME/images/og/projects/" \
-            --exclude "manifest.json" \
-            --cache-control "public,max-age=3600" || true
+          if [ -d public/images/og/projects ]; then
+            aws s3 sync public/images/og/projects/ "s3://$AWS_BUCKET_NAME/images/og/projects/" \
+              --exclude "manifest.json" \
+              --cache-control "public,max-age=3600"
+          fi
 
       - name: 🚀 Production Deploy
         # Env vars come from SSM (`npx arc env`, never in CI: it prints every

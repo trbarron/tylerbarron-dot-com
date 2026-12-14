@@ -2,13 +2,13 @@ import { useId, useState } from 'react';
 import Button from '~/components/Button';
 import { TextField } from '~/components/Field';
 import Panel from '~/components/Panel';
-import Segmented from '~/components/OpeningBlitz/Segmented';
+import Segmented from '~/features/openingBlitz/components/Segmented';
 import { useBookRepertoires } from '~/hooks/useBookRepertoires';
 import { useStoredValue } from '~/hooks/useStoredValue';
 import { GAMES_KEY, MOVES, SCENARIOS, parseGames, resultText, type Scenario } from '~/utils/beyondTheBook/game';
-import { buildIndex, pathTo } from '~/utils/openingBlitz/scheduler';
+import { buildIndex, pathTo } from '~/features/openingBlitz/lib/scheduler';
 import { lineEnd } from '~/utils/beyondTheBook/game';
-import { ELO_MAX, ELO_MIN, type Repertoire } from '~/utils/openingBlitz/types';
+import { ELO_MAX, ELO_MIN, type Repertoire } from '~/features/openingBlitz/lib/types';
 
 export interface StartOptions {
   scenario: Scenario;

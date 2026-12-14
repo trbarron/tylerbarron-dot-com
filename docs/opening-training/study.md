@@ -14,7 +14,7 @@
 4. Continue down the line without a clock or strikes. Accept every repertoire move at the current position. When the player misses, allow another attempt or **Show move**. Show the PGN comment after the answer or reveal. Distinguish a legal alternative from an illegal move. Never call a move a blunder solely because the book omits it.
 5. **Review line** replays the actual path from the original starting board through the last recorded move. Include previous, next and jump to first miss. Keep the attempted move alongside the expected answer. Rewind for study without recording extra attempts. Finish with **Retry position** and **Next line**.
 
-Use the branch index and path helpers in `app/utils/openingBlitz/scheduler.ts`. For a requested depth, traverse by path depth as well as key. A shortest-path index alone loses longer transpositions. Guard against cycles and excessive depth. Drop lines ending before the requested turn. When none qualify, show the deepest available player move and let the player adjust it. Never silently restart at move one.
+Use the branch index and path helpers in `app/features/openingBlitz/lib/scheduler.ts`. For a requested depth, traverse by path depth as well as key. A shortest-path index alone loses longer transpositions. Guard against cycles and excessive depth. Drop lines ending before the requested turn. When none qualify, show the deepest available player move and let the player adjust it. Never silently restart at move one.
 
 ## Release 1B · Due reviews
 

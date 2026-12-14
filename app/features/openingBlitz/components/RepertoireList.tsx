@@ -3,7 +3,7 @@ import Button from '~/components/Button';
 import Dialog from '~/components/Dialog';
 import { TextField } from '~/components/Field';
 import Panel from '~/components/Panel';
-import type { Repertoire } from '~/utils/openingBlitz/types';
+import type { Repertoire } from '../lib/types';
 
 interface RepertoireListProps {
   repertoires: Repertoire[];

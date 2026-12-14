@@ -1,6 +1,6 @@
 import type { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { getRedisClient } from '../redis.server';
-import { PAGE, type PracticeEvent, type PracticeRow } from './practiceLog';
+import { getRedisClient } from '~/utils/redis.server';
+import { PAGE, type PracticeEvent, type PracticeRow } from '../lib/practiceLog';
 
 const id = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(v);
 const time = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
