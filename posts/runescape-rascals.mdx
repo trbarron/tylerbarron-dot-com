@@ -1,0 +1,102 @@
+---
+title: "Runescape Rascals"
+date: 2026-12-13
+subtitle: "I Accidentally Built a Company"
+---
+
+## Four adventurers and a small budget
+
+I watched [Max Bittker's talk about RS-SDK and RuneBench](https://www.youtube.com/watch?v=cNm4zyUtWj0) and didn't want to be left out of this space.
+
+The world of RuneScape is one of quests, actions and menial medieval activities. To make a sword from scratch, you mine ore, smelt it into bars and smith the sword. It takes forethought -- more than just deciding you'd like a sword.
+
+So I made Runescape Rascals -- four characters who had their own RuneScape server:
+
+<div className="grid grid-cols-4 gap-2">
+  {['Bram', 'Wren', 'Mike', 'Trish'].map((name) => (
+    <figure key={name} className="m-0 min-w-0 text-center">
+      <img src={`/images/runescape-rascals/portraits/${name.toLowerCase()}-body.png`} alt={name} className="mx-auto h-auto max-h-40" style={{ imageRendering: 'pixelated' }} />
+      <figcaption className="font-mono text-xs uppercase">{name}</figcaption>
+    </figure>
+  ))}
+</div>
+
+## How it worked
+
+A character decides they want to do something like make a sword. They pick a routine, and the harness runs the steps and flags errors or places they get stuck. The four characters have a short council every hour to agree on goals and decide who does what. They can also call one sooner.
+
+Their basic question is **"am I doing something productive?"**
+
+Above this is a maintenance assistant. It reviews the logs and builds in the routines and actions via the [rs-sdk](https://github.com/MaxBittker/rs-sdk) that the party can use.
+
+Its question is **"does the system support what the players want to do?"**
+
+One layer higher than that is me. I review [the dashboard](/runescape-rascals) and look for issues in their direction
+
+My question is **"are the objectives worth pursuing? Are there high level misalignments?"**
+
+<img src="/images/posts/runescape-rascals/tiers.svg" alt="I set the objectives, a maintenance assistant reviews the tools, and Bram, Wren, Mike and Trish meet in an hourly council." className="mx-auto" />
+
+## Takeaway 1a: Documentation is great
+
+Getting to banks was initially dangerous. Wren died on the way from the mine to Varrock’s west bank and wanted a safer route before hauling more ore. A shared ledger automatically recorded each trip and whether the character got hurt, died, made it safely or failed to get there.
+
+<img src="/images/posts/runescape-rascals/route-ledger.png" alt="From Varrock mine, the west route past the dark wizards had two safe trips, one injury and one death. The east route had 13 safe trips out of 13 at the time." className="mx-auto" />
+
+They used this ledger to choose a safer route. Bram messaged “I’m returning via the proven east-bank route”. Wren used it too.
+
+We gave them a way to record actions and that led to safe, informed decisions (and 1,252 safe trips from the mine to the east bank).
+
+## Takeaway 1b: Stale beliefs spread too
+
+Wren got stuck below deck on a ship and couldn’t get to a bank. Over 6.5 hours the party sent 165 messages mentioning the predicament. Once we fixed the route, Wren climbed the ladder, crossed the gangplank and caught the ferry back.
+
+Wren wrote “My bank step completed: 7 raw tuna and 5 raw swordfish are now banked.”
+
+About 21 seconds later she wrote “Falador can’t be reached from my stranded position; I’ll stop retries.”
+
+_(she was not stranded)_
+
+Having the characters update their beliefs in a changing world was a constant source of struggle. This was the second lesson: **having documentation doesn't mean it’s still true.**
+
+## Goodhart's law but with pickaxes
+
+Initially I judged success by experience points (XP). Those went up, but watching the characters level up didn't tell me much about whether they were exploring or working together.
+
+The characters were already proposing missions and voting on them. I started paying more attention to the milestones they completed together. Later we had the game set missions and check the results.
+
+<img src="/images/posts/runescape-rascals/busy-vs-progress.svg" alt="Oct 27–31. The party earned 4.9 million XP at a steady pace. The game confirmed 21 milestones in the first 3.7 days and another 240 in the next 19 hours." className="mx-auto" />
+
+That spike on October 30 is when we introduced field expeditions. Each character had to survey the area and try something there. The party had to compare at least three different activities. In 19 hours they checked off 240 milestones across 48 expeditions through the same five regions.
+
+Technically it worked, but we had only brought the issue up one level. We were now accomplishing things beyond levels but we hadn't made them curious.
+
+**Four productive workers can still make an unproductive team.**
+
+## The realization
+
+### The Structure
+
+At some point I realized what I'd built
+
+The characters have a recurring alignment meeting. That's standup
+
+There's a layer reviewing their tools, resolving blockers and helping work advance. That's management
+
+I'm looking at the big picture acting as the C-Suite
+
+<img src="/images/posts/runescape-rascals/org-chart.svg" alt="The same three layers relabeled as the C-Suite, management and staff." className="mx-auto" />
+
+### The limitation
+
+My goal was to create an interesting, living world with characters running around accomplishing tasks and playing the game. In this way it was a failure.
+
+The Rascals got good at doing exactly what I asked, like leveling up or checking off milestones. They didn't seem curious. I never saw them finish a quest or solve a puzzle, and collaboration was costly.
+
+In the end I learned a lot about benchmarking (it's _everything_), how to delegate to subagents and their strengths and weaknesses. And Trish got 99 Woodcutting ;)
+
+## By the numbers
+
+- **2,500** combined skill levels and **328** achievements
+- **58,589** routine steps attempted and **13,744** chat messages in runs where all four Rascals came online
+- **24,016** model calls for **$24.77** (excluding the maintenance assistant)
