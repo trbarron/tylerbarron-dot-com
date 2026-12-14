@@ -3,8 +3,8 @@ import type { usePracticeSync } from '~/hooks/usePracticeSync';
 import Button from '~/components/Button';
 import { TextField } from '~/components/Field';
 import Panel from '~/components/Panel';
-import { claimUsername } from '~/utils/openingBlitz/leaderboard';
-import type { Player, Standing, Standings } from '~/utils/openingBlitz/types';
+import { claimUsername } from '../lib/leaderboard';
+import type { Player, Standing, Standings } from '../lib/types';
 
 interface LeaderboardProps {
   sync: ReturnType<typeof usePracticeSync>;

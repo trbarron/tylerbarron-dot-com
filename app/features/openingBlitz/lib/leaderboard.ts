@@ -33,9 +33,9 @@ async function json<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-export async function fetchStandings(username: string | null): Promise<Standings> {
+export async function fetchStandings(username: string | null, signal: AbortSignal): Promise<Standings> {
   const query = username ? `?${new URLSearchParams({ username })}` : '';
-  return json(await fetch(`/api/openingBlitz/leaderboard${query}`));
+  return json(await fetch(`/api/openingBlitz/leaderboard${query}`, { signal }));
 }
 
 const post = (path: string, body: unknown, signal?: AbortSignal) =>

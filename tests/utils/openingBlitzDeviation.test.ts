@@ -5,7 +5,7 @@ import {
   gradeOffBook,
   pickDeviation,
   topMove,
-} from '~/utils/openingBlitz/deviation';
+} from '~/features/openingBlitz/lib/deviation';
 import { winDrop } from '~/utils/chess/winChance';
 
 describe('pickDeviation', () => {

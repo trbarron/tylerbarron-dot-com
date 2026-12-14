@@ -13,7 +13,7 @@
  *     check: 'tests/utils/someModel.test.ts',   // the vitest file that must fail on each mutation,
  *                                               // or { command: [...], caughtExitCodes: [2] } for another checker
  *     covers: { file: 'app/…/rules.ts', functions: [...], notCovered: [...] },
- *     syncedAt: '<commit>',                    // `covers.file` as of the last review of the check
+ *     syncedAt: '<commit>',                    // or '<commit>:<old path>' after moving the covered file
  *     mutations: [{ name, promise, file?, from, to }],   // `from` must occur exactly once
  *   }
  *
@@ -66,16 +66,30 @@ for (const signal of ['SIGINT', 'SIGTERM'])
  * failure is an error, not a catch). Returns whether it passed, and its output.
  */
 function runCheck(check) {
-  const [cmd, ...args] = typeof check === 'string' ? ['npx', 'vitest', 'run', check, '--reporter=dot'] : check.command;
+  const report = path.join(worktree, 'mutation-result.json');
+  const vitest = typeof check === 'string';
+  if (vitest) fs.rmSync(report, { force: true });
+  const [cmd, ...args] = vitest
+    ? ['npx', 'vitest', 'run', check, '--reporter=json', '--outputFile', report]
+    : check.command;
   const result = spawnSync(cmd, args, {
     cwd: worktree,
     encoding: 'utf-8',
     env: { ...process.env, CI: '1' },
     maxBuffer: 64 * 1024 * 1024,
   });
-  const output = `${result.stdout}\n${result.stderr}`;
-  const caught = typeof check === 'string' || !check.caughtExitCodes || check.caughtExitCodes.includes(result.status);
-  return { passed: result.status === 0, caught: result.status !== 0 && caught, status: result.status, output };
+  let output = `${result.stdout}\n${result.stderr}`;
+  let caught = false;
+  if (vitest && result.status === 1 && fs.existsSync(report)) {
+    // An import error or a dead worker can exit 1 without exercising the model.
+    const { testResults } = JSON.parse(fs.readFileSync(report, 'utf8'));
+    const failed = testResults.flatMap((suite) => suite.assertionResults).filter((test) => test.status === 'failed');
+    caught = failed.length > 0;
+    output += failed.flatMap((test) => test.failureMessages).join('\n') || JSON.stringify(testResults);
+  } else if (!vitest) {
+    caught = check.caughtExitCodes.includes(result.status);
+  }
+  return { passed: result.status === 0, caught, status: result.status, output };
 }
 
 const checkName = (check) => (typeof check === 'string' ? check : check.command.join(' '));
@@ -107,8 +121,8 @@ try {
     if (covered) {
       console.log(`  covers ${covered}: ${functions.join(', ')}`);
       if (notCovered.length) console.log(`  not covered: ${notCovered.join(', ')}`);
-      const changed = git(['diff', '--name-only', spec.syncedAt, '--', covered]);
-      if (changed)
+      const reviewed = spec.syncedAt.includes(':') ? spec.syncedAt : `${spec.syncedAt}:${covered}`;
+      if (git(['rev-parse', reviewed]) !== git(['hash-object', covered]))
         console.log(
           `  ! ${covered} changed since ${spec.syncedAt}: review the check and the mutations, then update syncedAt`,
         );

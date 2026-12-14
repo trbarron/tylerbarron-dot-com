@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
-import { buildRepertoire, parsePgn } from '~/utils/openingBlitz/pgnTree';
+import { buildRepertoire, parsePgn } from '~/features/openingBlitz/lib/pgnTree';
 import {
   afterLine,
   calledOutOfBook,
@@ -14,8 +14,8 @@ import {
   timedOut,
   withTopReply,
   type RunState,
-} from '~/utils/openingBlitz/run';
-import { STRIKES } from '~/utils/openingBlitz/types';
+} from '~/features/openingBlitz/lib/run';
+import { STRIKES } from '~/features/openingBlitz/lib/types';
 
 // One known line, plus 1...c5 as an off-book reply. Each generated step
 // drives the current phase, including the pause and asynchronous grading.

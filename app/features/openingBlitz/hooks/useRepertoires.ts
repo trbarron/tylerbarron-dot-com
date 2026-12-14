@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { bookRevision } from '~/utils/openingBlitz/practiceLog';
+import { bookRevision } from '../lib/practiceLog';
 import { useStoredValue } from '~/hooks/useStoredValue';
 import {
   HISTORY_KEY,
@@ -11,8 +11,8 @@ import {
   parsePrefs,
   savePrefs,
   type RepertoireStore,
-} from '~/utils/openingBlitz/storage';
-import type { DrillConfig, Repertoire } from '~/utils/openingBlitz/types';
+} from '../lib/storage';
+import type { DrillConfig, Repertoire } from '../lib/types';
 
 /**
  * Opening Blitz's saved repertoires (IndexedDB) and settings (localStorage).

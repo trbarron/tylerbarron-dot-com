@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DownloadProgress } from '~/utils/chess/maia/maiaEngine';
-import type { BlitzEngines } from '~/utils/openingBlitz/engines';
-import type { DrillConfig, RunLog } from '~/utils/openingBlitz/types';
+import type { BlitzEngines } from '../lib/engines';
+import type { DrillConfig, RunLog } from '../lib/types';
 
 type EngineStatus = RunLog['engines'] | 'loading';
 
@@ -17,7 +17,7 @@ export function useBlitzEngines(config: DrillConfig, timed: boolean) {
     if (!needMaia) return;
     let cancelled = false;
     let created: BlitzEngines | null = null;
-    import('~/utils/openingBlitz/engines')
+    import('../lib/engines')
       .then(async ({ BlitzEngines }) => {
         if (cancelled) return;
         created = new BlitzEngines({ maia: true, stockfish: needStockfish, onProgress: setDownload });

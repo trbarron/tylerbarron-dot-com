@@ -55,7 +55,9 @@ const UNREACHABLE = [
   /^(\.prettierignore|\.gitignore|\.git-blame-ignore-revs|commitlint\.config\.js|eslint\.config\.js|vitest\.config\.ts)$/,
 ];
 
-export const unreachable = (file) => UNREACHABLE.some((re) => re.test(file));
+// This integration test runs alongside Opening Blitz journeys.
+const practiceTest = 'tests/integration/openingBlitzPractice.test.ts';
+export const unreachable = (file) => file !== practiceTest && UNREACHABLE.some((re) => re.test(file));
 
 // Only known owners can narrow a run. Keep shared imports above directory rules.
 const owners = new Map([
@@ -75,27 +77,25 @@ function affected(file) {
     return ['beyond-the-book', 'blunder-watch', 'chesser-guesser', 'maia-drills', 'opening-blitz'];
   // Beyond the Book reads Opening Blitz's repertoires and reuses its move pickers.
   if (
+    file === practiceTest ||
+    file === 'scripts/test-practice-log.sh' ||
     file === 'app/hooks/usePracticeSync.ts' ||
     file === 'app/utils/beyondTheBook/game.ts' ||
     file === 'app/routes/api/openingBlitz/practice.ts' ||
-    /^app\/utils\/openingBlitz\/(practiceLog|practiceLog\.server|leaderboard|leaderboard\.server|deviation|pgnTree|reviews|scheduler|stats|storage|types)\.ts$/.test(
+    /^app\/features\/openingBlitz\/lib\/(practiceLog|leaderboard|deviation|pgnTree|reviews|scheduler|stats|storage|types)\.ts$/.test(
       file,
     ) ||
-    /^app\/components\/OpeningBlitz\/(Promotions|Segmented)\.tsx$/.test(file)
+    /^app\/features\/openingBlitz\/server\/(practiceLog|leaderboard)\.server\.ts$/.test(file) ||
+    /^app\/features\/openingBlitz\/components\/(Promotions|Segmented)\.tsx$/.test(file)
   )
     return ['beyond-the-book', 'opening-blitz'];
   if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
-  if (
-    /^app\/hooks\/use(BlitzEngines|BlitzRunLog|OpeningBlitz|OpeningNames|Leaderboard|Repertoires|RepertoireStats|Study)\.ts$/.test(
-      file,
-    )
-  )
-    return ['opening-blitz'];
   for (const [key, feature] of owners) {
     const component = key[0].toUpperCase() + key.slice(1);
     if (
       file.startsWith(`app/routes/${key}.`) ||
       file.startsWith(`app/routes/api/${key}/`) ||
+      file.startsWith(`app/features/${key}/`) ||
       file.startsWith(`app/utils/${key}/`) ||
       file.startsWith(`app/components/${component}/`) ||
       file.startsWith(`public/images/${component}/`) ||

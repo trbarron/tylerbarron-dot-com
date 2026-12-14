@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Chess } from 'chess.js';
-import { buildRepertoire, parsePgn, positionKey } from '~/utils/openingBlitz/pgnTree';
-import { buildIndex, pathTo } from '~/utils/openingBlitz/scheduler';
-import { multiplier } from '~/utils/openingBlitz/scoring';
+import { buildRepertoire, parsePgn, positionKey } from '~/features/openingBlitz/lib/pgnTree';
+import { buildIndex, pathTo } from '~/features/openingBlitz/lib/scheduler';
+import { multiplier } from '~/features/openingBlitz/lib/scoring';
 import {
   afterLine,
   calledOutOfBook,
@@ -18,8 +18,8 @@ import {
   wantsDeviation,
   type RunOptions,
   type RunState,
-} from '~/utils/openingBlitz/run';
-import { OPPONENT_ANIMATION_MS, type PositionKey, type Repertoire } from '~/utils/openingBlitz/types';
+} from '~/features/openingBlitz/lib/run';
+import { OPPONENT_ANIMATION_MS, type PositionKey, type Repertoire } from '~/features/openingBlitz/lib/types';
 
 const rep: Repertoire = buildRepertoire(
   parsePgn('1. e4 e5 (1... c5 2. Nf3 {Open Sicilian} d6 3. d4) 2. Nf3 (2. Bc4) 2... Nc6 3. Bb5 a6 4. Ba4 *'),

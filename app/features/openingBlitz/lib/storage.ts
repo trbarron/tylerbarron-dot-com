@@ -5,7 +5,7 @@
 // and best scores are small and go in localStorage. Without IndexedDB (some
 // private modes) everything lives in memory for the session.
 
-import type { SavedGame } from '../beyondTheBook/game';
+import type { SavedGame } from '~/utils/beyondTheBook/game';
 import { PAGE, type PracticeEvent } from './practiceLog';
 import { matches, schedule, type ReviewCard } from './reviews';
 import { isForcedAnswer, updateStat } from './stats';

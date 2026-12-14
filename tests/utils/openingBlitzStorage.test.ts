@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { memoryStore } from '~/utils/openingBlitz/storage';
-import type { AnswerLog } from '~/utils/openingBlitz/types';
+import { memoryStore } from '~/features/openingBlitz/lib/storage';
+import type { AnswerLog } from '~/features/openingBlitz/lib/types';
 
 it('logs all answers but updates progress only for timed book decisions', async () => {
   const store = memoryStore();

@@ -9,8 +9,8 @@ import {
   parsePgn,
   positionKey,
   type ParsedPgn,
-} from '~/utils/openingBlitz/pgnTree';
-import { STARTERS } from '~/utils/openingBlitz/starters';
+} from '~/features/openingBlitz/lib/pgnTree';
+import { STARTERS } from '~/features/openingBlitz/lib/starters';
 
 const ROOT = positionKey(START_FEN);
 

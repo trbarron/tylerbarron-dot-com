@@ -4,7 +4,7 @@
 // it doesn't key the cache on.
 
 import type { ActionFunctionArgs } from 'react-router';
-import { parseRun, recordRun, usernameFor, validToken } from '~/utils/openingBlitz/leaderboard.server';
+import { parseRun, recordRun, usernameFor, validToken } from '~/features/openingBlitz/server/leaderboard.server';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { getRedisClient } from '~/utils/redis.server';
 

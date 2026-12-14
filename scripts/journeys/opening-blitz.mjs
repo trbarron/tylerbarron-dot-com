@@ -51,6 +51,34 @@ export default {
   route: '/opening-blitz',
   redis: true,
   journeys: {
+    'leaderboard-refresh': async ({ page, open, step, expect }) => {
+      await step('Save a username before the anonymous leaderboard finishes loading', async () => {
+        await page.addInitScript(() => {
+          const original = window.fetch;
+          // Deliver the old result even if cancellation races with response parsing.
+          window.fetch = async (url, options) => {
+            if (url !== '/api/openingBlitz/leaderboard') return original(url, options);
+            const old = Promise.withResolvers();
+            window.finishAnonymousPoll = () => old.resolve(Response.json({ total: 987654, top: [] }));
+            return old.promise;
+          };
+        });
+        await open();
+        await page.waitForFunction(() => !!window.finishAnonymousPoll);
+        await page.getByLabel('Username', { exact: true }).fill(newUsername());
+        await page.getByRole('button', { name: 'Save username' }).click();
+        await expect(page.getByText(/^All players:/)).toBeVisible();
+      });
+      await step('Keep the new standings when the old response arrives last', async () => {
+        const total = page.getByText(/^All players:/);
+        const expected = await total.innerText();
+        await page.evaluate(async () => {
+          window.finishAnonymousPoll();
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        });
+        expect(await total.innerText()).toBe(expected);
+      });
+    },
     'practice-backfill': async ({ page, open, expect, step }) => {
       await step('Upgrade a pre-sync browser with an unfinished drill and a saved game', async () => {
         await page.addInitScript(() => {

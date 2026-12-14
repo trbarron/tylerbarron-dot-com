@@ -13,6 +13,11 @@ runs:
     - name: ⎔ Setup node + deps
       uses: ./.github/actions/setup
 
+    - name: Test practice log persistence with DynamoDB Local
+      if: inputs.features == 'all' || contains(inputs.features, 'opening-blitz')
+      shell: bash
+      run: bash scripts/test-practice-log.sh
+
     - name: 🔑 Playwright version
       id: pw
       shell: bash

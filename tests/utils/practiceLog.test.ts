@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { combinedLog, type PracticeRow } from '~/utils/openingBlitz/practiceLog';
-import { entries } from '~/utils/openingBlitz/practiceLog.server';
-import { DEFAULT_CONFIG, type RunLog } from '~/utils/openingBlitz/types';
+import { combinedLog, type PracticeRow } from '~/features/openingBlitz/lib/practiceLog';
+import { entries } from '~/features/openingBlitz/server/practiceLog.server';
+import { DEFAULT_CONFIG, type RunLog } from '~/features/openingBlitz/lib/types';
 
 const run: RunLog = {
   id: 'abc',

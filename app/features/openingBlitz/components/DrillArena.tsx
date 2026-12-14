@@ -8,14 +8,14 @@ import MoveInput from './MoveInput';
 import { ProgressBar } from '~/components/MaiaDrills/RunProgress';
 import { useFlash } from '~/hooks/useFlash';
 import { useNow } from '~/hooks/useNow';
-import { useOpeningBlitz } from '~/hooks/useOpeningBlitz';
-import { useOpeningNames } from '~/hooks/useOpeningNames';
+import { useOpeningBlitz } from '../hooks/useOpeningBlitz';
+import { useOpeningNames } from '../hooks/useOpeningNames';
 import { useWindowEvent } from '~/hooks/useWindowEvent';
 import { uciArrow } from '~/utils/chess/moves';
-import { multiplier } from '~/utils/openingBlitz/scoring';
-import { accuracy, median, type Feedback, type PlayedMove, type RunState } from '~/utils/openingBlitz/run';
-import { openingOf } from '~/utils/openingBlitz/openingNames';
-import type { RepertoireStore } from '~/utils/openingBlitz/storage';
+import { multiplier } from '../lib/scoring';
+import { accuracy, median, type Feedback, type PlayedMove, type RunState } from '../lib/run';
+import { openingOf } from '../lib/openingNames';
+import type { RepertoireStore } from '../lib/storage';
 import {
   OPPONENT_ANIMATION_MS,
   RESET_ANIMATION_MS,
@@ -24,7 +24,7 @@ import {
   type PositionKey,
   type Repertoire,
   type RunResult,
-} from '~/utils/openingBlitz/types';
+} from '../lib/types';
 
 const Chessboard = lazy(() => import('~/components/Chessboard'));
 

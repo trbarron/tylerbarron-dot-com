@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { loadOpeningNames, nameRepertoire } from '~/utils/openingBlitz/openingNames';
-import { buildRepertoire, parsePgn, positionKey } from '~/utils/openingBlitz/pgnTree';
-import { SLOW_MS, UNNAMED, gradeOf, repertoireProgress } from '~/utils/openingBlitz/progress';
-import type { PositionKey, PositionStats } from '~/utils/openingBlitz/types';
+import { loadOpeningNames, nameRepertoire } from '~/features/openingBlitz/lib/openingNames';
+import { buildRepertoire, parsePgn, positionKey } from '~/features/openingBlitz/lib/pgnTree';
+import { SLOW_MS, UNNAMED, gradeOf, repertoireProgress } from '~/features/openingBlitz/lib/progress';
+import type { PositionKey, PositionStats } from '~/features/openingBlitz/lib/types';
 
 const rep = buildRepertoire(parsePgn('1. e4 e5 (1... c5 2. Nf3 d6 3. d4) 2. Nf3 Nc6 3. d4 exd4 4. Bc4 *'), {
   name: 'test',

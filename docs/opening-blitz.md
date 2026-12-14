@@ -42,7 +42,7 @@ An optional **Maia-3 Opponent** toggle uses the site's browser-hosted Maia-3 ONN
 - **Repertoire color (`white` | `black`):** auto-detected from branching structure (the side with mostly 1 move per node is the player's side; the side with multiple branches per node is the opponent's side), with an explicit **White / Black** toggle on import so the user can always override it.
 - **Subtree / opening filter (optional before starting a run):** show top-level opening branches (e.g. first 2–4 plies with line counts, like `1. e4 c5 (34 lines)`, `1. e4 e5 (22 lines)`) as checkboxes so the user can drill either the full repertoire or one opening family.
 
-### Transposition-aware graph (`app/utils/openingBlitz/pgnTree.ts`)
+### Transposition-aware graph (`app/features/openingBlitz/lib/pgnTree.ts`)
 
 **Critical implementation note:** `chess.js` v1.4's `loadPgn()` discards `(...)` variations and only keeps the mainline. Do **not** rely on `chess.js`'s `loadPgn()` for parsing. Build a dedicated recursive-descent RAV PGN parser that uses `chess.js` strictly to validate and apply each SAN token at the current board state.
 
@@ -112,7 +112,7 @@ export interface Repertoire {
 
 ### Study and due reviews
 
-Spec: `docs/opening-training/study.md`. Code: `app/utils/openingBlitz/study.ts` (starting positions, answers, the line), `reviews.ts` (the schedule), `StudySettings.tsx` and `StudyArena.tsx`.
+Spec: `docs/opening-training/study.md`. Code: `app/features/openingBlitz/lib/study.ts` (starting positions, answers, the line), `reviews.ts` (the schedule), `StudySettings.tsx` and `StudyArena.tsx`.
 
 - **Study** is untimed and never posts a score. **Start at move** counts full moves on the player's side (White 5 is after Black's fourth move; Black 4 is after White's fourth), from the root FEN's own move number. `studyStarts` walks every path from the selected branches, one route per board per depth, stopping at repeated positions and after 200,000 steps; it offers the first player decision at or after the requested move, and when no line gets that far it shows the deepest one.
 - A non-book move says try again; **Show move** draws the answer and its PGN comment. Only the first try at each position counts: later tries, and every answer on a **Retry position**, are logged as `assisted` and never move the schedule.
@@ -122,7 +122,7 @@ Spec: `docs/opening-training/study.md`. Code: `app/utils/openingBlitz/study.ts` 
 
 ### Recognition
 
-Spec: `docs/opening-training/recognition.md`. Code: `app/utils/openingBlitz/recognition.ts` (the cards, matching, order, scoring), `RecognitionSettings.tsx` and `RecognitionArena.tsx`.
+Spec: `docs/opening-training/recognition.md`. Code: `app/features/openingBlitz/lib/recognition.ts` (the cards, matching, order, scoring), `RecognitionSettings.tsx` and `RecognitionArena.tsx`.
 
 - Eight curated cards in four pairs, four per color: the same idea on two similar boards, working on one and failing on the other. Each card has its route, book move, book reply and next move, three reasons (the right one, the other board's right one, and one that is false on both), an explanation, and for the failing boards the tempting move and its refutation. `tests/utils/openingBlitzRecognition.test.ts` checks every card against the full 2027 books; Stockfish 19 checked the tactical claims (noted in the source).
 - A card is in the repertoire when its board has its book move; the others are offered behind **Include positions outside this repertoire**. The opening filter doesn't apply.
@@ -149,7 +149,7 @@ Spec: `docs/opening-training/recognition.md`. Code: `app/utils/openingBlitz/reco
 - **Board** *(default)*: drag-and-drop or click-to-move on `Chessboard.tsx` (with auto-queening on promotion).
 - **Type Notation (SAN variant):** trains board coordinates and algebraic notation simultaneously by replacing piece dragging with a keyboard move input (`e4`, `Nf3`, `Bxf7+`, `O-O`, etc.):
   - The board runs with `movable={false}` so the player cannot drag/click pieces to move; opponent moves and accepted typed moves still animate normally on the board.
-  - **Forgiving SAN parser (`app/utils/openingBlitz/sanInput.ts`):**
+  - **Forgiving SAN parser (`app/features/openingBlitz/lib/sanInput.ts`):**
     1. Trim whitespace and strip trailing `+`, `#`, `!`, `?`.
     2. Normalize `0-0` / `0-0-0` (and lowercase `o-o` / `o-o-o`) to `O-O` / `O-O-O`.
     3. Try exact SAN match against `chess.moves({ verbose: true })` (with `+`/`#` stripped).
@@ -248,34 +248,15 @@ Right now `MaiaEngine`, `maiaEncoding`, and `device` live under `app/utils/maiaD
 app/
   routes/
     openingBlitz.tsx                           # Page route: loader/clientLoader/meta/links + composition
-  components/OpeningBlitz/
-    OpeningBlitzApp.tsx                        # Header + setup / drill / summary views
-    ImportPanel.tsx                            # PGN upload/paste, Lichess study import, starter picker
-    RepertoireList.tsx                         # Saved repertoires: select, rename, replace PGN, delete
-    DrillSettings.tsx                          # Input mode, branch filter, Maia toggles
-    DrillArena.tsx                             # Board, clock bar, move list / strip, feedback, Out-of-book button
-    MoveInput.tsx                              # Type Notation move box
-    Segmented.tsx                              # Tabs / radio segmented control
-    RunSummary.tsx                             # Post-run metrics, missed positions list, Practice misses
-  hooks/
-    useRepertoires.ts                          # IndexedDB CRUD + active repertoire + localStorage prefs
-    useOpeningBlitz.ts                         # Drives a run: line picking, opponent turns, shot clock, engines
-  utils/chess/
-    maia/maiaEngine.ts, maiaEncoding.ts, device.ts   # Moved from utils/maiaDrills (shared Maia-3)
-    stockfishPool.ts                           # Moved from utils/maiaDrills (shared scoring pool)
-  utils/openingBlitz/
-    types.ts                                   # Repertoire graph, drill config, run result, miss record types
-    pgnTree.ts                                 # RAV-aware recursive PGN parser -> transposition-aware graph
-    sanInput.ts                                # Forgiving SAN input parser for Type Notation mode
-    lichessStudy.ts                            # Fetch + parse Lichess study PGN
-    starters.ts                                # Built-in repertoire IDs, counts and PGN loaders
-    repertoires/                               # 2027 starter and full PGNs for each color
-    scheduler.ts                               # Line starts, miss weighting, Maia weighting
-    run.ts                                     # The drill's state transitions (pure; unit-tested)
-    deviation.ts                               # Out-of-book move selection (Maia-3) & off-book grading (Stockfish)
-    engines.ts                                 # Lazily loaded Maia + Stockfish for a run (client-only)
-    storage.ts                                 # IndexedDB wrapper + safe localStorage helpers
-    pgn.worker.ts, parseOffThread.ts           # Import parsing in a Web Worker
+  features/openingBlitz/
+    components/    # Setup, drill, recognition, study, progress and leaderboard views
+    hooks/         # Repertoire management, run state, engines, logging and leaderboard polling
+    lib/           # Repertoire graphs, PGN worker, drill rules, scheduling and browser storage
+      repertoires/ # Starter and full PGNs
+    server/        # Redis leaderboard and DynamoDB practice log
+  routes/api/openingBlitz/  # HTTP actions and loaders
+  hooks/usePracticeSync.ts  # Shared with Beyond the Book
+  utils/chess/              # Shared Maia and Stockfish engines
 scripts/journeys/opening-blitz.mjs             # verify journeys; notes in .claude/skills/verify-page/features/opening-blitz.md
 ```
 
@@ -324,9 +305,9 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
 - **Out-of-book feedback** shows Stockfish's top reply (all legal moves at depth 10) when the call is right; grading uses the same search.
 
 - **Third strike:** the answer is still shown (green arrow, comment); playing it ends the run. Off-book third strikes show their feedback for the post-miss pause, then end it.
-- **Opening names:** the drill panel's title bar shows the name and ECO code of the line's latest named position (Lichess's CC0 [chess-openings](https://github.com/lichess-org/chess-openings) list, matched by position, so transpositions are named too). The table is `app/utils/openingBlitz/openingNames.json` (~70 KB gzipped, its own chunk), regenerated by `node scripts/generate-opening-names.mjs`.
+- **Opening names:** the drill panel's title bar shows the name and ECO code of the line's latest named position (Lichess's CC0 [chess-openings](https://github.com/lichess-org/chess-openings) list, matched by position, so transpositions are named too). The table is `app/features/openingBlitz/lib/openingNames.json` (~70 KB gzipped, its own chunk), regenerated by `node scripts/generate-opening-names.mjs`.
 - **Clock, start and Maia defaults (December 2026):** the 3 s / 10 s clocks and Branch Sprint were removed, leaving a fixed 5 s clock and Full Line; Maia weighting is on by default (the first drill downloads the model, with a progress bar; if it fails the drill runs without it).
-- **Leaderboard:** `app/utils/openingBlitz/leaderboard.server.ts` (Redis: `openingBlitz:total`, `:runs`, the `:totals` sorted set, `:name:<lowercase>` claims, `:token:<sha256>` → username, and `:unclaimed:<id>` for a run posted before a name, kept an hour) behind `/api/openingBlitz/{player,run,leaderboard}`. The browser keeps `{ username, token }` in `localStorage` (`openingBlitz:player`). Runs are scored in the browser, since repertoires never leave it, so the server only rejects impossible runs (more right answers than attempts, more points than the multiplier allows, over 5,000 answers) and rate-limits by address (120 runs and 10 usernames an hour). The token is sent in the POST body because CloudFront doesn't forward `Authorization` headers it doesn't key the cache on.
+- **Leaderboard:** `app/features/openingBlitz/server/leaderboard.server.ts` (Redis: `openingBlitz:total`, `:runs`, the `:totals` sorted set, `:name:<lowercase>` claims, `:token:<sha256>` → username, and `:unclaimed:<id>` for a run posted before a name, kept an hour) behind `/api/openingBlitz/{player,run,leaderboard}`. The browser keeps `{ username, token }` in `localStorage` (`openingBlitz:player`). Runs are scored in the browser, since repertoires never leave it, so the server only rejects impossible runs (more right answers than attempts, more points than the multiplier allows, over 5,000 answers) and rate-limits by address (120 runs and 10 usernames an hour). The token is sent in the POST body because CloudFront doesn't forward `Authorization` headers it doesn't key the cache on.
 - **Clock bar and line changes:** the shot-clock bar is drained by the browser (a Web Animation from the clock's start to its deadline), so it moves every frame; the tenths readout ticks at 10 Hz. When a line ends without a miss the board dims and the panel says "Line complete"; the next line's pieces slide back over 400 ms (`RESET_ANIMATION_MS`, against 180 ms for a reply), and its clock, or the opponent's first move, waits until they've landed. After a miss the board isn't dimmed, so the answer stays readable.
 - **Progress:** a Progress view (from Drill settings or the run summary) reads the per-position stats. It groups the repertoire's positions by opening family (the Lichess name before the colon) and grades each on its positions' last 5 answers (`RECENT_ANSWERS` in `stats.ts`; lifetime totals are kept too), so early misses stop counting once a position is learned; the practice weighting reads the same window. Grades: *new* under 3 answers, *weak* under 70% right, *shaky* under 90% or slower than 2.5 s on average, otherwise *strong* (ready for deeper lines). *Weakest positions* lists up to 10 positions seen at least twice with a miss or a slow average, ranked by recent miss rate plus a time penalty, with the line and book move; *Practice these* drills them untimed. Stats stay per browser, so a phone and a desktop keep separate progress. A book's only first move (1.e4 in a one-move White book, `isForcedStart` in `stats.ts`) is asked and scored like any move and kept in the answer log, but updates no stats, makes no review card and isn't counted in Progress: every line starts with it, so it said nothing about recall and inflated accuracy by about a fifth. The board-coordinates toggle was removed.
 - **Combined practice log.** In the leaderboard, select **Change username** if needed, then **Sync practice** once per browser. This includes prior practice in that browser regardless of its previous leaderboard name. Old scores stay under their original name. Anyone who enters the name can upload and download history. **Pause sync** stops uploads. Resuming sends outstanding entries. Progress, review scheduling and the existing per-book export remain local.

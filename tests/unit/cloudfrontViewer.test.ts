@@ -1,3 +1,4 @@
+import routes from '~/routes';
 import { readdirSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
@@ -22,9 +23,9 @@ const isProbe = (uri: string) => invoke('tylerbarron.com', '203.0.113.7', uri).r
 
 // Every route the site serves, with parameters filled in, plus the URLs React
 // Router itself requests: single-fetch data (.data) and lazy route discovery.
-const routePaths = [...readFileSync('app/routes.ts', 'utf8').matchAll(/route\('([^']+)'/g)]
-  .map((m) => m[1])
-  .filter((path) => path !== '*')
+const routePaths = routes
+  .map((route) => route.path)
+  .filter((path): path is string => !!path && path !== '*')
   .map((path) => '/' + path.replace(/:[A-Za-z]+/g, 'x1'));
 const postPaths = readdirSync('posts')
   .filter((file) => file.endsWith('.mdx'))

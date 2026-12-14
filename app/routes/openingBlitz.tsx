@@ -1,7 +1,7 @@
 import type { ClientLoaderFunctionArgs, LinksFunction, ShouldRevalidateFunctionArgs } from 'react-router';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
-import OpeningBlitzApp from '~/components/OpeningBlitz/OpeningBlitzApp';
+import OpeningBlitzApp from '~/features/openingBlitz/components/OpeningBlitzApp';
 import { buildMeta } from '~/utils/seo';
 
 import chessgroundBase from '../styles/chessground.base.css?url';

@@ -557,6 +557,15 @@ export function parseActiveRun(raw: string | null): { prefix: string; title: str
   return /^\{vampire-survivors\}:rl:[a-z0-9-]+:v\d+$/.test(run) && title ? { prefix: run, title } : null;
 }
 
+export function dashboardRunNames(registered: string[], activePrefix: string | null): string[] {
+  const active = activePrefix?.slice(activePrefix.indexOf(':rl:') + ':rl:'.length);
+  const names = registered.filter((name) => runPrefix(name) !== null && name !== active);
+  const compare = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
+  names.sort(compare);
+  if (!active || !runPrefix(active)) return names.slice(-maxRuns);
+  return [...names.slice(1 - maxRuns), active].sort(compare);
+}
+
 /** The prefix for a `?run=` name such as `ppo-direct:v1`, or null if the name is not a PPO run name. */
 export function runPrefix(name: string | null | undefined): string | null {
   return name && /^ppo-[a-z0-9-]{1,56}:v\d{1,4}$/.test(name) ? `{vampire-survivors}:rl:${name}` : null;
@@ -806,7 +815,7 @@ export function combineRlRuns(
 
   return {
     studies: allStudies.sort((a, b) => Date.parse(b.time) - Date.parse(a.time)),
-    runTitle: active?.title || activeBundle.status?.title || defaultTitle,
+    runTitle: (activeBundle.name === activeName && active?.title) || activeBundle.status?.title || defaultTitle,
     runName: activeBundle.name,
     available: true,
     status: combinedStatus,
@@ -839,14 +848,7 @@ export async function readRlDashboard(range?: RlWindow): Promise<RlDashboard> {
     const redis = getRedisClient();
     const [rawActive, rawRunsHash] = await Promise.all([redis.get(rlKeys.active), redis.hgetall(rlKeys.runs)]);
     const active = parseActiveRun(rawActive);
-    const nameSet = new Set(Object.keys(rawRunsHash ?? {}).filter((name) => runPrefix(name) !== null));
-    if (active) {
-      const activeName = active.prefix.slice(active.prefix.indexOf(':rl:') + ':rl:'.length);
-      if (runPrefix(activeName)) nameSet.add(activeName);
-    }
-    const names = Array.from(nameSet)
-      .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-      .slice(-maxRuns);
+    const names = dashboardRunNames(Object.keys(rawRunsHash ?? {}), active?.prefix ?? null);
     if (!names.length) return { ...emptyDashboard, runTitle: active?.title || defaultTitle, available: true };
 
     const multi = redis.multi();

@@ -12,6 +12,7 @@ import {
   parseTraceSnapshots,
   parseUpdate,
   runPrefix,
+  dashboardRunNames,
   spanUpdates,
   thinEvals,
   thinSeedEvals,
@@ -97,6 +98,18 @@ describe('Vampire Survivors RL parsers', () => {
       ciHigh: 31,
       wins: 26,
     });
+  });
+});
+
+describe('dashboard run selection', () => {
+  const names = Array.from({ length: 13 }, (_, index) => 'ppo-direct:v' + (index + 1));
+  it('keeps an older active run and the latest eleven versions in order', () => {
+    expect(dashboardRunNames(names, runPrefix(names[0]))).toEqual([names[0], ...names.slice(2)]);
+  });
+
+  it('includes a new active run before registration and ignores invalid names', () => {
+    expect(dashboardRunNames(['bad', names[0]], runPrefix(names[1]))).toEqual(names.slice(0, 2));
+    expect(dashboardRunNames(names, null)).toEqual(names.slice(1));
   });
 });
 
@@ -501,6 +514,8 @@ describe('showcase seeds and 48-seed distribution parsers', () => {
         }),
       },
     ];
+    const fallback = combineRlRuns(bundles, { prefix: runPrefix('ppo-direct:v8')!, title: 'Pending run' });
+    expect(fallback).toMatchObject({ runName: 'ppo-direct:v7', runTitle: bundles[0].status!.title });
     const combined = combineRlRuns(bundles, {
       prefix: '{vampire-survivors}:rl:ppo-direct:v7',
       title: 'Direct-control PPO, u3160 baseline',

@@ -2,7 +2,7 @@
 // → Standings: the all-players total, the top players, and that player's row.
 
 import type { LoaderFunctionArgs } from 'react-router';
-import { standings, validUsername } from '~/utils/openingBlitz/leaderboard.server';
+import { standings, validUsername } from '~/features/openingBlitz/server/leaderboard.server';
 import { getRedisClient } from '~/utils/redis.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {

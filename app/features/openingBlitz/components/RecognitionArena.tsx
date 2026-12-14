@@ -2,8 +2,8 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
-import { useBlitzRunLog } from '~/hooks/useBlitzRunLog';
-import { formatLine } from '~/utils/openingBlitz/pgnTree';
+import { useBlitzRunLog } from '../hooks/useBlitzRunLog';
+import { formatLine } from '../lib/pgnTree';
 import {
   cueOrder,
   decision,
@@ -16,9 +16,9 @@ import {
   type CueChoice,
   type RecognitionCard,
   type RoundResult,
-} from '~/utils/openingBlitz/recognition';
-import type { RepertoireStore } from '~/utils/openingBlitz/storage';
-import type { AnswerLog, DrillConfig, Repertoire } from '~/utils/openingBlitz/types';
+} from '../lib/recognition';
+import type { RepertoireStore } from '../lib/storage';
+import type { AnswerLog, DrillConfig, Repertoire } from '../lib/types';
 import MoveInput from './MoveInput';
 import Segmented from './Segmented';
 

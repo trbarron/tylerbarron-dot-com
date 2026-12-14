@@ -5,14 +5,14 @@
  *
  *   node scripts/generate-opening-names.mjs
  *
- * Writes app/utils/openingBlitz/openingNames.json, minified (see .prettierignore).
- * Keys match `positionKey` in app/utils/openingBlitz/pgnTree.ts: the FEN's first four fields.
+ * Writes app/features/openingBlitz/lib/openingNames.json, minified (see .prettierignore).
+ * Keys match `positionKey` in app/features/openingBlitz/lib/pgnTree.ts: the FEN's first four fields.
  */
 import { writeFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
 
 const SOURCE = 'https://raw.githubusercontent.com/lichess-org/chess-openings/master';
-const OUT = new URL('../app/utils/openingBlitz/openingNames.json', import.meta.url);
+const OUT = new URL('../app/features/openingBlitz/lib/openingNames.json', import.meta.url);
 
 const best = new Map(); // key → { plies, label }
 for (const file of ['a', 'b', 'c', 'd', 'e']) {

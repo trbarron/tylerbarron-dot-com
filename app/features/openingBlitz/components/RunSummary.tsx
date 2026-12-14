@@ -1,7 +1,7 @@
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
-import { accuracy, median } from '~/utils/openingBlitz/run';
-import type { RunResult } from '~/utils/openingBlitz/types';
+import { accuracy, median } from '../lib/run';
+import type { RunResult } from '../lib/types';
 
 interface RunSummaryProps {
   result: RunResult;

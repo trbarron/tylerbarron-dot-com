@@ -3,10 +3,10 @@ import Button from '~/components/Button';
 import { TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
-import { fetchStudyPgn, parseStudyId, studyName } from '~/utils/openingBlitz/lichessStudy';
-import { MAX_PGN_BYTES, PgnError, buildRepertoire, detectSide } from '~/utils/openingBlitz/pgnTree';
-import { STARTERS, type Starter } from '~/utils/openingBlitz/starters';
-import type { Repertoire, RepertoireSource, Side } from '~/utils/openingBlitz/types';
+import { fetchStudyPgn, parseStudyId, studyName } from '../lib/lichessStudy';
+import { MAX_PGN_BYTES, PgnError, buildRepertoire, detectSide } from '../lib/pgnTree';
+import { STARTERS, type Starter } from '../lib/starters';
+import type { Repertoire, RepertoireSource, Side } from '../lib/types';
 import Segmented from './Segmented';
 
 export type ImportTab = 'pgn' | 'lichess' | 'starters';
@@ -52,7 +52,7 @@ export default function ImportPanel({
   const pasteId = useId();
 
   const build = async (text: string, fallbackName: string, source: RepertoireSource) => {
-    const { parseOffThread } = await import('~/utils/openingBlitz/parseOffThread');
+    const { parseOffThread } = await import('../lib/parseOffThread');
     const parsed = await parseOffThread(text);
     const side = color === 'auto' ? detectSide(parsed) : color;
     const rep = buildRepertoire(parsed, {

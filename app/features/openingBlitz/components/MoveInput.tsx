@@ -1,7 +1,7 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import Button from '~/components/Button';
 import { useFlash } from '~/hooks/useFlash';
-import { parseSanInput } from '~/utils/openingBlitz/sanInput';
+import { parseSanInput } from '../lib/sanInput';
 
 interface MoveInputProps {
   /** The position the typed move is played in. */

@@ -25,28 +25,33 @@ export function Leaderboard({ currentUsername, date }: LeaderboardProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchLeaderboard = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
+  const fetchLeaderboard = useCallback(
+    async (signal: AbortSignal) => {
+      try {
+        setIsLoading(true);
+        setError(null);
 
-      const params = new URLSearchParams({ limit: '50', t: String(Date.now()) });
-      if (date) params.append('date', date);
-      if (currentUsername) params.append('username', currentUsername);
+        const params = new URLSearchParams({ limit: '50', t: String(Date.now()) });
+        if (date) params.append('date', date);
+        if (currentUsername) params.append('username', currentUsername);
 
-      const res = await fetch(`/api/blunderWatch/leaderboard?${params}`);
-      if (!res.ok) throw new Error('Failed to fetch leaderboard');
+        const res = await fetch(`/api/blunderWatch/leaderboard?${params}`, { signal });
+        if (!res.ok) throw new Error('Failed to fetch leaderboard');
 
-      const data = await res.json();
-      setLeaderboard(data.leaderboard ?? []);
-      setUserRank(data.userRank ?? null);
-      setTotalPlayers(data.totalPlayers ?? 0);
-    } catch {
-      setError('Failed to load leaderboard');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [date, currentUsername]);
+        const data = await res.json();
+        if (signal.aborted) return;
+        setLeaderboard(data.leaderboard ?? []);
+        setUserRank(data.userRank ?? null);
+        setTotalPlayers(data.totalPlayers ?? 0);
+      } catch {
+        if (signal.aborted) return;
+        setError('Failed to load leaderboard');
+      } finally {
+        if (!signal.aborted) setIsLoading(false);
+      }
+    },
+    [date, currentUsername],
+  );
 
   usePolling(fetchLeaderboard, 60_000, { restartKey: `${date ?? ''}|${currentUsername ?? ''}` });
 

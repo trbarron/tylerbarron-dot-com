@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { parseSanInput } from '~/utils/openingBlitz/sanInput';
+import { parseSanInput } from '~/features/openingBlitz/lib/sanInput';
 
 function fenAfter(...sans: string[]): string {
   const chess = new Chess();

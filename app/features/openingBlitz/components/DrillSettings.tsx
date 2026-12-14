@@ -2,7 +2,7 @@ import { useId, useMemo } from 'react';
 import Button from '~/components/Button';
 import { Checkbox } from '~/components/Field';
 import Panel from '~/components/Panel';
-import { buildIndex, openingBranches } from '~/utils/openingBlitz/scheduler';
+import { buildIndex, openingBranches } from '../lib/scheduler';
 import {
   CLOCK_SECONDS,
   ELO_MAX,
@@ -12,10 +12,10 @@ import {
   type DrillConfig,
   type InputMode,
   type Repertoire,
-} from '~/utils/openingBlitz/types';
-import type { RepertoireStore } from '~/utils/openingBlitz/storage';
-import type { StudyPlan } from '~/utils/openingBlitz/study';
-import type { RecognitionCard } from '~/utils/openingBlitz/recognition';
+} from '../lib/types';
+import type { RepertoireStore } from '../lib/storage';
+import type { StudyPlan } from '../lib/study';
+import type { RecognitionCard } from '../lib/recognition';
 import RecognitionSettings from './RecognitionSettings';
 import StudySettings from './StudySettings';
 import Segmented from './Segmented';

@@ -3,18 +3,18 @@
  * page (and people describing one) share the same names for it.
  */
 
+import routes from '~/routes';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const routesSource = fs.readFileSync(path.join(root, 'app/routes.ts'), 'utf8');
+
 const featureMap = fs.readFileSync(path.join(root, 'docs/feature-map.md'), 'utf8');
 
 /** Paths of routes rendered by a page component (.tsx), not resource routes, redirects or the 404. */
 function pageRoutes(): string[] {
-  const pages = [...routesSource.matchAll(/route\('([^']+)',\s*'routes\/[^']+\.tsx'\)/g)].map((m) => `/${m[1]}`);
-  if (/index\('routes\/_index\.tsx'\)/.test(routesSource)) pages.unshift('/');
+  const pages = routes.filter((route) => route.file.endsWith('.tsx')).map((route) => '/' + (route.path ?? ''));
   return pages.filter((p) => p !== '/healthcheck' && p !== '/*');
 }
 

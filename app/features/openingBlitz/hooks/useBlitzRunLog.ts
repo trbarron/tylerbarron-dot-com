@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { newId } from '~/utils/openingBlitz/pgnTree';
-import type { RepertoireStore } from '~/utils/openingBlitz/storage';
-import type { Repertoire, AnswerLog, RunLog, RunResult } from '~/utils/openingBlitz/types';
+import { newId } from '../lib/pgnTree';
+import type { RepertoireStore } from '../lib/storage';
+import type { Repertoire, AnswerLog, RunLog, RunResult } from '../lib/types';
 
 type Start = Omit<RunLog, 'id' | 'startedAt' | 'endedAt' | 'result'>;
 

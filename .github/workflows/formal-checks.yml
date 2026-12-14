@@ -1,7 +1,6 @@
 name: 📐 Formal Checks
 
-# Runs only when Collaborative Checkmate, Multiple Choice Chess, their formal
-# specs, or the mutation harness change — zero cost on unrelated PRs.
+# Run on changes to the modeled code, specs and mutation harness.
 on:
   push:
     branches:
@@ -13,6 +12,9 @@ on:
       - 'tests/specs/**'
       - 'tests/utils/collaborativeCheckmateModel.test.ts'
       - 'tests/mutations/collaborativeCheckmate.mjs'
+      - 'app/features/openingBlitz/lib/run.ts'
+      - 'tests/utils/openingBlitzModel.test.ts'
+      - 'tests/mutations/openingBlitz.mjs'
       - 'scripts/generate-cc-traces.mjs'
       - 'scripts/generate-mcc-traces.mjs'
       - 'scripts/mutation-check.mjs'
@@ -25,6 +27,9 @@ on:
       - 'tests/specs/**'
       - 'tests/utils/collaborativeCheckmateModel.test.ts'
       - 'tests/mutations/collaborativeCheckmate.mjs'
+      - 'app/features/openingBlitz/lib/run.ts'
+      - 'tests/utils/openingBlitzModel.test.ts'
+      - 'tests/mutations/openingBlitz.mjs'
       - 'scripts/generate-cc-traces.mjs'
       - 'scripts/generate-mcc-traces.mjs'
       - 'scripts/mutation-check.mjs'
@@ -74,5 +79,5 @@ jobs:
       - name: ⎔ Setup node + deps
         uses: ./.github/actions/setup
 
-      - name: 🧬 Prove collaborativeCheckmate model catches every mutation
-        run: node scripts/mutation-check.mjs tests/mutations/collaborativeCheckmate.mjs
+      - name: 🧬 Check both game models against their mutations
+        run: node scripts/mutation-check.mjs tests/mutations/collaborativeCheckmate.mjs tests/mutations/openingBlitz.mjs

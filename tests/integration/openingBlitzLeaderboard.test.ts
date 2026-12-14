@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeRedis, getRedisClient } from '~/utils/redis.server';
-import { KEYS, claimUsername, recordRun, standings, usernameFor } from '~/utils/openingBlitz/leaderboard.server';
+import {
+  KEYS,
+  claimUsername,
+  recordRun,
+  standings,
+  usernameFor,
+} from '~/features/openingBlitz/server/leaderboard.server';
 
 const url = process.env.TEST_REDIS_URL;
 const isLocal = Boolean(url && /^redis:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\d+)?$/.test(url));

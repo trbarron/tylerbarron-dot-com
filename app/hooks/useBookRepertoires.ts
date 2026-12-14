@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { openStore } from '~/utils/openingBlitz/storage';
-import type { Repertoire } from '~/utils/openingBlitz/types';
+import { openStore } from '~/features/openingBlitz/lib/storage';
+import type { Repertoire } from '~/features/openingBlitz/lib/types';
 
 /** The repertoires saved in Opening Blitz on this browser; [] if none or storage is blocked. */
 export function useBookRepertoires(): Repertoire[] | null {
