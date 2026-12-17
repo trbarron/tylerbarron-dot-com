@@ -83,14 +83,14 @@ export const GOAL_YEARS: readonly GoalYear[] = [
   { year: '2024', href: '/blog/2024GoalsReview', title: '2024 Goals Review', kind: 'review' },
   { year: '2025', href: '/blog/2025GoalsReview', title: '2025 Goals Review', kind: 'review' },
   { year: '2026', href: '/blog/2026Goals', title: '2026 Goals', kind: 'goals' },
-  { year: '2026', href: '/blog/2026GoalsReview', title: '2026 Goals Review', kind: 'review', unlisted: true },
-  { year: '2027', href: '/blog/2027Goals', title: '2027 Goals', kind: 'goals', unlisted: true },
+  { year: '2026', href: '/blog/2026GoalsReview', title: '2026 Goals Review', kind: 'review' },
+  { year: '2027', href: '/blog/2027Goals', title: '2027 Goals', kind: 'goals' },
 ];
 
 /** The goal pages a page may link to: a public page never links to an unlisted one. */
-function visibleGoalYears(currentHref: string): readonly GoalYear[] {
-  const current = GOAL_YEARS.find((entry) => entry.href === currentHref);
-  return current?.unlisted ? GOAL_YEARS : GOAL_YEARS.filter((entry) => !entry.unlisted);
+export function visibleGoalYears(currentHref: string, years: readonly GoalYear[] = GOAL_YEARS): readonly GoalYear[] {
+  const current = years.find((entry) => entry.href === currentHref);
+  return current?.unlisted ? years : years.filter((entry) => !entry.unlisted);
 }
 
 const INLINE_LINK_CLASS =
