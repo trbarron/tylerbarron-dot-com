@@ -333,10 +333,13 @@ function Component() {
 ### Enforced Rules (`eslint.config.js` + `scripts/check-design.mjs`)
 
 - **No inline styles:** `react/forbid-dom-props` forbids `style` props (use Tailwind utility classes)
-- **TypeScript strictness:** `@typescript-eslint/no-explicit-any`, `@typescript-eslint/no-unused-vars` (leading `_` ignored)
-- **React Hooks:** `react-hooks/rules-of-hooks` (`error`), `react-hooks/exhaustive-deps` (`warn`)
+- **Explicit button types:** `react/button-has-type` requires `type="button"` / `"submit"` / `"reset"` on `<button>` elements
+- **Internal navigation:** `no-restricted-syntax` flags `<a href="/...">` (without `download` or `target="_blank"`) in favor of React Router `<Link to="...">`
+- **TypeScript strictness:** `@typescript-eslint/no-explicit-any`, `@typescript-eslint/no-unused-vars` (leading `_` ignored), `@typescript-eslint/consistent-type-imports` (`import type`), and type-checked `@typescript-eslint/no-floating-promises` in `app/` and `server.ts`
+- **React Hooks:** `react-hooks/rules-of-hooks` (`error`), `react-hooks/exhaustive-deps` (`warn`), React Compiler rules, and `local/effects-in-hooks`
 - **No debug logs:** `no-console` (`error`, allowing `warn` and `error`; relaxed in `scripts/` and `tests/`)
-- **Import resolution:** `import/no-unresolved` (with `virtual:` ignored for `virtual:posts-index`)
+- **Import hygiene:** `import/no-unresolved` (with `virtual:` ignored for `virtual:posts-index`) and `import/no-cycle`
+- **Disable hygiene:** `reportUnusedDisableDirectives: 'error'` flags stale `eslint-disable` comments, and `scripts/check-lint-disables.mjs` rejects disabling locked rules
 - **Design system rules (`npm run check:design`):** fails on rounded corners (`rounded-*` except `rounded-full`), box shadows, `italic`, Tailwind color hues, and `font-sans` in `app/` unless explicitly exempted with `design-allow:`
 
 ### Checks

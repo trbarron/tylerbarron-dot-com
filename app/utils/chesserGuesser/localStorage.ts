@@ -1,6 +1,6 @@
 // LocalStorage utilities for Chesser Guesser
 
-import { DailyGameState, EndlessModePrompt } from './types';
+import type { DailyGameState, EndlessModePrompt } from './types';
 import { storageChanged } from '~/hooks/useStoredValue';
 
 export const STORAGE_KEYS = {

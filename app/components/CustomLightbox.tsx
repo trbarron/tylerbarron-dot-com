@@ -102,6 +102,7 @@ export default function CustomLightbox({ open, close, photos, currentIndex, setC
           <div className="flex justify-center space-x-2 overflow-x-auto border-t-4 border-black bg-white p-4">
             {photos.map((photo, index) => (
               <button
+                type="button"
                 key={index}
                 onClick={() => setCurrentIndex(index)}
                 className={`h-16 w-16 flex-shrink-0 overflow-hidden border-2 border-black ${

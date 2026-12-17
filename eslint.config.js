@@ -69,6 +69,9 @@ export default tseslint.config(
   // React + a11y + import rules for all source files.
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
+    linterOptions: {
+      reportUnusedDisableDirectives: 'error',
+    },
     plugins: {
       react,
       'react-hooks': reactHooks,
@@ -126,6 +129,10 @@ export default tseslint.config(
       'import/no-named-as-default': 'off',
       // `virtual:posts-index` is served by a Vite plugin (scripts/lib/vite-posts.mjs), not a file.
       'import/no-unresolved': ['error', { ignore: ['^\\./build/', '^virtual:'] }],
+      'import/no-cycle': 'error',
+
+      // Explicit button types avoid accidental form submits.
+      'react/button-has-type': 'error',
 
       // Modernization: forbid inline styles.
       'react/forbid-dom-props': [
@@ -134,6 +141,10 @@ export default tseslint.config(
       ],
 
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { prefer: 'type-imports', fixStyle: 'separate-type-imports', disallowTypeAnnotations: false },
+      ],
 
       // Allow diagnostic warn/error; forbid leftover debug console.log.
       'no-console': ['error', { allow: ['warn', 'error'] }],
@@ -174,7 +185,27 @@ export default tseslint.config(
           message:
             'Poll with usePolling (app/hooks/usePolling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
         },
+        {
+          selector:
+            'JSXOpeningElement[name.name="a"]:has(JSXAttribute[name.name="href"][value.value=/^\\x2f/]):not(:has(JSXAttribute[name.name="download"])):not(:has(JSXAttribute[name.name="target"][value.value="_blank"]))',
+          message:
+            'Use React Router <Link to="..."> for internal links (add `reloadDocument` on <Link> for non-SPA endpoints, or `download` / `target="_blank"` on <a>).',
+        },
       ],
+    },
+  },
+
+  // Type-checked rules on app source (kept off scripts/ and tests/ for speed).
+  {
+    files: ['app/**/*.{ts,tsx}', 'server.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
     },
   },
 

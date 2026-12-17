@@ -274,7 +274,7 @@ export default function MultipleChoiceChessGame() {
             className="w-full"
             onClick={() => {
               setConfirmingResign(false);
-              resign();
+              void resign();
             }}
           >
             Resign

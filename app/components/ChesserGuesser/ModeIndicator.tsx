@@ -1,7 +1,7 @@
 // Mode Indicator Component
 // Small badge showing current game mode
 
-import { GameMode } from '~/utils/chesserGuesser/types';
+import type { GameMode } from '~/utils/chesserGuesser/types';
 
 interface ModeIndicatorProps {
   mode: GameMode;

@@ -266,7 +266,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
         if (gs.status === 'complete') {
           setPhase('game_over');
         } else {
-          runAnalysis(gs.fen);
+          void runAnalysis(gs.fen);
         }
       }, MOVE_PAUSE);
     },
@@ -289,7 +289,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
         setGameState(gs);
         setLastUpdated(gs.last_updated);
         myColorRef.current = getMyColor(gs);
-        if (isMyTurn(gs)) runAnalysis(gs.fen);
+        if (isMyTurn(gs)) void runAnalysis(gs.fen);
         else setPhase('opp_turn');
         return;
       }
@@ -314,7 +314,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     if (!engineReady) return;
     let cancelled = false;
 
-    (async () => {
+    void (async () => {
       const gs = await fetchState();
       if (cancelled) return;
       if (!gs) {
@@ -336,7 +336,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
       }
 
       if (isMyTurn(gs)) {
-        runAnalysis(gs.fen);
+        void runAnalysis(gs.fen);
       } else {
         setPhase('opp_turn');
       }
@@ -374,7 +374,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
   const pick = useCallback(
     (move: CandidateMove) => {
       if (!gameState || phase !== 'my_choosing') return;
-      submitMove(gameState, move);
+      void submitMove(gameState, move);
     },
     [gameState, phase, submitMove],
   );

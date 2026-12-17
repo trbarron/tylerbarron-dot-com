@@ -1,5 +1,5 @@
 import { useState, Suspense, lazy } from 'react';
-import { useLoaderData } from 'react-router';
+import { Link, useLoaderData } from 'react-router';
 
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
@@ -240,12 +240,12 @@ export default function ChecoLiveTracker() {
                     )}
                   </>
                 )}
-                <a
-                  href="/CatTracker/Blog"
+                <Link
+                  to="/CatTracker/Blog"
                   className="hover:bg-accent hover:border-accent mx-auto mt-8 mb-8 block w-fit border-b-[3px] border-black pb-0.5 font-semibold text-black transition-all duration-100 hover:text-white"
                 >
                   Learn more about the Cat Tracker project
-                </a>
+                </Link>
               </div>
             </div>
           </article>

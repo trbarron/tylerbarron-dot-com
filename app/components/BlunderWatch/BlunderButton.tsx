@@ -77,6 +77,7 @@ export function BlunderButton({
     <>
       {/* Desktop inline button */}
       <button
+        type="button"
         onClick={() => !isDisabled && onFlag()}
         disabled={isDisabled}
         className={`font-neo relative mt-4 hidden w-full overflow-hidden border-4 px-6 py-5 text-xl font-black tracking-tighter uppercase transition-transform duration-100 md:block ${bgClass} `}
@@ -88,6 +89,7 @@ export function BlunderButton({
 
       {/* Mobile: inline button (not fixed) to avoid overlap/scroll issues */}
       <button
+        type="button"
         onClick={() => !isDisabled && onFlag()}
         disabled={isDisabled}
         className={`font-neo relative mt-4 min-h-[4rem] w-full overflow-hidden border-4 px-6 text-xl font-black tracking-tighter uppercase transition-transform duration-100 md:hidden ${bgClass} `}

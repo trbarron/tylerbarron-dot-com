@@ -36,7 +36,7 @@ export default function CreatePoll() {
                 .filter(Boolean),
             });
             // The fragment never reaches the server. The host page saves it locally.
-            navigate(`/book-club/${data.id}/host#host=${data.hostToken}`);
+            await navigate(`/book-club/${data.id}/host#host=${data.hostToken}`);
           } catch (err) {
             setError(err instanceof Error ? err.message : 'Could not create your vote.');
           } finally {

@@ -144,6 +144,7 @@ function BuildFields({ onBuilt, restore }: BuildFormProps & { restore: boolean }
       <div className="flex border-2 border-black" role="tablist" aria-label="Game source">
         {(Object.keys(SOURCE_LABELS) as GameSource[]).map((s) => (
           <button
+            type="button"
             key={s}
             role="tab"
             aria-selected={source === s}

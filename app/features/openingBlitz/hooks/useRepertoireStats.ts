@@ -7,7 +7,7 @@ export function useRepertoireStats(store: RepertoireStore, id: string): Position
   const [loaded, setLoaded] = useState<{ id: string; stats: PositionStats } | null>(null);
   useEffect(() => {
     let live = true;
-    store
+    void store
       .getStats(id)
       .catch(() => ({}))
       .then((stats) => live && setLoaded({ id, stats }));
