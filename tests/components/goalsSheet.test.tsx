@@ -9,7 +9,7 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import type { ReactElement } from 'react';
 
-import { GoalsBoard, GoalsReview } from '~/components/GoalsSheet';
+import { GoalsBoard, GoalsReview, visibleGoalYears } from '~/components/GoalsSheet';
 
 const render = (el: ReactElement) => renderToString(<MemoryRouter>{el}</MemoryRouter>).replace(/<!-- -->/g, '');
 
@@ -114,20 +114,42 @@ describe('GoalsBoard', () => {
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
-  it('keeps unlisted goal pages out of the nav on public pages', () => {
+  it('links 2026 Goals forward to 2026 Goals Review and 2027 Goals', () => {
     const html = render(<GoalsBoard year="2026" categories={[]} />);
 
-    expect(html).not.toContain('/blog/2026GoalsReview');
-    expect(html).not.toContain('/blog/2027Goals');
-    expect(html).not.toContain('Next →');
+    expect(html).toContain('/blog/2026GoalsReview');
+    expect(html).toContain('/blog/2027Goals');
+    expect(html).toContain('Next →');
   });
 
-  it('links unlisted goal pages to each other', () => {
+  it('links 2027 Goals back to 2026 Goals Review with no Next link', () => {
     const html = render(<GoalsBoard year="2027" categories={[]} />);
 
     expect(html).toContain('/blog/2026GoalsReview');
     expect(html).toContain('/blog/2026Goals');
     expect(html).toContain('← Previous');
+    expect(html).not.toContain('Next →');
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+  });
+
+  it('keeps unlisted goal pages out of public nav while linking unlisted pages together', () => {
+    const sample = [
+      { year: '2027', href: '/blog/2027Goals', title: '2027 Goals', kind: 'goals' as const },
+      {
+        year: '2027',
+        href: '/blog/2027GoalsReview',
+        title: '2027 Goals Review',
+        kind: 'review' as const,
+        unlisted: true,
+      },
+      { year: '2028', href: '/blog/2028Goals', title: '2028 Goals', kind: 'goals' as const, unlisted: true },
+    ];
+
+    expect(visibleGoalYears('/blog/2027Goals', sample).map((y) => y.href)).toEqual(['/blog/2027Goals']);
+    expect(visibleGoalYears('/blog/2028Goals', sample).map((y) => y.href)).toEqual([
+      '/blog/2027Goals',
+      '/blog/2027GoalsReview',
+      '/blog/2028Goals',
+    ]);
   });
 });
