@@ -48,6 +48,7 @@ export default function MoveHistory({ history, viewingIndex, onSelectMove, isGam
     const selected = viewingIndex === entry.index;
     return (
       <button
+        type="button"
         onClick={() => onSelectMove(entry.index)}
         className={[
           'flex w-full items-center justify-between gap-2 border-2 border-black px-2 py-1 text-left font-bold transition-colors',

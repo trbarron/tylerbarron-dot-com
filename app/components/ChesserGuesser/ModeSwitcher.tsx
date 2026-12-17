@@ -1,7 +1,7 @@
 // Mode Switcher Component
 // Allows switching between Endless and Ranked modes
 
-import { GameMode } from '~/utils/chesserGuesser/types';
+import type { GameMode } from '~/utils/chesserGuesser/types';
 
 interface ModeSwitcherProps {
   currentMode: GameMode;
@@ -21,6 +21,7 @@ export function ModeSwitcher({ currentMode, onModeChange, disabled = false }: Mo
     <div className="mb-4 border-4 border-black bg-white">
       <div className="grid h-12 grid-cols-2">
         <button
+          type="button"
           onClick={() => !disabled && onModeChange('endless')}
           disabled={disabled}
           className={`font-neo md:text-md border-r-2 border-black text-xs font-bold tracking-wide uppercase transition-none ${tabClass(currentMode === 'endless')}`}
@@ -28,6 +29,7 @@ export function ModeSwitcher({ currentMode, onModeChange, disabled = false }: Mo
           Endless
         </button>
         <button
+          type="button"
           onClick={() => !disabled && onModeChange('daily')}
           disabled={disabled}
           className={`font-neo md:text-md text-xs font-bold tracking-wide uppercase transition-none ${tabClass(currentMode === 'daily')}`}

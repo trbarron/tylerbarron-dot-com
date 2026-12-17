@@ -74,7 +74,7 @@ export default function CollaborativeCheckmate() {
       return;
     }
 
-    navigate(`/collaborative-checkmate/${code}/${playerId.trim()}`, { state: { isPrivate } });
+    void navigate(`/collaborative-checkmate/${code}/${playerId.trim()}`, { state: { isPrivate } });
   };
 
   const joinGame = (gameId: string) => {
@@ -83,7 +83,7 @@ export default function CollaborativeCheckmate() {
       return;
     }
 
-    navigate(`/collaborative-checkmate/${gameId}/${playerId.trim()}`);
+    void navigate(`/collaborative-checkmate/${gameId}/${playerId.trim()}`);
   };
 
   return (

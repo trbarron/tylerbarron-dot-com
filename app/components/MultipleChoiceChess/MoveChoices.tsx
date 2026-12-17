@@ -19,6 +19,7 @@ export default function MoveChoices({ moves, pickedUci, onPick, onHover, disable
 
         return (
           <button
+            type="button"
             key={move.uci}
             onClick={() => !disabled && !hasPicked && onPick(move)}
             onMouseEnter={() => !hasPicked && onHover?.(move.uci)}

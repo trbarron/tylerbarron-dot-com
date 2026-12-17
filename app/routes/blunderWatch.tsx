@@ -247,6 +247,7 @@ export default function BlunderWatch() {
               {showHowToPlay && (
                 <div className="relative mb-6 border-4 border-black bg-white p-6">
                   <button
+                    type="button"
                     onClick={dismissHowToPlay}
                     className="font-neo absolute top-1 right-1 flex h-11 w-11 items-center justify-center text-2xl leading-none font-black text-black transition-none hover:bg-black hover:text-white"
                     aria-label="Dismiss"

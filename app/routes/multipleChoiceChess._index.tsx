@@ -63,7 +63,7 @@ export default function MultipleChoiceChessLobby() {
       const res = await fetch('/api/multipleChoiceChess/create', { method: 'POST' });
       if (!res.ok) throw new Error('Failed to create game');
       const data = await res.json();
-      navigate(`/multiple-choice-chess/${data.game_id}/${data.player_id}`);
+      await navigate(`/multiple-choice-chess/${data.game_id}/${data.player_id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
       setIsJoining(false);
@@ -87,7 +87,7 @@ export default function MultipleChoiceChessLobby() {
           throw new Error(data.error ?? 'Failed to join game');
         }
         const data = await res.json();
-        navigate(`/multiple-choice-chess/${data.game_id}/${data.player_id}`);
+        await navigate(`/multiple-choice-chess/${data.game_id}/${data.player_id}`);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Something went wrong');
         setIsJoining(false);
@@ -180,6 +180,7 @@ export default function MultipleChoiceChessLobby() {
             <div className="space-y-2">
               {availableGames.map((game) => (
                 <button
+                  type="button"
                   key={game.game_id}
                   onClick={() => joinByCode(game.game_id)}
                   disabled={isJoining}

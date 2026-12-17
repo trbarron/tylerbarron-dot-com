@@ -54,5 +54,6 @@ export type ButtonProps = ButtonStyle & ButtonHTMLAttributes<HTMLButtonElement>;
  * <Button variant="danger" size="sm" onClick={resign}>Resign</Button>
  */
 export default function Button({ variant, size, className, type = 'button', ...rest }: ButtonProps) {
+  // eslint-disable-next-line react/button-has-type -- defaults to 'button' in props
   return <button type={type} className={buttonClass({ variant, size, className })} {...rest} />;
 }

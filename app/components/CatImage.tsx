@@ -30,7 +30,7 @@ function useCameraImage() {
       }
     };
 
-    fetchImage();
+    void fetchImage();
     return () => {
       cancelled = true;
     };

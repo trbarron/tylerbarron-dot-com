@@ -105,7 +105,7 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   useEffect(() => {
     if (!engineReady) return;
     let cancelled = false;
-    store
+    void store
       .getStats(rep.id)
       .catch(() => ({}))
       .then((stats) => !cancelled && begin(stats));

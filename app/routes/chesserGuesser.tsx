@@ -252,7 +252,7 @@ export default function ChesserGuesserUnlimited() {
     incrementEndlessCount();
     if (shouldShowEndlessPrompt()) setShowEndlessPrompt(true);
 
-    navigate('.', { replace: true });
+    void navigate('.', { replace: true });
   };
 
   const submitDailyGuess = async () => {

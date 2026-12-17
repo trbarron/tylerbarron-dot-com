@@ -1,6 +1,6 @@
 // Daily puzzle selection logic
 
-import { ChessPuzzle, DailyPuzzleSet } from './types';
+import type { ChessPuzzle, DailyPuzzleSet } from './types';
 import { createSeededRandom, dateSeed, getTodayDateString } from './seededRandom';
 
 /**

@@ -140,7 +140,7 @@ function useMapData() {
         console.error('Error loading US states:', error);
       }
     };
-    fetchStates();
+    void fetchStates();
   }, []);
 
   // Fetch review data
@@ -159,7 +159,7 @@ function useMapData() {
       }
     };
 
-    loadData();
+    void loadData();
   }, []);
 
   // Fetch pizza score data
@@ -174,7 +174,7 @@ function useMapData() {
       }
     };
 
-    loadScoreData();
+    void loadScoreData();
   }, []);
 
   return { usStates, reviewData, scoreData, loading, error };
