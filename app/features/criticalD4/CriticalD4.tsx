@@ -4,7 +4,7 @@ import Panel from '~/components/Panel';
 import { useWindowEvent } from '~/hooks/useWindowEvent';
 import Die from './Die';
 import { replay, type View } from './replay';
-import { critRate, frameMs, isCrit, rollDie, valueOfFace } from './model';
+import { critRate, frameMs, isCrit, rollDie } from './model';
 
 const label = 'text-xs font-bold tracking-wider uppercase';
 const initial = { rolls: 0, crits: 0, face: 3, view: null as View | null };
@@ -70,7 +70,7 @@ export default function CriticalD4() {
             <Die view={motion ?? view} />
           </div>
           <div className="h-6 text-base font-extrabold tracking-wider uppercase" role="status">
-            {rolling ? 'Rolling…' : rolls > 0 && `${valueOfFace(face)}${isCrit(face) ? ' · Crit' : ''}`}
+            {rolling ? 'Rolling…' : isCrit(face) && 'Critical!'}
           </div>
         </div>
         <div className="flex flex-col justify-center gap-5 p-4 sm:p-6">
