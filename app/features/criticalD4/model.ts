@@ -133,10 +133,8 @@ export function toss(random: () => number = Math.random, dt = stepSize, poses?: 
   return null; // Unsettled throws are counted and discarded.
 }
 
-// Observed in the seeded experiment in scripts/critical-d4.mjs at dt = 0.009.
-export const estimatedRate = 18_756 / 1_000_000;
-export function critChance(rolls: number) {
-  return 1 - (1 - estimatedRate) ** rolls;
+export function critRate(crits: number, rolls: number) {
+  return rolls === 0 ? null : crits / rolls;
 }
 
 // Play at nine simulation units per second. Every solver step gets a millisecond.

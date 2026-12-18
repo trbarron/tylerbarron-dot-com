@@ -5,8 +5,7 @@ import {
   normals,
   dot,
   topFace,
-  critChance,
-  estimatedRate,
+  critRate,
   isCrit,
   valueOfFace,
   rollDie,
@@ -79,11 +78,11 @@ describe('regular truncated tetrahedron', () => {
     }
     expect(seen.size).toBe(8);
   });
-  it('uses the complement of zero crits in independent rolls', () => {
-    expect(critChance(0)).toBe(0);
-    expect(critChance(1)).toBeCloseTo(estimatedRate, 12);
-    expect(critChance(2)).toBeCloseTo(2 * estimatedRate - estimatedRate ** 2, 12);
-    expect(critChance(36)).toBeLessThan(0.5);
-    expect(critChance(37)).toBeGreaterThan(0.5);
+  it('reports the fraction of completed rolls that were crits', () => {
+    expect(critRate(0, 0)).toBeNull();
+    expect(critRate(0, 1)).toBe(0);
+    expect(critRate(1, 1)).toBe(1);
+    expect(critRate(1, 2)).toBe(0.5);
+    expect(critRate(2, 10)).toBe(0.2);
   });
 });
