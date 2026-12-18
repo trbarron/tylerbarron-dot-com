@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
+import { useWindowEvent } from '~/hooks/useWindowEvent';
 import Die from './Die';
 import { replay, type View } from './replay';
 import { critRate, frameMs, isCrit, rollDie, valueOfFace } from './model';
@@ -43,14 +44,23 @@ function useDie() {
     animate();
   }
 
-  return { ...result, motion, roll, reset: () => setResult(initial) };
+  return { ...result, motion, roll };
 }
 
 export default function CriticalD4() {
-  const { rolls, crits, face, view, motion, roll, reset } = useDie();
+  const { rolls, crits, face, view, motion, roll } = useDie();
   const rolling = motion !== null;
   const rate = critRate(crits, rolls);
   const percent = rate === null ? '—' : (rate * 100).toFixed(2) + '%';
+
+  useWindowEvent('keydown', (event) => {
+    if (event.code !== 'Space' && event.key !== ' ') return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // Focused controls handle Space themselves, including the Roll button.
+    if (event.target !== document.body && event.target !== document.documentElement) return;
+    event.preventDefault();
+    if (!event.repeat && !rolling) roll();
+  });
 
   return (
     <div className="not-prose">
@@ -78,14 +88,9 @@ export default function CriticalD4() {
               <dd className="text-2xl font-bold">{crits}</dd>
             </div>
           </dl>
-          <div className="flex gap-2">
-            <Button variant="primary" className="grow" disabled={rolling} onClick={roll}>
-              Roll
-            </Button>
-            <Button disabled={rolling || !rolls} onClick={reset}>
-              Reset
-            </Button>
-          </div>
+          <Button variant="primary" aria-keyshortcuts="Space" disabled={rolling} onClick={roll}>
+            Roll
+          </Button>
         </div>
       </Panel>
     </div>
