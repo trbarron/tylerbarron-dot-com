@@ -39,6 +39,10 @@
     "date": "2025-10-27",
     "title": "Data-Driven Armageddon Chess Bidding"
   },
+  "critical-d4": {
+    "date": "2026-12-18",
+    "title": "How often does a d4 crit?"
+  },
   "distinctPrimesSummingTo2025": {
     "date": "2024-12-26",
     "title": "Finding Distinct Primes to Sum to 2025"
