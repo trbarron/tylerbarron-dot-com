@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { axes, replay } from '~/features/criticalD4/replay';
 import {
   vertices,
   normals,
@@ -41,10 +42,42 @@ describe('regular truncated tetrahedron', () => {
     const faces = new Set(Array.from({ length: 2000 }, () => toss(random)));
     expect(faces).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7]));
   });
-  it('counts just one settled toss per roll', () => {
-    const throws = [null, 0, 7];
-    expect(rollDie(() => throws.shift()!)).toBe(0);
-    expect(throws).toEqual([7]);
+  it('replays each throw through contact and stops on its scored face', () => {
+    let seed = 20261218;
+    const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32;
+    const seen = new Set<number>();
+    for (let i = 0; i < 2000 && seen.size < 8; i++) {
+      const before = seed;
+      const { face, poses } = rollDie(random);
+      if (seen.has(face)) continue;
+      seen.add(face);
+      seed = before;
+      expect(toss(random)).toBe(face); // Recording must not change the physics.
+      const viewAt = replay(face, poses);
+      const landing = poses.length - 1;
+      const clearance = poses.map((pose) => {
+        const vertical = axes(pose.rotation)[2];
+        return pose.position[2] + Math.min(...vertices.map((v) => dot(v, vertical)));
+      });
+      expect(clearance[0]).toBeGreaterThan(3);
+      expect(Math.min(...clearance)).toBeGreaterThanOrEqual(-1e-9);
+      const firstContact = clearance.findIndex((height) => height < 1e-9);
+      expect(firstContact).toBeGreaterThan(0);
+      expect(Math.max(...clearance.slice(firstContact))).toBeGreaterThan(0.001);
+      expect(clearance[landing]).toBeCloseTo(0, 9);
+      expect(viewAt(landing).top).toBe(face);
+      expect(viewAt(landing).floorOpacity).toBe(0);
+      // All projected vertices stay in the SVG, even at the start of a high toss.
+      let extent = 0;
+      for (let step = 0; step <= landing; step++) {
+        const { x, y, scale, right, up } = viewAt(step);
+        for (const vertex of vertices) {
+          extent = Math.max(extent, Math.abs(x + scale * dot(vertex, right)), Math.abs(y - scale * dot(vertex, up)));
+        }
+      }
+      expect(extent).toBeLessThan(98.5);
+    }
+    expect(seen.size).toBe(8);
   });
   it('uses the complement of zero crits in independent rolls', () => {
     expect(critChance(0)).toBe(0);

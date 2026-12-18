@@ -31,8 +31,13 @@ export function topFace(vertical: Vector) {
 const inertia = (2 / 5 - (4 / 27) * (2 / 45 + 8 / 9)) / (1 - 4 / 27);
 const inv = 1 / inertia;
 
+export interface Pose {
+  position: Vector;
+  rotation: [number, number, number, number];
+}
+
 // Start with a uniform rotation. The quaternion maps body space to world space.
-function randomQuaternion(random: () => number) {
+function randomQuaternion(random: () => number): Pose['rotation'] {
   const a = random(),
     b = random() * 2 * Math.PI,
     c = random() * 2 * Math.PI;
@@ -46,7 +51,9 @@ function randomQuaternion(random: () => number) {
 
 // Approximate rigid-body toss on an infinite horizontal plane, with gravity = 1.
 // Only the height matters for contact. Friction couples lateral speed and spin.
-export function toss(random: () => number = Math.random, dt = 0.009): number | null {
+const stepSize = 0.009;
+
+export function toss(random: () => number = Math.random, dt = stepSize, poses?: Pose[]): number | null {
   const rand = () => 2 * random() - 1;
   let [a, b, c, d] = randomQuaternion(random);
   let h = 5 + random() * 4,
@@ -56,7 +63,15 @@ export function toss(random: () => number = Math.random, dt = 0.009): number | n
   let wx = rand() * 1.8,
     wy = rand() * 1.8,
     wz = rand() * 1.8;
+  let px = 0,
+    py = 0;
+  // The experiment only needs the face. Record poses for interactive rolls only.
   for (let step = 0; step < 50 / dt; step++) {
+    if (poses) {
+      poses.push({ position: [px, py, h], rotation: [a, b, c, d] });
+      px += vx * dt;
+      py += vy * dt;
+    }
     vz -= dt;
     h += vz * dt;
     const x = a + ((wx * d + wy * c - wz * b) * dt) / 2,
@@ -109,7 +124,10 @@ export function toss(random: () => number = Math.random, dt = 0.009): number | n
     if (wx * wx + wy * wy + wz * wz < 0.02 && Math.abs(vz) < 0.09 && vx * vx + vy * vy < 0.03) {
       const vertical: Vector = [zx, zy, zz],
         id = topFace(vertical);
-      if (dot(vertical, normals[id]) > 0.9998) return id;
+      if (dot(vertical, normals[id]) > 0.9998) {
+        poses?.push({ position: [px, py, h], rotation: [a, b, c, d] });
+        return id;
+      }
     }
   }
   return null; // Unsettled throws are counted and discarded.
@@ -121,8 +139,15 @@ export function critChance(rolls: number) {
   return 1 - (1 - estimatedRate) ** rolls;
 }
 
-export function rollDie(throwDie: () => number | null = toss): number {
-  let face = throwDie();
-  while (face === null) face = throwDie(); // Only a settled toss counts as a roll.
-  return face;
+// Play at nine simulation units per second. Every solver step gets a millisecond.
+export const frameMs = (stepSize * 1000) / 9;
+
+export function rollDie(random: () => number = Math.random) {
+  const poses: Pose[] = [];
+  let face: number | null;
+  do {
+    poses.length = 0;
+    face = toss(random, stepSize, poses);
+  } while (face === null);
+  return { face, poses };
 }

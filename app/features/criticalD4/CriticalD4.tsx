@@ -2,47 +2,53 @@ import { useEffect, useRef, useState } from 'react';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
 import Die from './Die';
-import { critChance, isCrit, rollDie, valueOfFace } from './model';
+import { replay, type View } from './replay';
+import { critChance, frameMs, isCrit, rollDie, valueOfFace } from './model';
 
 const label = 'text-xs font-bold tracking-wider uppercase';
-const initial = { rolls: 0, crits: 0, face: 3 };
+const initial = { rolls: 0, crits: 0, face: 3, view: null as View | null };
 
 function useDie() {
   const [result, setResult] = useState(initial);
-  const [spin, setSpin] = useState(0);
+  const [motion, setMotion] = useState<View | null>(null);
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   function roll() {
-    const face = rollDie();
+    const { face, poses } = rollDie();
+    const viewAt = replay(face, poses);
     const finish = () => {
-      setSpin(0);
-      setResult({ rolls: result.rolls + 1, crits: result.crits + Number(isCrit(face)), face });
+      setMotion(null);
+      setResult({
+        rolls: result.rolls + 1,
+        crits: result.crits + Number(isCrit(face)),
+        face,
+        view: viewAt(poses.length - 1),
+      });
     };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       finish();
       return;
     }
-    setResult({ ...result, face });
     const start = performance.now();
     function animate() {
-      const remaining = 1 - (performance.now() - start) / 540;
-      if (remaining <= 0) {
+      const step = Math.floor((performance.now() - start) / frameMs);
+      if (step >= poses.length - 1) {
         finish();
         return;
       }
-      setSpin(2 * Math.PI * remaining ** 2);
+      setMotion(viewAt(step));
       frame.current = requestAnimationFrame(animate);
     }
     animate();
   }
 
-  return { ...result, spin, roll, reset: () => setResult(initial) };
+  return { ...result, motion, roll, reset: () => setResult(initial) };
 }
 
 export default function CriticalD4() {
-  const { rolls, crits, face, spin, roll, reset } = useDie();
-  const rolling = spin > 0;
+  const { rolls, crits, face, view, motion, roll, reset } = useDie();
+  const rolling = motion !== null;
   const chance = critChance(rolls);
   const percent = chance >= 0.99995 ? '>99.99%' : (chance * 100).toFixed(2) + '%';
 
@@ -51,7 +57,7 @@ export default function CriticalD4() {
       <Panel className="grid sm:grid-cols-[2fr_3fr]">
         <div className="flex flex-col items-center justify-center border-b-2 border-black bg-neutral-100 p-4 sm:border-r-2 sm:border-b-0">
           <div className="size-40 sm:size-52">
-            <Die face={face} spin={spin} />
+            <Die view={motion ?? view} />
           </div>
           <div className="h-6 text-base font-extrabold tracking-wider uppercase" role="status">
             {rolling ? 'Rolling…' : rolls > 0 && `${valueOfFace(face)} · ${isCrit(face) ? 'Crit' : 'Normal'}`}
