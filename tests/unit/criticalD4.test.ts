@@ -8,7 +8,7 @@ import {
   estimatedRate,
   isCrit,
   valueOfFace,
-  rollPool,
+  rollDie,
   toss,
 } from '~/features/criticalD4/model';
 
@@ -41,11 +41,13 @@ describe('regular truncated tetrahedron', () => {
     const faces = new Set(Array.from({ length: 2000 }, () => toss(random)));
     expect(faces).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7]));
   });
-  it('retries unsettled throws and counts crits separately from the total', () => {
-    const throws = [null, 3, 4, 0, 7];
-    expect(rollPool(4, () => throws.shift()!)).toEqual({ sum: 10, crits: 2, faces: [3, 4, 0, 7] });
+  it('counts just one settled toss per roll', () => {
+    const throws = [null, 0, 7];
+    expect(rollDie(() => throws.shift()!)).toBe(0);
+    expect(throws).toEqual([7]);
   });
   it('uses the complement of zero crits in independent rolls', () => {
+    expect(critChance(0)).toBe(0);
     expect(critChance(1)).toBeCloseTo(estimatedRate, 12);
     expect(critChance(2)).toBeCloseTo(2 * estimatedRate - estimatedRate ** 2, 12);
     expect(critChance(36)).toBeLessThan(0.5);

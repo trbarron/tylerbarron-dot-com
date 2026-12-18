@@ -5,58 +5,8 @@ date: 2026-12-18
 
 import CriticalD4 from '../app/features/criticalD4/CriticalD4';
 
-I came across [a d4 that can roll a critical hit](https://www.youtube.com/shorts/xhx0aoCKTBw). It has two of each number. Roll a 4 on a little triangle and you get a 4. Roll a 4 on a big hexagon and you get a 4 *and* a crit.
-
-[Die Hard Dice](https://www.dieharddice.com/pages/archimedean-d4) puts the odds at about one in twenty for their die. They also mention that their hexagons have unequal sides. I wanted to know what happens if you make all the edges the same length.
-
 <CriticalD4 />
 
-## Two pretty bad guesses
-
-Take a tetrahedron and cut off each corner a third of the way along its edges. You get a **truncated tetrahedron** with four triangles and four regular hexagons.
-
-Half the faces are triangles. If the die comes to rest on any one of them, the opposite face is a hexagon and you crit. So, 50%?
-
-That feels generous. A regular hexagon is six of those triangles stuck together. If you went by surface area instead, you'd get one chance in seven.
-
-The problem with both guesses is that the die can land on a triangle and then fall over.
-
-## How far can you tip it?
-
-Imagine setting the die on a triangle and slowly tipping it over one edge. As soon as its center of mass passes over that edge, gravity does the rest.
-
-On a triangle, the center of mass is high up and the edge is close. You only have to tip the die **16°**. Flip it over onto a hexagon and it takes **55°**.
-
-That's a pretty big difference for a die that's still bouncing around.
-
-<details>
-<summary>Where do those angles come from?</summary>
-<div className="px-4">
-
-Draw a right triangle from the center of the die straight down to the table, then out to the midpoint of the edge. Call the vertical distance $h$ and the horizontal distance $r$. The tipping angle is $\arctan(r/h)$.
-
-With unit edges, the triangular base gives $r = \sqrt{3}/6$ and $h = 5\sqrt{6}/12$. On the hexagon, $r = \sqrt{3}/2$ and $h = \sqrt{6}/4$. Flip the die and the ratio $r/h$ changes by a factor of five.
-
+<div className="mt-4 text-center text-sm">
+  <a href="https://www.youtube.com/shorts/xhx0aoCKTBw">Watch the YouTube Short ↗</a>
 </div>
-</details>
-
-## A million rolls
-
-I simulated a million tosses and got **18,756 crits**, or about **one in 53**. That estimate depends on how I modeled the toss. Die Hard Dice tested their own shape in a dice tower.
-
-Here's the part I like. If you roll 20 of these dice at once, you're still more than twice as likely to miss every crit as you are to get at least one. It takes **37 dice** to get just past a coin flip.
-
-The easiest way to work that out is to count the misses. If the chance of a crit on one die is $p$, the chance of a miss is $1-p$. If you roll $n$ dice independently, the chance they all miss is $(1-p)^n$. Subtract that from one.
-
-<details>
-<summary>How the simulation works</summary>
-<div className="px-4">
-
-Each toss starts with a random orientation, height, sideways velocity and spin. The die has uniform density and sharp edges. The model applies gravity and approximates each impact at the lowest vertex on a flat table. I used 0.35 for restitution and 0.48 for friction. Dice roll separately, so they can't knock each other over.
-
-I used a time step of 0.009 in units where gravity is 1. I also ran 100,000 tosses each at twice and half that time step. The crit rates were 1.79% and 1.85%. That checks how much the numerical settings matter. A different surface or throwing technique could still give a different answer.
-
-The roller uses the same simulation. The percentage above the button uses the million-roll estimate. The numbers on the dice add up normally, and the crits are counted separately. When you roll several dice, the picture shows the first crit or, if you missed them all, the first die. The animation illustrates the result.
-
-</div>
-</details>

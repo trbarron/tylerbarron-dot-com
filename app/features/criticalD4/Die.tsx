@@ -35,34 +35,17 @@ export default function Die({ face, spin = 0 }: DieProps) {
         const [x, y] = project(f.center);
         const [ux, uy] = project(f.u),
           [vx, vy] = project(f.v);
-        const top = f.id === face;
-        const fill = isCrit(f.id)
-          ? top
-            ? '#000'
-            : dot(f.normal, right) > 0
-              ? '#525252'
-              : '#262626'
-          : top
-            ? '#fff'
-            : '#d4d4d4';
         const points = f.corners.map((p) => project(p).join(',')).join(' ');
         return (
           <g key={f.id}>
-            <polygon points={points} fill={fill} stroke="black" strokeWidth="3" strokeLinejoin="round" />
-            <polygon
-              points={points}
-              fill="none"
-              stroke={isCrit(f.id) ? '#fff' : '#000'}
-              strokeWidth="1.3"
-              transform={`translate(${x} ${y}) scale(0.89) translate(${-x} ${-y})`}
-            />
+            <polygon points={points} fill="white" stroke="black" strokeWidth="3" strokeLinejoin="round" />
             <text
               transform={`matrix(${ux / 86} ${uy / 86} ${-vx / 86} ${-vy / 86} ${x} ${y})`}
               textAnchor="middle"
               y={isCrit(f.id) ? 24 : 10}
-              fontWeight="800"
+              fontWeight={f.id === face ? 800 : 500}
               fontSize={isCrit(f.id) ? 65 : 32}
-              fill={isCrit(f.id) ? 'white' : 'black'}
+              fill="black"
             >
               {valueOfFace(f.id)}
             </text>

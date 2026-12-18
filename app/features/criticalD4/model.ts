@@ -117,20 +117,12 @@ export function toss(random: () => number = Math.random, dt = 0.009): number | n
 
 // Observed in the seeded experiment in scripts/critical-d4.mjs at dt = 0.009.
 export const estimatedRate = 18_756 / 1_000_000;
-export function critChance(count: number) {
-  return 1 - (1 - estimatedRate) ** count;
+export function critChance(rolls: number) {
+  return 1 - (1 - estimatedRate) ** rolls;
 }
 
-export function rollPool(count: number, throwDie: () => number | null = toss) {
-  const faces: number[] = [];
-  let sum = 0,
-    crits = 0;
-  while (faces.length < count) {
-    const id = throwDie();
-    if (id === null) continue; // Retry a throw that never settled.
-    faces.push(id);
-    sum += valueOfFace(id);
-    if (isCrit(id)) crits++;
-  }
-  return { faces, sum, crits };
+export function rollDie(throwDie: () => number | null = toss): number {
+  let face = throwDie();
+  while (face === null) face = throwDie(); // Only a settled toss counts as a roll.
+  return face;
 }
