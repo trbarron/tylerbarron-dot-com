@@ -60,7 +60,7 @@ export default function CriticalD4() {
             <Die view={motion ?? view} />
           </div>
           <div className="h-6 text-base font-extrabold tracking-wider uppercase" role="status">
-            {rolling ? 'Rolling…' : rolls > 0 && `${valueOfFace(face)} · ${isCrit(face) ? 'Crit' : 'Normal'}`}
+            {rolling ? 'Rolling…' : rolls > 0 && `${valueOfFace(face)}${isCrit(face) ? ' · Crit' : ''}`}
           </div>
         </div>
         <div className="flex flex-col justify-center gap-5 p-4 sm:p-6">
