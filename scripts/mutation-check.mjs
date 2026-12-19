@@ -32,6 +32,7 @@ import { pathToFileURL } from 'node:url';
 const root = path.resolve(import.meta.dirname, '..');
 const argv = process.argv.slice(2);
 const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : null;
+const fastOnly = argv.includes('--fast');
 const specs = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--only');
 const mutationDir = path.join(root, 'tests', 'mutations');
 const files = specs.length
@@ -41,7 +42,8 @@ const files = specs.length
       .filter((f) => f.endsWith('.mjs'))
       .map((f) => path.join(mutationDir, f));
 
-const git = (args, cwd = root) => execFileSync('git', args, { cwd, encoding: 'utf-8' }).trim();
+const git = (args, cwd = root) =>
+  execFileSync('git', args, { cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 const worktree = fs.mkdtempSync(path.join(os.tmpdir(), 'mutation-check-'));
 let created = false;
@@ -112,20 +114,36 @@ try {
   created = true;
   const diff = execFileSync('git', ['diff', 'HEAD', '--binary'], { cwd: root });
   if (diff.length) execFileSync('git', ['apply', '--whitespace=nowarn'], { cwd: worktree, input: diff });
+  // Copy untracked (non-ignored) files so new tests, contracts and mutations run before commit.
+  const untracked = git(['ls-files', '--others', '--exclude-standard']);
+  for (const rel of untracked ? untracked.split('\n') : []) {
+    const src = path.join(root, rel);
+    if (!fs.existsSync(src) || fs.statSync(src).isDirectory()) continue;
+    const dst = path.join(worktree, rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(src, dst);
+  }
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(worktree, 'node_modules'), 'dir');
 
   for (const file of files) {
     const spec = (await import(pathToFileURL(file).href)).default;
+    if (fastOnly && typeof spec.check !== 'string') continue;
     console.log(`\n${path.relative(root, file)}: ${checkName(spec.check)}`);
     const { file: covered, functions = [], notCovered = [] } = spec.covers ?? {};
     if (covered) {
       console.log(`  covers ${covered}: ${functions.join(', ')}`);
       if (notCovered.length) console.log(`  not covered: ${notCovered.join(', ')}`);
-      const reviewed = spec.syncedAt.includes(':') ? spec.syncedAt : `${spec.syncedAt}:${covered}`;
-      if (git(['rev-parse', reviewed]) !== git(['hash-object', covered]))
-        console.log(
-          `  ! ${covered} changed since ${spec.syncedAt}: review the check and the mutations, then update syncedAt`,
-        );
+      if (spec.syncedAt) {
+        const reviewed = spec.syncedAt.includes(':') ? spec.syncedAt : `${spec.syncedAt}:${covered}`;
+        try {
+          if (git(['rev-parse', reviewed]) !== git(['hash-object', covered]))
+            console.log(
+              `  ! ${covered} changed since ${spec.syncedAt}: review the check and the mutations, then update syncedAt`,
+            );
+        } catch {
+          console.log(`  ! ${covered} has no committed revision at ${spec.syncedAt} yet`);
+        }
+      }
     }
 
     const baseline = runCheck(spec.check);

@@ -1,35 +1,71 @@
 name: 📐 Formal Checks
 
-# Run on changes to the modeled code, specs and mutation harness.
+# Run on changes to the modeled code, property tests, specs and mutation harness.
 on:
   push:
     branches:
       - main
     paths:
+      - 'app/contracts/**'
+      - 'app/utils/contract.server.ts'
+      - 'app/utils/beyondTheBook/game.ts'
+      - 'app/utils/blunderWatch/scoring.ts'
+      - 'app/utils/bookClub/types.ts'
+      - 'app/utils/camelUpCup/validation.server.ts'
+      - 'app/utils/chess/evaluation.ts'
+      - 'app/utils/chess/stockfish.ts'
+      - 'app/utils/chess/winChance.ts'
+      - 'app/utils/chess/maia/maiaEncoding.ts'
+      - 'app/utils/chesserGuesser/puzzleSelection.ts'
       - 'app/utils/collaborativeCheckmate/**'
+      - 'app/utils/maiaDrills/decks.server.ts'
+      - 'app/utils/maiaDrills/drill.ts'
+      - 'app/utils/mediaProfile/share.server.ts'
       - 'app/utils/multipleChoiceChess/**'
+      - 'app/utils/pizza/towns.ts'
+      - 'app/utils/runescapeRascals/mapViewport.ts'
       - 'app/routes/api/multipleChoiceChess/**'
-      - 'tests/specs/**'
-      - 'tests/utils/collaborativeCheckmateModel.test.ts'
-      - 'tests/mutations/collaborativeCheckmate.mjs'
+      - 'app/features/openingBlitz/lib/reviews.ts'
       - 'app/features/openingBlitz/lib/run.ts'
-      - 'tests/utils/openingBlitzModel.test.ts'
-      - 'tests/mutations/openingBlitz.mjs'
+      - 'app/features/openingBlitz/lib/scheduler.ts'
+      - 'app/features/openingBlitz/lib/stats.ts'
+      - 'tests/specs/**'
+      - 'tests/mutations/**'
+      - 'tests/utils/*Model.test.ts'
+      - 'tests/utils/*Properties.test.ts'
       - 'scripts/generate-cc-traces.mjs'
       - 'scripts/generate-mcc-traces.mjs'
       - 'scripts/mutation-check.mjs'
       - '.github/workflows/formal-checks.yml'
   pull_request:
     paths:
+      - 'app/contracts/**'
+      - 'app/utils/contract.server.ts'
+      - 'app/utils/beyondTheBook/game.ts'
+      - 'app/utils/blunderWatch/scoring.ts'
+      - 'app/utils/bookClub/types.ts'
+      - 'app/utils/camelUpCup/validation.server.ts'
+      - 'app/utils/chess/evaluation.ts'
+      - 'app/utils/chess/stockfish.ts'
+      - 'app/utils/chess/winChance.ts'
+      - 'app/utils/chess/maia/maiaEncoding.ts'
+      - 'app/utils/chesserGuesser/puzzleSelection.ts'
       - 'app/utils/collaborativeCheckmate/**'
+      - 'app/utils/maiaDrills/decks.server.ts'
+      - 'app/utils/maiaDrills/drill.ts'
+      - 'app/utils/mediaProfile/share.server.ts'
       - 'app/utils/multipleChoiceChess/**'
+      - 'app/utils/pizza/towns.ts'
+      - 'app/utils/runescapeRascals/mapViewport.ts'
       - 'app/routes/api/multipleChoiceChess/**'
-      - 'tests/specs/**'
-      - 'tests/utils/collaborativeCheckmateModel.test.ts'
-      - 'tests/mutations/collaborativeCheckmate.mjs'
+      - 'app/features/openingBlitz/lib/reviews.ts'
       - 'app/features/openingBlitz/lib/run.ts'
-      - 'tests/utils/openingBlitzModel.test.ts'
-      - 'tests/mutations/openingBlitz.mjs'
+      - 'app/features/openingBlitz/lib/scheduler.ts'
+      - 'app/features/openingBlitz/lib/stats.ts'
+      - 'tests/specs/**'
+      - 'tests/mutations/**'
+      - 'tests/utils/*Model.test.ts'
+      - 'tests/utils/*Properties.test.ts'
       - 'scripts/generate-cc-traces.mjs'
       - 'scripts/generate-mcc-traces.mjs'
       - 'scripts/mutation-check.mjs'
@@ -68,7 +104,7 @@ jobs:
           node scripts/generate-mcc-traces.mjs --check
 
   mutations:
-    name: 🧬 Model-check mutations
+    name: 🧬 Property & model-check mutations
     runs-on: ubuntu-latest
     steps:
       - name: ⬇️ Checkout repo
@@ -79,5 +115,5 @@ jobs:
       - name: ⎔ Setup node + deps
         uses: ./.github/actions/setup
 
-      - name: 🧬 Check both game models against their mutations
-        run: node scripts/mutation-check.mjs tests/mutations/collaborativeCheckmate.mjs tests/mutations/openingBlitz.mjs
+      - name: 🧬 Check every Vitest model and property suite against its mutations
+        run: npm run test:mutations:fast

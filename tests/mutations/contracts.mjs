@@ -1,0 +1,122 @@
+// Mutations of the API contract helpers and pure data-boundary rules that
+// tests/utils/contractProperties.test.ts must catch.
+// Run: node scripts/mutation-check.mjs tests/mutations/contracts.mjs
+
+export default {
+  check: 'tests/utils/contractProperties.test.ts',
+  covers: {
+    file: 'app/utils/contract.server.ts',
+    functions: [
+      'parse',
+      'queryOf',
+      'parseQuery',
+      'readStored',
+      'mergeIntoDeck',
+      'calculateScore',
+      'validateResult',
+      'normalizeBallot',
+    ],
+    notCovered: ['reply (covered by tests/setup.ts across tests/api/)'],
+  },
+  syncedAt: 'a55542d',
+  mutations: [
+    {
+      name: 'query-keeps-empty',
+      promise: 'empty query parameters count as missing',
+      file: 'app/utils/contract.server.ts',
+      from: "if (value !== '' && !(name in query)) query[name] = value;",
+      to: 'if (!(name in query)) query[name] = value;',
+    },
+    {
+      name: 'query-last-wins',
+      promise: 'duplicate query parameters keep the first value',
+      file: 'app/utils/contract.server.ts',
+      from: "if (value !== '' && !(name in query)) query[name] = value;",
+      to: "if (value !== '') query[name] = value;",
+    },
+    {
+      name: 'read-stored-throws',
+      promise: 'readStored returns null on invalid JSON rather than throwing',
+      file: 'app/utils/contract.server.ts',
+      from: '  try {\n    value = JSON.parse(json);\n  } catch {\n    console.error(`${what} is not JSON`);\n    return null;\n  }',
+      to: '  value = JSON.parse(json);',
+    },
+    {
+      name: 'merge-no-dedup',
+      promise: 'mergeIntoDeck skips cards already in the deck',
+      file: 'app/utils/maiaDrills/decks.server.ts',
+      from: 'const fresh = addition.cards.filter((c) => !existing.has(c.id));',
+      to: 'const fresh = addition.cards;',
+    },
+    {
+      name: 'merge-wrong-sort',
+      promise: 'mergeIntoDeck orders cards biggest miss first',
+      file: 'app/utils/maiaDrills/decks.server.ts',
+      from: '.sort((a, b) => lossOf(b) - lossOf(a))',
+      to: '.sort((a, b) => lossOf(a) - lossOf(b))',
+    },
+    {
+      name: 'merge-no-cap',
+      promise: 'mergeIntoDeck enforces LIMITS.cardsPerDeck',
+      file: 'app/utils/maiaDrills/decks.server.ts',
+      from: '.slice(0, LIMITS.cardsPerDeck);',
+      to: ';',
+    },
+    {
+      name: 'merge-wrong-added',
+      promise: 'mergeIntoDeck counts only fresh cards that survive the cap',
+      file: 'app/utils/maiaDrills/decks.server.ts',
+      from: 'added: fresh.filter((c) => kept.has(c.id)).length,',
+      to: 'added: fresh.length,',
+    },
+    {
+      name: 'merge-wrong-newest',
+      promise: 'mergeIntoDeck advances newestGameAt to the max timestamp',
+      file: 'app/utils/maiaDrills/decks.server.ts',
+      from: 'newestGameAt: newest.length ? Math.max(...newest) : undefined,',
+      to: 'newestGameAt: newest.length ? Math.min(...newest) : undefined,',
+    },
+    {
+      name: 'score-last-flag-wins',
+      promise: 'only the first flag per move index counts',
+      file: 'app/utils/blunderWatch/scoring.ts',
+      from: '    if (!flagMap.has(flag.moveIndex)) {\n      flagMap.set(flag.moveIndex, flag.reactionTimeMs);\n    }',
+      to: '    flagMap.set(flag.moveIndex, flag.reactionTimeMs);',
+    },
+    {
+      name: 'score-wrong-fp-penalty',
+      promise: 'each false positive deducts 30 points',
+      file: 'app/utils/blunderWatch/scoring.ts',
+      from: 'const PENALTY_FP = 30; // false positive deduction',
+      to: 'const PENALTY_FP = 20; // false positive deduction',
+    },
+    {
+      name: 'score-unsorted',
+      promise: 'blunderResults are sorted chronologically',
+      file: 'app/utils/blunderWatch/scoring.ts',
+      from: '  blunderResults.sort((a, b) => a.moveIndex - b.moveIndex);',
+      to: '',
+    },
+    {
+      name: 'score-fast-threshold',
+      promise: 'reaction times up to 500ms earn fast points',
+      file: 'app/utils/blunderWatch/scoring.ts',
+      from: "if (ms <= 500) return 'caught_fast';",
+      to: "if (ms <= 400) return 'caught_fast';",
+    },
+    {
+      name: 'mp-keeps-blank-notes',
+      promise: 'Media Profile drops whitespace-only notes',
+      file: 'app/utils/mediaProfile/share.server.ts',
+      from: 'notes: Object.fromEntries(Object.entries(notes).filter(([, note]) => note)),',
+      to: 'notes,',
+    },
+    {
+      name: 'bc-drops-legacy-down',
+      promise: 'Book Club normalizes legacy string down votes to single-element arrays',
+      file: 'app/utils/bookClub/types.ts',
+      from: "const down = typeof b.down === 'string' ? [b.down] : b.down;",
+      to: 'const down = b.down;',
+    },
+  ],
+};
