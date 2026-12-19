@@ -2,9 +2,10 @@
 // GET /api/chesserGuesser/leaderboard?date=YYYY-MM-DD&limit=50
 
 import type { LoaderFunctionArgs } from 'react-router';
+import { leaderboard as leaderboardEndpoint, type LeaderboardEntry } from '~/contracts/chesserGuesser';
+import { parseQuery, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
-import type { LeaderboardEntry } from '~/utils/chesserGuesser/types';
 import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 
 /**
@@ -12,31 +13,16 @@ import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
  */
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
-    const url = new URL(request.url);
-    const dateParam = url.searchParams.get('date');
-    const limitParam = url.searchParams.get('limit');
-    const usernameParam = url.searchParams.get('username');
-
-    const dateString = dateParam || getTodayDateString();
-    const limit = limitParam ? parseInt(limitParam, 10) : 50;
-
-    // Validate date format
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
-      return Response.json({ error: 'Invalid date format. Use YYYY-MM-DD.' }, { status: 400 });
-    }
-
-    // Validate limit
-    if (isNaN(limit) || limit < 1 || limit > 100) {
-      return Response.json({ error: 'Invalid limit. Must be 1-100.' }, { status: 400 });
-    }
+    const query = parseQuery(leaderboardEndpoint.query, request);
+    if (!query.ok) return reply(leaderboardEndpoint, 400, { error: query.error });
+    const dateString = query.data.date ?? getTodayDateString();
+    const limit = query.data.limit ?? 50;
+    const usernameParam = query.data.username;
 
     // Check rate limit
     const rateLimited = await rateLimitMiddleware(request, 'leaderboard');
     if (rateLimited) {
-      return Response.json(rateLimited.error, {
-        status: 429,
-        headers: rateLimited.headers,
-      });
+      return reply(leaderboardEndpoint, 429, rateLimited.error, rateLimited.headers);
     }
 
     const redis = getRedisClient();
@@ -103,21 +89,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // Get total number of players
     const totalPlayers = await redis.zcard(leaderboardKey);
 
-    return Response.json(
-      {
-        leaderboard,
-        userRank,
-        totalPlayers,
-        date: dateString,
-      },
-      {
-        headers: {
-          'Cache-Control': 'public, max-age=60', // Cache for 1 minute
-        },
-      },
+    return reply(
+      leaderboardEndpoint,
+      200,
+      { leaderboard, userRank, totalPlayers, date: dateString },
+      { 'Cache-Control': 'public, max-age=60' },
     );
   } catch (error) {
     console.error('Leaderboard API error:', error);
-    return Response.json({ error: 'Failed to fetch leaderboard' }, { status: 500 });
+    return reply(leaderboardEndpoint, 500, { error: 'Failed to fetch leaderboard' });
   }
 }

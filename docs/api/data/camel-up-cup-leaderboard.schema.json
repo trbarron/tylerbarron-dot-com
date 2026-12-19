@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Camel Up Cup: Leaderboard",
+  "description": "CDN /images/camel-up/leaderboard.json (bucket key images/camel-up/leaderboard.json) (JSON). Written by The tournament runner in the Camel_Up_Cup_2K18 repository, run by hand and uploaded to the CDN bucket. Read by The /camel-up-cup page loader, through CloudFront on the site’s own origin. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "$ref": "#/$defs/CuLeaderboard",
+  "$defs": {
+    "CuLeaderboard": {
+      "type": "object",
+      "properties": {
+        "updated": {
+          "type": "string",
+          "description": "ISO-8601 UTC."
+        },
+        "totalGames": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "lastSubmission": {
+          "description": "The newest bot in this tournament.",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "botName": {
+              "type": "string"
+            },
+            "author": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "botName",
+            "author"
+          ],
+          "additionalProperties": false
+        },
+        "bots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CuLeaderboardBot"
+          }
+        }
+      },
+      "required": [
+        "updated",
+        "totalGames",
+        "bots"
+      ],
+      "additionalProperties": false,
+      "description": "Standings from the latest tournament."
+    },
+    "CuLeaderboardBot": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "The LLM that wrote the bot, if any (house bots only).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "description": "Free-text provenance, e.g. \"Hand-coded; won the original Cup\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "builtin": {
+          "type": "boolean",
+          "description": "A house bot."
+        },
+        "submitted": {
+          "description": "ISO-8601 UTC submission time; absent for house bots and older boards.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "elo": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "wins": {
+          "type": "number",
+          "description": "Can be fractional when games end in a tie."
+        },
+        "games": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "winPct": {
+          "type": "number"
+        },
+        "avgCoins": {
+          "type": "number"
+        },
+        "avgMoveMs": {
+          "type": "number"
+        },
+        "maxMoveMs": {
+          "type": "number"
+        },
+        "actions": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "How often the bot took each kind of action."
+        }
+      },
+      "required": [
+        "name",
+        "author",
+        "builtin",
+        "wins",
+        "games",
+        "winPct",
+        "avgCoins",
+        "avgMoveMs",
+        "maxMoveMs",
+        "actions"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

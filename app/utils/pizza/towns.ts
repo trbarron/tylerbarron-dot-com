@@ -9,10 +9,7 @@
 const PLACES_URL = '/images/pizza/pizza-places.json';
 const ZIPS_URL = '/images/pizza/pizza-zips.json';
 
-/** [name, state, lat, lng, score | null, stores], biggest place first. */
-type PlaceRow = [string, string, number, number, number | null, number];
-/** zip → [label | null, lat, lng, score | null, stores]. */
-type ZipRows = Record<string, [string | null, number, number, number | null, number]>;
+import type { PlaceRow, ZipRows } from '~/contracts/pizzaRating';
 
 export interface Town {
   /** "New Haven, CT", or "06511 · New Haven, CT" for a ZIP. */

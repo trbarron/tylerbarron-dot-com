@@ -2,16 +2,8 @@
 
 export type GameMode = 'endless' | 'daily';
 
-export interface ChessPuzzle {
-  fen: string;
-  eval: number;
-}
-
-export interface DailyPuzzleSet {
-  date: string; // YYYY-MM-DD format
-  puzzles: ChessPuzzle[];
-  seed: number;
-}
+// What the API sends and stores is the contract's: app/contracts/chesserGuesser.ts.
+export type { DailyPuzzleSet, LeaderboardEntry, Puzzle as ChessPuzzle } from '~/contracts/chesserGuesser';
 
 export interface PuzzleAttempt {
   puzzleIndex: number; // 0-3
@@ -27,14 +19,6 @@ export interface DailyGameState {
   attempts: PuzzleAttempt[];
   totalScore: number; // 0-400 points
   completed: boolean;
-}
-
-export interface LeaderboardEntry {
-  rank: number;
-  username: string;
-  score: number;
-  completedPuzzles: number;
-  timestamp: number;
 }
 
 export interface UserStats {

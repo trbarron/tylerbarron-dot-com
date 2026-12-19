@@ -164,7 +164,12 @@ describe('Timezone Boundary Tests', () => {
       // Day 1: Cache puzzles
       const day1Puzzles = {
         date: '2024-01-15',
-        puzzles: [],
+        puzzles: [
+          { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', eval: 100 },
+          { fen: 'r1bqkbnr/pppppppp/2n5/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 1 2', eval: -50 },
+          { fen: '8/8/8/4k3/8/8/4K3/8 w - - 0 1', eval: 0 },
+          { fen: '8/8/8/8/8/4k3/8/4K3 w - - 0 1', eval: 300 },
+        ],
         seed: 20240115,
       };
 

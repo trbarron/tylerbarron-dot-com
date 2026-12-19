@@ -11,6 +11,7 @@ vi.mock('~/utils/rateLimit.server', () => ({
 }));
 
 import { parseAction, parseGameId, parsePlayerId } from '~/utils/collaborativeCheckmate/validate';
+import { publicGame } from '../fixtures/collaborativeCheckmate';
 
 const game = vi.hoisted(() => ({
   getGame: vi.fn(),
@@ -24,6 +25,8 @@ import { loader as stateLoader } from '~/routes/api/collaborativeCheckmate/state
 import { action as joinAction } from '~/routes/api/collaborativeCheckmate/join';
 import { action as playerActionRoute } from '~/routes/api/collaborativeCheckmate/action';
 import { loader as availableLoader } from '~/routes/api/collaborativeCheckmate/available';
+
+const g1 = publicGame();
 
 const post = (path: string, body: unknown) =>
   createActionArgs(path, {
@@ -75,7 +78,7 @@ describe('GET /api/collaborativeCheckmate/state', () => {
   });
 
   it('returns the game uncached, for the player if the name is valid', async () => {
-    game.getGame.mockResolvedValue({ id: 'g1' });
+    game.getGame.mockResolvedValue(g1);
     const res = await stateLoader(createLoaderArgs('/api/collaborativeCheckmate/state?gameId=G1&playerId=ann'));
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
@@ -110,7 +113,7 @@ describe('POST /api/collaborativeCheckmate/join', () => {
   });
 
   it('makes a game private only when asked with true', async () => {
-    game.joinGame.mockResolvedValue({ id: 'g1' });
+    game.joinGame.mockResolvedValue(g1);
     await joinAction(post('/api/collaborativeCheckmate/join', { gameId: 'g1', playerId: 'ann', isPrivate: true }));
     expect(game.joinGame).toHaveBeenLastCalledWith('g1', 'ann', true);
     await joinAction(post('/api/collaborativeCheckmate/join', { gameId: 'g1', playerId: 'ann', isPrivate: 'yes' }));
@@ -128,12 +131,12 @@ describe('POST /api/collaborativeCheckmate/action', () => {
   });
 
   it('passes a refusal back with the state, and 404s a missing game', async () => {
-    game.playerAction.mockResolvedValue({ game: { id: 'g1' }, error: 'It isn’t your team’s turn.' });
+    game.playerAction.mockResolvedValue({ game: g1, error: 'It isn’t your team’s turn.' });
     const res = await playerActionRoute(
       post('/api/collaborativeCheckmate/action', { gameId: 'g1', playerId: 'ann', action: { type: 'lock_in' } }),
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ game: { id: 'g1' }, error: 'It isn’t your team’s turn.' });
+    expect(await res.json()).toEqual({ game: g1, error: 'It isn’t your team’s turn.' });
     game.playerAction.mockResolvedValue({ game: null, error: 'Game not found.' });
     const missing = await playerActionRoute(
       post('/api/collaborativeCheckmate/action', { gameId: 'g1', playerId: 'ann', action: { type: 'ready' } }),

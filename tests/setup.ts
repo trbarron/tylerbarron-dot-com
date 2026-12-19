@@ -2,8 +2,15 @@
  * Test setup and utilities
  */
 
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import type { LoaderFunctionArgs, ActionFunctionArgs } from 'react-router';
+
+// API routes answer through reply() (app/utils/contract.server.ts), which records any response
+// that doesn't match its contract's schema. A test that produced one fails here.
+afterEach(() => {
+  const violations = globalThis.__apiContractViolations?.splice(0) ?? [];
+  if (violations.length > 0) throw new Error(violations.join('\n\n'));
+});
 
 /**
  * Create a mock Request object for testing loaders

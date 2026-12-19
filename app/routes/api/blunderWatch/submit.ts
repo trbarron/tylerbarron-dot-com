@@ -5,9 +5,10 @@
 // server-side to prevent client-side score manipulation.
 
 import type { ActionFunctionArgs } from 'react-router';
+import { Flag, StoredGame, submit } from '~/contracts/blunderWatch';
+import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { calculateScore } from '~/utils/blunderWatch/scoring';
-import type { Flag } from '~/utils/blunderWatch/types';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { isRecentPuzzleDate } from '~/utils/dailySubmission';
 
@@ -17,46 +18,27 @@ function getTodayDateString(): string {
   return new Date().toISOString().split('T')[0];
 }
 
-function validateUsername(u: unknown): u is string {
-  // The type check matters: a regex test coerces, so undefined would pass as "undefined".
-  return typeof u === 'string' && /^[a-zA-Z0-9_]{1,20}$/.test(u);
-}
-
 export async function action({ request }: ActionFunctionArgs) {
-  if (request.method !== 'POST') {
-    return Response.json({ error: 'Method not allowed' }, { status: 405 });
-  }
+  if (request.method !== 'POST') return methodNotAllowed();
 
   try {
-    const body = await request.json();
-    const { username, date: dateParam, flags } = body;
+    const body = parse(submit.body, await request.json().catch(() => null));
+    if (!body.ok) return reply(submit, 400, { error: body.error });
+    const { username, flags } = body.data;
     const today = getTodayDateString();
-    const date = dateParam ?? today;
-
-    if (!validateUsername(username)) {
-      return Response.json(
-        { error: 'Invalid username. Use 1–20 alphanumeric characters or underscores.' },
-        { status: 400 },
-      );
-    }
-
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return Response.json({ error: 'Invalid date format.' }, { status: 400 });
-    }
+    const date = body.data.date ?? today;
 
     if (!isRecentPuzzleDate(date, today)) {
-      return Response.json({ error: 'Only today’s or yesterday’s game can be submitted.' }, { status: 400 });
+      return reply(submit, 400, { error: 'Only today’s or yesterday’s game can be submitted.' });
     }
 
-    if (!Array.isArray(flags)) {
-      return Response.json({ error: 'flags must be an array.' }, { status: 400 });
-    }
-
-    const limit = await checkRateLimit(request, 'blunderWatch', 'submit', { max: 10, windowSeconds: 3600 });
+    const limit = await checkRateLimit(request, 'blunderWatch', 'submit', submit.rateLimits[0]);
     if (!limit.allowed) {
-      return Response.json(
+      return reply(
+        submit,
+        429,
         { error: 'Too many submissions from this address. Try again later.' },
-        { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
+        { 'Retry-After': String(limit.retryAfter) },
       );
     }
 
@@ -66,27 +48,26 @@ export async function action({ request }: ActionFunctionArgs) {
     const submissionKey = `blunderWatch:submission:${date}:${username}`;
     const existing = await redis.get(submissionKey);
     if (existing) {
-      return Response.json({ error: 'You already submitted for today.' }, { status: 409 });
+      return reply(submit, 409, { error: 'You already submitted for today.' });
     }
 
     // Fetch authoritative game data from Redis
     const gameRaw = await redis.get(`blunderWatch:game:${date}`);
     if (!gameRaw) {
-      return Response.json({ error: `No game found for ${date}.` }, { status: 404 });
+      return reply(submit, 404, { error: `No game found for ${date}.` });
     }
 
-    const game = JSON.parse(gameRaw);
+    const game = readStored(StoredGame, gameRaw, `blunderWatch:game:${date}`);
+    if (!game) return reply(submit, 500, { error: 'Failed to submit score.' });
     const { blunderIndices, evals, gameId } = game;
 
     // Validate flags are within bounds
-    const validFlags: Flag[] = (flags as Flag[]).filter(
-      (f) =>
-        typeof f.moveIndex === 'number' &&
-        f.moveIndex >= 0 &&
-        f.moveIndex < game.moves.length &&
-        typeof f.reactionTimeMs === 'number' &&
-        f.reactionTimeMs >= 0,
-    );
+    const validFlags = flags.flatMap((raw) => {
+      const flag = Flag.safeParse(raw).data;
+      return flag && flag.moveIndex >= 0 && flag.moveIndex < game.moves.length && flag.reactionTimeMs >= 0
+        ? [flag]
+        : [];
+    });
 
     // Server-side score calculation — ignores any client-side score claims
     const result = calculateScore(validFlags, blunderIndices, evals);
@@ -108,7 +89,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const wasSet = await redis.set(submissionKey, JSON.stringify(submission), 'EX', TTL_7_DAYS, 'NX');
 
     if (!wasSet) {
-      return Response.json({ error: 'You already submitted for today.' }, { status: 409 });
+      return reply(submit, 409, { error: 'You already submitted for today.' });
     }
 
     // Update leaderboard ZSET — higher score = better rank
@@ -126,13 +107,13 @@ export async function action({ request }: ActionFunctionArgs) {
     const rank = rankRaw !== null ? rankRaw + 1 : null;
     const totalPlayers = await redis.zcard(leaderboardKey);
 
-    return Response.json({
+    return reply(submit, 200, {
       ...result,
       rank,
       totalPlayers,
     });
   } catch (error) {
     console.error('BlunderWatch submit API error:', error);
-    return Response.json({ error: 'Failed to submit score.' }, { status: 500 });
+    return reply(submit, 500, { error: 'Failed to submit score.' });
   }
 }

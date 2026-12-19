@@ -1,29 +1,29 @@
 import type { ActionFunctionArgs } from 'react-router';
+import { join } from '~/contracts/collaborativeCheckmate';
+import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
 import { joinGame } from '~/utils/collaborativeCheckmate/game.server';
-import { parseGameId, parsePlayerId } from '~/utils/collaborativeCheckmate/validate';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 
 /** Open a game (creating it if the code is new) and take the first free seat. */
 export async function action({ request }: ActionFunctionArgs) {
-  if (request.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405 });
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  const gameId = parseGameId(body?.gameId);
-  const playerId = parsePlayerId(body?.playerId);
-  if (!gameId || !playerId) {
-    return Response.json({ error: 'Use a game code and username of letters, numbers, - or _.' }, { status: 400 });
-  }
+  if (request.method !== 'POST') return methodNotAllowed();
+  const body = parse(join.body, await request.json().catch(() => null));
+  if (!body.ok) return reply(join, 400, { error: body.error });
+  const { gameId, playerId, isPrivate } = body.data;
   try {
-    const limit = await checkRateLimit(request, 'collaborativeCheckmate', 'join', { max: 60, windowSeconds: 3600 });
+    const limit = await checkRateLimit(request, 'collaborativeCheckmate', 'join', join.rateLimits[0]);
     if (!limit.allowed) {
-      return Response.json(
+      return reply(
+        join,
+        429,
         { error: 'Too many games joined from this address. Try again later.' },
-        { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
+        { 'Retry-After': String(limit.retryAfter) },
       );
     }
-    const game = await joinGame(gameId, playerId, body?.isPrivate === true);
-    return Response.json(game, { headers: { 'Cache-Control': 'no-store' } });
+    const game = await joinGame(gameId, playerId, isPrivate === true);
+    return reply(join, 200, game, { 'Cache-Control': 'no-store' });
   } catch (err) {
     console.error('Collaborative Checkmate join error:', err);
-    return Response.json({ error: 'Could not join the game.' }, { status: 500 });
+    return reply(join, 500, { error: 'Could not join the game.' });
   }
 }

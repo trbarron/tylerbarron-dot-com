@@ -27,6 +27,7 @@ vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({ rateLimitMiddleware:
 import { action as blunderSubmit } from '~/routes/api/blunderWatch/submit';
 import { action as chesserSubmit } from '~/routes/api/chesserGuesser/submit';
 import { action as join } from '~/routes/api/collaborativeCheckmate/join';
+import { publicGame } from '../fixtures/collaborativeCheckmate';
 
 const post = (body: unknown, ip = '203.0.113.7') =>
   createActionArgs('/submit', {
@@ -41,7 +42,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2024, 0, 15, 12));
   mocks.get.mockResolvedValue(null);
-  mocks.joinGame.mockResolvedValue({ id: 'g1' });
+  mocks.joinGame.mockResolvedValue(publicGame());
   mocks.cooldown.mockResolvedValue(null);
 });
 afterEach(() => vi.useRealTimers());

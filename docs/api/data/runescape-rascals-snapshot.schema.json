@@ -1,0 +1,1015 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Runescape Rascals: Full snapshot (legacy & archive)",
+  "description": "Redis runescapeRascals:snapshot (plain JSON, 7-day TTL) and runescapeRascals:archive (gzipped JSON, no expiry) (JSON string (legacy) / gzipped JSON (archive)). Written by Older orchestrator builds (`runescapeRascals:snapshot`) and `scripts/archive-rascals.mjs` (`runescapeRascals:archive`). Read by `GET /api/runescapeRascals/snapshot` and `/runescape-rascals` as fallbacks when no live split publication is present. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "$ref": "#/$defs/RrSnapshot",
+  "$defs": {
+    "RrSnapshot": {
+      "type": "object",
+      "properties": {
+        "generatedAt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "assetBase": {
+          "description": "Where live portraits and screenshots are served from (the bucket); absent means the API routes.",
+          "type": "string"
+        },
+        "lastEventAt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch; when any character last did or decided anything. Newer snapshots only."
+        },
+        "uptimeMin": {
+          "type": "number"
+        },
+        "partyTotal": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "bots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RrBot"
+          }
+        },
+        "plan": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "council": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "made": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "ms since the epoch"
+                },
+                "agreed": {
+                  "type": "boolean"
+                },
+                "entries": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "commitment": {
+                        "type": "string"
+                      },
+                      "asks": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "to": {
+                              "type": "string"
+                            },
+                            "what": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "to",
+                            "what"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "commitment",
+                      "asks"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "council",
+                "made",
+                "agreed",
+                "entries"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "teamGoal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RrMission"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "board": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RrPost"
+          }
+        },
+        "log": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RrLogEntry"
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "t": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "ms since the epoch"
+              },
+              "levels": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              }
+            },
+            "required": [
+              "t",
+              "levels"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "achievements": {
+          "description": "Every firsts-and-marks unlock, oldest first.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RrAchievement"
+          }
+        },
+        "landmarks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "short": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "x",
+              "z"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RrRoute"
+          }
+        },
+        "scorecard": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RrScorecardRow"
+          }
+        },
+        "party": {
+          "type": "object",
+          "properties": {
+            "costPerHour": {
+              "type": "number"
+            },
+            "cacheHitRate": {
+              "type": "number"
+            },
+            "councils": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "councilsAgreed": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "costPerHour",
+            "cacheHitRate",
+            "councils",
+            "councilsAgreed"
+          ],
+          "additionalProperties": false
+        },
+        "spend": {
+          "type": "object",
+          "properties": {
+            "usd": {
+              "type": "number"
+            },
+            "budgetUsd": {
+              "type": "number"
+            },
+            "calls": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "model": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "usd",
+            "budgetUsd",
+            "calls",
+            "model"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "generatedAt",
+        "uptimeMin",
+        "partyTotal",
+        "bots",
+        "plan",
+        "teamGoal",
+        "board",
+        "log",
+        "history",
+        "landmarks",
+        "party",
+        "spend"
+      ],
+      "additionalProperties": {},
+      "description": "The party’s assembled state, owned by the orchestrator in runscape-local/agents."
+    },
+    "RrBot": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "totalLevel": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "combat": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hp": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "cur": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "cur",
+                "max"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "type": "string",
+          "description": "What they are doing now, e.g. \"bronze bars: step 3/5, smelt (bronze) (2 min)\"."
+        },
+        "actionSince": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "location": {
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "z"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trail": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "z"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Recent positions, oldest first."
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RrSkill"
+          }
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "goal": {
+          "type": "string"
+        },
+        "routine": {
+          "description": "The routine running now, if any.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RrRoutine"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bank": {
+          "description": "Their bank as last seen open.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "ms since the epoch"
+                },
+                "items": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "t",
+                "items"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deaths": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "shotAt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch; 0 if no screenshot yet."
+        },
+        "portraitVersion": {
+          "description": "Version of the last published appearance; absent on older snapshots.",
+          "type": "string"
+        },
+        "portraitAngles": {
+          "description": "Views around the figure the live portrait was rendered with; absent means front view only.",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "portraitAt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "metrics": {
+          "$ref": "#/$defs/RrBotMetrics"
+        }
+      },
+      "required": [
+        "name",
+        "totalLevel",
+        "combat",
+        "hp",
+        "action",
+        "actionSince",
+        "location",
+        "pos",
+        "trail",
+        "skills",
+        "missing",
+        "goal",
+        "deaths",
+        "shotAt"
+      ],
+      "additionalProperties": {}
+    },
+    "RrSkill": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "name",
+        "level"
+      ],
+      "additionalProperties": false
+    },
+    "RrRoutine": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "repeat": {
+          "type": "boolean"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Index of the step running now."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "repeat",
+        "step",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "A named sequence of steps a bot is running in order."
+    },
+    "RrBotMetrics": {
+      "type": "object",
+      "properties": {
+        "decisionsPerHour": {
+          "description": "Null for the first ten minutes of a run, when rates are noise.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "xpPerHour": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "repeatRate": {
+          "type": "number"
+        },
+        "rest": {
+          "type": "number"
+        },
+        "leaningAlignment": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "commitments": {
+          "type": "object",
+          "properties": {
+            "made": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "done": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "dropped": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "open": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "carriedDone": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "carriedDropped": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "made",
+            "done",
+            "dropped",
+            "open"
+          ],
+          "additionalProperties": false
+        },
+        "costUsd": {
+          "type": "number"
+        },
+        "cacheHitRate": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "decisionsPerHour",
+        "xpPerHour",
+        "repeatRate",
+        "rest",
+        "leaningAlignment",
+        "commitments",
+        "costUsd",
+        "cacheHitRate"
+      ],
+      "additionalProperties": {}
+    },
+    "RrMission": {
+      "type": "object",
+      "properties": {
+        "mission": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RrMilestone"
+          }
+        },
+        "proposedBy": {
+          "type": "string"
+        },
+        "council": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "set": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "unanimous": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mission",
+        "title",
+        "why",
+        "milestones",
+        "proposedBy",
+        "council",
+        "set",
+        "unanimous"
+      ],
+      "additionalProperties": false
+    },
+    "RrMilestone": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "what": {
+          "type": "string"
+        },
+        "needs": {
+          "type": "string"
+        },
+        "done": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "what",
+        "needs",
+        "done"
+      ],
+      "additionalProperties": false
+    },
+    "RrPost": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "t": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "council": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "t",
+        "from",
+        "to",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "RrLogEntry": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "bot": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "bot",
+        "kind",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "RrAchievement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string",
+          "description": "The character who unlocked it."
+        },
+        "t": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "by",
+        "t"
+      ],
+      "additionalProperties": false
+    },
+    "RrRoute": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "trips": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "safe": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "hurt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "died": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "last": {
+          "type": "object",
+          "properties": {
+            "bot": {
+              "type": "string"
+            },
+            "t": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "ms since the epoch"
+            },
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "safe",
+                "hurt",
+                "died",
+                "failed"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "bot",
+            "t",
+            "outcome"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "trips",
+        "safe",
+        "hurt",
+        "died",
+        "failed",
+        "last"
+      ],
+      "additionalProperties": false,
+      "description": "One road in the party’s travel log, between two landmarks."
+    },
+    "RrScorecardRow": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "from": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "to": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "activeHours": {
+          "type": "number"
+        },
+        "decisionsPerHour": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "stepsPerHour": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "medianStepSeconds": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "blocked": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "interrupted": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "postsPerHour": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "xpPerHour": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "xpShare": {
+          "type": "object",
+          "properties": {
+            "making": {
+              "type": "number"
+            },
+            "gathering": {
+              "type": "number"
+            },
+            "combat": {
+              "type": "number"
+            },
+            "thieving": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "making",
+            "gathering",
+            "combat",
+            "thieving"
+          ],
+          "additionalProperties": false
+        },
+        "deaths": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "milestones": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "costPerHour": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "t",
+        "name",
+        "note",
+        "from",
+        "to",
+        "activeHours",
+        "decisionsPerHour",
+        "stepsPerHour",
+        "medianStepSeconds",
+        "blocked",
+        "interrupted",
+        "postsPerHour",
+        "xpPerHour",
+        "xpShare",
+        "deaths",
+        "milestones",
+        "costPerHour"
+      ],
+      "additionalProperties": {},
+      "description": "One change to the agents and how the party did until the next one (active time only)."
+    }
+  }
+}

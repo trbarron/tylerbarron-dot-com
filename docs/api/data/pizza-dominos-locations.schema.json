@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "National Pizza Ratings: Domino’s store locations",
+  "description": "CDN /images/pizza/dominos-locations.json (repo: public/images/pizza/dominos-locations.json) (JSON array). Written by `scripts/generate-pizza-data.py`. Read by `PizzaScoringMap.tsx` (store ratings layer). Generated from app/contracts/ in tylerbarron-dot-com.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/PzDominosLocation"
+  },
+  "$defs": {
+    "PzDominosLocation": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "rating": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5,
+          "description": "Google Places star rating."
+        },
+        "total_ratings": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Google Places review count."
+        },
+        "state": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "description": "Two-letter US state or territory code."
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "rating",
+        "total_ratings",
+        "state"
+      ],
+      "additionalProperties": false,
+      "description": "One scraped Domino’s store plotted in the store-ratings layer."
+    }
+  }
+}

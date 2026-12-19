@@ -6,8 +6,7 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import type Redis from 'ioredis';
-import { maxScore } from '../lib/scoring';
-import type { Standing, Standings } from '../lib/types';
+import { RunPost, Token, Username, type Standing, type Standings } from '~/contracts/openingBlitz';
 
 export const KEYS = {
   total: 'openingBlitz:total',
@@ -21,35 +20,17 @@ export const KEYS = {
 
 /** How long a run posted before choosing a username can still be credited to it. */
 export const UNCLAIMED_TTL_SECONDS = 60 * 60;
-/** More answers than any run can give at 5 s a move inside an hour-long session. */
-export const MAX_ATTEMPTS = 5000;
+export { MAX_ATTEMPTS, type RunPost } from '~/contracts/openingBlitz';
 export const LEADERBOARD_SIZE = 20;
 
-export function validUsername(u: unknown): u is string {
-  return typeof u === 'string' && /^[A-Za-z0-9_]{2,20}$/.test(u);
-}
-
-export const validToken = (t: unknown): t is string => typeof t === 'string' && /^[A-Za-z0-9_-]{32}$/.test(t);
+// The shapes are the contract's (app/contracts/openingBlitz.ts).
+export const validUsername = (u: unknown): u is string => Username.safeParse(u).success;
+export const validToken = (t: unknown): t is string => Token.safeParse(t).success;
 const validId = (t: unknown): t is string => typeof t === 'string' && /^[A-Za-z0-9_-]{16}$/.test(t);
-const count = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
-
-export interface RunPost {
-  score: number;
-  correct: number;
-  attempts: number;
-  runId?: string;
-}
 
 /** A run's numbers, if a real run could have them. */
 export function parseRun(body: unknown): RunPost | null {
-  if (typeof body !== 'object' || body === null) return null;
-  const { score, correct, attempts, runId } = body as Record<string, unknown>;
-  if (!count(score) || !count(correct) || !count(attempts)) return null;
-  if (attempts < 1 || attempts > MAX_ATTEMPTS || correct > attempts) return null;
-  if (score > maxScore(correct)) return null;
-  // Older tabs post without an id.
-  if (runId !== undefined && (typeof runId !== 'string' || !/^[A-Za-z0-9_-]{12,64}$/.test(runId))) return null;
-  return { score, correct, attempts, runId };
+  return RunPost.safeParse(body).data ?? null;
 }
 
 export async function usernameFor(redis: Redis, token: string): Promise<string | null> {

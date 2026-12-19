@@ -9,6 +9,7 @@ import VampireSurvivorsTitle from '~/components/VampireSurvivorsTitle';
 import { buildMeta } from '~/utils/seo';
 import { readLeaderboard } from '~/utils/vampireSurvivors/leaderboard.server';
 import snapshot from '~/utils/vampireSurvivors/snapshot.json';
+import type { LeaderboardScore } from '~/contracts/vampireSurvivors';
 
 const title = 'Vampire Survivors Bot Lab';
 const description = 'Compare bots and humans on the original Vampire Survivors browser demo.';
@@ -23,7 +24,7 @@ function clock(seconds: number) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-type Score = (typeof snapshot.scores)[number];
+type Score = LeaderboardScore;
 
 const shapes: Record<string, (typeof SHAPES)[number]> = { bot: 'circle', rl: 'triangle', human: 'diamond' };
 const layers: Record<string, number> = { bot: 0, rl: 1, human: 2 };

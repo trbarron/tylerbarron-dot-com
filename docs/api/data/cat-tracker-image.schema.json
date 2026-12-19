@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cat Work Tracker: Camera frame endpoint",
+  "description": "Third-party HTTP GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/image (JSON string inside API Gateway `{ body }`). Written by The `cat-finder` repository Lambdas. Read by `app/components/CatImage.tsx` in the browser. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "$ref": "#/$defs/CtCameraImage",
+  "$defs": {
+    "CtCameraImage": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "Base64-encoded JPEG frame from the office camera."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Human-readable capture time shown below the photo."
+        }
+      },
+      "required": [
+        "image",
+        "timestamp"
+      ],
+      "additionalProperties": {},
+      "description": "Latest office camera frame returned inside the `/image` API Gateway `body` JSON string."
+    }
+  }
+}

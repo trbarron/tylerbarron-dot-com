@@ -2,17 +2,18 @@
 // → Standings: the all-players total, the top players, and that player's row.
 
 import type { LoaderFunctionArgs } from 'react-router';
-import { standings, validUsername } from '~/features/openingBlitz/server/leaderboard.server';
+import { leaderboard } from '~/contracts/openingBlitz';
+import { parseQuery, reply } from '~/utils/contract.server';
+import { standings } from '~/features/openingBlitz/server/leaderboard.server';
 import { getRedisClient } from '~/utils/redis.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const username = new URL(request.url).searchParams.get('username');
+  const query = parseQuery(leaderboard.query, request);
+  const username = (query.ok && query.data.username) || null;
   try {
-    return Response.json(await standings(getRedisClient(), validUsername(username) ? username : null), {
-      headers: { 'Cache-Control': 'no-store' },
-    });
+    return reply(leaderboard, 200, await standings(getRedisClient(), username), { 'Cache-Control': 'no-store' });
   } catch (error) {
     console.error('Opening Blitz leaderboard failed:', error);
-    return Response.json({ error: 'Leaderboard unavailable.' }, { status: 500 });
+    return reply(leaderboard, 500, { error: 'Leaderboard unavailable.' });
   }
 }

@@ -120,7 +120,8 @@ describe('Daily Puzzles API', () => {
       mockRedis.get.mockResolvedValue(
         JSON.stringify({
           date: '2024-01-15',
-          puzzles: [],
+          // A day always has four: a cached set with fewer doesn't fit the contract.
+          puzzles: Array.from({ length: 4 }, () => ({ fen: '8/8/8/8/8/8/8/K6k w - - 0 1', eval: 0 })),
           seed: 12345,
         }),
       );

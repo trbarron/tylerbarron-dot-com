@@ -1,27 +1,19 @@
 import type { LoaderFunctionArgs } from 'react-router';
-import {
-  colorOf,
-  getGame,
-  normalizeGameId,
-  publicView,
-  touchPlayer,
-} from '~/utils/multipleChoiceChess/gameState.server';
+import { state } from '~/contracts/multipleChoiceChess';
+import { parseQuery, reply } from '~/utils/contract.server';
+import { colorOf, getGame, publicView, touchPlayer } from '~/utils/multipleChoiceChess/gameState.server';
 
 const SEEN_WRITE_MS = 3_000;
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const url = new URL(request.url);
-  const gameId = normalizeGameId(url.searchParams.get('gameId'));
-  const playerId = url.searchParams.get('playerId');
-
-  if (!gameId) {
-    return Response.json({ error: 'gameId required' }, { status: 400 });
-  }
+  const query = parseQuery(state.query, request);
+  if (!query.ok) return reply(state, 400, { error: query.error });
+  const { gameId, playerId } = query.data;
 
   try {
     const game = await getGame(gameId);
     if (!game) {
-      return Response.json({ error: 'Game not found' }, { status: 404 });
+      return reply(state, 404, { error: 'Game not found' });
     }
 
     // Touch the requesting player's last_seen so the opponent can detect
@@ -34,11 +26,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }
 
     // Never the stored game: that holds both players' ids.
-    return Response.json(publicView(game, playerId), {
-      headers: { 'Cache-Control': 'no-store' },
-    });
+    return reply(state, 200, publicView(game, playerId), { 'Cache-Control': 'no-store' });
   } catch (err) {
     console.error('State fetch error:', err);
-    return Response.json({ error: 'Failed to fetch game state' }, { status: 500 });
+    return reply(state, 500, { error: 'Failed to fetch game state' });
   }
 }

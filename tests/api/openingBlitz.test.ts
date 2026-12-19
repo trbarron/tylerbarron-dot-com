@@ -42,9 +42,12 @@ beforeEach(() => {
 describe('POST /api/openingBlitz/player', () => {
   it('claims a free username', async () => {
     mocks.claimUsername.mockResolvedValue({ username: 'ann_1', token: TOKEN });
-    const res = await player(post('/api/openingBlitz/player', { username: 'ann_1', unclaimed: 'x' }));
+    const res = await player(post('/api/openingBlitz/player', { username: 'ann_1', unclaimed: 'run_0123456789ab' }));
     expect(await res.json()).toEqual({ username: 'ann_1', token: TOKEN });
-    expect(mocks.claimUsername).toHaveBeenCalledWith({}, 'ann_1', 'x');
+    expect(mocks.claimUsername).toHaveBeenCalledWith({}, 'ann_1', 'run_0123456789ab');
+    // A malformed claim id is ignored rather than refused.
+    await player(post('/api/openingBlitz/player', { username: 'ann_1', unclaimed: 'x' }));
+    expect(mocks.claimUsername).toHaveBeenLastCalledWith({}, 'ann_1', undefined);
   });
 
   it('signs another browser in to a name in use, with its first spelling', async () => {

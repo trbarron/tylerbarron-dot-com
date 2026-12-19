@@ -1,12 +1,12 @@
-import type { LoaderFunctionArgs } from 'react-router';
+import { available } from '~/contracts/multipleChoiceChess';
+import { reply } from '~/utils/contract.server';
 import { getAvailableGames } from '~/utils/multipleChoiceChess/gameState.server';
 
-export async function loader(_: LoaderFunctionArgs) {
+export async function loader() {
   try {
-    const games = await getAvailableGames();
-    return Response.json({ games });
+    return reply(available, 200, { games: await getAvailableGames() });
   } catch (err) {
     console.error('Available games error:', err);
-    return Response.json({ error: 'Failed to fetch available games' }, { status: 500 });
+    return reply(available, 500, { error: 'Failed to fetch available games' });
   }
 }

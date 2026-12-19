@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useNavigation, useLoaderData, ScrollRestoration, type LinksFunction } from 'react-router';
 import { buildMeta } from '~/utils/seo';
 import { trackEvent } from '~/utils/analytics';
+import { fetchPosition } from '~/utils/chesserGuesser/puzzleSource.server';
 
 export function meta() {
   return buildMeta({
@@ -62,14 +63,8 @@ type LoaderData = {
 
 export const loader = async () => {
   try {
-    const response = await fetch('https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser');
-    const data = await response.json();
-    const parsedBody = JSON.parse(data.body);
-
-    return Response.json({
-      randomFEN: parsedBody.fen,
-      evalScore: parseInt(parsedBody.eval),
-    });
+    const position = await fetchPosition();
+    return Response.json({ randomFEN: position.fen, evalScore: position.eval });
   } catch (error) {
     console.error('Error fetching position:', error);
     return Response.json({

@@ -1,40 +1,22 @@
-import snapshot from './snapshot.json';
+import curated from './snapshot.json';
+import {
+  MAX_KILLS as maxKills,
+  RecorderScore as RecorderScoreSchema,
+  Snapshot,
+  type RecorderScore,
+} from '~/contracts/vampireSurvivors';
 import { getRedisClient } from '~/utils/redis.server';
 
 const ranksKey = '{vampire-survivors}:leaderboard:v1:ranks';
 const resultsKey = '{vampire-survivors}:leaderboard:v1:results';
-const maxKills = 100_000;
+export type { RecorderScore };
 
-export type RecorderScore = {
-  name: string;
-  /** Null when the run's seed is unknown, such as a score read from a results screen. */
-  seed: number | null;
-  time: number;
-  level: number;
-  kills: number;
-};
+// Checked once per cold start: a hand edit that breaks the shape fails loudly, in tests first.
+const snapshot = Snapshot.parse(curated);
 
-function whole(value: unknown, low: number, high: number): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= low && value <= high;
-}
-
+/** A run as the local recorder reports it, if it fits the contract. */
 export function parseRecorderScore(value: unknown): RecorderScore | null {
-  if (!value || typeof value !== 'object') return null;
-  const fields = value as Record<string, unknown>;
-  const name = typeof fields.name === 'string' ? fields.name.normalize('NFKC').trim() : '';
-  if (!name || [...name].length > 32 || /\p{C}/u.test(name)) return null;
-
-  const { time, level, kills } = fields;
-  const seed = fields.seed ?? null;
-  if (
-    (seed !== null && !whole(seed, 1, 2147483646)) ||
-    !whole(time, 1, 3600) ||
-    !whole(level, 1, 500) ||
-    !whole(kills, 0, maxKills)
-  ) {
-    return null;
-  }
-  return { name, seed, time, level, kills };
+  return RecorderScoreSchema.safeParse(value).data ?? null;
 }
 
 export function playerKey(name: string) {

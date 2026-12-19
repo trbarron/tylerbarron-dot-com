@@ -1,43 +1,47 @@
 import type { ActionFunctionArgs } from 'react-router';
+import { scores, submitScore } from '~/contracts/vampireSurvivors';
+import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
 import { checkRateLimit } from '~/utils/rateLimit.server';
-import { parseRecorderScore, readLeaderboard, saveRecorderScore } from '~/utils/vampireSurvivors/leaderboard.server';
+import { readLeaderboard, saveRecorderScore } from '~/utils/vampireSurvivors/leaderboard.server';
+
+const headers = { 'Cache-Control': 'no-store' };
 
 export async function loader() {
-  return Response.json(await readLeaderboard(), { headers: { 'Cache-Control': 'no-store' } });
+  return reply(scores, 200, await readLeaderboard(), headers);
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  const headers = { 'Cache-Control': 'no-store' };
-  if (request.method !== 'POST') {
-    return Response.json({ error: 'Use POST.' }, { status: 405, headers: { ...headers, Allow: 'GET, HEAD, POST' } });
-  }
+  if (request.method !== 'POST') return methodNotAllowed('Use POST.', { ...headers, Allow: 'GET, HEAD, POST' });
   if (request.headers.get('Content-Type')?.split(';')[0]?.trim() !== 'application/json') {
-    return Response.json({ error: 'Use JSON.' }, { status: 415, headers });
+    return reply(submitScore, 415, { error: 'Use JSON.' }, headers);
   }
 
   const body = await request.text();
-  if (body.length > 1024) return Response.json({ error: 'Score is too large.' }, { status: 413, headers });
+  if (body.length > 1024) return reply(submitScore, 413, { error: 'Score is too large.' }, headers);
 
-  let score;
+  let raw: unknown = null;
   try {
-    score = parseRecorderScore(JSON.parse(body));
+    raw = JSON.parse(body);
   } catch {
-    score = null;
+    // Not JSON: the parse below refuses it.
   }
-  if (!score) return Response.json({ error: 'Invalid score.' }, { status: 400, headers });
+  const score = parse(submitScore.body, raw);
+  if (!score.ok) return reply(submitScore, 400, { error: 'Invalid score.' }, headers);
 
-  const limit = await checkRateLimit(request, 'vampire-survivors', 'scores', { max: 30, windowSeconds: 3600 });
+  const limit = await checkRateLimit(request, 'vampire-survivors', 'scores', submitScore.rateLimits[0]);
   if (!limit.allowed) {
-    return Response.json(
+    return reply(
+      submitScore,
+      429,
       { error: 'Too many score submissions.' },
-      { status: 429, headers: { ...headers, 'Retry-After': String(limit.retryAfter) } },
+      { ...headers, 'Retry-After': String(limit.retryAfter) },
     );
   }
 
   try {
-    return Response.json({ improved: await saveRecorderScore(score) }, { headers });
+    return reply(submitScore, 200, { improved: await saveRecorderScore(score.data) }, headers);
   } catch (error) {
     console.error('Vampire Survivors leaderboard write failed:', error);
-    return Response.json({ error: 'Leaderboard unavailable.' }, { status: 503, headers });
+    return reply(submitScore, 503, { error: 'Leaderboard unavailable.' }, headers);
   }
 }

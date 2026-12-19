@@ -1,24 +1,22 @@
 // GET /api/blunderWatch/leaderboard?date=YYYY-MM-DD&limit=50&username=player123
 
 import type { LoaderFunctionArgs } from 'react-router';
+import { leaderboard as leaderboardEndpoint, type LeaderboardEntry } from '~/contracts/blunderWatch';
+import { parseQuery, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
-import type { LeaderboardEntry } from '~/utils/blunderWatch/types';
 
 function getTodayDateString(): string {
   return new Date().toISOString().split('T')[0];
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
+  const query = parseQuery(leaderboardEndpoint.query, request);
+  if (!query.ok) return reply(leaderboardEndpoint, 400, { error: query.error });
+  const date = query.data.date ?? getTodayDateString();
+  const limit = query.data.limit ?? 50;
+  const usernameParam = query.data.username;
+
   try {
-    const url = new URL(request.url);
-    const date = url.searchParams.get('date') || getTodayDateString();
-    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10)));
-    const usernameParam = url.searchParams.get('username');
-
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return Response.json({ error: 'Invalid date format.' }, { status: 400 });
-    }
-
     const redis = getRedisClient();
     const leaderboardKey = `blunderWatch:leaderboard:${date}`;
 
@@ -66,12 +64,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
     const totalPlayers = await redis.zcard(leaderboardKey);
 
-    return Response.json(
+    return reply(
+      leaderboardEndpoint,
+      200,
       { leaderboard, userRank, totalPlayers, date },
-      { headers: { 'Cache-Control': 'public, max-age=60' } },
+      { 'Cache-Control': 'public, max-age=60' },
     );
   } catch (error) {
     console.error('BlunderWatch leaderboard API error:', error);
-    return Response.json({ error: 'Failed to fetch leaderboard.' }, { status: 500 });
+    return reply(leaderboardEndpoint, 500, { error: 'Failed to fetch leaderboard.' });
   }
 }

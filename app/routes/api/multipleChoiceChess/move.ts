@@ -1,13 +1,10 @@
 import type { ActionFunctionArgs } from 'react-router';
 import { Chess } from 'chess.js';
-import { getGame, applyMove, normalizeGameId } from '~/utils/multipleChoiceChess/gameState.server';
+import { move as moveEndpoint } from '~/contracts/multipleChoiceChess';
+import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
+import { getGame, applyMove } from '~/utils/multipleChoiceChess/gameState.server';
 import { parseUci } from '~/utils/chess/moves';
 import { pointsForRank } from '~/utils/multipleChoiceChess/scoring';
-
-// The rank is the player's own engine's opinion and is taken on trust (see
-// docs/multiple-choice-chess.md); the shape of what they send is not.
-const VALID_RANKS = new Set([0, 1, 2, 4, 6]);
-const UCI_RE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 
 function incrementRankCounts(rank: number, rank1: number, rank2: number, rank4: number, rank6: number) {
   return {
@@ -19,53 +16,32 @@ function incrementRankCounts(rank: number, rank1: number, rank2: number, rank4: 
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  if (request.method !== 'POST') {
-    return Response.json({ error: 'Method not allowed' }, { status: 405 });
-  }
+  if (request.method !== 'POST') return methodNotAllowed();
 
   try {
-    // move: UCI ("e2e4"). rank: 1 | 2 | 4 | 6, or 0 for the no-engine fallback.
-    // choices: the UCI moves that were shown (four, fewer in a cramped position).
-    const body = (await request.json()) as Record<string, unknown> | null;
-    const gameId = normalizeGameId(body?.game_id);
-    const playerId = body?.player_id;
-    const move = body?.move;
-    const rank = body?.rank;
-    const choices = body?.choices;
-
-    if (!gameId || !playerId || !move || rank === undefined || rank === null || !choices) {
-      return Response.json({ error: 'Missing required fields' }, { status: 400 });
-    }
-    if (
-      typeof playerId !== 'string' ||
-      typeof move !== 'string' ||
-      typeof rank !== 'number' ||
-      !VALID_RANKS.has(rank) ||
-      !Array.isArray(choices) ||
-      choices.length > 4 ||
-      !choices.every((c): c is string => typeof c === 'string' && UCI_RE.test(c)) ||
-      !choices.includes(move)
-    ) {
-      return Response.json({ error: 'Malformed move' }, { status: 400 });
-    }
+    // The rank is the player's own engine's opinion and is taken on trust (see
+    // docs/multiple-choice-chess.md); the shape of what they send is not.
+    const body = parse(moveEndpoint.body, await request.json().catch(() => null));
+    if (!body.ok) return reply(moveEndpoint, 400, { error: body.error });
+    const { game_id: gameId, player_id: playerId, move, rank, choices } = body.data;
 
     const game = await getGame(gameId);
     if (!game) {
-      return Response.json({ error: 'Game not found' }, { status: 404 });
+      return reply(moveEndpoint, 404, { error: 'Game not found' });
     }
     if (game.status !== 'active') {
-      return Response.json({ error: 'Game is not active' }, { status: 409 });
+      return reply(moveEndpoint, 409, { error: 'Game is not active' });
     }
 
     // Verify it's this player's turn
     const isWhite = game.white_id === playerId;
     const isBlack = game.black_id === playerId;
     if (!isWhite && !isBlack) {
-      return Response.json({ error: 'Not a player in this game' }, { status: 403 });
+      return reply(moveEndpoint, 403, { error: 'Not a player in this game' });
     }
     const playerColor = isWhite ? 'white' : 'black';
     if (game.turn !== playerColor) {
-      return Response.json({ error: 'Not your turn' }, { status: 409 });
+      return reply(moveEndpoint, 409, { error: 'Not your turn' });
     }
 
     // Apply move and compute new game state
@@ -73,7 +49,7 @@ export async function action({ request }: ActionFunctionArgs) {
     try {
       chess.move(parseUci(move));
     } catch {
-      return Response.json({ error: 'Illegal move' }, { status: 400 });
+      return reply(moveEndpoint, 400, { error: 'Illegal move' });
     }
 
     const newFen = chess.fen();
@@ -143,12 +119,12 @@ export async function action({ request }: ActionFunctionArgs) {
       resultReason,
     });
     if (!saved) {
-      return Response.json({ error: 'The game moved on. Refresh and try again.' }, { status: 409 });
+      return reply(moveEndpoint, 409, { error: 'The game moved on. Refresh and try again.' });
     }
 
-    return Response.json({ ok: true, status, result: gameResult, result_reason: resultReason });
+    return reply(moveEndpoint, 200, { ok: true, status, result: gameResult, result_reason: resultReason });
   } catch (err) {
     console.error('Move error:', err);
-    return Response.json({ error: 'Failed to apply move' }, { status: 500 });
+    return reply(moveEndpoint, 500, { error: 'Failed to apply move' });
   }
 }

@@ -1,4 +1,8 @@
-// Types for Blunder Watch
+// Types for Blunder Watch. What the API sends and stores is the contract's: app/contracts/blunderWatch.ts.
+
+import type { Flag, ScoreResult } from '~/contracts/blunderWatch';
+
+export type { Flag, LeaderboardEntry, ScoreResult, SubmitResponse } from '~/contracts/blunderWatch';
 
 export type GamePhase = 'pregame' | 'playing' | 'finished';
 
@@ -15,47 +19,11 @@ export interface BlunderWatchGame {
   gameUrl?: string; // URL to the original Lichess game for post-game analysis
 }
 
-export interface Flag {
-  moveIndex: number;
-  reactionTimeMs: number;
-}
-
-export type BlunderOutcome = 'caught_fast' | 'caught_medium' | 'caught_slow' | 'missed';
-
-export interface BlunderResult {
-  moveIndex: number;
-  evalBefore: number;
-  evalAfter: number;
-  outcome: BlunderOutcome;
-  points: number;
-  reactionTimeMs?: number;
-}
-
-export interface ScoreResult {
-  totalScore: number;
-  blundersCaught: number;
-  blundersMissed: number;
-  falsePositives: number;
-  blunderResults: BlunderResult[];
-  resultEmoji: string;
-}
-
-export interface LeaderboardEntry {
-  rank: number;
-  username: string;
-  score: number;
-  blundersCaught: number;
-  falsePositives: number;
-  timestamp: number;
-}
+export type BlunderResult = ScoreResult['blunderResults'][number];
+export type BlunderOutcome = BlunderResult['outcome'];
 
 export interface SubmitBody {
   username: string;
   date: string;
   flags: Flag[];
-}
-
-export interface SubmitResponse extends ScoreResult {
-  rank: number | null;
-  totalPlayers: number;
 }

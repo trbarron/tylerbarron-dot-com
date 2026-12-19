@@ -10,18 +10,26 @@
 // ids that every device drilling the deck adds to (see markCompleted).
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { getRedisClient } from '~/utils/redis.server';
 import {
-  LIMITS,
-  type AnalysisSettings,
+  CARD_ID_RE,
+  Deck as DeckSchema,
+  DeckAddition as DeckAdditionSchema,
+  DeckSummary as DeckSummarySchema,
+  EditToken,
+  ID_RE,
+  MAX_BODY_BYTES,
+  NewDeck,
   type Deck,
-  type DeckStats,
+  type DeckAddition,
   type DeckSummary,
   type DrillCard,
-  type GameSource,
-  type Speed,
-} from './types';
+} from '~/contracts/maiaDrills';
+import { parse, readStored } from '~/utils/contract.server';
+import { getRedisClient } from '~/utils/redis.server';
+import { LIMITS } from './types';
 import { winDrop } from '~/utils/chess/winChance';
+
+export { CARD_ID_RE, MAX_BODY_BYTES, type DeckAddition };
 
 const DECK_PREFIX = 'maiaDrills:deck:';
 const EDIT_PREFIX = 'maiaDrills:edit:';
@@ -46,9 +54,6 @@ const DECK_TTL_SECONDS = 30 * 24 * 60 * 60;
  */
 export const MAX_FAVORITES = 50;
 
-/** A full deck is ~400 KB stored (~380 bytes a card); room for longer names and fields. */
-export const MAX_BODY_BYTES = 1024 * 1024;
-
 /**
  * Most completed ids one deck keeps. A deck holds at most cardsPerDeck cards,
  * but ids of cards later dropped by the cap stay, so allow twice that; past it
@@ -56,30 +61,12 @@ export const MAX_BODY_BYTES = 1024 * 1024;
  */
 export const MAX_COMPLETED = LIMITS.cardsPerDeck * 2;
 
-const SOURCES: GameSource[] = ['lichess', 'chesscom'];
-const SPEEDS: Speed[] = ['bullet', 'blitz', 'rapid', 'classical', 'correspondence', 'unknown'];
-
-const ID_RE = /^[A-Za-z0-9_-]{12}$/;
-const TOKEN_RE = /^[A-Za-z0-9_-]{32}$/;
-const USERNAME_RE = /^[A-Za-z0-9_.-]{1,40}$/;
-const UCI_RE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
-/** A card's id: its game's id and the ply. */
-export const CARD_ID_RE = /^[A-Za-z0-9_-]{1,40}-\d{1,4}$/;
-const SAN_RE = /^[A-Za-z0-9+#=\-x]{2,10}$/;
-// Shape only: six fields, piece placement of 8 ranks.
-const FEN_RE = /^([pnbrqkPNBRQK1-8]{1,8}\/){7}[pnbrqkPNBRQK1-8]{1,8} [wb] (-|[KQkq]{1,4}) (-|[a-h][36]) \d+ \d+$/;
-
 export function isValidId(id: string): boolean {
   return ID_RE.test(id);
 }
 
 export function isValidEditToken(token: string): boolean {
-  return TOKEN_RE.test(token);
-}
-
-/** Lichess and Chess.com usernames are case-insensitive. */
-function normalizeUsername(username: string): string {
-  return username.trim().toLowerCase();
+  return EditToken.safeParse(token).success;
 }
 
 function hashToken(token: string): string {
@@ -87,148 +74,24 @@ function hashToken(token: string): string {
 }
 
 // ── Validation ─────────────────────────────────────────────────────────────
+// The rules live in app/contracts/maiaDrills.ts.
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
-const isInt = (v: unknown, min: number, max: number): v is number =>
-  typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
-
-function validateSettings(raw: unknown): AnalysisSettings | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const { delta, thresholdWin, thresholdCp, alsoGoodWin, depth, skipMoves, skipLost } = raw as Record<string, unknown>;
-  if (!isInt(delta, LIMITS.delta.min, LIMITS.delta.max)) return null;
-  // A deck has one error threshold: win chance, or cp on decks built before it.
-  if ((thresholdWin === undefined) === (thresholdCp === undefined)) return null;
-  if (thresholdWin !== undefined && !isInt(thresholdWin, LIMITS.thresholdWin.min, LIMITS.thresholdWin.max)) {
-    return null;
-  }
-  if (thresholdCp !== undefined && !isInt(thresholdCp, LIMITS.thresholdCp.min, LIMITS.thresholdCp.max)) return null;
-  if (alsoGoodWin !== undefined && !isInt(alsoGoodWin, LIMITS.alsoGoodWin.min, LIMITS.alsoGoodWin.max)) return null;
-  if (!isInt(depth, LIMITS.depth.min, LIMITS.depth.max)) return null;
-  if (!isInt(skipMoves, LIMITS.skipMoves.min, LIMITS.skipMoves.max)) return null;
-  if (skipLost !== undefined && typeof skipLost !== 'boolean') return null;
-  return {
-    delta,
-    ...(thresholdWin !== undefined && { thresholdWin }),
-    ...(thresholdCp !== undefined && { thresholdCp }),
-    ...(alsoGoodWin !== undefined && { alsoGoodWin }),
-    depth,
-    skipMoves,
-    ...(skipLost !== undefined && { skipLost }),
-  };
-}
-
-function validateStats(raw: unknown): DeckStats | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const { games, positions, disagreements, lost } = raw as Record<string, unknown>;
-  if (!isInt(games, 0, 10_000) || !isInt(positions, 0, 1_000_000) || !isInt(disagreements, 0, 1_000_000)) return null;
-  if (lost !== undefined && !isInt(lost, 0, 1_000_000)) return null;
-  return { games, positions, disagreements, ...(lost !== undefined && { lost }) };
-}
-
-function validMove(raw: unknown): { uci: string; san: string } | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const { uci, san } = raw as Record<string, unknown>;
-  if (typeof uci !== 'string' || !UCI_RE.test(uci)) return null;
-  if (typeof san !== 'string' || !SAN_RE.test(san)) return null;
-  return { uci, san };
-}
-
-function validateCard(raw: unknown): DrillCard | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const c = raw as Record<string, unknown>;
-  const played = validMove(c.played);
-  const target = validMove(c.target);
-  const prob = (c.target as Record<string, unknown> | undefined)?.prob;
-
-  if (typeof c.id !== 'string' || !CARD_ID_RE.test(c.id)) return null;
-  if (typeof c.fen !== 'string' || !FEN_RE.test(c.fen)) return null;
-  if (!isInt(c.ply, 0, 2000)) return null;
-  if (c.color !== 'w' && c.color !== 'b') return null;
-  if (!played || !target) return null;
-  if (typeof prob !== 'number' || !(prob >= 0 && prob <= 1)) return null;
-  for (const k of ['evalPlayed', 'evalTarget'] as const) if (!isInt(c[k], -1000, 1000)) return null;
-  for (const k of ['userElo', 'targetElo', 'oppElo'] as const) if (!isInt(c[k], 0, 4000)) return null;
-  if (typeof c.opponent !== 'string' || c.opponent.length > 60) return null;
-  if (c.gameUrl !== undefined && (typeof c.gameUrl !== 'string' || !/^https:\/\/[^\s]{1,200}$/.test(c.gameUrl)))
-    return null;
-  if (c.playedAt !== undefined && !isInt(c.playedAt, 0, 9_999_999_999_999)) return null;
-  if (typeof c.speed !== 'string' || !SPEEDS.includes(c.speed as Speed)) return null;
-
-  return {
-    id: c.id,
-    fen: c.fen,
-    ply: c.ply as number,
-    color: c.color,
-    played,
-    target: { ...target, prob },
-    evalPlayed: c.evalPlayed as number,
-    evalTarget: c.evalTarget as number,
-    userElo: c.userElo as number,
-    targetElo: c.targetElo as number,
-    oppElo: c.oppElo as number,
-    opponent: c.opponent,
-    gameUrl: c.gameUrl as string | undefined,
-    playedAt: c.playedAt as number | undefined,
-    speed: c.speed as Speed,
-  };
-}
-
-function validateCards(cards: unknown, { allowEmpty }: { allowEmpty: boolean }): ValidationResult<DrillCard[]> {
-  if (!Array.isArray(cards) || (cards.length === 0 && !allowEmpty)) {
-    return { ok: false, error: 'A deck needs at least one card.' };
-  }
-  if (cards.length > LIMITS.cardsPerDeck) {
-    return { ok: false, error: `A deck holds at most ${LIMITS.cardsPerDeck} cards.` };
-  }
-  const validCards: DrillCard[] = [];
-  const seen = new Set<string>();
-  for (const raw of cards) {
-    const card = validateCard(raw);
-    if (!card) return { ok: false, error: 'A card is malformed.' };
-    if (seen.has(card.id)) return { ok: false, error: 'Duplicate card id.' };
-    seen.add(card.id);
-    validCards.push(card);
-  }
-  return { ok: true, value: validCards };
-}
-
-/** ms since epoch, sanity-bounded; `undefined` passes as "not known". */
-function validTimestamp(value: unknown): value is number | undefined {
-  return value === undefined || isInt(value, 0, 9_999_999_999_999);
-}
-
 /** Validate a deck submitted for saving. Rebuilds it field by field, so unknown keys never reach Redis. */
 export function validateDeck(body: unknown): ValidationResult<Deck> {
-  if (typeof body !== 'object' || body === null) return { ok: false, error: 'Body must be an object.' };
-  const { source, username, settings, stats, cards, excludeBullet, newestGameAt } = body as Record<string, unknown>;
-
-  if (typeof source !== 'string' || !SOURCES.includes(source as GameSource)) {
-    return { ok: false, error: 'Unknown game source.' };
-  }
-  if (typeof username !== 'string' || !USERNAME_RE.test(username.trim())) {
-    return { ok: false, error: 'Username must be 1–40 letters, digits, or _ . -' };
-  }
-  const validSettings = validateSettings(settings);
-  if (!validSettings) return { ok: false, error: 'Settings are out of range.' };
-  const validStats = validateStats(stats);
-  if (!validStats) return { ok: false, error: 'Malformed stats.' };
-  if (excludeBullet !== undefined && typeof excludeBullet !== 'boolean') {
-    return { ok: false, error: '"excludeBullet" must be true or false.' };
-  }
-  if (!validTimestamp(newestGameAt)) return { ok: false, error: 'Malformed "newestGameAt".' };
-  const validCards = validateCards(cards, { allowEmpty: false });
-  if (!validCards.ok) return validCards;
-
+  const parsed = parse(NewDeck, body);
+  if (!parsed.ok) return parsed;
+  const { source, username, settings, stats, cards, excludeBullet, newestGameAt } = parsed.data;
   return {
     ok: true,
     value: {
       v: 1,
-      source: source as GameSource,
-      username: normalizeUsername(username),
-      settings: validSettings,
-      stats: validStats,
-      cards: validCards.value,
+      source,
+      username,
+      settings,
+      stats,
+      cards,
       createdAt: new Date().toISOString(),
       ...(excludeBullet !== undefined && { excludeBullet }),
       ...(newestGameAt !== undefined && { newestGameAt }),
@@ -236,23 +99,11 @@ export function validateDeck(body: unknown): ValidationResult<Deck> {
   };
 }
 
-/** New games' worth of cards for an existing deck. */
-export interface DeckAddition {
-  cards: DrillCard[];
-  stats: DeckStats;
-  newestGameAt?: number;
-}
-
 /** Validate the cards and stats sent to add to a deck. No cards is fine: the new games may have had no errors. */
 export function validateAddition(body: unknown): ValidationResult<DeckAddition> {
-  if (typeof body !== 'object' || body === null) return { ok: false, error: 'Body must be an object.' };
-  const { cards, stats, newestGameAt } = body as Record<string, unknown>;
-  const validStats = validateStats(stats);
-  if (!validStats) return { ok: false, error: 'Malformed stats.' };
-  if (!validTimestamp(newestGameAt)) return { ok: false, error: 'Malformed "newestGameAt".' };
-  const validCards = validateCards(cards, { allowEmpty: true });
-  if (!validCards.ok) return validCards;
-  return { ok: true, value: { cards: validCards.value, stats: validStats, newestGameAt } };
+  const parsed = parse(DeckAdditionSchema, body);
+  if (!parsed.ok) return parsed;
+  return { ok: true, value: parsed.data };
 }
 
 const lossOf = (card: DrillCard) => winDrop(card.evalTarget, card.evalPlayed);
@@ -308,7 +159,7 @@ export async function saveDeck(deck: Deck): Promise<{ id: string; editToken: str
 
 export async function loadDeck(id: string): Promise<Deck | null> {
   const raw = await getRedisClient().get(`${DECK_PREFIX}${id}`);
-  return raw ? (JSON.parse(raw) as Deck) : null;
+  return readStored(DeckSchema, raw, `maiaDrills: deck at ${DECK_PREFIX}${id}`);
 }
 
 export type FavoriteOutcome = 'ok' | 'not-found' | 'forbidden';
@@ -352,9 +203,11 @@ async function unlist(id: string, raw: string | null): Promise<void> {
     .expire(`${EDIT_PREFIX}${id}`, DECK_TTL_SECONDS)
     .expire(`${PROGRESS_PREFIX}${id}`, DECK_TTL_SECONDS);
   if (raw) {
-    const deck = JSON.parse(raw) as Deck;
-    delete deck.favorite;
-    tx.set(`${DECK_PREFIX}${id}`, JSON.stringify(deck), 'EX', DECK_TTL_SECONDS);
+    const deck = readStored(DeckSchema, raw, `maiaDrills: deck at ${DECK_PREFIX}${id}`);
+    if (deck) {
+      delete deck.favorite;
+      tx.set(`${DECK_PREFIX}${id}`, JSON.stringify(deck), 'EX', DECK_TTL_SECONDS);
+    }
   }
   await tx.exec();
 }
@@ -370,7 +223,8 @@ export async function setFavorite(id: string, editToken: string, favorite: boole
     return 'ok';
   }
 
-  const deck = JSON.parse(raw) as Deck;
+  const deck = readStored(DeckSchema, raw, `maiaDrills: deck at ${DECK_PREFIX}${id}`);
+  if (!deck) return 'not-found';
   deck.favorite = true;
   await redis
     .multi()
@@ -415,8 +269,9 @@ export async function listFavorites(): Promise<DeckSummary[]> {
     const raws = await redis.mget(unsummarized.map((id) => `${DECK_PREFIX}${id}`));
     const backfill = redis.multi();
     raws.forEach((raw, i) => {
-      if (!raw) return;
-      const summary = summarize(unsummarized[i], JSON.parse(raw) as Deck);
+      const deck = readStored(DeckSchema, raw, `maiaDrills: deck at ${DECK_PREFIX}${unsummarized[i]}`);
+      if (!deck) return;
+      const summary = summarize(unsummarized[i], deck);
       backfilled.set(summary.id, summary);
       backfill.hset(SUMMARIES_KEY, summary.id, JSON.stringify(summary));
     });
@@ -431,7 +286,9 @@ export async function listFavorites(): Promise<DeckSummary[]> {
 
   return ids.flatMap((id, i) => {
     if (!exists[i]) return [];
-    const summary = stored[i] ? (JSON.parse(stored[i]!) as DeckSummary) : backfilled.get(id);
+    const summary = stored[i]
+      ? readStored(DeckSummarySchema, stored[i], `maiaDrills: summary for ${id}`)
+      : backfilled.get(id);
     return summary ? [summary] : [];
   });
 }
@@ -459,7 +316,8 @@ export async function addToDeck(id: string, editToken: string | null, addition: 
   const redis = getRedisClient();
   const [raw, storedHash] = await redis.mget(`${DECK_PREFIX}${id}`, `${EDIT_PREFIX}${id}`);
   if (!raw || !storedHash) return { outcome: 'not-found' };
-  const current = JSON.parse(raw) as Deck;
+  const current = readStored(DeckSchema, raw, `maiaDrills: deck at ${DECK_PREFIX}${id}`);
+  if (!current) return { outcome: 'not-found' };
   if (!current.favorite && !(editToken && tokenMatches(storedHash, editToken))) return { outcome: 'forbidden' };
 
   const { deck, added } = mergeIntoDeck(current, addition, new Date());

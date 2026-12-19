@@ -1,57 +1,14 @@
 import type { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { getRedisClient } from '~/utils/redis.server';
+import { DeviceId, PracticeBatch } from '~/contracts/openingBlitz';
 import { PAGE, type PracticeEvent, type PracticeRow } from '../lib/practiceLog';
 
-const id = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(v);
-const time = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
-const strings = (v: unknown) => Array.isArray(v) && v.every((s) => typeof s === 'string');
-
-function validEvent(value: unknown): value is PracticeEvent {
-  if (!value || typeof value !== 'object') return false;
-  const event = value as PracticeEvent;
-  if (!event.data || typeof event.data !== 'object') return false;
-  switch (event.kind) {
-    case 'answer': {
-      const a = event.data;
-      return (
-        id(a.runId) &&
-        id(a.eventId) &&
-        a.eventId.startsWith(a.runId + '-') &&
-        id(a.repertoireId) &&
-        time(a.at) &&
-        ['book', 'offBook', 'recognition'].includes(a.kind) &&
-        ['right', 'wrong', 'time', 'unchecked'].includes(a.outcome) &&
-        typeof a.key === 'string' &&
-        typeof a.played === 'string' &&
-        strings(a.moves) &&
-        strings(a.book) &&
-        (a.ms === null || Number.isFinite(a.ms))
-      );
-    }
-    case 'run': {
-      const r = event.data;
-      return (
-        id(r.id) &&
-        id(r.repertoireId) &&
-        time(r.startedAt) &&
-        (r.endedAt === null || time(r.endedAt)) &&
-        typeof r.timed === 'boolean' &&
-        !!r.config &&
-        typeof r.config === 'object'
-      );
-    }
-    case 'game': {
-      const g = event.data.game;
-      return !!g && id(g.id) && time(g.startedAt) && time(g.endedAt) && Array.isArray(g.moves) && !!g.scenario;
-    }
-    default:
-      return false;
-  }
-}
-
-export function entries(device: unknown, events: unknown) {
-  if (!id(device) || !Array.isArray(events) || !events.length || events.length > PAGE || !events.every(validEvent))
-    return null;
+/** The rows to store for a batch of events, by event id; null if the batch doesn't fit the contract. */
+export function entries(device: unknown, raw: unknown) {
+  const dev = DeviceId.safeParse(device);
+  if (!dev.success || !PracticeBatch.safeParse(raw).success) return null;
+  // Stored as sent: the contract checks the fields it names and lets the rest through.
+  const events = raw as PracticeEvent[];
   const records = new Map<string, string>();
   for (const event of events) {
     const key =
@@ -60,7 +17,7 @@ export function entries(device: unknown, events: unknown) {
         : event.kind === 'game'
           ? 'game-' + event.data.game.id
           : (event.data.endedAt === null ? 'start-' : 'end-') + event.data.id;
-    records.set(key, JSON.stringify({ version: 1, device, event } satisfies PracticeRow));
+    records.set(key, JSON.stringify({ version: 1, device: dev.data, event } satisfies PracticeRow));
   }
   return records;
 }

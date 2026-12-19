@@ -1,6 +1,8 @@
 // GET /api/blunderWatch/game?date=YYYY-MM-DD
 
 import type { LoaderFunctionArgs } from 'react-router';
+import { StoredGame, game } from '~/contracts/blunderWatch';
+import { parseQuery, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { computePacing } from '~/utils/blunderWatch/pacing';
 
@@ -9,28 +11,24 @@ function getTodayDateString(): string {
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
+  const query = parseQuery(game.query, request);
+  if (!query.ok) return reply(game, 400, { error: query.error });
+  const date = query.data.date ?? getTodayDateString();
+
   try {
-    const url = new URL(request.url);
-    const dateParam = url.searchParams.get('date');
-    const date = dateParam || getTodayDateString();
-
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return Response.json({ error: 'Invalid date format. Use YYYY-MM-DD.' }, { status: 400 });
-    }
-
-    const redis = getRedisClient();
-    const raw = await redis.get(`blunderWatch:game:${date}`);
-
+    const raw = await getRedisClient().get(`blunderWatch:game:${date}`);
     if (!raw) {
-      return Response.json({ error: `No game scheduled for ${date}. Check back soon!` }, { status: 404 });
+      return reply(game, 404, { error: `No game scheduled for ${date}. Check back soon!` });
     }
 
-    const stored = JSON.parse(raw);
-    const pacing = computePacing(stored.moves.length);
+    const stored = readStored(StoredGame, raw, `blunderWatch:game:${date}`);
+    if (!stored) return reply(game, 500, { error: 'Failed to fetch game' });
 
-    return Response.json(
+    return reply(
+      game,
+      200,
       {
-        gameNumber: stored.gameId ? parseInt(stored.gameId.replace('bw-', ''), 10) : 0,
+        gameNumber: parseInt(stored.gameId.replace('bw-', ''), 10),
         date: stored.date,
         whiteElo: stored.whiteElo,
         blackElo: stored.blackElo,
@@ -39,14 +37,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
         // Note: blunderIndices and evals are intentionally omitted from
         // this public endpoint to prevent cheating. The submit endpoint
         // looks them up server-side from Redis.
-        pacing,
+        pacing: computePacing(stored.moves.length),
       },
-      {
-        headers: { 'Cache-Control': 'public, max-age=3600' },
-      },
+      { 'Cache-Control': 'public, max-age=3600' },
     );
   } catch (error) {
     console.error('BlunderWatch game API error:', error);
-    return Response.json({ error: 'Failed to fetch game' }, { status: 500 });
+    return reply(game, 500, { error: 'Failed to fetch game' });
   }
 }

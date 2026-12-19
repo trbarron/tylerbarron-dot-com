@@ -13,7 +13,8 @@
 import { getRedisClient } from '../redis.server';
 import { getImageUrl } from '../cdn';
 import { checkRateLimit } from '../rateLimit.server';
-import type { Leaderboard, PendingSubmission } from './types';
+import { readStored } from '../contract.server';
+import { Leaderboard, type PendingSubmission } from '~/contracts/camelUpCup';
 
 /** Hash of submission id → PendingSubmission JSON. No expiry: it's a to-do list. */
 export const PENDING_KEY = 'camelup:pending';
@@ -35,7 +36,8 @@ export async function fetchLeaderboard(request: Request): Promise<Leaderboard | 
       headers: { accept: 'application/json' },
     });
     if (!res.ok) return null;
-    return (await res.json()) as Leaderboard;
+    // Written by the tournament runner in another repository: read it against the contract.
+    return readStored(Leaderboard, await res.text(), 'camel-up/leaderboard.json');
   } catch {
     return null;
   }
