@@ -110,8 +110,10 @@ export function toss(random: () => number = Math.random, dt = stepSize, poses?: 
     wy -= rx * impulse * inv;
     const tx = vx + wy * rz - wz * ry,
       ty = vy + wz * rx - wx * rz;
+    // Friction moves the crit rate more than any other setting. A coefficient of 0.29
+    // puts it near 3%, the middle of the range we found across throws and tables.
     const friction = Math.min(
-      (0.48 * impulse) / Math.sqrt(tx * tx + ty * ty + 1e-16),
+      (0.29 * impulse) / Math.sqrt(tx * tx + ty * ty + 1e-16),
       1 / (1 + inv * (rx * rx + ry * ry + rz * rz)),
     );
     const fx = -tx * friction,
