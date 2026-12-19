@@ -3,6 +3,8 @@
 // Body: { username, date, puzzleIndex, guess, actualEval }
 
 import type { ActionFunctionArgs } from 'react-router';
+import { DailyPuzzleSet, submit } from '~/contracts/chesserGuesser';
+import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { calculatePuzzleScore } from '~/utils/chesserGuesser/puzzleSelection';
 import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
@@ -13,67 +15,36 @@ import { isRecentPuzzleDate } from '~/utils/dailySubmission';
 const TTL_7_DAYS = 7 * 24 * 60 * 60; // 7 days in seconds
 
 /**
- * Validate username
- */
-function validateUsername(username: unknown): username is string {
-  // 1-20 characters, alphanumeric and underscores only. The type check matters:
-  // a regex test coerces, so undefined would pass as "undefined".
-  return typeof username === 'string' && /^[a-zA-Z0-9_]{1,20}$/.test(username);
-}
-
-/**
  * Submit a puzzle attempt and update leaderboard
  */
 export async function action({ request }: ActionFunctionArgs) {
+  if (request.method !== 'POST') return methodNotAllowed();
+
   try {
-    if (request.method !== 'POST') {
-      return Response.json({ error: 'Method not allowed' }, { status: 405 });
-    }
-
-    const body = await request.json();
-    const { username, date, puzzleIndex, guess } = body;
-
-    // Validate inputs
-    if (!validateUsername(username)) {
-      return Response.json(
-        { error: 'Invalid username. Use 1-20 alphanumeric characters or underscores.' },
-        { status: 400 },
-      );
-    }
+    const body = parse(submit.body, await request.json().catch(() => null));
+    if (!body.ok) return reply(submit, 400, { error: body.error });
+    const { username, puzzleIndex, guess } = body.data;
 
     const today = getTodayDateString();
-    const dateString = date ?? today;
-    if (typeof dateString !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
-      return Response.json({ error: 'Invalid date format. Use YYYY-MM-DD.' }, { status: 400 });
-    }
-
+    const dateString = body.data.date ?? today;
     if (!isRecentPuzzleDate(dateString, today)) {
-      return Response.json({ error: 'Only today’s or yesterday’s puzzles can be submitted.' }, { status: 400 });
+      return reply(submit, 400, { error: 'Only today’s or yesterday’s puzzles can be submitted.' });
     }
 
-    if (!Number.isInteger(puzzleIndex) || puzzleIndex < 0 || puzzleIndex > 3) {
-      return Response.json({ error: 'Invalid puzzle index. Must be 0-3.' }, { status: 400 });
-    }
-
-    if (typeof guess !== 'number' || !Number.isFinite(guess)) {
-      return Response.json({ error: 'Invalid guess. Must be a number.' }, { status: 400 });
-    }
-
-    const limit = await checkRateLimit(request, 'chesserGuesser', 'submit', { max: 40, windowSeconds: 3600 });
+    const limit = await checkRateLimit(request, 'chesserGuesser', 'submit', submit.rateLimits[0]);
     if (!limit.allowed) {
-      return Response.json(
+      return reply(
+        submit,
+        429,
         { error: 'Too many submissions from this address. Try again later.' },
-        { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
+        { 'Retry-After': String(limit.retryAfter) },
       );
     }
 
     // Check rate limit (cooldown between submissions)
     const rateLimited = await rateLimitMiddleware(request, 'submission', username);
     if (rateLimited) {
-      return Response.json(rateLimited.error, {
-        status: 429,
-        headers: rateLimited.headers,
-      });
+      return reply(submit, 429, rateLimited.error, rateLimited.headers);
     }
 
     const redis = getRedisClient();
@@ -83,12 +54,12 @@ export async function action({ request }: ActionFunctionArgs) {
     const puzzleCacheKey = `chesserGuesser:dailyPuzzles:${dateString}`;
     const cachedPuzzles = await redis.get(puzzleCacheKey);
     if (!cachedPuzzles) {
-      return Response.json({ error: 'Daily puzzles not found. Please refresh and try again.' }, { status: 404 });
+      return reply(submit, 404, { error: 'Daily puzzles not found. Please refresh and try again.' });
     }
 
-    const dailyPuzzleSet = JSON.parse(cachedPuzzles);
-    if (!dailyPuzzleSet.puzzles || !dailyPuzzleSet.puzzles[puzzleIndex]) {
-      return Response.json({ error: 'Puzzle not found for this index.' }, { status: 404 });
+    const dailyPuzzleSet = readStored(DailyPuzzleSet, cachedPuzzles, puzzleCacheKey);
+    if (!dailyPuzzleSet?.puzzles[puzzleIndex]) {
+      return reply(submit, 404, { error: 'Puzzle not found for this index.' });
     }
 
     const actualEval = dailyPuzzleSet.puzzles[puzzleIndex].eval;
@@ -113,7 +84,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const wasSet = await redis.set(submissionKey, JSON.stringify(submission), 'EX', TTL_7_DAYS, 'NX');
 
     if (!wasSet) {
-      return Response.json({ error: 'You already submitted this puzzle' }, { status: 409 });
+      return reply(submit, 409, { error: 'You already submitted this puzzle' });
     }
 
     // Update puzzles completed count
@@ -151,13 +122,13 @@ export async function action({ request }: ActionFunctionArgs) {
 
     await redis.setex(summaryKey, TTL_7_DAYS, JSON.stringify(summary));
 
-    return Response.json({
+    return reply(submit, 200, {
       score,
       totalScore,
       puzzlesCompleted: newCompleted,
     });
   } catch (error) {
     console.error('Submit API error:', error);
-    return Response.json({ error: 'Failed to submit puzzle score' }, { status: 500 });
+    return reply(submit, 500, { error: 'Failed to submit puzzle score' });
   }
 }

@@ -2,6 +2,8 @@ import { useState, lazy, Suspense } from 'react';
 import { useWindowEvent } from '~/hooks/useWindowEvent';
 import { useLoaderData, ScrollRestoration, type LinksFunction } from 'react-router';
 import { getRedisClient } from '~/utils/redis.server';
+import { readStored } from '~/utils/contract.server';
+import { StoredGame } from '~/contracts/blunderWatch';
 import { buildMeta } from '~/utils/seo';
 
 export function meta() {
@@ -57,11 +59,12 @@ export const loader = async () => {
         error: `No game scheduled for ${today}. Check back soon!`,
       });
     }
-    const stored = JSON.parse(raw);
+    const stored = readStored(StoredGame, raw, `blunderWatch:game:${today}`);
+    if (!stored) return Response.json({ game: null, error: "Failed to load today's game." });
     const pacing = computePacing(stored.moves.length);
     const game: BlunderWatchGame = {
       gameNumber: parseInt(stored.gameId.replace('bw-', ''), 10),
-      date: stored.date,
+      date: stored.date ?? today,
       whiteElo: stored.whiteElo,
       blackElo: stored.blackElo,
       moves: stored.moves,

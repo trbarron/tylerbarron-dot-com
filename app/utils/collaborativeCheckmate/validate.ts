@@ -1,33 +1,13 @@
-import { GAME_ID_RE, PLAYER_ID_RE, SEATS, type PlayerAction, type SeatKey } from './types';
+// The request shapes live in the contract (app/contracts/collaborativeCheckmate.ts); these read one
+// value with them, null when it doesn't fit.
+import { PlayerAction, gameCode, playerName } from '~/contracts/collaborativeCheckmate';
+
+const GAME_CODE = gameCode();
+const PLAYER_NAME = playerName();
 
 /** Game codes are typed by players; they're matched case-insensitively. */
-export function parseGameId(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const id = raw.trim().toLowerCase();
-  return GAME_ID_RE.test(id) ? id : null;
-}
+export const parseGameId = (raw: unknown): string | null => GAME_CODE.safeParse(raw).data ?? null;
 
-export function parsePlayerId(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const id = raw.trim();
-  return PLAYER_ID_RE.test(id) ? id : null;
-}
+export const parsePlayerId = (raw: unknown): string | null => PLAYER_NAME.safeParse(raw).data ?? null;
 
-export function parseAction(raw: unknown): PlayerAction | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const a = raw as Record<string, unknown>;
-  switch (a.type) {
-    case 'take_seat':
-      return SEATS.includes(a.seat as SeatKey) ? { type: 'take_seat', seat: a.seat as SeatKey } : null;
-    case 'ready':
-    case 'not_ready':
-    case 'lock_in':
-      return { type: a.type };
-    case 'submit_move':
-      return typeof a.move === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(a.move)
-        ? { type: 'submit_move', move: a.move }
-        : null;
-    default:
-      return null;
-  }
-}
+export const parseAction = (raw: unknown): PlayerAction | null => PlayerAction.safeParse(raw).data ?? null;

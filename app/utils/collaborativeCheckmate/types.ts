@@ -1,5 +1,7 @@
 // Shared by the Collaborative Checkmate server and client. Rules: docs/collaborative-checkmate.md.
 
+import type { PlayerAction, PublicGame } from '~/contracts/collaborativeCheckmate';
+
 export const GamePhase = {
   SETUP: 'setup',
   TEAM1_SELECTION: 'team1_selection',
@@ -25,49 +27,11 @@ export const SEAT_TIMEOUT_MS = 30_000;
 export const GAME_ID_RE = /^[a-z0-9_-]{1,32}$/;
 export const PLAYER_ID_RE = /^[A-Za-z0-9_.-]{1,24}$/;
 
-export interface LogEntry {
-  at: number;
-  type: 'system' | 'move' | 'engine' | 'game_over';
-  message: string;
-}
-
-export interface PublicSeat {
-  player: string | null;
-  ready: boolean;
-  /** Has a move in for the current turn. Teammates see that, never which move. */
-  submitted: boolean;
-  lockedIn: boolean;
-}
-
-export interface GameResult {
-  winner: 'white' | 'black' | null;
-  reason: 'checkmate' | 'stalemate' | 'draw';
-}
-
-/** What the state endpoint returns: everything a player may see. */
-export interface PublicGame {
-  id: string;
-  phase: GamePhaseType;
-  fen: string;
-  lastMove: string | null;
-  /** Server clock (ms) when the current selection ends; compare with serverNow, not the local clock. */
-  deadline: number | null;
-  serverNow: number;
-  seats: Record<SeatKey, PublicSeat>;
-  yourSeat: SeatKey | null;
-  /** Your own pending move for this turn (UCI). */
-  yourSelection: string | null;
-  moveCount: number;
-  result: GameResult | null;
-  log: LogEntry[];
-}
-
-export type PlayerAction =
-  | { type: 'take_seat'; seat: SeatKey }
-  | { type: 'ready' }
-  | { type: 'not_ready' }
-  | { type: 'submit_move'; move: string }
-  | { type: 'lock_in' };
+// What the API sends and accepts is defined by the contract; these are its types.
+export type { PlayerAction, PublicGame };
+export type LogEntry = PublicGame['log'][number];
+export type PublicSeat = PublicGame['seats'][SeatKey];
+export type GameResult = NonNullable<PublicGame['result']>;
 
 export function teamOf(seat: SeatKey): Team {
   return seat.startsWith('t1') ? 1 : 2;

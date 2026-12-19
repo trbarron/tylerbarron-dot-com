@@ -97,15 +97,16 @@ Reuses: `Chessboard.tsx`, `Navbar`, `Footer`, `Article`, Chessground CSS files.
 
 ## Resource Routes (API)
 
-All routes live under `app/routes/api/multipleChoiceChess/` and are accessed via standard `fetch` calls from the client.
+All routes live under `app/routes/api/multipleChoiceChess/` and are accessed via standard `fetch` calls from the client. Full request/response schemas live in [`app/contracts/multipleChoiceChess.ts`](../app/contracts/multipleChoiceChess.ts) and [API docs](api.md#multiple-choice-chess).
 
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/api/multipleChoiceChess/create` | Create a game in Redis, return `{ game_id, player_id, color: "white" }` |
 | `POST` | `/api/multipleChoiceChess/join` | Join by code or dequeue from matchmaking; return `{ player_id, color: "black" }` |
-| `GET` | `/api/multipleChoiceChess/state/:gameId` | Return full game state; polled every ~1s while waiting |
+| `GET` | `/api/multipleChoiceChess/state?gameId=&playerId=` | Return full game state; polled every ~1s while waiting |
 | `POST` | `/api/multipleChoiceChess/move` | Write move + rank + choices to Redis |
 | `POST` | `/api/multipleChoiceChess/resign` | Set game status to complete with result |
+| `POST` | `/api/multipleChoiceChess/claimWin` | Claim win after opponent times out |
 | `GET` | `/api/multipleChoiceChess/available` | List games with status `waiting` |
 
 ---

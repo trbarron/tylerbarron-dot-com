@@ -1,41 +1,39 @@
 import type { ActionFunctionArgs } from 'react-router';
+import { join } from '~/contracts/multipleChoiceChess';
+import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
 import {
   joinGame,
   generatePlayerId,
   getAvailableGames,
   getGame,
-  normalizeGameId,
   publicView,
 } from '~/utils/multipleChoiceChess/gameState.server';
 
 export async function action({ request }: ActionFunctionArgs) {
-  if (request.method !== 'POST') {
-    return Response.json({ error: 'Method not allowed' }, { status: 405 });
-  }
+  if (request.method !== 'POST') return methodNotAllowed();
 
   try {
-    const body = (await request.json().catch(() => null)) as { game_id?: unknown } | null;
-    if (body?.game_id && !normalizeGameId(body.game_id)) {
-      return Response.json({ error: 'Game not found' }, { status: 404 });
-    }
+    // A missing or unreadable body is a quick match, like an empty one.
+    const body = parse(join.body, (await request.json().catch(() => null)) ?? {});
+    if (!body.ok) return reply(join, 404, { error: 'Game not found' });
 
-    let targetGameId = normalizeGameId(body?.game_id) ?? undefined;
+    let targetGameId = body.data.game_id || undefined;
 
     // If no game_id supplied, attempt quick match from the available queue
     if (!targetGameId) {
       const available = await getAvailableGames();
       if (available.length === 0) {
-        return Response.json({ error: 'No available games. Create one instead.' }, { status: 404 });
+        return reply(join, 404, { error: 'No available games. Create one instead.' });
       }
       targetGameId = available[0].game_id;
     }
 
     const game = await getGame(targetGameId);
     if (!game) {
-      return Response.json({ error: 'Game not found' }, { status: 404 });
+      return reply(join, 404, { error: 'Game not found' });
     }
     if (game.status !== 'waiting') {
-      return Response.json({ error: 'Game is no longer available' }, { status: 409 });
+      return reply(join, 409, { error: 'Game is no longer available' });
     }
 
     const playerId = generatePlayerId();
@@ -43,10 +41,10 @@ export async function action({ request }: ActionFunctionArgs) {
 
     if (!updated) {
       // Someone else took the seat between the check above and the join.
-      return Response.json({ error: 'Game is no longer available' }, { status: 409 });
+      return reply(join, 409, { error: 'Game is no longer available' });
     }
 
-    return Response.json({
+    return reply(join, 200, {
       game_id: targetGameId,
       player_id: playerId,
       color: 'black',
@@ -54,6 +52,6 @@ export async function action({ request }: ActionFunctionArgs) {
     });
   } catch (err) {
     console.error('Join game error:', err);
-    return Response.json({ error: 'Failed to join game' }, { status: 500 });
+    return reply(join, 500, { error: 'Failed to join game' });
   }
 }

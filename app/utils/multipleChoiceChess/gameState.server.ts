@@ -1,47 +1,24 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { openGames } from '~/utils/multiplayer/openGames.server';
 import { getRedisClient } from '~/utils/redis.server';
+import {
+  gameId as gameIdSchema,
+  type AvailableGame,
+  type GameRecord as GameState,
+  type PublicGame as PublicGameState,
+} from '~/contracts/multipleChoiceChess';
 
 const PREFIX = 'multipleChoiceChess';
 const TTL = 24 * 60 * 60; // 24 hours
 /** A player can claim a win if their opponent's last_seen is at least this old. */
 export const ABANDONMENT_THRESHOLD_MS = 90_000;
 
-export interface GameState {
-  fen: string;
-  turn: 'white' | 'black';
-  white_id: string;
-  black_id: string;
-  white_score: number;
-  black_score: number;
-  white_moves: number;
-  black_moves: number;
-  white_rank_1: number;
-  white_rank_2: number;
-  white_rank_4: number;
-  white_rank_6: number;
-  black_rank_1: number;
-  black_rank_2: number;
-  black_rank_4: number;
-  black_rank_6: number;
-  status: 'waiting' | 'active' | 'complete';
-  result: 'white' | 'black' | 'draw' | '';
-  result_reason: string;
-  last_move: string;
-  last_move_rank: number;
-  last_move_choices: string; // JSON array of 4 UCI moves
-  created_at: number;
-  last_updated: number;
-  white_last_seen: number; // ms timestamp; 0 = never (still vacant slot)
-  black_last_seen: number;
-}
-
-/**
- * What a client is allowed to see. A player id is the only thing that proves
- * who is moving, so the stored ids never leave the server: a client learns
- * which colour it is (`you`) and nothing about the other seat.
- */
-export type PublicGameState = Omit<GameState, 'white_id' | 'black_id'> & { you: 'white' | 'black' | null };
+// The stored game and what clients see of it are defined by the contract.
+export type {
+  GameRecord as GameState,
+  PublicGame as PublicGameState,
+  AvailableGame,
+} from '~/contracts/multipleChoiceChess';
 
 export function colorOf(game: GameState, playerId: string | null | undefined): 'white' | 'black' | null {
   if (!playerId) return null;
@@ -56,11 +33,11 @@ export function publicView(game: GameState, playerId: string | null | undefined)
   return { ...rest, you: colorOf(game, playerId) };
 }
 
+const GAME_ID = gameIdSchema();
+
 /** Game codes are lower-case; every read and write goes through this. */
-export function normalizeGameId(gameId: unknown): string | null {
-  if (typeof gameId !== 'string') return null;
-  const id = gameId.toLowerCase().trim();
-  return /^[a-z0-9]{1,12}$/.test(id) ? id : null;
+export function normalizeGameId(id: unknown): string | null {
+  return GAME_ID.safeParse(id).data ?? null;
 }
 
 export const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -346,11 +323,6 @@ export async function resignGame(gameId: string, resigningColor: 'white' | 'blac
 
   const saved = await redis.eval(RESIGN_SCRIPT, 1, gameKey(gameId), winner, String(now), String(TTL));
   return saved === 1;
-}
-
-export interface AvailableGame {
-  game_id: string;
-  created_at: number;
 }
 
 export async function getAvailableGames(): Promise<AvailableGame[]> {

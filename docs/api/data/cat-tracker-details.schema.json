@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cat Work Tracker: Details endpoint",
+  "description": "Third-party HTTP GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/details (JSON string inside API Gateway `{ body }`). Written by The `cat-finder` repository Lambdas. Read by The `/cat-tracker` browser client when \"Show Details\" is opened. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "$ref": "#/$defs/CtDetailedData",
+  "$defs": {
+    "CtDetailedData": {
+      "type": "object",
+      "properties": {
+        "today_work_time": {
+          "type": "string",
+          "description": "Duration formatted as `H:MM:SS`."
+        },
+        "last_week_work_time": {
+          "type": "number",
+          "description": "Hours."
+        },
+        "thirty_days_work_time": {
+          "type": "number",
+          "description": "Hours."
+        },
+        "lifetime_work_time": {
+          "type": "number",
+          "description": "Hours."
+        },
+        "is_present": {
+          "type": "boolean"
+        },
+        "cat": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "Tuni",
+                "Checo"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "per_cat_work_time": {
+          "type": "object",
+          "properties": {
+            "tuni": {
+              "$ref": "#/$defs/CtPerCatWorkTime"
+            },
+            "checo": {
+              "$ref": "#/$defs/CtPerCatWorkTime"
+            },
+            "other": {
+              "description": "Pre-custom-model lifetime hours (~307 h) that cannot be attributed to either cat.",
+              "$ref": "#/$defs/CtPerCatWorkTime"
+            }
+          },
+          "required": [
+            "tuni",
+            "checo",
+            "other"
+          ],
+          "additionalProperties": false
+        },
+        "work_time_histogram": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CtHistogramEntry"
+          }
+        }
+      },
+      "required": [
+        "last_week_work_time",
+        "thirty_days_work_time",
+        "lifetime_work_time",
+        "is_present",
+        "cat",
+        "work_time_histogram"
+      ],
+      "additionalProperties": {},
+      "description": "Historical breakdown returned inside the `/details` API Gateway `body` JSON string."
+    },
+    "CtPerCatWorkTime": {
+      "type": "object",
+      "properties": {
+        "today": {
+          "type": "string",
+          "description": "Duration formatted as `H:MM:SS`."
+        },
+        "last_week_hours": {
+          "type": "number"
+        },
+        "thirty_days_hours": {
+          "type": "number"
+        },
+        "lifetime_hours": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "today",
+        "last_week_hours",
+        "thirty_days_hours",
+        "lifetime_hours"
+      ],
+      "additionalProperties": false
+    },
+    "CtHistogramEntry": {
+      "type": "object",
+      "properties": {
+        "hour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23,
+          "description": "Mountain-Time hour, 0–23."
+        },
+        "count": {
+          "type": "number",
+          "description": "Minutes of work (`tuni + checo + other`, within rounding)."
+        },
+        "tuni": {
+          "type": "number"
+        },
+        "checo": {
+          "type": "number"
+        },
+        "other": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "hour",
+        "count"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

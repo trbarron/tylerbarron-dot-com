@@ -4,7 +4,9 @@ import { Link, useLoaderData } from 'react-router';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
 import ImageDisplay from '~/components/CatImage';
+import { CatSummaryData as CatSummaryDataSchema } from '~/contracts/catTracker';
 import type { CatSummaryData, CatDetailedData } from '~/types/catTracker';
+import { readStored } from '~/utils/contract.server';
 import { buildMeta } from '~/utils/seo';
 import Button from '~/components/Button';
 import Notice from '~/components/Notice';
@@ -26,8 +28,11 @@ export const loader = async () => {
     const basicResponse = await fetch(
       'https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint',
     );
-    const data = await basicResponse.json();
-    const basicData: CatSummaryData = JSON.parse(data.body);
+    const data = (await basicResponse.json()) as { body?: string };
+    const basicData = readStored(CatSummaryDataSchema, data.body, 'catTracker: summary response');
+    if (!basicData) {
+      return Response.json({ error: 'Failed to load data' }, { status: 500 });
+    }
 
     return Response.json({ basicData, fetchedAt: Date.now() });
   } catch (error) {

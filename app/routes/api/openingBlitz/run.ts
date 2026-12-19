@@ -4,36 +4,40 @@
 // it doesn't key the cache on.
 
 import type { ActionFunctionArgs } from 'react-router';
-import { parseRun, recordRun, usernameFor, validToken } from '~/features/openingBlitz/server/leaderboard.server';
+import { run as runEndpoint } from '~/contracts/openingBlitz';
+import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
+import { recordRun, usernameFor, validToken } from '~/features/openingBlitz/server/leaderboard.server';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { getRedisClient } from '~/utils/redis.server';
 
 export async function action({ request }: ActionFunctionArgs) {
-  if (request.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405 });
-  let body: unknown;
+  if (request.method !== 'POST') return methodNotAllowed();
+  let raw: unknown;
   try {
-    body = await request.json();
+    raw = await request.json();
   } catch {
-    return Response.json({ error: 'Invalid JSON.' }, { status: 400 });
+    return reply(runEndpoint, 400, { error: 'Invalid JSON.' });
   }
-  const run = parseRun(body);
-  if (!run) return Response.json({ error: 'Invalid run.' }, { status: 400 });
-  const limit = await checkRateLimit(request, 'openingBlitz', 'run', { max: 120, windowSeconds: 3600 });
+  const body = parse(runEndpoint.body, raw);
+  if (!body.ok) return reply(runEndpoint, 400, { error: 'Invalid run.' });
+  const { token, ...run } = body.data;
+  const limit = await checkRateLimit(request, 'openingBlitz', 'run', runEndpoint.rateLimits[0]);
   if (!limit.allowed) {
-    return Response.json(
+    return reply(
+      runEndpoint,
+      429,
       { error: 'Too many runs from this address. Try again later.' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
+      { 'Retry-After': String(limit.retryAfter) },
     );
   }
   try {
     const redis = getRedisClient();
-    const { token } = body as { token?: unknown };
-    if (token !== undefined && !validToken(token)) return Response.json({ error: 'Unknown player.' }, { status: 401 });
+    if (token !== undefined && !validToken(token)) return reply(runEndpoint, 401, { error: 'Unknown player.' });
     const username = token ? await usernameFor(redis, token) : null;
-    if (token && !username) return Response.json({ error: 'Unknown player.' }, { status: 401 });
-    return Response.json(await recordRun(redis, username, run));
+    if (token && !username) return reply(runEndpoint, 401, { error: 'Unknown player.' });
+    return reply(runEndpoint, 200, await recordRun(redis, username, run));
   } catch (error) {
     console.error('Opening Blitz run post failed:', error);
-    return Response.json({ error: 'Couldn’t post the run.' }, { status: 500 });
+    return reply(runEndpoint, 500, { error: 'Couldn’t post the run.' });
   }
 }

@@ -3,6 +3,8 @@
 // publisher from before the split wrote the whole snapshot to `runescapeRascals:snapshot` as plain JSON.
 
 import { gunzipSync } from 'zlib';
+import { FastLane as FastLaneSchema, Snapshot as SnapshotSchema, type FastLane } from '~/contracts/runescapeRascals';
+import { readStored } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import type { Bot, Snapshot } from './types';
 
@@ -32,8 +34,6 @@ const SECTIONS = {
 } as const;
 type SectionName = keyof typeof SECTIONS;
 
-type FastBot = Pick<Bot, 'name' | 'action' | 'actionSince' | 'location' | 'pos' | 'hp'>;
-type FastLane = Pick<Snapshot, 'generatedAt' | 'lastEventAt' | 'uptimeMin'> & { bots: FastBot[] };
 type Parts = Partial<Record<SectionName, Record<string, unknown>>>;
 
 const sectionCache = new Map<SectionName, { value: Record<string, unknown> | null; at: number }>();
@@ -72,20 +72,26 @@ export function assembleSnapshot(fast: FastLane | null, parts: Parts): Snapshot 
 /** The snapshot as one piece, as publishers wrote it before it was split. */
 async function readLegacySnapshot(): Promise<Snapshot | null> {
   const raw = await getRedisClient().get(SNAPSHOT_KEY);
-  return raw ? (JSON.parse(raw) as Snapshot) : null;
+  return readStored(SnapshotSchema, raw, `runescapeRascals: ${SNAPSHOT_KEY}`);
 }
 
 /** The latest live publication, falling back to the preserved public dashboard. */
 export async function readSnapshot(): Promise<Snapshot | null> {
   const fastRaw = await getRedisClient().get(FAST_KEY);
-  const fast = fastRaw ? (JSON.parse(fastRaw) as FastLane) : null;
+  const fast = readStored(FastLaneSchema, fastRaw, `runescapeRascals: ${FAST_KEY}`);
   const names = Object.keys(SECTIONS) as SectionName[];
   const values = fast ? await Promise.all(names.map(readSection)) : [];
   const parts = Object.fromEntries(names.flatMap((n, i) => (values[i] ? [[n, values[i]]] : []))) as Parts;
-  const current = assembleSnapshot(fast, parts) ?? (await readLegacySnapshot());
+  const assembled = assembleSnapshot(fast, parts);
+  const checked = assembled ? SnapshotSchema.safeParse(assembled) : null;
+  if (checked && !checked.success) {
+    console.error(`runescapeRascals: assembled snapshot doesn't fit its contract`);
+  }
+  const current = (checked?.success ? checked.data : null) ?? (await readLegacySnapshot());
   if (current) return current;
   const archive = await getRedisClient().getBuffer('runescapeRascals:archive');
   if (!archive) return null;
-  const saved = JSON.parse(gunzipSync(archive).toString()) as Snapshot;
+  const saved = readStored(SnapshotSchema, gunzipSync(archive).toString(), 'runescapeRascals:archive');
+  if (!saved) return null;
   return { ...saved, assetBase: saved.assetBase ?? ARCHIVE_ASSET_BASE };
 }

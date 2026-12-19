@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { getRedisClient } from '~/utils/redis.server';
+import type { NewPoll } from '~/contracts/bookClub';
 import { RETENTION_SECONDS, normalizeBallot, type Ballot, type Book, type PollView } from './types';
 
 interface Voter {
@@ -27,44 +28,12 @@ const key = (id: string) => `bookClub:poll:${id}`;
 export class PollError extends Error {
   constructor(
     message: string,
-    public status = 400,
+    public status: 400 | 403 | 404 | 409 | 503 = 400,
   ) {
     super(message);
   }
 }
-export function cleanText(value: unknown, max: number): string {
-  if (typeof value !== 'string') throw new PollError('Please enter text.');
-  const text = value.trim().replace(/\s+/g, ' ');
-  if (!text || text.length > max || [...text].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127))
-    throw new PollError(`Please use between 1 and ${max} characters.`);
-  return text;
-}
-export function validateList(body: Record<string, unknown>) {
-  const title = cleanText(body.title, 120);
-  if (!Array.isArray(body.books) || body.books.length < 3 || body.books.length > 30)
-    throw new PollError('Add between 3 and 30 books.');
-  const books = body.books.map((book) => cleanText(book, 200));
-  if (new Set(books.map((b) => b.normalize('NFKC').toLowerCase())).size !== books.length)
-    throw new PollError('Each book must be different.');
-  const upVotes = body.upVotes === undefined ? 2 : body.upVotes;
-  const downVotes = body.downVotes === undefined ? 1 : body.downVotes;
-  const allowMultipleVotes = body.allowMultipleVotes === undefined ? false : body.allowMultipleVotes;
-  if (
-    typeof upVotes !== 'number' ||
-    typeof downVotes !== 'number' ||
-    !Number.isInteger(upVotes) ||
-    !Number.isInteger(downVotes) ||
-    upVotes < 0 ||
-    downVotes < 0 ||
-    upVotes > 30 ||
-    downVotes > 30 ||
-    upVotes + downVotes === 0
-  )
-    throw new PollError('Set each vote allowance to 0–30, with at least one vote in total.');
-  if (typeof allowMultipleVotes !== 'boolean') throw new PollError('Invalid multiple-vote setting.');
-  return { title, books, upVotes, downVotes, allowMultipleVotes };
-}
-export async function createPoll(input: ReturnType<typeof validateList>) {
+export async function createPoll(input: NewPoll) {
   const id = randomBytes(12).toString('hex');
   const hostToken = randomBytes(32).toString('hex');
   const poll: StoredPoll = {
@@ -138,7 +107,7 @@ export async function mutatePoll(id: string, token: string, input: Record<string
       ballotJson: input.kind === 'vote' ? JSON.stringify(input.ballot) : undefined,
     }),
   );
-  const errors: Record<string, [string, number]> = {
+  const errors: Record<string, [string, PollError['status']]> = {
     missing: ['This vote has expired or does not exist.', 404],
     forbidden: ['This link or voter session is not valid.', 403],
     closed: ['Voting is closed.', 409],

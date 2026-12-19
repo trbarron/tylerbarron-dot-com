@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blunder Watch: Daily game",
+  "description": "Redis blunderWatch:game:{YYYY-MM-DD} (JSON string). Written by The Blunder Watch curation pipeline, outside this repository (tests seed one in scripts/journeys/blunder-watch.mjs). Read by The page loader, `GET /api/blunderWatch/game` and `POST /api/blunderWatch/submit`. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "$ref": "#/$defs/BwStoredGame",
+  "$defs": {
+    "BwStoredGame": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "pattern": "^bw-\\d+$",
+          "description": "`bw-<game number>`."
+        },
+        "date": {
+          "description": "The day it is for; the key says so too.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "whiteElo": {
+          "type": "number"
+        },
+        "blackElo": {
+          "type": "number"
+        },
+        "moves": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "SAN, one per ply."
+        },
+        "blunderIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "description": "0-based plies that were blunders."
+        },
+        "evals": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Centipawns after each ply, White-positive."
+        },
+        "gameUrl": {
+          "description": "URL of the original Lichess game.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "gameId",
+        "whiteElo",
+        "blackElo",
+        "moves",
+        "blunderIndices",
+        "evals"
+      ],
+      "additionalProperties": false,
+      "description": "A daily game, as the curation pipeline writes it."
+    }
+  }
+}

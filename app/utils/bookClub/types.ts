@@ -1,26 +1,9 @@
 export const RETENTION_SECONDS = 30 * 24 * 60 * 60;
-export interface Book {
-  id: string;
-  title: string;
-}
-export interface Ballot {
-  up: string[];
-  down: string[];
-}
-export interface PollView {
-  id: string;
-  title: string;
-  books: Book[];
-  upVotes: number;
-  downVotes: number;
-  allowMultipleVotes: boolean;
-  expiresAt: number;
-  closed: boolean;
-  host: boolean;
-  self: { name: string; ballot: Ballot | null } | null;
-  participants?: { name: string; locked: boolean }[];
-  results?: { id: string; title: string; up: number; down: number; score: number }[];
-}
+// What the API sends is the contract's: app/contracts/bookClub.ts.
+import type { Ballot, PollView } from '~/contracts/bookClub';
+
+export type { Ballot, PollView };
+export type Book = PollView['books'][number];
 /** Accept the original single-downvote payload from already-open browser tabs. */
 export function normalizeBallot(value: unknown): Ballot | null {
   if (!value || typeof value !== 'object') return null;

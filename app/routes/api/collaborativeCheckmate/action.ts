@@ -1,21 +1,20 @@
 import type { ActionFunctionArgs } from 'react-router';
+import { action as actionEndpoint } from '~/contracts/collaborativeCheckmate';
+import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
 import { playerAction } from '~/utils/collaborativeCheckmate/game.server';
-import { parseAction, parseGameId, parsePlayerId } from '~/utils/collaborativeCheckmate/validate';
 
 /** Take a seat, ready up, submit or lock in a move. Replies with the new state, plus `error` if refused. */
 export async function action({ request }: ActionFunctionArgs) {
-  if (request.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405 });
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  const gameId = parseGameId(body?.gameId);
-  const playerId = parsePlayerId(body?.playerId);
-  const playerAct = parseAction(body?.action);
-  if (!gameId || !playerId || !playerAct) return Response.json({ error: 'Bad request.' }, { status: 400 });
+  if (request.method !== 'POST') return methodNotAllowed();
+  const body = parse(actionEndpoint.body, await request.json().catch(() => null));
+  if (!body.ok) return reply(actionEndpoint, 400, { error: 'Bad request.' });
+  const { gameId, playerId, action: playerAct } = body.data;
   try {
     const { game, error } = await playerAction(gameId, playerId, playerAct);
-    if (!game) return Response.json({ error: error ?? 'Game not found.' }, { status: 404 });
-    return Response.json({ game, error }, { headers: { 'Cache-Control': 'no-store' } });
+    if (!game) return reply(actionEndpoint, 404, { error: error ?? 'Game not found.' });
+    return reply(actionEndpoint, 200, { game, error }, { 'Cache-Control': 'no-store' });
   } catch (err) {
     console.error('Collaborative Checkmate action error:', err);
-    return Response.json({ error: 'Could not do that. Try again.' }, { status: 500 });
+    return reply(actionEndpoint, 500, { error: 'Could not do that. Try again.' });
   }
 }

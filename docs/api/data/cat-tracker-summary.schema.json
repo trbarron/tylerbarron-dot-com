@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cat Work Tracker: Summary endpoint",
+  "description": "Third-party HTTP GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint (JSON string inside API Gateway `{ body }`). Written by The `cat-finder` repository Lambdas (AWS API Gateway, us-west-2). Read by The `/cat-tracker` page loader (SSR) and 4-minute client poll. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "$ref": "#/$defs/CtSummaryData",
+  "$defs": {
+    "CtSummaryData": {
+      "type": "object",
+      "properties": {
+        "work_time": {
+          "type": "string",
+          "description": "Combined today total (`tuni + checo`), `H:MM:SS`."
+        },
+        "is_present": {
+          "type": "boolean"
+        },
+        "checo_time": {
+          "type": "string",
+          "description": "Duration formatted as `H:MM:SS`."
+        },
+        "tuni_time": {
+          "type": "string",
+          "description": "Duration formatted as `H:MM:SS`."
+        },
+        "cat": {
+          "type": "string",
+          "description": "Which cat is currently present, e.g. `\"Checo\"`, `\"Tuni\"`, or empty when absent."
+        }
+      },
+      "required": [
+        "work_time",
+        "is_present",
+        "checo_time",
+        "tuni_time",
+        "cat"
+      ],
+      "additionalProperties": {},
+      "description": "Today’s summary returned inside the API Gateway `body` JSON string."
+    }
+  }
+}

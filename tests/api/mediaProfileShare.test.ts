@@ -432,8 +432,11 @@ describe('Media Profile share API', () => {
     });
 
     it('refreshes the TTL on read so shared links stay alive', async () => {
-      mockRedis.get.mockResolvedValue(JSON.stringify({ v: 1, scores: { movies: 10 }, notes: {} }));
-      await loader(createLoaderArgs('/api/mediaProfile/share?id=abcdefghij'));
+      mockRedis.get.mockResolvedValue(
+        JSON.stringify({ v: 1, scores: { movies: 10 }, notes: {}, savedAt: '2026-06-01T00:00:00.000Z' }),
+      );
+      const response = await loader(createLoaderArgs('/api/mediaProfile/share?id=abcdefghij'));
+      expect(response.status).toBe(200);
       expect(recorded(pipelineCalls, 'expire', 'mediaProfile:result:abcdefghij')).toBeTruthy();
     });
 

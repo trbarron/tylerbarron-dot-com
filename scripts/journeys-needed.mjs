@@ -44,12 +44,14 @@ const UNREACHABLE = [
   /^scripts\/og-assets\//,
   /^scripts\/(generate-og-image|generate-pizza-data|build-runescape-font)\.py$/,
   /^scripts\/(check-og-images|check-design|check-lint-disables|check-live-site|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|bombadil|analyze-bundle|generate-cc-traces|generate-mcc-traces)\.mjs$/,
+  /^scripts\/lib\/apiDocs\.ts$/,
   // Blog-only component and projects with no journey or imports from journey pages.
   /^app\/routes\/(projects|chess)\.tsx$/,
   /^app\/components\/(DirectoryPage|ProjectDirectory)\.tsx$/,
   /^app\/utils\/projects\.ts$/,
   /^app\/components\/GoalsSheet\.tsx$/,
   /^app\/components\/(CollaborativeCheckmate|MultipleChoiceChess|RunescapeRascals)\//,
+  /^app\/contracts\/(camelUpCup|catTracker|collaborativeCheckmate|mediaProfile|multipleChoiceChess|pizzaRating|runescapeRascals|vampireSurvivors)\.ts$/,
   /^app\/(utils|routes\/api)\/(camelUpCup|collaborativeCheckmate|mediaProfile|multipleChoiceChess|runescapeRascals|vampireSurvivors)\//,
   /^app\/routes\/(camelUpCup|collaborativeCheckmate|multipleChoiceChess|runescapeRascals|vampireSurvivors|pizzaRating)\./,
   /^\.github\/workflows\/formal-checks\.yml$/,
@@ -84,6 +86,7 @@ function affected(file) {
     file === 'scripts/test-practice-log.sh' ||
     file === 'app/hooks/usePracticeSync.ts' ||
     file === 'app/utils/beyondTheBook/game.ts' ||
+    file === 'app/contracts/openingBlitz.ts' ||
     file === 'app/routes/api/openingBlitz/practice.ts' ||
     /^app\/features\/openingBlitz\/lib\/(practiceLog|leaderboard|deviation|pgnTree|reviews|scheduler|stats|storage|types)\.ts$/.test(
       file,
@@ -98,6 +101,7 @@ function affected(file) {
     if (
       file.startsWith(`app/routes/${key}.`) ||
       file.startsWith(`app/routes/api/${key}/`) ||
+      file === `app/contracts/${key}.ts` ||
       file.startsWith(`app/features/${key}/`) ||
       file.startsWith(`app/utils/${key}/`) ||
       file.startsWith(`app/components/${component}/`) ||

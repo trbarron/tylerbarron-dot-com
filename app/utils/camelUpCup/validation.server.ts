@@ -4,9 +4,9 @@
 // checks help contributors catch mistakes; the separate local tournament
 // runner must independently validate and isolate any code it executes.
 
-export const MAX_BOT_FILE_BYTES = 64 * 1024;
+import { Author, BotName, MAX_BOT_FILE_BYTES } from '~/contracts/camelUpCup';
 
-export const BOT_NAME_RE = /^[A-Za-z][A-Za-z0-9_-]{2,23}$/;
+export { BOT_NAME_RE, MAX_BOT_FILE_BYTES } from '~/contracts/camelUpCup';
 
 export const ALLOWED_IMPORTS = new Set([
   'math',
@@ -36,18 +36,15 @@ export const ALLOWED_IMPORTS = new Set([
 const BANNED_CALL_RE = /\b(exec|eval|compile|open|input|breakpoint|__import__|globals|locals|vars)\s*\(/;
 const DUNDER_ATTR_RE = /\.\s*__\w+__/;
 
+/** The message for a bad bot name, or null. The rule is the contract's (app/contracts/camelUpCup.ts). */
 export function validateBotName(name: unknown): string | null {
-  if (typeof name !== 'string' || !BOT_NAME_RE.test(name)) {
-    return 'Bot name must be 3–24 characters: letters, digits, underscores, or dashes, starting with a letter.';
-  }
-  return null;
+  const result = BotName.safeParse(name);
+  return result.success ? null : result.error.issues[0].message;
 }
 
 export function validateAuthor(author: unknown): string | null {
-  if (typeof author !== 'string' || author.trim().length === 0 || author.length > 40) {
-    return 'Author name is required (max 40 characters).';
-  }
-  return null;
+  const result = Author.safeParse(author);
+  return result.success ? null : result.error.issues[0].message;
 }
 
 /** Returns a list of problems (empty = passes the fast checks). */

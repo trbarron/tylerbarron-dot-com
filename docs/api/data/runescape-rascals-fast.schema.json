@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Runescape Rascals: Live fast lane",
+  "description": "Redis runescapeRascals:snapshot:fast (JSON string). Written by The party’s orchestrator (`runscape-local/agents/lanes.ts`), every 15 seconds. Read by `GET /api/runescapeRascals/snapshot` and the `/runescape-rascals` page loader. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "$ref": "#/$defs/RrFastLane",
+  "$defs": {
+    "RrFastLane": {
+      "type": "object",
+      "properties": {
+        "generatedAt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "lastEventAt": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "uptimeMin": {
+          "type": "number"
+        },
+        "bots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RrFastBot"
+          }
+        }
+      },
+      "required": [
+        "generatedAt",
+        "uptimeMin",
+        "bots"
+      ],
+      "additionalProperties": {},
+      "description": "The fast-lane payload published every 15 seconds."
+    },
+    "RrFastBot": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "actionSince": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "ms since the epoch"
+        },
+        "location": {
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "z"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hp": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "cur": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "cur",
+                "max"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "action",
+        "actionSince",
+        "location",
+        "pos",
+        "hp"
+      ],
+      "additionalProperties": {},
+      "description": "A character’s fast-changing fields, laid over the core bot."
+    }
+  }
+}
