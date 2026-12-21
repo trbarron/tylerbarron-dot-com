@@ -21,11 +21,24 @@ Pages and API handlers live in `app/routes/`. For a project with its own UI, hoo
 | Lint | `npm run lint` |
 | Check formatting | `npm run format:check` |
 | Apply formatting | `npm run format` |
-| Run unit and integration tests | `npm test` |
+| Run unit tests | `npm test` |
+| Run them all, with a throwaway Redis | `npm run test:redis` |
 | Rerun tests as files change | `npm run test:watch` |
-| Run visual tests | `npm run test:visual` |
+| Open a page in a browser and check it | `npm run verify -- --route /<path>` |
+| Open every page and post | `npm run verify -- --route all` |
+| Click through a feature | `npm run verify -- --journey <feature>` |
+| Break the modeled code and require the tests to notice | `npm run test:mutations:fast` |
 
-Run the Playwright tests in `tests/visual/` separately from CI. After an intentional change to fonts, colors, or layout, update the snapshots with `npm run test:visual:baseline`. For screenshots on a pull request, follow the [PR screenshot guide](docs/pr-screenshots.md).
+`npm test` skips the tests that need Redis; CI runs them. Anything that starts its own Redis uses `redis-server`, or Docker when that isn't installed. Browser checks need `npx playwright install chromium` once. For screenshots on a pull request, follow the [PR screenshot guide](docs/pr-screenshots.md).
+
+| When | What runs |
+| --- | --- |
+| Every pull request | Lint, types, formatting, all tests with Redis, the packaged Lambda, journeys and mutations the change can affect |
+| Before a deploy | The same checks, or the pull request's results for the same code |
+| After a deploy | The live site, requested as a bot |
+| Nightly | Every journey, and every page and post |
+| Weekly | Bombadil's random exploration and its mutations |
+
 
 ## Publish a blog post
 
