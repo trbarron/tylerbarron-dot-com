@@ -14,7 +14,8 @@ import { getRedisClient } from '../redis.server';
 import { getImageUrl } from '../cdn';
 import { checkRateLimit } from '../rateLimit.server';
 import { readStored } from '../contract.server';
-import { Leaderboard, type PendingSubmission } from '~/contracts/camelUpCup';
+import { Leaderboard, PendingSubmission } from '~/contracts/camelUpCup';
+import type { PendingBot } from './types';
 
 /** Hash of submission id → PendingSubmission JSON. No expiry: it's a to-do list. */
 export const PENDING_KEY = 'camelup:pending';
@@ -60,6 +61,34 @@ export async function enqueueSubmission(submission: PendingSubmission): Promise<
   if ((await redis.hlen(PENDING_KEY)) >= MAX_PENDING) return null;
   await redis.hset(PENDING_KEY, submission.id, JSON.stringify(submission));
   return redis.hlen(PENDING_KEY);
+}
+
+/**
+ * Bots waiting in Redis, oldest first, with source code stripped.
+ * Returns [] if Redis is unavailable or unconfigured so the board still renders.
+ */
+export async function fetchPendingSubmissions(): Promise<PendingBot[]> {
+  try {
+    const hash = await getRedisClient().hgetall(PENDING_KEY);
+    const bots: PendingBot[] = [];
+    for (const [id, raw] of Object.entries(hash)) {
+      const entry = readStored(PendingSubmission, raw, `${PENDING_KEY}[${id}]`);
+      if (entry) {
+        bots.push({
+          id: entry.id,
+          botName: entry.botName,
+          author: entry.author,
+          submitted: entry.submitted,
+        });
+      }
+    }
+    return bots.sort((a, b) => a.submitted.localeCompare(b.submitted));
+  } catch (error) {
+    if (process.env.REDIS_URL || process.env.REDIS_TLS_URL) {
+      console.error('Camel Up Cup: failed to load pending submissions:', error);
+    }
+    return [];
+  }
 }
 
 // ── The email ──────────────────────────────────────────────────────────────

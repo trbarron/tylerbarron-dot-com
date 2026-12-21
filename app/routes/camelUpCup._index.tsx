@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Link, useLoaderData } from 'react-router';
+import { Link, useLoaderData, useRevalidator } from 'react-router';
 import type { LoaderFunctionArgs } from 'react-router';
 
 import { Navbar } from '../components/Navbar.js';
@@ -7,8 +7,8 @@ import Footer from '../components/Footer.js';
 import Giscus from '~/components/Giscus';
 import TrophyModel from '~/components/TrophyModel';
 import { buildMeta } from '~/utils/seo';
-import { fetchLeaderboard } from '~/utils/camelUpCup/tournament.server';
-import type { Leaderboard, LeaderboardBot } from '~/utils/camelUpCup/types';
+import { fetchLeaderboard, fetchPendingSubmissions } from '~/utils/camelUpCup/tournament.server';
+import type { Leaderboard, LeaderboardBot, PendingBot } from '~/utils/camelUpCup/types';
 import Button from '~/components/Button';
 import { TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
@@ -22,7 +22,8 @@ export function meta() {
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  return { board: await fetchLeaderboard(request) };
+  const [board, pending] = await Promise.all([fetchLeaderboard(request), fetchPendingSubmissions()]);
+  return { board, pending };
 }
 
 type SortKey = 'elo' | 'submitted' | 'wins' | 'games' | 'winPct' | 'avgCoins' | 'maxMoveMs';
@@ -45,6 +46,20 @@ function parseSubmitted(iso: string | null | undefined): Date | null {
   if (!iso) return null;
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Hide a pending entry once the exact same submission appears on the published board. */
+function filterUnscoredPending(board: Leaderboard | null, pending: PendingBot[]): PendingBot[] {
+  if (!board || pending.length === 0) return pending;
+  const scored = new Set<string>();
+  for (const bot of board.bots) {
+    const date = parseSubmitted(bot.submitted);
+    if (date) scored.add(`${bot.name}\0${Math.floor(date.getTime() / 1000)}`);
+  }
+  return pending.filter((bot) => {
+    const date = parseSubmitted(bot.submitted);
+    return !date || !scored.has(`${bot.botName}\0${Math.floor(date.getTime() / 1000)}`);
+  });
 }
 
 function sortValue(bot: LeaderboardBot, key: SortKey): number | null {
@@ -98,7 +113,7 @@ function SortableHeader({
   );
 }
 
-function LeaderboardTable({ board }: { board: Leaderboard }) {
+function LeaderboardTable({ board, pending }: { board: Leaderboard; pending: PendingBot[] }) {
   const medals = ['🥇', '🥈', '🥉'];
   // Old cached boards during rollout may predate the rating system —
   // hide the Elo column and fall back to win % ordering.
@@ -255,6 +270,48 @@ function LeaderboardTable({ board }: { board: Leaderboard }) {
             );
           })}
         </tbody>
+        {pending.length > 0 && (
+          <tbody className="border-t-2 border-gray-300 text-gray-500">
+            {pending.map((bot) => {
+              const submittedDate = parseSubmitted(bot.submitted);
+              return (
+                <tr key={bot.id} className="border-b border-gray-200">
+                  <td className="py-2 pr-2">—</td>
+                  <td className="py-2 pr-2">
+                    <div>
+                      <span className="font-mono text-gray-700">{bot.botName}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-sm text-gray-500">
+                      <span>by {bot.author}</span>
+                      <span className="bg-neutral-200 px-1.5 py-0.5 text-xs whitespace-nowrap text-black">
+                        pending calculation
+                      </span>
+                    </div>
+                  </td>
+                  <td
+                    className="py-2 pr-2 whitespace-nowrap text-gray-600"
+                    title={bot.submitted}
+                    suppressHydrationWarning
+                  >
+                    {submittedDate
+                      ? submittedDate.toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })
+                      : '—'}
+                  </td>
+                  {hasElo && <td className="py-2 pr-2 text-right">—</td>}
+                  <td className="hidden py-2 pr-2 text-right md:table-cell">—</td>
+                  <td className="hidden py-2 pr-2 text-right md:table-cell">—</td>
+                  <td className="py-2 pr-2 text-right">—</td>
+                  <td className="hidden py-2 pr-2 text-right lg:table-cell">—</td>
+                  <td className="hidden py-2 text-right lg:table-cell">—</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        )}
       </table>
       <p className="mt-2 text-xs text-gray-500">
         {board.totalGames} games per tournament · random 4-player seatings · ties split wins ·{' '}
@@ -266,7 +323,7 @@ function LeaderboardTable({ board }: { board: Leaderboard }) {
             counts only wins, adjusted for opponent strength ·{' '}
           </>
         )}
-        updated {new Date(board.updated).toLocaleString()}
+        updated <span suppressHydrationWarning>{new Date(board.updated).toLocaleString()}</span>
       </p>
     </div>
   );
@@ -362,9 +419,19 @@ function UploadForm({ onSubmitted }: { onSubmitted: (botName: string) => void })
 }
 
 const CamelUpCupLeaderboard = () => {
-  const { board } = useLoaderData<typeof loader>();
+  const { board, pending } = useLoaderData<typeof loader>();
+  const revalidator = useRevalidator();
   // The bot just entered from this page, if any.
   const [entered, setEntered] = useState<string | null>(null);
+  const visiblePending = filterUnscoredPending(board, pending);
+
+  const handleSubmitted = useCallback(
+    (botName: string) => {
+      setEntered(botName);
+      void revalidator.revalidate();
+    },
+    [revalidator],
+  );
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
@@ -394,7 +461,22 @@ const CamelUpCupLeaderboard = () => {
                 <h3 className="subarticle-title">Standings</h3>
                 <div className="overflow-hidden bg-white break-words">
                   {board ? (
-                    <LeaderboardTable board={board} />
+                    <LeaderboardTable board={board} pending={visiblePending} />
+                  ) : visiblePending.length > 0 ? (
+                    <div className="px-4">
+                      <p>No tournament results yet.</p>
+                      <ul className="mt-2 list-none space-y-1 pl-0 text-sm text-gray-600">
+                        {visiblePending.map((bot) => (
+                          <li key={bot.id} className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-black">{bot.botName}</span>
+                            <span>by {bot.author}</span>
+                            <span className="bg-neutral-200 px-1.5 py-0.5 text-xs whitespace-nowrap text-black">
+                              pending calculation
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ) : (
                     <p>No tournament results yet — be the first to submit a bot.</p>
                   )}
@@ -421,7 +503,7 @@ const CamelUpCupLeaderboard = () => {
                       next run, so check back in a few days.
                     </Notice>
                   )}
-                  <UploadForm onSubmitted={setEntered} />
+                  <UploadForm onSubmitted={handleSubmitted} />
                 </div>
               </section>
             </div>
