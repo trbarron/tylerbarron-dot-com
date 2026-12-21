@@ -10,6 +10,7 @@ const hash = new Map<string, string>();
 const redis = {
   hlen: vi.fn(async () => hash.size),
   hset: vi.fn(async (_key: string, id: string, value: string) => void hash.set(id, value)),
+  hgetall: vi.fn(async () => Object.fromEntries(hash.entries())),
   incr: vi.fn(async () => 1),
   expire: vi.fn(async () => 1),
 };
@@ -29,7 +30,7 @@ vi.mock('@aws-sdk/client-sns', () => ({
 }));
 
 import { action } from '~/routes/api/camelUpCup/submit';
-import { MAX_PENDING, emailSubject } from '~/utils/camelUpCup/tournament.server';
+import { MAX_PENDING, emailSubject, fetchPendingSubmissions } from '~/utils/camelUpCup/tournament.server';
 
 const BOT = 'class Bot:\n    def move(self, player, gamestate):\n        return [0]\n';
 const TOPIC = 'arn:aws:sns:us-east-1:123456789012:camel-up-cup';
@@ -107,5 +108,54 @@ describe('emailSubject', () => {
   it('is one ASCII line under 100 characters, whatever the author typed', () => {
     const subject = emailSubject({ botName: 'B'.repeat(24), author: 'Zoë\nBcc: x@y.z ' + 'a'.repeat(40) });
     expect(subject).toMatch(/^[\x20-\x7e]{1,99}$/);
+  });
+});
+
+describe('fetchPendingSubmissions', () => {
+  it('returns queued bots oldest-first without exposing source code', async () => {
+    const older = {
+      id: 'sub-00000000-0000-4000-8000-000000000001',
+      botName: 'FirstCamel',
+      author: 'Fred',
+      code: BOT,
+      submitted: '2026-12-20T10:00:00.000Z',
+    };
+    const newer = {
+      id: 'sub-00000000-0000-4000-8000-000000000002',
+      botName: 'SecondCamel',
+      author: 'Matthew',
+      code: BOT,
+      submitted: '2026-12-21T10:00:00.000Z',
+    };
+    hash.set(newer.id, JSON.stringify(newer));
+    hash.set(older.id, JSON.stringify(older));
+
+    const pending = await fetchPendingSubmissions();
+    expect(pending).toEqual([
+      { id: older.id, botName: 'FirstCamel', author: 'Fred', submitted: older.submitted },
+      { id: newer.id, botName: 'SecondCamel', author: 'Matthew', submitted: newer.submitted },
+    ]);
+    for (const bot of pending) {
+      expect('code' in bot).toBe(false);
+    }
+  });
+
+  it('skips malformed entries and returns [] if Redis fails', async () => {
+    hash.set('sub-bad', 'not-json');
+    hash.set(
+      'sub-00000000-0000-4000-8000-000000000003',
+      JSON.stringify({
+        id: 'sub-00000000-0000-4000-8000-000000000003',
+        botName: 'GoodCamel',
+        author: 'Tyler',
+        code: BOT,
+        submitted: '2026-12-21T12:00:00.000Z',
+      }),
+    );
+
+    expect(await fetchPendingSubmissions()).toHaveLength(1);
+
+    redis.hgetall.mockRejectedValueOnce(new Error('redis down'));
+    expect(await fetchPendingSubmissions()).toEqual([]);
   });
 });

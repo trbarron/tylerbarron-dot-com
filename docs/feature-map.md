@@ -50,7 +50,7 @@ Project write-up: computer vision for climbing style. Data: static.
 
 ## /camel-up-cup
 
-Camel Up bot tournament. Live leaderboard (**Elo**, **Win %**, **Coins**, **Games**, **Max ms**), bot upload form (**Your name**, **Bot name**, **Bot file (.py, max 64 KB)**). `/camel-up-cup/leaderboard` redirects here. Data: tournament results JSON on the CDN; upload goes to `/api/camelUpCup/submit`.
+Camel Up bot tournament. Live leaderboard (**Elo**, **Win %**, **Coins**, **Games**, **Max ms**), pending submissions shown at the bottom of the standings (**pending calculation**), bot upload form (**Your name**, **Bot name**, **Bot file (.py, max 64 KB)**). `/camel-up-cup/leaderboard` redirects here. Data: tournament results JSON on the CDN and pending submission metadata from Redis (`camelup:pending`); upload goes to `/api/camelUpCup/submit`.
 
 ## /camel-up-cup/2018
 

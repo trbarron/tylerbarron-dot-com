@@ -131,7 +131,7 @@ export const camelUpCup = feature({
       format: 'hash: submission id → JSON; at most 25 entries; no expiry (it’s a to-do list)',
       producer: '`POST /api/camelUpCup/submit`',
       consumers:
-        '`npm run camel:queue` (scripts/camel-queue.mjs), which pulls the bots and clears them after a tournament.',
+        '`npm run camel:queue` (scripts/camel-queue.mjs), which pulls the bots and clears them after a tournament, and the `/camel-up-cup` page loader (metadata only — never `code`).',
       schema: PendingSubmission,
     }),
   ],

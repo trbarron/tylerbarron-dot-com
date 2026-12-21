@@ -2277,7 +2277,7 @@ Value: `CuLeaderboard`
 | Where | Redis: `camelup:pending` |
 | Format | hash: submission id → JSON; at most 25 entries; no expiry (it’s a to-do list) |
 | Written by | `POST /api/camelUpCup/submit` |
-| Read by | `npm run camel:queue` (scripts/camel-queue.mjs), which pulls the bots and clears them after a tournament. |
+| Read by | `npm run camel:queue` (scripts/camel-queue.mjs), which pulls the bots and clears them after a tournament, and the `/camel-up-cup` page loader (metadata only — never `code`). |
 
 Value: `CuPendingSubmission`
 
