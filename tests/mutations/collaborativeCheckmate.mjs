@@ -14,7 +14,9 @@ export default {
     notCovered: ['publicView', 'isOpen'],
   },
   // rules.ts as of the last review of the model and these mutations.
-  syncedAt: '91bbd8b',
+  reviewed: {
+    'app/utils/collaborativeCheckmate/rules.ts': '10e5e33e449c',
+  },
   mutations: [
     {
       name: 'join-twice',

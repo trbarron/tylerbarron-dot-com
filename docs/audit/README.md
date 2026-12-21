@@ -26,10 +26,10 @@ A task marked "AWS" needs a session that can reach AWS. The original audit could
    ```bash
    npm run lint && npm run typecheck && npm run format:check && npm test
    # for anything that touches a route, a server-rendered component, or the build:
-   npm run build:arc && npm run check:lambda-deps
+   npm run test:deploy
    ```
 
-   Some tests need a real Redis and skip without one: `TEST_REDIS_URL=redis://localhost:6379 npm test`.
+   Some tests need a real Redis and skip without one: `npm run test:redis` starts a throwaway one.
 
 9. **Say what you verified and what you did not.** "Deployed, not tested" is a useful report. "Done" without a check is not.
 10. **Record the outcome**: update the status table here, and for AWS changes add the resulting resource names and ids to `docs/deployment.md` so the next person can find them.

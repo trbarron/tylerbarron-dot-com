@@ -7,40 +7,41 @@
  *   npm run test:mutations                       (every mutation file in tests/mutations/)
  *   node scripts/mutation-check.mjs tests/mutations/collaborativeCheckmate.mjs
  *   node scripts/mutation-check.mjs <file> --only join-twice
+ *   node scripts/mutation-check.mjs <file> --sync        (every mutation caught: record the code as reviewed)
+ *   npm run test:mutations:fast                  (skip the Bombadil ones, which take minutes per mutation)
  *
  * A mutation file's default export:
  *   {
  *     check: 'tests/utils/someModel.test.ts',   // the vitest file that must fail on each mutation,
  *                                               // or { command: [...], caughtExitCodes: [2] } for another checker
  *     covers: { file: 'app/…/rules.ts', functions: [...], notCovered: [...] },
- *     syncedAt: '<commit>',                    // or '<commit>:<old path>' after moving the covered file
+ *     reviewed: { 'app/…/rules.ts': '<hash>' }, // the covered files as last reviewed; --sync writes it.
+ *                                               // Vitest checks only: tests/scripts/mutationSpecs.test.ts
+ *                                               // fails when one has changed since.
+ *     needsRedis: true,                         // the check skips without TEST_REDIS_URL, so demand it
  *     mutations: [{ name, promise, file?, from, to }],   // `from` must occur exactly once
  *   }
  *
  * Runs in a temporary git worktree of HEAD plus your uncommitted changes to
- * tracked files, so your checkout is never modified. Exit 1 if a mutation
- * survives (the check passed with the bug in), a mutation no longer applies,
- * or the check fails before any mutation.
+ * files, so your checkout is never modified (but for --sync). Exit 1 if a
+ * mutation survives (the check passed with the bug in), a mutation no longer
+ * applies, or the check fails or skips tests before any mutation.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { changedSinceReview, isFast, listSpecs, loadSpec, withReviewed } from './lib/mutation-specs.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const argv = process.argv.slice(2);
 const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : null;
 const fastOnly = argv.includes('--fast');
+const sync = argv.includes('--sync');
+if (sync && only) throw new Error('--sync needs every mutation to run; drop --only.');
 const specs = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--only');
-const mutationDir = path.join(root, 'tests', 'mutations');
-const files = specs.length
-  ? specs.map((f) => path.resolve(f))
-  : fs
-      .readdirSync(mutationDir)
-      .filter((f) => f.endsWith('.mjs'))
-      .map((f) => path.join(mutationDir, f));
+const files = specs.length ? specs.map((f) => path.relative(root, path.resolve(f))) : listSpecs(root);
 
 const git = (args, cwd = root) =>
   execFileSync('git', args, { cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -82,6 +83,8 @@ function runCheck(check) {
   });
   let output = `${result.stdout}\n${result.stderr}`;
   let caught = false;
+  let skipped = 0;
+  if (vitest && result.status === 0) skipped = JSON.parse(fs.readFileSync(report, 'utf8')).numPendingTests;
   if (vitest && result.status === 1 && fs.existsSync(report)) {
     // An import error or a dead worker can exit 1 without exercising the model.
     const { testResults } = JSON.parse(fs.readFileSync(report, 'utf8'));
@@ -91,7 +94,7 @@ function runCheck(check) {
   } else if (!vitest) {
     caught = check.caughtExitCodes.includes(result.status);
   }
-  return { passed: result.status === 0, caught, status: result.status, output };
+  return { passed: result.status === 0, skipped, caught, status: result.status, output };
 }
 
 const checkName = (check) => (typeof check === 'string' ? check : check.command.join(' '));
@@ -109,6 +112,8 @@ const caughtBy = (output) =>
     ) ?? 'failed';
 
 let failures = 0;
+/** Mutation files whose every mutation was caught. */
+const clean = [];
 try {
   git(['worktree', 'add', '--detach', '--quiet', worktree, 'HEAD']);
   created = true;
@@ -126,29 +131,33 @@ try {
   fs.symlinkSync(path.join(root, 'node_modules'), path.join(worktree, 'node_modules'), 'dir');
 
   for (const file of files) {
-    const spec = (await import(pathToFileURL(file).href)).default;
-    if (fastOnly && typeof spec.check !== 'string') continue;
-    console.log(`\n${path.relative(root, file)}: ${checkName(spec.check)}`);
-    const { file: covered, functions = [], notCovered = [] } = spec.covers ?? {};
-    if (covered) {
-      console.log(`  covers ${covered}: ${functions.join(', ')}`);
-      if (notCovered.length) console.log(`  not covered: ${notCovered.join(', ')}`);
-      if (spec.syncedAt) {
-        const reviewed = spec.syncedAt.includes(':') ? spec.syncedAt : `${spec.syncedAt}:${covered}`;
-        try {
-          if (git(['rev-parse', reviewed]) !== git(['hash-object', covered]))
-            console.log(
-              `  ! ${covered} changed since ${spec.syncedAt}: review the check and the mutations, then update syncedAt`,
-            );
-        } catch {
-          console.log(`  ! ${covered} has no committed revision at ${spec.syncedAt} yet`);
-        }
-      }
+    const spec = await loadSpec(root, file);
+    if (fastOnly && !isFast(spec)) continue;
+    const before = failures;
+    console.log(`\n${file}: ${checkName(spec.check)}`);
+    const { file: covered, functions = [], notCovered = [] } = spec.covers;
+    console.log(`  covers ${covered}: ${functions.join(', ')}`);
+    if (notCovered.length) console.log(`  not covered: ${notCovered.join(', ')}`);
+    if (isFast(spec))
+      for (const changed of changedSinceReview(root, spec))
+        console.log(
+          `  ! ${changed} changed: does the check need a new property or mutation? Then record it with --sync`,
+        );
+    if (spec.needsRedis && !process.env.TEST_REDIS_URL) {
+      console.log('  ✗ needs TEST_REDIS_URL, a disposable local Redis');
+      failures++;
+      continue;
     }
 
     const baseline = runCheck(spec.check);
     if (!baseline.passed) {
       console.log(`  ✗ the check fails with no mutation applied; fix that first\n${baseline.output.slice(-2000)}`);
+      failures++;
+      continue;
+    }
+    // A skipped test passes whatever the code does, so it can't catch anything.
+    if (baseline.skipped) {
+      console.log(`  ✗ the check skipped ${baseline.skipped} test(s)`);
       failures++;
       continue;
     }
@@ -180,10 +189,20 @@ try {
         fs.writeFileSync(target, original);
       }
     }
+    if (failures === before) clean.push(file);
   }
 } finally {
   cleanup();
 }
+
+if (sync)
+  for (const file of clean) {
+    const spec = await loadSpec(root, file);
+    if (!isFast(spec)) continue;
+    const target = path.join(root, file);
+    fs.writeFileSync(target, withReviewed(root, spec, fs.readFileSync(target, 'utf-8')));
+    console.log(`\nRecorded the reviewed code in ${file}.`);
+  }
 
 console.log(failures ? `\n${failures} problem(s).` : '\nEvery mutation was caught.');
 process.exitCode = failures ? 1 : 0;

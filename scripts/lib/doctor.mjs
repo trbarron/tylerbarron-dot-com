@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 import { answering } from './dev-server.mjs';
 import { listFeatures, loadFeature } from './journeys.mjs';
+import { redisCommand } from './scratch-redis.mjs';
 
 const run = (cmd, args, cwd) => {
   try {
@@ -37,9 +38,9 @@ export async function doctor({ root, origin }) {
   if (fs.existsSync(browserPath)) add('ok', 'Playwright Chromium', browserPath);
   else add('fail', 'Playwright Chromium', 'missing: run npx playwright install chromium');
 
-  const redisVersion = run('redis-server', ['--version']);
-  if (redisVersion) add('ok', 'redis-server', `${redisVersion.split(' ')[2]} (journeys that write use a scratch copy)`);
-  else add('warn', 'redis-server', 'not on PATH: journeys that write data cannot run (brew install redis)');
+  const redis = redisCommand(0);
+  if (redis) add('ok', 'redis-server', `${redis[0]} (journeys that write use a scratch copy)`);
+  else add('warn', 'redis-server', 'neither installed nor in Docker: journeys that write data cannot run');
 
   const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], root);
   const head = run('git', ['rev-parse', '--short', 'HEAD'], root);

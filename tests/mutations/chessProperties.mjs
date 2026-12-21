@@ -8,7 +8,11 @@ export default {
     functions: ['winPercent', 'winDrop', 'formatEval', 'formatPawns', 'parseScore', 'scoreValue'],
     notCovered: ['createStockfishWorker'],
   },
-  syncedAt: 'a55542d',
+  reviewed: {
+    'app/utils/chess/winChance.ts': '31123af04237',
+    'app/utils/chess/evaluation.ts': 'cbc2265d98b9',
+    'app/utils/chess/stockfish.ts': '27a8613a859c',
+  },
   mutations: [
     {
       name: 'win-percent-no-clamp',

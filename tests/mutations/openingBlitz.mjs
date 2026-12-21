@@ -14,7 +14,9 @@ export default {
     ],
     notCovered: ['practice', 'opening selection', 'clock display'],
   },
-  syncedAt: '35fd3c4:app/utils/openingBlitz/run.ts',
+  reviewed: {
+    'app/features/openingBlitz/lib/run.ts': 'dc9649464182',
+  },
   mutations: [
     {
       name: 'late-move',

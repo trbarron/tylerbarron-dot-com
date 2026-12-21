@@ -20,7 +20,11 @@ export default {
     ],
     notCovered: ['matches', 'pickOpponentEdge'],
   },
-  syncedAt: 'a55542d',
+  reviewed: {
+    'app/features/openingBlitz/lib/reviews.ts': 'e6ecf027fa7b',
+    'app/features/openingBlitz/lib/scheduler.ts': '84cd7453670d',
+    'app/features/openingBlitz/lib/stats.ts': '89632e4a9482',
+  },
   mutations: [
     {
       name: 'signature-unsorted',

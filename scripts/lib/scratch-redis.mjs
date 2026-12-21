@@ -2,7 +2,7 @@
 // verification run never touches the production database. In-memory only:
 // nothing is saved to disk, and stopping it discards everything.
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import net from 'node:net';
 import Redis from 'ioredis';
 
@@ -16,28 +16,34 @@ const freePort = () =>
     });
   });
 
+/** How to run redis-server on `port`: the one installed here, or else Docker's. Null when there is neither. */
+export function redisCommand(port) {
+  const works = (cmd, args) => spawnSync(cmd, args, { stdio: 'ignore' }).status === 0;
+  const options = ['--save', '', '--appendonly', 'no'];
+  if (works('redis-server', ['--version']))
+    return ['redis-server', '--port', String(port), '--bind', '127.0.0.1', ...options];
+  if (works('docker', ['info']))
+    return ['docker', 'run', '--rm', '-p', `127.0.0.1:${port}:6379`, 'redis:7-alpine', 'redis-server', ...options];
+  return null;
+}
+
 /** Start redis-server on a free port. Returns { url, client, process }. */
 export async function startScratchRedis({ onSpawn = () => {} } = {}) {
   const port = await freePort();
-  const child = spawn(
-    'redis-server',
-    ['--port', String(port), '--bind', '127.0.0.1', '--save', '', '--appendonly', 'no'],
-    {
-      stdio: 'ignore',
-    },
-  );
+  const command = redisCommand(port);
+  if (!command) throw new Error('needs redis-server (brew or apt install redis) or a running Docker');
+  const child = spawn(command[0], command.slice(1), { stdio: 'ignore' });
   onSpawn(child);
   const spawned = await new Promise((resolve) => {
     child.once('error', resolve);
     child.once('spawn', () => resolve(null));
   });
-  if (spawned)
-    throw new Error(`could not start redis-server (${spawned.message}); install it with: brew install redis`);
+  if (spawned) throw new Error(`could not start redis-server (${spawned.message})`);
   const url = `redis://127.0.0.1:${port}`;
   const client = new Redis(url, { lazyConnect: true, maxRetriesPerRequest: 1 });
   // Connection errors while redis-server starts up are expected; the loop below retries.
   client.on('error', () => {});
-  const deadline = Date.now() + 10_000;
+  const deadline = Date.now() + 30_000; // Docker may have to pull the image first.
   for (;;) {
     try {
       await client.connect();

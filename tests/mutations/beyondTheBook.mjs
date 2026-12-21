@@ -8,7 +8,9 @@ export default {
     functions: ['newGame', 'next', 'addMove', 'resign', 'sample', 'review', 'parseGames', 'addSaved'],
     notCovered: ['knownReply', 'resultText', 'toPgn'],
   },
-  syncedAt: 'a55542d',
+  reviewed: {
+    'app/utils/beyondTheBook/game.ts': 'e65f6b806a5d',
+  },
   mutations: [
     {
       name: 'moves-cap-off-by-one',
