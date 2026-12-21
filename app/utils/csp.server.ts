@@ -50,6 +50,8 @@ export function contentSecurityPolicy(pathname: string): string {
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline' ${evalGrant} blob: https://www.googletagmanager.com https://unpkg.com https://cdn.jsdelivr.net https://giscus.app`,
     "worker-src 'self' blob:",
+    // giscus' script also links https://giscus.app/default.css, which stays
+    // blocked: its color-scheme would undo the light frame that index.css sets.
     "style-src 'self' 'unsafe-inline'",
     ['img-src', ...self, 'data: blob: https://www.googletagmanager.com https://*.google-analytics.com'].join(' '),
     "font-src 'self'",

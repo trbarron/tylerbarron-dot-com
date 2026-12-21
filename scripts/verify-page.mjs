@@ -7,6 +7,7 @@
  *
  *   npm run verify -- --route /pizza-rating
  *   npm run verify -- --route / --route /writing --widths 1280,390
+ *   npm run verify -- --route all                            (every page and post, on a scratch Redis)
  *   npm run verify -- --route /chesser-guesser --click "text=Start" --wait "[data-board]"
  *   npm run verify -- --route /blunder-watch --env-file ../other/.env   (pages that read Redis)
  *
@@ -18,7 +19,7 @@
  * Journeys and how to drive each feature: .claude/skills/verify-page/features/.
  *
  * Options
- *   --route <path>        page to check (repeatable; default /)
+ *   --route <path>        page to check (repeatable; default /; `all` is every page)
  *   --widths <list>       viewport widths (default from pr-screenshots.config.json: 1280,390)
  *   --journey <name>      run a feature's journeys, or one as feature/journey (repeatable;
  *                         `all` runs every feature's).
@@ -44,6 +45,7 @@ import { startDevServer, stopDevServer } from './lib/dev-server.mjs';
 import { doctor } from './lib/doctor.mjs';
 import { listFeatures, loadFeature, runJourney, warmUp } from './lib/journeys.mjs';
 import { settle, watchPage } from './lib/page-watch.mjs';
+import { listPages } from './lib/pages.mjs';
 import { startScratchRedis, stopScratchRedis } from './lib/scratch-redis.mjs';
 import { readCaptureConfig, captureWidths, widthLabel, readyForCapture } from './lib/pr-screenshots.mjs';
 
@@ -57,7 +59,8 @@ const flags = (name) => argv.flatMap((a, i) => (a === `--${name}` ? [argv[i + 1]
 const root = path.resolve(import.meta.dirname, '..');
 const config = readCaptureConfig(root);
 const journeySpecs = flags('journey').flatMap((spec) => (spec === 'all' ? listFeatures(root) : [spec]));
-const routes = flags('route').length ? flags('route') : journeySpecs.length ? [] : ['/'];
+const allPages = flags('route').includes('all');
+const routes = allPages ? listPages(root) : flags('route').length ? flags('route') : journeySpecs.length ? [] : ['/'];
 const widths = captureWidths(flag('widths', config.widths ?? [1280, 390]));
 const clicks = flags('click');
 const waitFor = flag('wait', config.readySelector);
@@ -136,10 +139,12 @@ if (argv.includes('--doctor')) {
 
 const features = [];
 for (const spec of journeySpecs) features.push(await loadFeature(root, spec));
-const needsRedis = features.some((f) => f.redis);
+const needsRedis = allPages || features.some((f) => f.redis);
 if (needsRedis) {
   if (argv.includes('--reuse-server'))
-    throw new Error('Journeys that write data start their own dev server on a scratch Redis; drop --reuse-server.');
+    throw new Error(
+      'Journeys that write data, and --route all, start their own dev server on a scratch Redis; drop --reuse-server.',
+    );
   // A port of its own, so a dev server you already run on the usual one doesn't block this.
   if (!flag('local')) local = 'http://localhost:5199';
 }
@@ -185,7 +190,10 @@ try {
   for (const route of routes) {
     report.push({ route, check: 'server render', problems: await checkServerRender(route) });
     for (const width of widths) {
-      const { problems, screenshot } = await checkInBrowser(browser, route, width);
+      let { problems, screenshot } = await checkInBrowser(browser, route, width);
+      // Vite re-bundled mid-load, on finding a dependency no earlier page used. That's the dev server, not the page.
+      if (problems.some((p) => p.includes('Outdated Optimize Dep')))
+        ({ problems, screenshot } = await checkInBrowser(browser, route, width));
       report.push({ route, check: `browser ${widthLabel(width)}`, problems, screenshot });
     }
   }

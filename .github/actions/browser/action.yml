@@ -1,0 +1,32 @@
+name: Set up a browser
+description: Node dependencies, Playwright's Chromium and redis-server, for checks that drive the site (Ubuntu 24.04).
+inputs:
+  full-chromium:
+    description: Install the full browser (Bombadil needs it), not only the headless shell
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: ⎔ Setup node + deps
+      uses: ./.github/actions/setup
+
+    - name: 🔑 Playwright version
+      id: pw
+      shell: bash
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: 🗄 Browser cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ inputs.full-chromium == 'true' && 'full' || 'shell' }}-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+    # The checks start their own redis-server on a free port; stop the
+    # service the package starts so nothing else answers.
+    - name: 📥 Chromium and redis-server
+      shell: bash
+      run: |
+        npx playwright install --with-deps ${{ inputs.full-chromium != 'true' && '--only-shell' || '' }} chromium
+        sudo apt-get install -y --no-install-recommends redis-server
+        sudo systemctl stop redis-server || true

@@ -36,8 +36,9 @@ function useGiscusThread(containerRef: RefObject<HTMLDivElement | null>, term: s
     script.src = GISCUS_SCRIPT;
     script.async = true;
     script.crossOrigin = 'anonymous';
-    // Custom brutalist theme served same-origin (works in dev + prod).
-    const theme = `${window.location.origin}/giscus-theme.css`;
+    // Custom brutalist theme, which the frame fetches from this site. Browsers
+    // don't let another site's frame fetch from localhost, so dev gets a stock theme.
+    const theme = window.location.hostname === 'localhost' ? 'light' : `${window.location.origin}/giscus-theme.css`;
     const attrs: Record<string, string> = {
       'data-repo': GISCUS_REPO,
       'data-repo-id': GISCUS_REPO_ID,

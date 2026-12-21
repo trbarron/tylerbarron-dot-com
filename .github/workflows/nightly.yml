@@ -1,0 +1,43 @@
+name: 🌙 Nightly
+
+# What a pull request can't show by the files it changes: every journey, and
+# every page and post, in a real browser. GitHub emails the owner on failure.
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0
+
+jobs:
+  journeys:
+    name: All journeys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/journeys
+        with:
+          features: all
+
+  pages:
+    name: All pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/browser
+      - name: Open every page and post at both widths
+        run: npm run verify -- --route all --out "$RUNNER_TEMP/verify-page"
+      - name: 📸 Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pages
+          path: ${{ runner.temp }}/verify-page
+          retention-days: 14

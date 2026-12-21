@@ -10,33 +10,13 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: ⎔ Setup node + deps
-      uses: ./.github/actions/setup
+    - name: 🌐 Setup browser
+      uses: ./.github/actions/browser
 
     - name: Test practice log persistence with DynamoDB Local
       if: inputs.features == 'all' || contains(inputs.features, 'opening-blitz')
       shell: bash
       run: bash scripts/test-practice-log.sh
-
-    - name: 🔑 Playwright version
-      id: pw
-      shell: bash
-      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-
-    - name: 🗄 Browser cache
-      uses: actions/cache@v6
-      with:
-        path: ~/.cache/ms-playwright
-        key: playwright-shell-${{ runner.os }}-${{ steps.pw.outputs.version }}
-
-    # The journeys start their own redis-server on a free port; stop the
-    # service the package starts so nothing else answers.
-    - name: 📥 Chromium and redis-server
-      shell: bash
-      run: |
-        npx playwright install --with-deps --only-shell chromium
-        sudo apt-get install -y --no-install-recommends redis-server
-        sudo systemctl stop redis-server || true
 
     - name: 🧭 Run selected journeys
       env:
