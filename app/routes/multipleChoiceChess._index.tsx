@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, useCallback } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
@@ -27,9 +27,13 @@ interface AvailableGame {
  */
 function useJoinFromLink(join: (code: string) => void) {
   const onJoin = useEffectEvent(join);
+  // React's development mode runs effects twice, and the second join would find the seat taken.
+  const joined = useRef(false);
   useEffect(() => {
     const joinCode = new URLSearchParams(window.location.search).get('join');
-    if (joinCode) onJoin(joinCode);
+    if (!joinCode || joined.current) return;
+    joined.current = true;
+    onJoin(joinCode);
   }, []);
 }
 
@@ -107,7 +111,7 @@ export default function MultipleChoiceChessLobby() {
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
       <Navbar />
-      <div className="flex flex-grow flex-col items-center justify-center p-4">
+      <main className="flex flex-grow flex-col items-center justify-center p-4">
         {/* Hero card */}
         <div className="mb-6 w-full max-w-xl border-4 border-black bg-white">
           <div className="border-b-4 border-black bg-black px-8 py-6 text-white">
@@ -198,7 +202,7 @@ export default function MultipleChoiceChessLobby() {
             </div>
           </div>
         </Panel>
-      </div>
+      </main>
       <Footer />
     </div>
   );
