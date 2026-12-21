@@ -25,11 +25,26 @@ export {
   noUnhandledPromiseRejections,
 } from './shared.ts';
 
-/** Known moves for the 3 seeded cards (keyed by panel move label) so Bombadil can solve & miss cards directly. */
-const SEEDED_MOVES: Record<string, { target: [string, string]; played: [string, string] }> = {
-  '4.': { target: ['f3', 'g5'], played: ['b1', 'c3'] },
-  '3…': { target: ['g7', 'g6'], played: ['g8', 'f6'] },
-  '5.': { target: ['c2', 'c3'], played: ['h2', 'h3'] },
+/**
+ * Moves for the 3 seeded cards, by panel move label: the answer, the mistake
+ * the player made, and another legal move, which Stockfish has to grade.
+ */
+const SEEDED_MOVES: Record<string, [string, string][]> = {
+  '4.': [
+    ['f3', 'g5'],
+    ['b1', 'c3'],
+    ['d2', 'd3'],
+  ],
+  '3…': [
+    ['g7', 'g6'],
+    ['g8', 'f6'],
+    ['d8', 'e7'],
+  ],
+  '5.': [
+    ['c2', 'c3'],
+    ['h2', 'h3'],
+    ['b1', 'd2'],
+  ],
 };
 
 /** Snapshot of Marginal Maia Mentor's visible UI state. */
@@ -74,6 +89,10 @@ const md = extract((state) => {
       ? 'white'
       : null;
 
+  const rect = doc.querySelector('main cg-board')?.getBoundingClientRect();
+  const board = rect && rect.width > 0 ? { left: rect.left, top: rect.top, square: rect.width / 8 } : null;
+  const boardInView = !!rect && rect.top >= 0 && rect.bottom <= win.innerHeight;
+
   const showAnswerVisible = Array.from(doc.querySelectorAll('main button')).some((b) => text(b) === 'Show answer');
   const checkingMove = (doc.querySelector('main')?.textContent ?? '').includes('Checking your move with Stockfish');
   const deckCleared = (doc.querySelector('main')?.textContent ?? '').includes('Deck cleared');
@@ -97,6 +116,8 @@ const md = extract((state) => {
     drillTurn: (titleMatch?.[1] as 'white' | 'black' | undefined) ?? null,
     moveLabel: titleMatch?.[2] ?? null,
     boardOrientation,
+    board,
+    boardInView,
     canPlayMove: showAnswerVisible && !checkingMove && boardOrientation !== null,
     checkingMove,
     deckCleared,
@@ -161,34 +182,16 @@ const safeClicks = inFeature.filter((action) => {
   return !md.current.blockedRects.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
 });
 
-/** Click a square on Chessground by algebraic name ('f3', 'g5', ...) respecting board orientation. */
-const playBoardMove = registerCustomAction('playBoardMove', async (doc, _win, from: string, to: string) => {
-  const board = doc.querySelector('main cg-board');
-  const wrap = doc.querySelector('main .cg-wrap');
-  if (!board || !wrap) return;
-  const rect = board.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return;
-  const flipped = wrap.className.includes('orientation-black');
+/** Where a square is on screen, given which side the board is seen from. */
+const centerOf = (square: string) => {
+  const { board, boardOrientation } = md.current;
+  const [file, rank] = [square.charCodeAt(0) - 97, Number(square[1]) - 1];
+  const [column, row] = boardOrientation === 'black' ? [7 - file, rank] : [file, 7 - rank];
+  return { x: board!.left + (column + 0.5) * board!.square, y: board!.top + (row + 0.5) * board!.square };
+};
 
-  const centerOf = (sq: string) => {
-    const file = sq.charCodeAt(0) - 97; // 0..7
-    const rank = Number(sq[1]) - 1; // 0..7
-    const col = flipped ? 7 - file : file;
-    const row = flipped ? rank : 7 - rank;
-    return {
-      x: rect.left + (col + 0.5) * (rect.width / 8),
-      y: rect.top + (row + 0.5) * (rect.height / 8),
-    };
-  };
-
-  const tap = (pt: { x: number; y: number }) => {
-    const opts = { bubbles: true, cancelable: true, clientX: pt.x, clientY: pt.y, button: 0, buttons: 1 };
-    board.dispatchEvent(new MouseEvent('mousedown', opts));
-    board.dispatchEvent(new MouseEvent('mouseup', { ...opts, buttons: 0 }));
-  };
-
-  tap(centerOf(from));
-  tap(centerOf(to));
+const showBoard = registerCustomAction('showBoard', async (doc) => {
+  doc.querySelector('main cg-board')?.scrollIntoView({ block: 'center' });
 });
 
 const openFavoriteDeck = registerCustomAction('openFavoriteDeck', async (doc) => {
@@ -197,11 +200,14 @@ const openFavoriteDeck = registerCustomAction('openFavoriteDeck', async (doc) =>
 });
 const enterDeck = actions(() => (md.current.hasFavoriteLink ? [openFavoriteDeck()] : []));
 
+// Real drags: chessground ignores events a script dispatches.
 const drillMoves = actions(() => {
-  if (!md.current.canPlayMove || !md.current.moveLabel) return [];
-  const moves = SEEDED_MOVES[md.current.moveLabel];
-  if (!moves) return [];
-  return [playBoardMove(moves.target[0], moves.target[1]), playBoardMove(moves.played[0], moves.played[1])];
+  const { canPlayMove, moveLabel, board, boardInView } = md.current;
+  if (!canPlayMove || !moveLabel || !board) return [];
+  if (!boardInView) return [showBoard()];
+  return (SEEDED_MOVES[moveLabel] ?? []).map(([from, to]) => ({
+    MouseDrag: { from: centerOf(from), to: centerOf(to), steps: 4, delayMillis: 10 },
+  }));
 });
 
 export const maiaDrillsActions = weighted([

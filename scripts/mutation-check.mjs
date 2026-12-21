@@ -117,7 +117,7 @@ const clean = [];
 try {
   git(['worktree', 'add', '--detach', '--quiet', worktree, 'HEAD']);
   created = true;
-  const diff = execFileSync('git', ['diff', 'HEAD', '--binary'], { cwd: root });
+  const diff = execFileSync('git', ['diff', 'HEAD', '--binary'], { cwd: root, maxBuffer: 256 * 1024 * 1024 });
   if (diff.length) execFileSync('git', ['apply', '--whitespace=nowarn'], { cwd: worktree, input: diff });
   // Copy untracked (non-ignored) files so new tests, contracts and mutations run before commit.
   const untracked = git(['ls-files', '--others', '--exclude-standard']);

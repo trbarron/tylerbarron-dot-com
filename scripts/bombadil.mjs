@@ -126,6 +126,10 @@ const out = flag('out', path.join(os.tmpdir(), 'bombadil'));
 fs.mkdirSync(out, { recursive: true });
 const trace = path.join(out, `${name}.bin`);
 
+/** Ubuntu 23.10 and later refuse Chrome the user namespaces its sandbox needs. The page tested is our own dev server. */
+const userNamespaces = '/proc/sys/kernel/apparmor_restrict_unprivileged_userns';
+const noSandbox = fs.existsSync(userNamespaces) && fs.readFileSync(userNamespaces, 'utf-8').trim() === '1';
+
 let redis = null;
 let server = null;
 let tempSpec = null;
@@ -183,6 +187,7 @@ try {
     trace,
     '--output-path-overwrite',
     ...(argv.includes('--headed') ? [] : ['--headless']),
+    ...(noSandbox ? ['--no-sandbox'] : []),
     `${origin}${feature.route}`,
     specFile,
   ];
