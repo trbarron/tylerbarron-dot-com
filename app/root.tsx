@@ -16,8 +16,6 @@ import styles from './styles/index.css?url';
 import { buildMeta } from './utils/seo';
 import { usePageViews, useTrackNotFound } from './hooks/useAnalytics';
 import faviconUrl from './favicon.png';
-import DichroicBackground from './components/DichroicBackground';
-import { RetroreflectanceProvider } from './components/retroreflectance-context';
 import { buttonClass } from '~/components/Button';
 import { isBookClubPath } from '~/utils/bookClub/types';
 
@@ -207,13 +205,7 @@ export default function App() {
         {gaTrackingId && <GtagScripts gaTrackingId={gaTrackingId} sendPageView={false} />}
       </head>
       <body>
-        <RetroreflectanceProvider>
-          {/* WebGL retroreflective-fabric background effect. Opt-in from the
-              footer control, so it renders pure white until asked. */}
-          <DichroicBackground />
-
-          <Outlet />
-        </RetroreflectanceProvider>
+        <Outlet />
         <ScrollRestoration />
         <Scripts />
       </body>

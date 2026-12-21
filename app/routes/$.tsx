@@ -35,7 +35,7 @@ export default function NotFound() {
     <div className="relative z-10 flex min-h-screen flex-col">
       <Navbar />
       <main className="flex flex-grow items-center justify-center px-4 py-16">
-        <div className="w-full max-w-lg border-4 border-black bg-white/95">
+        <div className="w-full max-w-lg border-4 border-black bg-white">
           {/* Big number */}
           <div className="border-b-4 border-black px-8 pt-8 pb-6">
             <p className="font-neo text-[10rem] leading-none font-black tracking-tighter text-black select-none">404</p>

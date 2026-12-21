@@ -2,7 +2,7 @@
 
 ## Visual Theme & Atmosphere
 
-Use a utilitarian, neo-brutalist style. Set uppercase type against white fields with heavy black borders and square corners. Keep surfaces flat and shadow-free. The WebGL dichroic glass background adds iridescent color beneath the monochrome interface.
+Use a utilitarian, neo-brutalist style. Set uppercase type against white fields with heavy black borders and square corners. Keep surfaces flat and shadow-free.
 
 Keep related information close together. Use borders to distinguish groups.
 
@@ -20,7 +20,7 @@ Keep related information close together. Use borders to distinguish groups.
 
 **Graphite** (`#404040`) — Disabled button text. Legible but clearly muted.
 
-> **Color rule:** The entire UI is monochrome. Color only appears in the WebGL dichroic background layer, which is always behind everything. Never introduce a new hue into the UI layer.
+> **Color rule:** The entire UI is monochrome. Never introduce a new hue into the UI layer.
 
 ---
 
@@ -127,7 +127,7 @@ Messages about state, such as a failed load, a rejected submission or an inactiv
 - Full width by default
 
 ### Navigation (Navbar)
-- Sticky-ready, `backdrop-blur-sm`, `bg-white/90` — lets WebGL background bleed through
+- Sticky-ready, solid white background (`bg-white`)
 - Bottom border: 4px solid black
 - Branding: "BARRON WASTELAND" in `font-neo` extrabold, `tracking-tighter`
 - Nav links: standard hover inversion (white-on-black)
@@ -191,9 +191,8 @@ This system has **no box shadows**. Elevation is communicated entirely through:
 
 - **Border weight**: 4px = primary UI surface, 2px = secondary/interior, 8px = emphasis accent (blockquote)
 - **Background contrast**: `#FFFFFF` (surface) vs `#F5F5F5` (recessed) vs `#000000` (elevated/inverted)
-- **The WebGL layer**: the only source of visual depth — an iridescent dichroic glass animation rendered in a `<canvas>` behind all UI content at `z-index: 0`. The navbar and content sit above it with `z-index: 10+`.
 
-No drop shadows. No blurs on content (only `backdrop-blur-sm` on the navbar and the homepage's project cards, to keep them legible over the canvas).
+No drop shadows. No blurs on content.
 
 One exception: the homepage's project cards lift on hover with a **hard** shadow, `6px 6px 0 #111`, offset and unblurred. It reads as the card rising off the page rather than as softness.
 
@@ -217,7 +216,7 @@ One exception: the homepage's project cards lift on hover with a **hard** shadow
 - Add border-radius to any UI element — the design language is sharp
 - Introduce color into the UI layer (gradients, colored text, colored borders)
 - Use font weights below 500 for body text — thin text breaks the utilitarian feel
-- Add box shadows — depth comes from borders and the WebGL layer
+- Add box shadows — depth comes from borders and surface contrast
 - Use `transition` durations longer than `0.2s` — feedback should feel instant
 - Use italic text — the system is declarative, not conversational
 - Soften or round anything — if it feels too harsh, that's correct
@@ -237,8 +236,6 @@ One exception: the homepage's project cards lift on hover with a **hard** shadow
 **Typography scaling:** Headings scale between mobile (`text-4xl`) and desktop (`text-6xl`) using responsive Tailwind prefixes. Body text scales from 17px to 18px at `lg`.
 
 **Layout collapsing:** Single-column always. No hidden nav hamburger menus specified — if added, follow the inversion pattern (white icon on black drawer).
-
-**WebGL background:** Renders at full viewport size on all screen sizes. Performance degrades gracefully if WebGL is unavailable (falls back to white background).
 
 ---
 

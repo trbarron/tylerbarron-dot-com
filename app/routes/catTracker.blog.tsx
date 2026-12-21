@@ -3,7 +3,7 @@ import { Link, useLoaderData } from 'react-router';
 
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
-import CustomLightbox from '~/components/CustomLightbox';
+import Lightbox from '~/components/Lightbox';
 import LightboxPhoto from '~/components/LightboxPhoto';
 import { buildMeta } from '~/utils/seo';
 
@@ -108,13 +108,7 @@ export default function CatTrackerBlog() {
         </section>
       </main>
       <Footer />
-      <CustomLightbox
-        open={open}
-        close={() => setOpen(false)}
-        photos={photos}
-        currentIndex={photoIndex}
-        setCurrentIndex={setPhotoIndex}
-      />
+      <Lightbox open={open} close={() => setOpen(false)} slides={photos} index={photoIndex} />
     </div>
   );
 }

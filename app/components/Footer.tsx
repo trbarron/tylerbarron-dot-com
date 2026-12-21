@@ -1,5 +1,3 @@
-import RetroreflectanceTrigger from '~/components/RetroreflectanceTrigger';
-
 // Semantic version from package.json, with the build's short commit hash appended.
 const appVersion = `v${__APP_VERSION__}${__GIT_COMMIT__ ? ` · ${__GIT_COMMIT__}` : ''}`;
 
@@ -28,7 +26,7 @@ const LINKS = [
 
 export default function Footer() {
   return (
-    <footer className="font-neo relative z-10 border-t-4 border-black bg-white/90 px-4 py-8 text-center text-black backdrop-blur-sm">
+    <footer className="font-neo relative z-10 border-t-4 border-black bg-white px-4 py-8 text-center text-black">
       <div className="pb-4 text-sm font-semibold tracking-wide">version: {appVersion}</div>
 
       <ul className="m-0 flex list-none items-center justify-center gap-4 p-0">
@@ -47,8 +45,6 @@ export default function Footer() {
           </li>
         ))}
       </ul>
-
-      <RetroreflectanceTrigger />
     </footer>
   );
 }

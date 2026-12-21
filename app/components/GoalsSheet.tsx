@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { buttonClass } from '~/components/Button';
-import LazyLightbox from '~/components/LazyLightbox';
+import Lightbox from '~/components/Lightbox';
 
 export type GoalStatus = 'done' | 'partial' | 'missed';
 
@@ -520,7 +520,7 @@ export function GoalsReview({
       <GoalsSeriesFooter currentHref={`/blog/${year}GoalsReview`} />
 
       {originalImage && (
-        <LazyLightbox
+        <Lightbox
           open={lightboxOpen}
           close={() => setLightboxOpen(false)}
           slides={[{ src: originalImage.src, alt: originalImage.alt }]}

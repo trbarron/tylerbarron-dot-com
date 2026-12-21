@@ -510,7 +510,7 @@ const CamelUpCupLeaderboard = () => {
           </article>
         </section>
 
-        <section className="mx-auto mb-8 max-w-4xl bg-white/95 px-6 py-8 backdrop-blur-sm lg:px-12">
+        <section className="mx-auto mb-8 max-w-4xl bg-white px-6 py-8 lg:px-12">
           <h2 className="font-neo mb-6 border-b-4 border-black pb-2 text-2xl font-extrabold tracking-tight text-black uppercase">
             Comments
           </h2>

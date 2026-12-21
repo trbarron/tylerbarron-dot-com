@@ -1,20 +1,18 @@
 import { Link, useLoaderData } from 'react-router';
-import type { ClientLoaderFunctionArgs, LinksFunction, LoaderFunctionArgs, MetaFunction } from 'react-router';
+import type { ClientLoaderFunctionArgs, LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { use, useState, type MouseEvent } from 'react';
 import katexStyles from 'katex/dist/katex.min.css?url';
 import { buildMeta, SITE_URL } from '~/utils/seo';
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
 import Giscus from '~/components/Giscus';
-import LazyLightbox from '~/components/LazyLightbox';
+import Lightbox from '~/components/Lightbox';
 import BlogCodeBlock from '~/components/BlogCodeBlock';
 import { loadPost, type MdxComponents } from '~/utils/postModules';
 
 const MDX_COMPONENTS: MdxComponents = {
   pre: BlogCodeBlock,
 };
-
-export const links: LinksFunction = () => [{ rel: 'stylesheet', href: katexStyles }];
 
 export const loader = async ({ params }: LoaderFunctionArgs) => {
   const slug = params.slug!;
@@ -157,10 +155,11 @@ export default function BlogPost() {
 
   return (
     <div className="font-neo relative z-10 flex min-h-screen flex-col">
+      {frontmatter.hasMath && <link rel="stylesheet" href={katexStyles} precedence="default" />}
       <Navbar />
       <main className="flex-grow py-8">
         <article
-          className={`mx-auto mb-8 ${containerWidth} bg-white/95 backdrop-blur-sm ${isWide ? 'px-3.5 py-6 sm:px-6 sm:py-8 lg:px-10' : 'px-5 py-6 sm:px-8 sm:py-8 lg:px-12'}`}
+          className={`mx-auto mb-8 ${containerWidth} bg-white ${isWide ? 'px-3.5 py-6 sm:px-6 sm:py-8 lg:px-10' : 'px-5 py-6 sm:px-8 sm:py-8 lg:px-12'}`}
         >
           <div className="mb-4">
             <Link
@@ -221,7 +220,7 @@ export default function BlogPost() {
         )}
 
         {commentsEnabled && (
-          <section className={`mx-auto mb-8 ${containerWidth} bg-white/95 px-5 py-8 backdrop-blur-sm sm:px-8 lg:px-12`}>
+          <section className={`mx-auto mb-8 ${containerWidth} bg-white px-5 py-8 sm:px-8 lg:px-12`}>
             <h2 className="font-neo mb-6 border-b-4 border-black pb-2 text-2xl font-extrabold tracking-tight text-black uppercase">
               Comments
             </h2>
@@ -230,7 +229,7 @@ export default function BlogPost() {
         )}
       </main>
       <Footer />
-      <LazyLightbox
+      <Lightbox
         open={zoomedImage !== null}
         close={() => setZoomedImage(null)}
         slides={zoomedImage ? [{ src: zoomedImage.src, alt: zoomedImage.alt }] : []}

@@ -22,7 +22,7 @@ const newestFirst = (a: PostListItem, b: PostListItem) => new Date(b.date).getTi
 /** Date | title | → rows that invert on hover. */
 export function PostRows({ posts }: { posts: PostListItem[] }) {
   return (
-    <ul className="bg-white/90 backdrop-blur-sm">
+    <ul className="bg-white">
       {posts.map((post) => (
         <li key={post.slug} className="border-b border-black/10 last:border-b-0">
           <Link
