@@ -323,7 +323,7 @@ function LeaderboardTable({ board, pending }: { board: Leaderboard; pending: Pen
             counts only wins, adjusted for opponent strength ·{' '}
           </>
         )}
-        updated {new Date(board.updated).toLocaleString()}
+        updated <span suppressHydrationWarning>{new Date(board.updated).toLocaleString()}</span>
       </p>
     </div>
   );
