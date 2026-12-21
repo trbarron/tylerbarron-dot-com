@@ -112,6 +112,17 @@ function rehypeLocalImageDimensions() {
   };
 }
 
+/** Whether a post body contains remark-math syntax (`$$...$$` or `$...$`). */
+export function containsMath(source) {
+  const body = source
+    .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')
+    .replace(/^(?:import|export)\s+.*$/gm, '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/\$\{[^}]*\}/g, ' ');
+  return /\$\$[\s\S]+?\$\$|\$[^\s$](?:[^$\n]*?[^\s$])?\$/.test(body);
+}
+
 /** Rough prose reading time in minutes (220 wpm, minimum 1). */
 export function estimateReadingMinutes(source) {
   const body = source
@@ -167,6 +178,9 @@ export function buildPostsIndex(dir = postsDir, publicDir = path.join(root, 'pub
       if (value instanceof Date) frontmatter[key] = value.toISOString();
     }
     frontmatter.readingMinutes = estimateReadingMinutes(source);
+    if (frontmatter.math === true || containsMath(source)) {
+      frontmatter.hasMath = true;
+    }
     // Per-post OG share card (scripts/generate-og-image.py). Only referenced
     // when the PNG exists, so meta never points at a 404.
     if (fs.existsSync(path.join(publicDir, 'images', 'og', `${slug}.png`))) {

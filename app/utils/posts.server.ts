@@ -16,6 +16,7 @@ export type Frontmatter = {
   subtitle?: string;
   logo?: string;
   readingMinutes?: number;
+  hasMath?: boolean;
 } & Record<string, unknown>;
 
 export interface PostMeta {

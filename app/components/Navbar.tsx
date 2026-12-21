@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 
 export function Navbar() {
   return (
-    <nav className="relative z-10 flex flex-wrap items-center justify-between border-b-4 border-black bg-white/90 px-4 py-6 backdrop-blur-sm">
+    <nav className="relative z-10 flex flex-wrap items-center justify-between border-b-4 border-black bg-white px-4 py-6">
       <Link
         to="/"
         className="hover:bg-accent group container mx-auto flex flex-wrap items-center justify-between px-4 no-underline hover:text-white hover:no-underline"

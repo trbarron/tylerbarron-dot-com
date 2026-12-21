@@ -29,9 +29,8 @@
  * and CSP `font-src 'self'` (app/entry.server.tsx) blocks every webfont
  * silently — widen font-src in the same change.
  *
- * Both families are SIL Open Font License, copied from their @fontsource
- * devDependencies rather than imported so the CDN serves them like any other
- * static asset. Re-copy from the packages' files/ directories to update.
+ * Both families are SIL Open Font License, copied from Fontsource so the CDN
+ * serves them like any other static asset.
  *
  * IBM Plex Mono replaced Berkeley Mono, which was a paid licence shipping as a
  * single static Regular — so every `font-mono font-bold` spot rendered as
@@ -51,14 +50,6 @@
   src: url('/fonts/ibm-plex-mono-latin-700-normal.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  src: url('/fonts/ibm-plex-mono-latin-400-italic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
   font-display: swap;
 }
 
@@ -174,15 +165,6 @@
 }
 
 @layer components {
-  .home-link {
-    @apply inline-block cursor-pointer border-2 border-black bg-white px-2 py-1 text-black;
-    transition: all 0.1s ease;
-  }
-
-  .home-link:hover {
-    @apply bg-black text-white;
-  }
-
   /* Project/article page layout primitives. Plain classes for standard
      <section>/<article>/<h1>/<h3> markup (replaces the old Article/Subarticle
      wrapper components). Change the shared card/heading look here once. */
@@ -191,7 +173,7 @@
   }
 
   .article-card {
-    @apply relative flex w-full min-w-0 flex-col overflow-x-hidden border-4 border-black bg-white/95 px-6 pb-8 break-words backdrop-blur-sm lg:mx-auto lg:max-w-4xl;
+    @apply relative flex w-full min-w-0 flex-col overflow-x-hidden border-4 border-black bg-white px-6 pb-8 break-words lg:mx-auto lg:max-w-4xl;
   }
 
   .article-header {
@@ -381,13 +363,6 @@
   /* Image styles - show in full color by default */
   img {
     transition: all 0.2s ease;
-  }
-
-  /* Exception for icons that should stay black/white */
-  .icon-bw,
-  footer img,
-  nav img {
-    filter: none !important;
   }
 
   /* Ensure text visibility in all hover states. Only where hover exists:

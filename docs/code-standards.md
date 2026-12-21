@@ -61,7 +61,7 @@ A component never calls `useEffect` or `useLayoutEffect` itself: the `local/effe
 
 The shared hooks cover the common cases: `useStoredValue` (localStorage), `usePolling`, `useNow` (a ticking clock), `useWindowEvent`, `useScrollLock`, and `usePageViews` / `useTrackNotFound` (analytics). A handler that needs the latest props inside an effect is a `useEffectEvent`, not a ref copied in an effect.
 
-What's left keeps something outside React in sync, such as a chessground board, a WebGL canvas or a request. Put it in a hook named for what it syncs (`useChessground`, `useDeck`), in the same file when only one component uses it, in the project’s `hooks/` directory when several project components use it, or in `app/hooks/` when multiple projects share it.
+What's left keeps something outside React in sync, such as a chessground board or a request. Put it in a hook named for what it syncs (`useChessground`, `useDeck`), in the same file when only one component uses it, in the project’s `hooks/` directory when several project components use it, or in `app/hooks/` when multiple projects share it.
 
 ### Export Conventions
 
@@ -179,7 +179,7 @@ Use Tailwind's responsive modifiers consistently:
 
 ### Color Palette
 
-The UI layer is strictly monochrome (see `DESIGN.md`, enforced by `npm run check:design`). Color lives in the WebGL dichroic background layer, not UI chrome:
+The UI layer is strictly monochrome (see `DESIGN.md`, enforced by `npm run check:design`):
 
 ```typescript
 // Surface & contrast tokens
@@ -202,7 +202,7 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 
 **Approved Shared Components**:
 
-1. **PhotoGallery** - Image galleries with lightbox
+1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip
 2. **Dialog** - Every modal: native `<dialog>` with Escape, backdrop close and a focus trap; `open` / `onClose` / `title` (see `DESIGN.md`)
 3. **Button** - Standardized buttons: `primary` / `secondary` / `danger` in `sm` / `md` / `lg` (see `DESIGN.md`); `buttonClass()` for button-styled links
 4. **TextField / Checkbox** - Labelled form fields (`app/components/Field.tsx`); the input's look comes from the global input rules, so don't style inputs directly
@@ -214,11 +214,11 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 **Usage Pattern**:
 ```typescript
 // app/routes/myRoute.tsx
-import PhotoGallery from '~/components/PhotoGallery';
+import Lightbox from '~/components/Lightbox';
 
 export default function MyRoute() {
-  const images = ['/image1.jpg', '/image2.jpg'];
-  return <PhotoGallery images={images} layout="grid" lightbox />;
+  const slides = [{ src: '/image1.jpg', alt: 'Photo 1' }];
+  return <Lightbox open={open} close={() => setOpen(false)} slides={slides} />;
 }
 ```
 

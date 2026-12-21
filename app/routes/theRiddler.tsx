@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import LightboxComponent from '../components/LazyLightbox';
+import LightboxComponent from '~/components/Lightbox';
 import { buildMeta } from '~/utils/seo';
 
 export function meta() {

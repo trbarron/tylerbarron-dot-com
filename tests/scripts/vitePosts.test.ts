@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { buildPostsIndex, mdxPosts, readFrontmatter } from '../../scripts/lib/vite-posts.mjs';
+import { buildPostsIndex, containsMath, mdxPosts, readFrontmatter } from '../../scripts/lib/vite-posts.mjs';
 
 describe('mdxPosts', () => {
   it('adds dimensions to local Markdown images and leaves remote images alone', async () => {
@@ -85,5 +85,17 @@ describe('buildPostsIndex', () => {
     }
     // The whole index stays small: it is what the homepage, feed and sitemap load.
     expect(JSON.stringify(index).length).toBeLessThan(slugs.length * 600);
+  });
+
+  it('flags only posts that contain math syntax', () => {
+    expect(containsMath('---\ntitle: Math\n---\n$$x^2 + 1$$')).toBe(true);
+    expect(containsMath('---\ntitle: Inline\n---\nFor $n$ students')).toBe(true);
+    expect(containsMath('---\ntitle: Price\n---\nCosts $300 and $400')).toBe(false);
+    expect(containsMath('---\ntitle: Code\n---\n```\n$x$\n```\n`$y$`')).toBe(false);
+    const index = buildPostsIndex();
+    const mathSlugs = Object.entries(index)
+      .filter(([, fm]) => (fm as Record<string, unknown>).hasMath)
+      .map(([slug]) => slug);
+    expect(mathSlugs).toEqual(['highSchoolersPuzzle']);
   });
 });

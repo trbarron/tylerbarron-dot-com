@@ -29,7 +29,7 @@ export async function loader() {
 function ProjectCard({ url, title, description }: Project) {
   return (
     // design-allow: shadow — a hard, offset, unblurred shadow: the "lift" DESIGN.md allows on interactive cards.
-    <div className="border-4 border-black bg-white/90 backdrop-blur-sm transition-transform duration-150 ease-out motion-reduce:transition-none [@media(hover:hover)]:hover:-translate-x-[3px] [@media(hover:hover)]:hover:-translate-y-[3px] [@media(hover:hover)]:hover:shadow-[6px_6px_0_0_#111]">
+    <div className="border-4 border-black bg-white transition-transform duration-150 ease-out motion-reduce:transition-none [@media(hover:hover)]:hover:-translate-x-[3px] [@media(hover:hover)]:hover:-translate-y-[3px] [@media(hover:hover)]:hover:shadow-[6px_6px_0_0_#111]">
       <Link to={url} className="block h-full p-4 no-underline hover:no-underline sm:p-5">
         <div className="font-neo text-base font-bold tracking-wide text-black uppercase sm:text-lg">{title}</div>
         <div className="font-neo mt-2 text-sm font-medium text-black opacity-75">{description}</div>
@@ -58,7 +58,7 @@ export default function Index() {
   const { posts } = useLoaderData<typeof loader>();
   return (
     <main className="font-neo relative z-10 min-h-screen">
-      <section className="top-0 z-10 flex w-full items-center justify-center border-b-4 border-black bg-white/95 py-10 backdrop-blur-sm sm:py-14">
+      <section className="top-0 z-10 flex w-full items-center justify-center border-b-4 border-black bg-white py-10 sm:py-14">
         <div className="px-4 text-center">
           <h1 className="font-neo text-5xl font-extrabold tracking-tighter text-black md:text-7xl xl:text-8xl">
             BARRON WASTELAND

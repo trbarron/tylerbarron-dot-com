@@ -38,7 +38,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      external: ['@react-router/node', 'remix-utils/client-only'],
+      external: ['@react-router/node'],
     },
   },
 });
