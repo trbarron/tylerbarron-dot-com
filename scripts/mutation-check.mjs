@@ -68,12 +68,17 @@ for (const signal of ['SIGINT', 'SIGTERM'])
  * for any other checker (only those exit codes count as caught; any other
  * failure is an error, not a catch). Returns whether it passed, and its output.
  */
-function runCheck(check) {
+function runCheck(check, { mutated = false } = {}) {
   const report = path.join(worktree, 'mutation-result.json');
   const vitest = typeof check === 'string';
   if (vitest) fs.rmSync(report, { force: true });
   const [cmd, ...args] = vitest
-    ? ['npx', 'vitest', 'run', check, '--reporter=json', '--outputFile', report]
+    ? [
+        'npx',
+        ...['vitest', 'run', check, '--reporter=json', '--outputFile', report],
+        // One failure catches a mutation; without this, one that hangs every test waits for them all.
+        ...(mutated ? ['--bail=1'] : []),
+      ]
     : check.command;
   const result = spawnSync(cmd, args, {
     cwd: worktree,
@@ -173,7 +178,7 @@ try {
       }
       fs.writeFileSync(target, original.replace(m.from, m.to));
       try {
-        const { passed, caught, status, output } = runCheck(spec.check);
+        const { passed, caught, status, output } = runCheck(spec.check, { mutated: true });
         if (passed) {
           console.log(`  ✗ ${m.name} SURVIVED: the check passes when "${m.promise}" is broken`);
           failures++;
