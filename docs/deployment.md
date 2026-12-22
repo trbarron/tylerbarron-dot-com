@@ -99,7 +99,9 @@ a report per scenario and screenshots of failures. Reproduce locally with
 the selected features), or `--journey all` for the full suite.
 
 The Nightly workflow runs at 09:23 UTC: the full suite with screenshots of every step,
-and `npm run verify -- --route all`, which opens every page and post at both widths.
+and `npm run verify -- --route all`, which opens every page and post at both widths. It also follows every link on the live
+site (`npm run check:links`) and checks third-party APIs, CDN files and public endpoints
+against their contracts (`npm run check:live`).
 The Weekly exploration workflow runs Bombadil and its mutations on Mondays. Both can be
 dispatched manually, and neither deploys. A failure of either emails the owner.
 
@@ -315,8 +317,8 @@ checks its output for unexpected external modules. The Lambda has no separate np
 install. `arc deploy --no-hydrate` preserves the checked artifact.
 
 `@aws-sdk/client-sns` is provided by Lambda’s Node runtime. Camel Up Cup imports it
-only when notifying about a submission. The 3D viewer and lightbox also remain
-external, with dynamic imports that only run in the browser.
+only when notifying about a submission. The 3D viewer also remains external,
+with a dynamic import that only runs in the browser.
 
 `npm run test:deploy` builds the Lambda and invokes the packaged handler with
 Googlebot requests. It copies the artifact outside the repository so runtime imports

@@ -202,7 +202,7 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 
 **Approved Shared Components**:
 
-1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip
+1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip. It is the site's only image viewer; `ArticlePhoto` is the photo that opens it from a project page
 2. **Dialog** - Every modal: native `<dialog>` with Escape, backdrop close and a focus trap; `open` / `onClose` / `title` (see `DESIGN.md`)
 3. **Button** - Standardized buttons: `primary` / `secondary` / `danger` in `sm` / `md` / `lg` (see `DESIGN.md`); `buttonClass()` for button-styled links
 4. **TextField / Checkbox** - Labelled form fields (`app/components/Field.tsx`); the input's look comes from the global input rules, so don't style inputs directly
@@ -384,37 +384,8 @@ For a PR that changes how a page looks, run `npm run pr-screenshots`: it capture
 Add JSDoc comments for complex components:
 
 ```typescript
-/**
- * PhotoGallery displays a grid or masonry layout of images
- * with optional lightbox functionality.
- *
- * @example
- * ```tsx
- * <PhotoGallery
- *   images={['/img1.jpg', '/img2.jpg']}
- *   layout="grid"
- *   lightbox
- * />
- * ```
- */
-interface PhotoGalleryProps { ... }
-export default function PhotoGallery({ ... }: PhotoGalleryProps) { ... }
-```
-
-### README Updates
-
-Update component README if creating new shared component directory:
-
-```markdown
-# Components
-
-## PhotoGallery
-
-Image gallery component with grid/masonry layouts and lightbox support.
-
-**Props**: See `PhotoGallery.tsx` for full interface.
-
-**Usage**: Import from `~/components/PhotoGallery`
+/** A captioned photo in a project write-up that opens the lightbox. */
+export default function ArticlePhoto({ photo, index, onOpen, layout = 'start' }: ArticlePhotoProps) { ... }
 ```
 
 ## Migration Checklist

@@ -1,7 +1,7 @@
 name: 🌙 Nightly
 
 # What a pull request can't show by the files it changes: every journey, and
-# every page and post, in a real browser. GitHub emails the owner on failure.
+# every page and post, in a real browser; and the live site's links and data. GitHub emails the owner on failure.
 
 on:
   schedule:
@@ -41,3 +41,16 @@ jobs:
           name: pages
           path: ${{ runner.temp }}/verify-page
           retention-days: 14
+
+  live:
+    name: Live links and data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: 🔗 Follow every link on the site
+        run: npm run check:links -- --external
+      - name: 📜 Check live data against its contracts
+        if: ${{ !cancelled() }}
+        run: npm run check:live

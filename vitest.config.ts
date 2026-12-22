@@ -8,7 +8,9 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     setupFiles: ['./tests/setup.ts'],
-    include: ['tests/**/*.test.{ts,tsx}'],
+    // tests/live asks real services, so it has a command of its own: npm run check:live.
+    include: process.env.LIVE_CHECKS ? ['tests/live/*.test.ts'] : ['tests/**/*.test.{ts,tsx}'],
+    exclude: process.env.LIVE_CHECKS ? [] : ['tests/live/**'],
     // Model and property tests are seconds of pure CPU, and the files share it.
     testTimeout: 30_000,
   },
