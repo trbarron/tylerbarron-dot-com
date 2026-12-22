@@ -149,6 +149,28 @@ export default {
       });
     },
 
+    /** Midnight UTC passes during the game: it still counts for the day it was played. */
+    'over-midnight': async ({ page, step, open, expect, redis }) => {
+      await seed(redis);
+      const day = today();
+      await step('Open Blunder Watch seconds before midnight UTC', async () => {
+        // Runs on from here, so the day changes a few moves into the game.
+        await page.clock.install({ time: new Date(`${day}T23:59:54Z`) });
+        await open();
+      });
+      const score = await play(page, step, expect);
+
+      await step('Enter a username after midnight: ranked on the game’s day', async () => {
+        expect(await page.evaluate(() => new Date().toISOString().slice(0, 10))).not.toBe(day);
+        const dialog = page.getByRole('dialog', { name: 'Enter Your Username' });
+        await dialog.getByLabel('Username').fill(USERNAME);
+        await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+        await expect(dialog).toBeHidden();
+        await expectResults(page, expect, score);
+        expect(await redis.keys('blunderWatch:submission:*')).toEqual([`blunderWatch:submission:${day}:${USERNAME}`]);
+      });
+    },
+
     /** Skip the username: results are worked out in the browser and nothing is stored on the server. */
     'skip-username': async ({ page, step, open, expect, redis }) => {
       await seed(redis);

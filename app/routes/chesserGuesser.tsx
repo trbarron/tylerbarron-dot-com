@@ -100,7 +100,8 @@ export default function ChesserGuesserUnlimited() {
   const navigate = useNavigate();
   // Endless asks the loader for the next position; it is busy until that lands.
   const loadingNextPosition = useNavigation().state !== 'idle';
-  const today = getTodayDateString();
+  // Whose puzzles these are. Set on choosing Ranked, so a game begun before midnight UTC ends on its own day.
+  const [day, setDay] = useState(getTodayDateString);
 
   const [gameMode, setGameMode] = useState<GameMode>('endless');
   const [showUsernameModal, setShowUsernameModal] = useState(false);
@@ -110,7 +111,7 @@ export default function ChesserGuesserUnlimited() {
   const username = useStoredValue(STORAGE_KEYS.USERNAME) ?? '';
   const maxStreak = Number(useStoredValue(STORAGE_KEYS.MAX_STREAK) ?? 0) || 0;
   const gamesPlayedCount = Number(useStoredValue(STORAGE_KEYS.ENDLESS_COUNT) ?? 0) || 0;
-  const dailyGameState = parseDailyState(useStoredValue(STORAGE_KEYS.DAILY_STATE), today);
+  const dailyGameState = parseDailyState(useStoredValue(STORAGE_KEYS.DAILY_STATE), day);
 
   const [sliderValue, setSliderValue] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -139,11 +140,13 @@ export default function ChesserGuesserUnlimited() {
 
   const isSubmitting = gameMode === 'endless' ? loadingNextPosition : heldPuzzle !== null;
 
-  const loadDailyPuzzles = async () => {
+  const loadDailyPuzzles = async (date: string) => {
+    setDay(date);
+    setDailyPuzzles([]);
     setIsDailyLoading(true);
     setDailyError(null);
     try {
-      const response = await fetch(`/api/chesserGuesser/puzzles?date=${today}`);
+      const response = await fetch(`/api/chesserGuesser/puzzles?date=${date}`);
       if (!response.ok) throw new Error(`Failed to load daily puzzles: ${response.status}`);
       const data: DailyPuzzleSet = await response.json();
       if (!data.puzzles || data.puzzles.length !== 4) throw new Error('Invalid puzzle data received');
@@ -163,12 +166,14 @@ export default function ChesserGuesserUnlimited() {
   };
 
   // Switching modes leaves review mode, and Ranked loads the day's puzzles
-  // the first time it opens.
+  // the first time it opens each day.
   const switchMode = (mode: GameMode) => {
     setGameMode(mode);
     setIsReviewMode(false);
     setReviewPuzzleIndex(0);
-    if (mode === 'daily' && dailyPuzzles.length === 0 && !isDailyLoading) void loadDailyPuzzles();
+    const today = getTodayDateString();
+    if (mode === 'daily' && !isDailyLoading && (dailyPuzzles.length === 0 || day !== today))
+      void loadDailyPuzzles(today);
   };
 
   const handleModeChange = (newMode: GameMode) => {
@@ -264,7 +269,7 @@ export default function ChesserGuesserUnlimited() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username,
-          date: today,
+          date: day,
           puzzleIndex,
           guess: sliderValue,
           actualEval: puzzle.eval,
@@ -284,11 +289,11 @@ export default function ChesserGuesserUnlimited() {
 
       const result = await response.json();
       const isLastPuzzle = puzzleIndex === 3;
-      const day = dailyGameState ?? { username, date: today, attempts: [], totalScore: 0, completed: false };
+      const game = dailyGameState ?? { username, date: day, attempts: [], totalScore: 0, completed: false };
       saveDailyState({
-        ...day,
+        ...game,
         attempts: [
-          ...day.attempts,
+          ...game.attempts,
           { puzzleIndex, guess: sliderValue, actualEval: puzzle.eval, score, timestamp: Date.now() },
         ],
         totalScore: result.totalScore,
@@ -495,7 +500,7 @@ export default function ChesserGuesserUnlimited() {
             <div className="prose">
               <Leaderboard
                 currentUsername={username}
-                date={today}
+                date={day}
                 refreshKey={dailyGameState?.completed ? 'finished' : 'playing'}
               />
             </div>
@@ -607,7 +612,7 @@ export default function ChesserGuesserUnlimited() {
         isOpen={showLeaderboardModal}
         onClose={() => setShowLeaderboardModal(false)}
         username={username}
-        date={today}
+        date={day}
       />
     </div>
   );

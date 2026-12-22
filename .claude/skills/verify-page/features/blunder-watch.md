@@ -40,6 +40,8 @@ Both journeys seed today's game (UTC date) in the scratch Redis: scholar's mate,
 - **Skip** in the username dialog → the same results with no rank, and no `blunderWatch:submission:*` key in Redis.
 - **Reload** → "You already played today!".
 
+`over-midnight` starts the browser's clock at 23:59:54 UTC, so the day changes during the game. The submission is stored under the day the game began.
+
 ## Gotchas
 
 - The day's game is keyed by the **UTC** date (Chesser Guesser uses local time).

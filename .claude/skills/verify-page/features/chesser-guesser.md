@@ -45,6 +45,8 @@ Preconditions: baseline (`features/README.md`); `redis-server` installed; the po
 - **Close** → the page's **Daily Leaderboard** lists VERIFY_BOT, **Complete! Nice!** shows, the button reads "Daily Complete!" and is disabled.
 - **Reload, Ranked** → still "Daily Complete!", disabled.
 
+`ranked-over-midnight` moves the browser's clock past midnight UTC between puzzles 1 and 2. Both are stored under the day the game began; leaving Ranked and coming back starts the new day.
+
 ## Gotchas
 
 - The API refuses a second ranked submission from one user within 2 seconds, and the page waits 1.5 s before showing the next puzzle; the journey waits out the gap rather than retrying.

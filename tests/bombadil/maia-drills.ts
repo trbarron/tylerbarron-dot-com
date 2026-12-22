@@ -59,11 +59,15 @@ const md = extract((state) => {
   const usernameInput = doc.querySelector('main #md-username');
   const usernameVal = usernameInput instanceof HTMLInputElement ? usernameInput.value.trim() : '';
 
-  // Avoid clicking buttons that trigger live Lichess/Chess.com fetches.
+  const checkingMove = (doc.querySelector('main')?.textContent ?? '').includes('Checking your move with Stockfish');
+
+  // Avoid clicking buttons that trigger live Lichess/Chess.com fetches, and
+  // leaving a drill while a move is graded: that would hide a grade that never comes.
   const blockedRects = Array.from(doc.querySelectorAll('main button'))
     .filter((b) => {
       const label = (text(b) ?? '').toLowerCase();
       if (label === 'add new games') return true;
+      if (checkingMove && label === '← deck') return true;
       if (label === 'find my errors' && usernameVal.length > 0) return true;
       return false;
     })
@@ -94,7 +98,6 @@ const md = extract((state) => {
   const boardInView = !!rect && rect.top >= 0 && rect.bottom <= win.innerHeight;
 
   const showAnswerVisible = Array.from(doc.querySelectorAll('main button')).some((b) => text(b) === 'Show answer');
-  const checkingMove = (doc.querySelector('main')?.textContent ?? '').includes('Checking your move with Stockfish');
   const deckCleared = (doc.querySelector('main')?.textContent ?? '').includes('Deck cleared');
 
   // Deck view progress bar ("Solved ... 2 / 3").
@@ -217,6 +220,6 @@ export const maiaDrillsActions = weighted([
   [25, inputs],
   [40, wait],
   [10, scroll],
-  [2, reload],
-  [2, back],
+  [2, reload.when(() => !md.current.checkingMove)],
+  [2, back.when(() => !md.current.checkingMove)],
 ]);

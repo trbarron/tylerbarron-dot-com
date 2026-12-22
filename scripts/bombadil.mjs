@@ -149,7 +149,12 @@ let code = 1;
 try {
   redis = await startScratchRedis({ onSpawn: (child) => (redis = { process: child }) });
   await journeyModule.seed?.(redis.client);
-  const env = { ...process.env, REDIS_URL: redis.url };
+  const env = {
+    ...process.env,
+    REDIS_URL: redis.url,
+    // Two dev servers re-bundling into one cache load React twice, so runs side by side each need their own.
+    JOURNEY_VITE_CACHE: `node_modules/.vite-bombadil-${new URL(origin).port}`,
+  };
   delete env.REDIS_TLS_URL;
   server = await startDevServer({
     root,

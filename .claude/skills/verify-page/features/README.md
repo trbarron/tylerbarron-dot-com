@@ -37,9 +37,9 @@ Change the journey file and its feature file in the same commit.
 | Feature | Route | Journeys | Writes data |
 |---|---|---|---|
 | [Beyond the Book](beyond-the-book.md) | `/beyond-the-book` | `declined-game` | browser storage only |
-| [Blunder Watch](blunder-watch.md) | `/blunder-watch` | `play-and-submit`, `skip-username` | scratch Redis |
+| [Blunder Watch](blunder-watch.md) | `/blunder-watch` | `play-and-submit`, `over-midnight`, `skip-username` | scratch Redis |
 | [Book Club](book-club.md) | `/book-club` | `vote` | scratch Redis |
-| [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-day` | scratch Redis |
+| [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-over-midnight`, `ranked-day` | scratch Redis |
 | [Collaborative Checkmate](collaborative-checkmate.md) | `/collaborative-checkmate` | `full-game`, `lobby-rules` | scratch Redis |
 | [Marginal Maia Mentor](maia-drills.md) | `/marginal-maia-mentor` | `remembered-form` | scratch Redis |
 | [Multiple Choice Chess](multiple-choice-chess.md) | `/multiple-choice-chess` | `play-and-resign`, `long-think`, `lost-refetch` | scratch Redis |
