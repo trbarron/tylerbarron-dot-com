@@ -7,7 +7,7 @@
 import { always } from '@antithesishq/bombadil';
 import { isAction } from '@antithesishq/bombadil/actions';
 import { actions, extract } from '@antithesishq/bombadil/browser';
-import { clicks } from '@antithesishq/bombadil/browser/defaults/actions';
+import { back as anyBack, clicks, reload as anyReload } from '@antithesishq/bombadil/browser/defaults/actions';
 
 export {
   noConsoleErrors,
@@ -190,3 +190,17 @@ export const inFeature = clicks.filter((action) => {
 
 /** Let timers, animations, and async requests progress. */
 export const wait = actions(() => ['Wait']);
+
+/** React has taken over the server's HTML: it marks the elements it owns. */
+const hydrated = extract((state) => {
+  const main = state.document.querySelector('main');
+  return !!main && Object.keys(main).some((key) => key.startsWith('__react'));
+});
+
+/**
+ * Leave or reload only a page that has finished loading. Going back again in
+ * the first moments changes the URL under React, which reports a hydration
+ * mismatch and draws the page again; no person is that quick.
+ */
+export const back = anyBack.when(() => hydrated.current);
+export const reload = anyReload.when(() => hydrated.current);

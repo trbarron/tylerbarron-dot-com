@@ -9,8 +9,8 @@
 
 import { always, eventually } from '@antithesishq/bombadil';
 import { actions, extract, registerCustomAction, weighted } from '@antithesishq/bombadil/browser';
-import { back, inputs, reload, scroll } from '@antithesishq/bombadil/browser/defaults/actions';
-import { inFeature, wait } from './shared.ts';
+import { inputs, scroll } from '@antithesishq/bombadil/browser/defaults/actions';
+import { back, inFeature, reload, wait } from './shared.ts';
 
 // Shared page-health and UI invariants (re-exported by name so --no-scroll picks them up).
 export {

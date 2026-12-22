@@ -12,8 +12,8 @@
 import { always, eventually } from '@antithesishq/bombadil';
 import { isAction } from '@antithesishq/bombadil/actions';
 import { actions, extract, registerCustomAction, weighted } from '@antithesishq/bombadil/browser';
-import { back, inputs, reload, scroll } from '@antithesishq/bombadil/browser/defaults/actions';
-import { inFeature, wait } from './shared.ts';
+import { inputs, scroll } from '@antithesishq/bombadil/browser/defaults/actions';
+import { back, inFeature, reload, wait } from './shared.ts';
 
 // Shared page-health and UI invariants (re-exported by name so --no-scroll picks them up).
 export {
@@ -63,11 +63,12 @@ const md = extract((state) => {
 
   // Avoid clicking buttons that trigger live Lichess/Chess.com fetches, and
   // leaving a drill while a move is graded: that would hide a grade that never comes.
-  const blockedRects = Array.from(doc.querySelectorAll('main button'))
+  const blockedRects = Array.from(doc.querySelectorAll('main button, main a'))
     .filter((b) => {
       const label = (text(b) ?? '').toLowerCase();
       if (label === 'add new games') return true;
       if (checkingMove && label === '← deck') return true;
+      if (checkingMove && b instanceof HTMLAnchorElement) return true;
       if (label === 'find my errors' && usernameVal.length > 0) return true;
       return false;
     })
@@ -201,7 +202,7 @@ const openFavoriteDeck = registerCustomAction('openFavoriteDeck', async (doc) =>
   const link = doc.querySelector('main a[href*="deck="]');
   if (link instanceof HTMLAnchorElement) link.click();
 });
-const enterDeck = actions(() => (md.current.hasFavoriteLink ? [openFavoriteDeck()] : []));
+const enterDeck = actions(() => (md.current.hasFavoriteLink && !md.current.checkingMove ? [openFavoriteDeck()] : []));
 
 // Real drags: chessground ignores events a script dispatches.
 const drillMoves = actions(() => {
