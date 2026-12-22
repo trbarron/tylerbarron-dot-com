@@ -3156,7 +3156,7 @@ Today’s summary returned inside the API Gateway `body` JSON string.
   is_present: boolean
   checo_time: string // Duration formatted as `H:MM:SS`.
   tuni_time: string // Duration formatted as `H:MM:SS`.
-  cat: string // Which cat is currently present, e.g. `"Checo"`, `"Tuni"`, or empty when absent.
+  cat: string | null // Which cat is currently present, e.g. `"Checo"` or `"Tuni"`; null when neither is.
   [key: string]: unknown
 }
 ```
