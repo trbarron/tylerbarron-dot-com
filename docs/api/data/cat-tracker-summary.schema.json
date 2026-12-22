@@ -23,8 +23,11 @@
           "description": "Duration formatted as `H:MM:SS`."
         },
         "cat": {
-          "type": "string",
-          "description": "Which cat is currently present, e.g. `\"Checo\"`, `\"Tuni\"`, or empty when absent."
+          "description": "Which cat is currently present, e.g. `\"Checo\"` or `\"Tuni\"`; null when neither is.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
