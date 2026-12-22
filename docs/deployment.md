@@ -74,6 +74,10 @@ The Deploy workflow runs `scripts/ci-gates.mjs` first, to decide which of its tw
 checks a change needs. The job summary lists the selected features or explains a skip.
 The deploy waits for both.
 
+`main` has no required checks: semantic-release pushes the version commit straight to it,
+and a repository owned by a person can't exempt the GitHub Actions app from that rule. A
+pull request can be merged while red, but it won't deploy.
+
 **Formal checks** lint and model-check the multiplayer protocol specs, then run every
 mutation in `tests/mutations/` that a Vitest check must catch. They run unless every
 changed file is one the models can't depend on (posts, images, docs, components, pages).
