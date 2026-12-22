@@ -79,37 +79,3 @@ export function validateDeterminism(totalPuzzles: number = 400): boolean {
 
   return true;
 }
-
-/**
- * Cache daily puzzles in localStorage
- */
-export function cacheDailyPuzzles(puzzleSet: DailyPuzzleSet): void {
-  try {
-    localStorage.setItem('chesserGuesser:dailyPuzzles', JSON.stringify(puzzleSet));
-  } catch (e) {
-    console.warn('Failed to cache daily puzzles:', e);
-  }
-}
-
-/**
- * Get cached daily puzzles from localStorage
- */
-export function getCachedDailyPuzzles(): DailyPuzzleSet | null {
-  try {
-    const cached = localStorage.getItem('chesserGuesser:dailyPuzzles');
-    if (!cached) return null;
-
-    const puzzleSet: DailyPuzzleSet = JSON.parse(cached);
-
-    // Check if cache is for today
-    if (puzzleSet.date === getTodayDateString()) {
-      return puzzleSet;
-    }
-
-    // Cache is stale
-    return null;
-  } catch (e) {
-    console.warn('Failed to read cached daily puzzles:', e);
-    return null;
-  }
-}
