@@ -11,7 +11,10 @@ export const CatSummaryData = named(
     is_present: z.boolean(),
     checo_time: HMS,
     tuni_time: HMS,
-    cat: z.string().describe('Which cat is currently present, e.g. `"Checo"`, `"Tuni"`, or empty when absent.'),
+    cat: z
+      .string()
+      .nullable()
+      .describe('Which cat is currently present, e.g. `"Checo"` or `"Tuni"`; null when neither is.'),
   }),
   'Today’s summary returned inside the API Gateway `body` JSON string.',
 );
