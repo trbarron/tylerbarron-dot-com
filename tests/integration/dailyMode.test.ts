@@ -60,7 +60,7 @@ describe('Daily Mode Integration Tests', () => {
     vi.clearAllMocks();
     mockRedis.get.mockReset();
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2024, 0, 15, 12));
+    vi.setSystemTime(new Date(Date.UTC(2024, 0, 15, 12)));
     mockRedis.incr.mockReset().mockResolvedValue(1);
     // Default: SET NX succeeds (no duplicate)
     mockRedis.set.mockResolvedValue('OK');
@@ -285,7 +285,7 @@ describe('Daily Mode Integration Tests', () => {
       const dates = ['2024-01-15', '2024-01-16'];
 
       for (const date of dates) {
-        vi.setSystemTime(new Date(`${date}T12:00:00`));
+        vi.setSystemTime(new Date(`${date}T12:00:00Z`));
         // Different puzzles for different dates
         mockRedis.get.mockClear();
         mockRedis.get.mockResolvedValue(null);

@@ -8,7 +8,7 @@ description: Run this site in a real browser after changing it — check a page 
 Two levels, one command (`npm run verify`, `scripts/verify-page.mjs`):
 
 - **Page check** (`--route`): does the page load cleanly at desktop and phone width? Every route is listed in `docs/feature-map.md`, which names each page's parts (use those names in your report).
-- **Journey** (`--journey`): does a feature work when someone uses it? Clicks through the real path, checks what the user sees after each step and the data written, and screenshots every step. Features with journeys: `features/README.md` in this directory. CI runs affected journeys at both widths on PRs and main. The deploy waits for a pass or explicit skip. CI uploads step reports and failure screenshots. The nightly run covers all features with every screenshot. CI has no `.env`, so a journey must not depend on one.
+- **Journey** (`--journey`): does a feature work when someone uses it? Clicks through the real path, checks what the user sees after each step and the data written, and screenshots every step. Features with journeys: `features/README.md` in this directory. CI runs affected journeys at both widths on PRs and main. The deploy waits for a pass or explicit skip. CI uploads step reports and failure screenshots. The nightly run covers all features with every screenshot, and opens every page and post. CI has no `.env`, so a journey must not depend on one.
 
 Changed a page with a journey? Run its journeys. A page check alone passes on a page whose buttons do nothing.
 
@@ -32,6 +32,7 @@ The command launches what it needs and is ready only when the page answers:
 ```bash
 npm run verify -- --route /pizza-rating
 npm run verify -- --route / --route /writing                 # several pages
+npm run verify -- --route all                                # every page and post, on a scratch Redis (nightly)
 npm run verify -- --route /chesser-guesser --click "text=Start" --wait ".cg-wrap"
 npm run verify -- --journey chesser-guesser                   # every journey for a feature
 npm run verify -- --journey chesser-guesser/ranked-day        # one journey
@@ -70,7 +71,9 @@ The command stops what it started (the dev server's process group, the scratch R
 | `scripts/verify-page.mjs` | The command: flags, page checks, runs journeys, prints the report |
 | `scripts/lib/journeys.mjs` | Loads `scripts/journeys/*.mjs`; `step()`, `open()`, per-step screenshots, `report.json` |
 | `scripts/lib/page-watch.mjs` | What counts as a broken page (errors, failed requests, dialogs) |
-| `scripts/lib/scratch-redis.mjs` | Starts and stops the in-memory Redis |
+| `scripts/lib/chessboard.mjs` | `movePiece()` for journeys with a board |
+| `scripts/lib/pages.mjs` | The pages and posts `--route all` opens |
+| `scripts/lib/scratch-redis.mjs` | Starts and stops the in-memory Redis (installed, or in Docker) |
 | `scripts/lib/doctor.mjs` | The `--doctor` checks |
 | `scripts/lib/dev-server.mjs` | Starts, reuses and stops the dev server (shared with `pr-screenshots`) |
 

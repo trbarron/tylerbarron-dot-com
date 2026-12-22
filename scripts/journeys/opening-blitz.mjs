@@ -4,30 +4,10 @@
 //   npm run verify -- --journey opening-blitz/paste-and-drill
 
 import { readFile } from 'node:fs/promises';
+import { movePiece } from '../lib/chessboard.mjs';
 
 // One line, so every move the drill asks for is known: White plays e4, Nf3, Bb5.
 const PGN = '[Event "Journey"]\n\n1. e4 e5 2. Nf3 {Develop} Nc6 3. Bb5 *';
-
-/**
- * Click one square, then another: chessground's click-to-move, White at the
- * bottom. The board takes moves a moment after the opponent's reply shows (its
- * movable state is set in an effect), so the first click repeats until the
- * piece is selected.
- */
-async function move(page, expect, from, to) {
-  // chessground draws the board as one element with no accessible name.
-  const board = page.locator('cg-board');
-  await board.scrollIntoViewIfNeeded();
-  const box = await board.boundingBox();
-  const size = box.width / 8;
-  const click = (sq) =>
-    page.mouse.click(box.x + (sq.charCodeAt(0) - 97 + 0.5) * size, box.y + (8 - Number(sq[1]) + 0.5) * size);
-  await expect(async () => {
-    if ((await board.locator('square.selected').count()) === 0) await click(from);
-    await expect(board.locator('square.selected')).toHaveCount(1, { timeout: 250 });
-  }).toPass({ timeout: 5000 });
-  await click(to);
-}
 
 /** Maia weighting is on by default; journeys drill without it (it downloads ~44 MB from Hugging Face). */
 async function maiaOff(page) {
@@ -356,15 +336,15 @@ export default {
       });
 
       await step('Play the line: each book move scores and the opponent replies', async () => {
-        await move(page, expect, 'e2', 'e4');
+        await movePiece(page, 'e2', 'e4');
         await expect(strip).toHaveText(/1\.?\s*e4\s*e5/);
         await expect(page.getByText('Score 1', { exact: true })).toBeVisible();
         await expect(page.getByText("King's Pawn Game", { exact: true })).toBeVisible();
-        await move(page, expect, 'g1', 'f3');
+        await movePiece(page, 'g1', 'f3');
         await expect(page.getByText('Develop')).toBeVisible();
         await expect(strip).toHaveText(/2\.?\s*Nf3\s*Nc6/);
         await expect(page.getByText("King's Knight Opening: Normal Variation")).toBeVisible();
-        await move(page, expect, 'f1', 'b5');
+        await movePiece(page, 'f1', 'b5');
         await expect(page.getByText('Score 3', { exact: true })).toBeVisible();
         await expect(page.getByText('Ruy Lopez', { exact: true })).toBeVisible();
         await expect(page.getByText('Streak 3')).toBeVisible();
@@ -374,18 +354,18 @@ export default {
         // The next line starts from move 1 again. The miss is at move 2: a one-move
         // book's 1.e4 is left out of progress.
         await expect(strip).toHaveText('');
-        await move(page, expect, 'e2', 'e4');
+        await movePiece(page, 'e2', 'e4');
         await expect(page.getByText('Score 4', { exact: true })).toBeVisible();
         // Wait for the reply: a click while it lands becomes a premove.
         await expect(strip).toHaveText(/1\.?\s*e4\s*e5/);
-        await move(page, expect, 'd2', 'd4');
+        await movePiece(page, 'd2', 'd4');
         await expect(page.getByText('Missed — try Nf3')).toBeVisible();
         await expect(page.getByLabel('2 of 3 strikes left')).toBeVisible();
         await expect(page.getByText('Play the green move to go on.')).toBeVisible();
       });
 
       await step('Playing the shown move goes on without a point', async () => {
-        await move(page, expect, 'g1', 'f3');
+        await movePiece(page, 'g1', 'f3');
         await expect(strip).toHaveText(/2\.?\s*Nf3\s*Nc6/);
         await expect(page.getByText('Score 4', { exact: true })).toBeVisible();
       });
@@ -413,7 +393,7 @@ export default {
       await step('Practice misses: the missed position again, untimed', async () => {
         await page.getByRole('button', { name: 'Practice misses' }).click();
         await expect(page.getByText('Untimed')).toBeVisible();
-        await move(page, expect, 'g1', 'f3');
+        await movePiece(page, 'g1', 'f3');
         await expect(page.getByRole('heading', { name: 'Practice done' })).toBeVisible();
         await expect(page.getByText('1 / 1')).toBeVisible();
       });
@@ -574,20 +554,20 @@ export default {
       // The order is random: sacrifice on f7 both times, and read which board it was.
       const round = async (n) => {
         await expect(page.getByText(`Position ${n} of 2`)).toBeVisible();
-        await move(page, expect, 'c4', 'f7');
+        await movePiece(page, 'c4', 'f7');
         await expect(page.getByRole('group', { name: 'What changed?' })).toBeVisible();
         const open = /dxc3/.test(await page.locator('[aria-label="Moves"]').innerText());
         if (open) {
           await page.getByRole('button', { name: 'The d4 pawn has gone, so the queen can reach d5' }).click();
           await expect(panel.getByText('Your next move')).toBeVisible();
-          await move(page, expect, 'd1', 'd5');
+          await movePiece(page, 'd1', 'd5');
           await expect(page.getByText('Move: Bxf7+ · Right')).toBeVisible();
           await expect(page.getByText('Reason: Right ·')).toBeVisible();
           await expect(page.getByText('Next move: Qd5+ · Right')).toBeVisible();
         } else {
           await page.getByRole('button', { name: 'Unsure' }).click();
           await expect(page.getByText('Book move: e5')).toBeVisible();
-          await move(page, expect, 'c4', 'b5');
+          await movePiece(page, 'c4', 'b5');
           await expect(page.getByText('Move: Bxf7+ · Book: e5')).toBeVisible();
           await expect(page.getByText('White has given a bishop for a pawn')).toBeVisible();
           await expect(page.getByText('Next move: Bb5 · Right · Practice only')).toBeVisible();
@@ -648,7 +628,7 @@ export default {
       });
 
       await step('A move outside the book: try again, then show the move', async () => {
-        await move(page, expect, 'd2', 'd4');
+        await movePiece(page, 'd2', 'd4');
         await expect(page.getByText('d4 is outside this repertoire. Try again.')).toBeVisible();
         await page.getByRole('button', { name: 'Show move' }).click();
         await expect(page.getByText('Play Nf3')).toBeVisible();
@@ -656,9 +636,9 @@ export default {
       });
 
       await step('Finish the line with no clock', async () => {
-        await move(page, expect, 'g1', 'f3');
+        await movePiece(page, 'g1', 'f3');
         await expect(strip).toHaveText(/2\.?\s*Nf3\s*Nc6/);
-        await move(page, expect, 'f1', 'b5');
+        await movePiece(page, 'f1', 'b5');
         await expect(page.getByText('Line complete')).toBeVisible();
         // The miss, then Bb5; the reveal and the corrected Nf3 don't count.
         await expect(page.getByText('Right first time · 1 / 2')).toBeVisible();
@@ -676,9 +656,9 @@ export default {
         await page.getByRole('button', { name: 'Previous', exact: true }).click();
         await page.getByRole('button', { name: 'Retry position' }).click();
         await expect(page.getByText('Your move · 2')).toBeVisible();
-        await move(page, expect, 'g1', 'f3');
+        await movePiece(page, 'g1', 'f3');
         await expect(page.getByText('Your move · 3')).toBeVisible();
-        await move(page, expect, 'f1', 'b5');
+        await movePiece(page, 'f1', 'b5');
         await expect(page.getByText('Line complete')).toBeVisible();
         await expect(page.getByText('Right first time · 1 / 2')).toBeVisible();
       });
@@ -697,12 +677,12 @@ export default {
         await page.getByRole('button', { name: 'Review due' }).click();
         await expect(page.getByText(/Position 1 of 2/)).toBeVisible();
         await expect(page.getByText('Your move · 2')).toBeVisible();
-        await move(page, expect, 'g1', 'f3');
+        await movePiece(page, 'g1', 'f3');
         await expect(page.getByText('Position complete')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Continue line' })).toBeVisible();
         await page.getByRole('button', { name: 'Next position' }).click();
         await expect(page.getByText(/Position 2 of 2/)).toBeVisible();
-        await move(page, expect, 'f1', 'b5');
+        await movePiece(page, 'f1', 'b5');
         await page.getByRole('button', { name: 'Finish review' }).click();
         await expect(page.getByText('Due today · 0')).toBeVisible();
       });

@@ -8,14 +8,23 @@
 
 export default {
   // Caught means a property was violated (exit 2), not that the run errored.
-  check: { command: ['node', 'scripts/bombadil.mjs', 'blunder-watch', '--time-limit', '3m'], caughtExitCodes: [2] },
+  check: {
+    command: [
+      'node',
+      'scripts/bombadil.mjs',
+      'blunder-watch',
+      '--time-limit',
+      '3m',
+      '--local',
+      'http://localhost:5211',
+    ],
+    caughtExitCodes: [2],
+  },
   covers: {
     file: 'app/hooks/usePlayback.ts',
     functions: ['flagCurrentMove', 'the move timer'],
     notCovered: ['onFinish (score submission)', 'the username modal'],
   },
-  // usePlayback.ts as of the last review of the specification and these mutations.
-  syncedAt: 'd861f18',
   mutations: [
     {
       name: 'double-flag',

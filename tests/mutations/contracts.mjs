@@ -18,7 +18,13 @@ export default {
     ],
     notCovered: ['reply (covered by tests/setup.ts across tests/api/)'],
   },
-  syncedAt: 'a55542d',
+  reviewed: {
+    'app/utils/contract.server.ts': '7640c0e12078',
+    'app/utils/maiaDrills/decks.server.ts': 'e2a3a6c946e9',
+    'app/utils/blunderWatch/scoring.ts': '5da083a1225b',
+    'app/utils/mediaProfile/share.server.ts': '44738abbc33b',
+    'app/utils/bookClub/types.ts': 'dbf5950fafbe',
+  },
   mutations: [
     {
       name: 'query-keeps-empty',

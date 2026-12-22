@@ -8,9 +8,10 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     setupFiles: ['./tests/setup.ts'],
-    // Unit tests are *.test.ts; *.spec.ts under tests/visual are Playwright
-    // specs run via `npm run test:visual`, not Vitest.
-    include: ['tests/**/*.test.{ts,tsx}'],
-    exclude: ['tests/visual/**', 'node_modules/**'],
+    // tests/live asks real services, so it has a command of its own: npm run check:live.
+    include: process.env.LIVE_CHECKS ? ['tests/live/*.test.ts'] : ['tests/**/*.test.{ts,tsx}'],
+    exclude: process.env.LIVE_CHECKS ? [] : ['tests/live/**'],
+    // Model and property tests are seconds of pure CPU, and the files share it.
+    testTimeout: 30_000,
   },
 });

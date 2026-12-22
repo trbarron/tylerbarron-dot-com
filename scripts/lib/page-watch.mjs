@@ -2,8 +2,17 @@
 // verify-page.mjs: uncaught errors, console.error, failed same-origin
 // requests and alert() dialogs.
 
-// Noise from the dev toolchain, not the page.
-const IGNORED_CONSOLE = [/\[vite\]/i, /React DevTools/i, /Download the React DevTools/i];
+const IGNORED_CONSOLE = [
+  // Noise from the dev toolchain, not the page.
+  /\[vite\]/i,
+  /React DevTools/i,
+  /Download the React DevTools/i,
+  // Blocked on purpose: see style-src in app/utils/csp.server.ts.
+  /^Loading the stylesheet 'https:\/\/giscus\.app\/default\.css' violates/,
+];
+
+/** giscus answers 404 for a page nobody has commented on yet. */
+const NO_COMMENTS_YET = /^https:\/\/giscus\.app\/api\/discussions\b/;
 
 /** Start collecting problems on `page`. Returns the (live) list. */
 export function watchPage(page, origin) {
@@ -12,7 +21,12 @@ export function watchPage(page, origin) {
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
     const text = msg.text();
-    if (!IGNORED_CONSOLE.some((re) => re.test(text))) problems.push(`console.error: ${text.slice(0, 300)}`);
+    const { url } = msg.location();
+    if (IGNORED_CONSOLE.some((re) => re.test(text))) return;
+    if (/status of 404/.test(text) && NO_COMMENTS_YET.test(url)) return;
+    // Chrome's message for a failed request doesn't say which one.
+    const source = text.startsWith('Failed to load resource') ? ` ${url}` : '';
+    problems.push(`console.error: ${text.slice(0, 300)}${source}`);
   });
   page.on('response', (response) => {
     const url = new URL(response.url());

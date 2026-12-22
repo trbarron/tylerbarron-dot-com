@@ -89,7 +89,7 @@ export default function CollaborativeCheckmate() {
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
       <Navbar />
-      <div className="flex flex-grow flex-col items-center justify-center p-4">
+      <main className="flex flex-grow flex-col items-center justify-center p-4">
         <div className="mb-8 w-full max-w-xl border-4 border-black bg-white p-8">
           <h1 className="font-neo mb-6 text-center text-2xl font-bold text-black uppercase">Collaborative Checkmate</h1>
 
@@ -203,7 +203,7 @@ export default function CollaborativeCheckmate() {
             teammates have different skill levels, the format ensures your team always makes betterish moves
           </p>
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   );

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link, useLoaderData } from 'react-router';
+import { Link } from 'react-router';
 
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
 import Lightbox from '~/components/Lightbox';
-import LightboxPhoto from '~/components/LightboxPhoto';
+import ArticlePhoto from '~/components/ArticlePhoto';
 import { buildMeta } from '~/utils/seo';
 
 export function meta() {
@@ -20,16 +20,8 @@ import { getImageUrl } from '~/utils/cdn';
 const vestaboard = getImageUrl('CatTracker/vestaboardDisplay.jpg');
 const checoWorking = getImageUrl('CatTracker/checoWorking.jpg');
 const checoSetup = getImageUrl('CatTracker/checoSetup.jpg');
-export const loader = async () => {
-  // You can fetch data here if needed
-  return {
-    // Return any data you want to use in the component
-  };
-};
 
 export default function CatTrackerBlog() {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const data = useLoaderData();
   const [open, setOpen] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
 
@@ -74,7 +66,7 @@ export default function CatTrackerBlog() {
                     With a free weekend, I decided to turn this into a project to track his effort.
                   </p>
 
-                  <LightboxPhoto photo={photos[0]} index={0} onClick={openLightbox} />
+                  <ArticlePhoto photo={photos[0]} index={0} onOpen={openLightbox} layout="center" />
 
                   <p>
                     To measure Checo&apos;s presence, I built a system using a Raspberry Pi W Zero 2 and a Raspberry Pi
@@ -82,7 +74,7 @@ export default function CatTrackerBlog() {
                     and Python in Lambda functions and on the RPi.
                   </p>
 
-                  <LightboxPhoto photo={photos[1]} index={1} onClick={openLightbox} />
+                  <ArticlePhoto photo={photos[1]} index={1} onOpen={openLightbox} layout="center" />
 
                   <p>
                     The camera captures photos at ~40 second intervals, which are then processed to determine if
@@ -96,7 +88,7 @@ export default function CatTrackerBlog() {
                   </p>
                   <p>It&apos;s a fun way to keep my manager, the Checo, on task!</p>
 
-                  <LightboxPhoto photo={photos[2]} index={2} onClick={openLightbox} />
+                  <ArticlePhoto photo={photos[2]} index={2} onOpen={openLightbox} layout="center" />
 
                   <p>
                     <Link to="/cat-tracker">See the cat&apos;s current status here</Link>

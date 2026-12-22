@@ -3,11 +3,19 @@
 //   npm run verify -- --journey chesser-guesser
 //   npm run verify -- --journey chesser-guesser/ranked-day
 
-/** The date key the page and the API use (the machine's local date). */
-const today = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** The date key the page and the API use, in UTC. */
+const dateKey = (time = Date.now()) => new Date(time).toISOString().slice(0, 10);
+
+const seedPuzzles = (redis, date) =>
+  redis.set(
+    `chesserGuesser:dailyPuzzles:${date}`,
+    JSON.stringify({
+      date,
+      seed: Number(date.replaceAll('-', '')),
+      puzzles: PUZZLES.map(({ fen, eval: e }) => ({ fen, eval: e })),
+    }),
+  );
 
 // Ranked plays these instead of fetching four random positions, so every
 // score is known in advance. Score = |guess - eval| in centipawns; lower is better.
@@ -62,17 +70,7 @@ async function guess(page, expect, centipawns) {
 }
 
 /** Today's daily puzzles in Redis. Used by the Bombadil runner (scripts/bombadil.mjs) and ranked-day. */
-export const seed = (redis) => {
-  const date = today();
-  return redis.set(
-    `chesserGuesser:dailyPuzzles:${date}`,
-    JSON.stringify({
-      date,
-      seed: Number(date.replaceAll('-', '')),
-      puzzles: PUZZLES.map(({ fen, eval: e }) => ({ fen, eval: e })),
-    }),
-  );
-};
+export const seed = (redis) => seedPuzzles(redis, dateKey());
 
 export default {
   route: '/chesser-guesser',
@@ -172,18 +170,52 @@ export default {
       });
     },
 
+    /** Midnight UTC passes between two puzzles: the game finishes on the day it began. */
+    'ranked-over-midnight': async ({ page, step, open, expect, redis }) => {
+      const cg = ui(page);
+      const [yesterday, today] = [dateKey(Date.now() - DAY_MS), dateKey()];
+      await seedPuzzles(redis, yesterday);
+      await seedPuzzles(redis, today);
+
+      await step('Start Ranked seconds before midnight UTC', async () => {
+        await page.clock.setFixedTime(new Date(`${yesterday}T23:59:55Z`));
+        await open();
+        await cg.ranked.click();
+        const dialog = page.getByRole('dialog', { name: 'Enter Your Username' });
+        await dialog.getByLabel('Username').fill(USERNAME);
+        await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+        await expect(page.getByText('0/4 Completed')).toBeVisible();
+      });
+
+      await step('Puzzle 1, before midnight', async () => {
+        await expect(cg.submit).toHaveText(/^Submit/, NEXT_POSITION);
+        await guess(page, expect, GUESSES[0]);
+        await expect(page.getByText('1/4 Completed')).toBeVisible();
+      });
+
+      await step('Puzzle 2, after midnight: still the same game and day', async () => {
+        await page.clock.setFixedTime(new Date(`${today}T00:00:05Z`));
+        await expect(cg.submit).toHaveText(/^Submit/, NEXT_POSITION);
+        await guess(page, expect, GUESSES[1]);
+        await expect(page.getByText('2/4 Completed')).toBeVisible();
+        await expect(cg.stat('Total Score')).toHaveText(String(totalAfter(2)));
+        const days = (await redis.keys('chesserGuesser:submission:*')).map((key) => key.split(':')[2]);
+        expect(days).toEqual([yesterday, yesterday]);
+      });
+
+      await step('Leave Ranked and come back: today’s puzzles, from the start', async () => {
+        await expect(cg.endless).toBeEnabled();
+        await cg.endless.click();
+        await cg.ranked.click();
+        await expect(page.getByText('0/4 Completed')).toBeVisible();
+      });
+    },
+
     /** Ranked: name yourself, play the day's four puzzles (resuming after a reload), reach the leaderboard. */
     'ranked-day': async ({ page, step, open, expect, redis }) => {
       const cg = ui(page);
-      const date = today();
-      await redis.set(
-        `chesserGuesser:dailyPuzzles:${date}`,
-        JSON.stringify({
-          date,
-          seed: Number(date.replaceAll('-', '')),
-          puzzles: PUZZLES.map(({ fen, eval: e }) => ({ fen, eval: e })),
-        }),
-      );
+      const date = dateKey();
+      await seedPuzzles(redis, date);
       const submission = async (i) =>
         JSON.parse((await redis.get(`chesserGuesser:submission:${date}:${USERNAME}:${i}`)) ?? 'null');
       // The API refuses a second submission from one user within 2 seconds.

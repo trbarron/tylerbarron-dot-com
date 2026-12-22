@@ -1,6 +1,6 @@
 # Feature map
 
-Every page a visitor can open, described from their side: what the page is for, the named parts of the page (use these names when talking about it), and what it needs to show real content. Check any page with `npm run verify -- --route <path>` (see `.claude/skills/verify-page/SKILL.md`). Features with runnable user journeys are listed in `.claude/skills/verify-page/features/README.md`.
+Every page a visitor can open, described from their side: what the page is for, the named parts of the page (use these names when talking about it), and what it needs to show real content. Check any page with `npm run verify -- --route <path>`, or all of them with `--route all` (see `.claude/skills/verify-page/SKILL.md`). Features with runnable user journeys are listed in `.claude/skills/verify-page/features/README.md`.
 
 `tests/unit/featureMap.test.ts` fails when a page route in `app/routes.ts` has no section here. Add the section in the same PR as the route.
 
@@ -70,7 +70,7 @@ Guess the engine eval of a position. Journeys: `npm run verify -- --journey ches
 
 ## /collaborative-checkmate
 
-Lobby: **Username**, **Game Code**, **Private game**, create or join, **Available Games**. Data: Redis; lists open games by polling.
+Lobby: **Username**, **Game Code**, **Private game**, create or join, **Available Games**. Journeys: `npm run verify -- --journey collaborative-checkmate`. Data: Redis; lists open games by polling.
 
 ## /collaborative-checkmate/:gameId/:playerId
 
@@ -122,7 +122,7 @@ Super Smash Bros. Melee hardware and software mods, custom GameCube controllers.
 
 ## /multiple-choice-chess
 
-Lobby: create a game or **Join →** one of the **Open Games**. Data: Redis; polls open games.
+Lobby: create a game or **Join →** one of the **Open Games**. Journeys: `npm run verify -- --journey multiple-choice-chess`. Data: Redis; polls open games.
 
 ## /multiple-choice-chess/:gameId/:playerId
 

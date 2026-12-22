@@ -1,7 +1,8 @@
-import { globSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { describe, it, expect } from 'vitest';
-import { decide, unreachable } from '../../scripts/journeys-needed.mjs';
+import { parse } from 'yaml';
+import { decide, FORMAL, FORMAL_CHECK, JOURNEYS_CHECK, unreachable } from '../../scripts/ci-gates.mjs';
 
 const BEFORE = 'b'.repeat(40);
 const SHA = 'c'.repeat(40);
@@ -14,7 +15,7 @@ function fakeIo(over: Record<string, unknown> = {}) {
     mergedPr: async () => ({ number: 7, headSha: HEAD }),
     sameTree: async () => true,
     contains: async () => true,
-    journeysConclusion: async () => 'success',
+    conclusion: async () => 'success',
     ...over,
   };
 }
@@ -48,7 +49,7 @@ describe('unreachable paths', () => {
     'scripts/journeys/book-club.mjs',
     'scripts/lib/vite-posts.mjs',
     'scripts/verify-page.mjs',
-    'scripts/journeys-needed.mjs',
+    'scripts/ci-gates.mjs',
     '.github/workflows/deploy.yml',
     'app/notes.md',
   ])('runs for %s', (file) => expect(unreachable(file)).toBe(false));
@@ -89,9 +90,9 @@ describe('pushes to main', () => {
     ['a direct push of app code', { mergedPr: async () => null }],
     ['a merge whose tree differs from the PR head', { sameTree: async () => false }],
     ['a PR that was behind main', { contains: async () => false }],
-    ['a PR whose journeys failed', { journeysConclusion: async () => 'failure' }],
-    ['a PR whose journeys were skipped', { journeysConclusion: async () => 'skipped' }],
-    ['a PR with no journeys result', { journeysConclusion: async () => null }],
+    ['a PR whose journeys failed', { conclusion: async () => 'failure' }],
+    ['a PR whose journeys were skipped', { conclusion: async () => 'skipped' }],
+    ['a PR with no journeys result', { conclusion: async () => null }],
     ['a force push', { changedFiles: async () => null }],
   ])('runs for %s', async (_, over) => {
     expect((await decide(push, fakeIo(over))).run).toBe(true);
@@ -106,9 +107,12 @@ describe('pushes to main', () => {
 describe('journey selection', () => {
   it.each([
     ['app/components/GoalsSheet.tsx', ''],
-    ['.github/workflows/formal-checks.yml', ''],
-    ['app/routes/api/multipleChoiceChess/create.ts', ''],
-    ['app/utils/collaborativeCheckmate/game.server.ts', ''],
+    ['.github/workflows/weekly.yml', ''],
+    ['app/routes/api/multipleChoiceChess/create.ts', 'multiple-choice-chess'],
+    ['app/utils/collaborativeCheckmate/game.server.ts', 'collaborative-checkmate'],
+    ['app/hooks/useMultipleChoiceChessGame.ts', 'multiple-choice-chess'],
+    ['app/utils/multiplayer/openGames.server.ts', 'collaborative-checkmate multiple-choice-chess'],
+    ['app/routes/api/vampireSurvivors/scores.ts', ''],
     ['app/routes/bookClub.$pollId.tsx', 'book-club'],
     ['app/features/openingBlitz/components/DrillArena.tsx', 'opening-blitz'],
     ['app/features/openingBlitz/lib/repertoires/Black-Starter.pgn', 'opening-blitz'],
@@ -122,8 +126,14 @@ describe('journey selection', () => {
     ['scripts/test-practice-log.sh', 'beyond-the-book opening-blitz'],
     ['app/features/openingBlitz/lib/storage.ts', 'beyond-the-book opening-blitz'],
     ['app/components/BeyondTheBook/GameReview.tsx', 'beyond-the-book'],
-    ['app/components/Chessboard.tsx', 'beyond-the-book blunder-watch chesser-guesser maia-drills opening-blitz'],
-    ['app/utils/chess/stockfishPool.ts', 'beyond-the-book blunder-watch chesser-guesser maia-drills opening-blitz'],
+    [
+      'app/components/Chessboard.tsx',
+      'beyond-the-book blunder-watch chesser-guesser collaborative-checkmate maia-drills multiple-choice-chess opening-blitz',
+    ],
+    [
+      'app/utils/chess/stockfishPool.ts',
+      'beyond-the-book blunder-watch chesser-guesser collaborative-checkmate maia-drills multiple-choice-chess opening-blitz',
+    ],
     ['app/utils/bookClub/types.ts', 'all'],
     ['app/components/Button.tsx', 'all'],
     ['app/routes/bookClubNew.tsx', 'all'],
@@ -164,7 +174,7 @@ describe('waiting for the same PR tree', () => {
       const decision = await decide(
         push,
         fakeIo({
-          journeysConclusion: async () => (waits ? result : 'unfinished'),
+          conclusion: async () => (waits ? result : 'unfinished'),
           wait: async () => {
             waits++;
           },
@@ -180,7 +190,7 @@ describe('waiting for the same PR tree', () => {
     const decision = await decide(
       push,
       fakeIo({
-        journeysConclusion: async () => 'unfinished',
+        conclusion: async () => 'unfinished',
         wait: async (ms: number) => {
           elapsed += ms;
         },
@@ -188,6 +198,57 @@ describe('waiting for the same PR tree', () => {
     );
     expect(elapsed).toBe(90_000);
     expect(decision).toMatchObject({ run: true, features: 'book-club' });
+  });
+});
+
+describe('formal checks', () => {
+  const formal = (files: string[], over = {}) =>
+    decide({ eventName: 'pull_request' }, fakeIo({ changedFiles: async () => files, ...over }), FORMAL);
+
+  it.each([
+    'posts/2027Goals.mdx',
+    'public/images/og/a.png',
+    'docs/deployment.md',
+    'AGENT.md',
+    'app/components/Button.tsx',
+    'app/features/openingBlitz/components/DrillArena.tsx',
+    'app/routes/bookClub.tsx',
+    'scripts/journeys/book-club.mjs',
+    'scripts/generate-og-image.py',
+    '.github/workflows/nightly.yml',
+  ])('skips %s', async (file) => expect((await formal([file])).run).toBe(false));
+
+  it.each([
+    'app/utils/collaborativeCheckmate/rules.ts',
+    'app/routes/api/multipleChoiceChess/move.ts',
+    'app/features/openingBlitz/lib/run.ts',
+    'tests/specs/collaborative_checkmate.py',
+    'tests/integration/collaborativeCheckmateGame.test.ts',
+    'package-lock.json',
+    'scripts/mutation-check.mjs',
+    '.github/workflows/deploy.yml',
+    'something/new.ts',
+  ])('runs for %s', async (file) => expect((await formal(['posts/a.mdx', file])).run).toBe(true));
+
+  it('reuses the PR’s formal check, not its journeys', async () => {
+    const conclusion = async (_sha: string, check: string) => (check === FORMAL_CHECK ? 'success' : 'failure');
+    const io = fakeIo({ changedFiles: async () => ['app/utils/a.ts'], conclusion });
+    expect((await decide(push, io, FORMAL)).run).toBe(false);
+    expect((await decide(push, io)).run).toBe(true);
+  });
+});
+
+describe('deploy.yml', () => {
+  const workflow = parse(readFileSync('.github/workflows/deploy.yml', 'utf8'));
+
+  it('names the checks the gate looks up', () => {
+    const names = Object.values<{ name: string }>(workflow.jobs).map((job) => job.name);
+    expect(names).toEqual(expect.arrayContaining([JOURNEYS_CHECK, FORMAL_CHECK]));
+  });
+
+  it('deploys only after every other job', () => {
+    const others = Object.keys(workflow.jobs).filter((job) => job !== 'deploy');
+    expect([...workflow.jobs.deploy.needs].sort()).toEqual(others.sort());
   });
 });
 

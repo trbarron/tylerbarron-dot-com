@@ -64,7 +64,7 @@ export const loader = async () => {
     const pacing = computePacing(stored.moves.length);
     const game: BlunderWatchGame = {
       gameNumber: parseInt(stored.gameId.replace('bw-', ''), 10),
-      date: stored.date ?? today,
+      date: today, // the key it's stored under, which is what submitting looks up
       whiteElo: stored.whiteElo,
       blackElo: stored.blackElo,
       moves: stored.moves,
@@ -96,12 +96,13 @@ function getOrientation(game: BlunderWatchGame | null): 'white' | 'black' {
 
 export default function BlunderWatch() {
   const { game, error } = useLoaderData<LoaderData>();
-  const today = getTodayDateString();
+  // The game's own day, so one finished after midnight UTC still counts for the day it was played.
+  const day = game?.date ?? getTodayDateString();
 
   // Kept in localStorage; read as render input (null until hydrated).
   const isClient = useIsClient();
   const username = useStoredValue(KEYS.USERNAME) ?? '';
-  const storedResult = parseResult(useStoredValue(KEYS.LAST_RESULT), today);
+  const storedResult = parseResult(useStoredValue(KEYS.LAST_RESULT), day);
   const howToPlayDismissed = useStoredValue(KEYS.HOW_TO_PLAY_DISMISSED) !== null;
   // Only once hydrated: the server can't know, and a returning player shouldn't see it flash.
   const showHowToPlay = isClient && !howToPlayDismissed;
@@ -129,7 +130,7 @@ export default function BlunderWatch() {
       const res = await fetch('/api/blunderWatch/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: submittingAs, date: today, flags }),
+        body: JSON.stringify({ username: submittingAs, date: day, flags }),
       });
 
       if (!res.ok) {
@@ -147,7 +148,7 @@ export default function BlunderWatch() {
 
       // Persist result locally so "already played" state survives page refresh
       saveResult({
-        date: today,
+        date: day,
         score: result.totalScore,
         blundersCaught: result.blundersCaught,
         falsePositives: result.falsePositives,
@@ -203,7 +204,7 @@ export default function BlunderWatch() {
     if (!game || !result) return;
     // Persist result locally so "already played" state survives page refresh
     saveResult({
-      date: today,
+      date: day,
       score: result.totalScore,
       blundersCaught: result.blundersCaught,
       falsePositives: result.falsePositives,
@@ -474,7 +475,7 @@ export default function BlunderWatch() {
                 <h1 className="article-title">Daily Leaderboard</h1>
               </header>
               <div className="prose">
-                <Leaderboard currentUsername={username} date={today} />
+                <Leaderboard currentUsername={username} date={day} />
               </div>
             </article>
           </section>

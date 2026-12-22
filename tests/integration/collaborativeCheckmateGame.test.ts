@@ -13,7 +13,7 @@
 import Redis from 'ioredis';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getGame, joinGame, listOpenGames, playerAction } from '~/utils/collaborativeCheckmate/game.server';
-import { SELECTION_MS, type PublicGame } from '~/utils/collaborativeCheckmate/types';
+import { GamePhase, SELECTION_MS, type PublicGame } from '~/utils/collaborativeCheckmate/types';
 
 const url = process.env.TEST_REDIS_URL;
 const isLocal = Boolean(url && /^redis:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\d+)?$/.test(url));
@@ -235,6 +235,37 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     expect(await stat('black_wins')).toBe(blackWins + 1);
     const last = JSON.parse((await redis().lindex('collaborativeCheckmate:finished', 0))!);
     expect(last).toMatchObject({ id, moves: 4, sameMoves: { t1: 2, t2: 2 } });
+  });
+
+  it('ignores a stalled worker that wakes up after the game moved on to the next turn', async () => {
+    const id = await startedGame();
+    await playerAction(id, 'ann', { type: 'submit_move', move: 'e2e4' });
+    await playerAction(id, 'bo', { type: 'submit_move', move: 'a2a3' });
+    advance(SELECTION_MS + 1);
+
+    const stalledStarted = deferred<void>();
+    const stalledEval = deferred<{ type: 'cp'; value: number }>();
+    evaluate.mockImplementationOnce(() => {
+      stalledStarted.resolve();
+      return stalledEval.promise;
+    });
+    const stalled = getGame(id, 'cy');
+    await stalledStarted.promise;
+    // White keeps polling, so its seats are still held after the wait.
+    await Promise.all(['ann', 'bo'].map((p) => getGame(id, p)));
+
+    // Its lock expires, and a retry decides White's move.
+    advance(21_000);
+    await redis().del(`collaborativeCheckmate:lock:${id}`);
+    const decided = (await getGame(id, 'di'))!;
+    expect(decided).toMatchObject({ phase: GamePhase.TEAM2_SELECTION, lastMove: 'e2e4' });
+
+    // The first worker's answer is for White's turn, and it's Black's now.
+    stalledEval.resolve({ type: 'cp', value: -50 });
+    await stalled;
+    const after = (await getGame(id, 'di'))!;
+    expect(after).toMatchObject({ phase: GamePhase.TEAM2_SELECTION, lastMove: 'e2e4', fen: decided.fen });
+    expect(decisions(after)).toHaveLength(1);
   });
 
   it('keeps the retry worker’s decision lock and records finish once when a stalled worker finishes first', async () => {

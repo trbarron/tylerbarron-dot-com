@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Pages and API handlers live in `app/routes/`. For a project with its own UI, hooks and data access, follow `app/features/openingBlitz/`. Other projects still use the older layout under `app/components/`, `app/hooks/` and `app/utils/`. Keep shared code in those directories. The site uses React Router 7, React 19, TypeScript, and Vite 8. Chessground renders chessboards, D3 draws maps and charts, and yet-another-react-lightbox displays galleries.
+Pages and API handlers live in `app/routes/`. For a project with its own UI, hooks and data access, follow `app/features/openingBlitz/`. Other projects still use the older layout under `app/components/`, `app/hooks/` and `app/utils/`. Keep shared code in those directories. The site uses React Router 7, React 19, TypeScript, and Vite 8. Chessground renders chessboards, and D3 draws maps and charts.
 
 ## Check a change
 
@@ -21,11 +21,26 @@ Pages and API handlers live in `app/routes/`. For a project with its own UI, hoo
 | Lint | `npm run lint` |
 | Check formatting | `npm run format:check` |
 | Apply formatting | `npm run format` |
-| Run unit and integration tests | `npm test` |
+| Run unit tests | `npm test` |
+| Run them all, with a throwaway Redis | `npm run test:redis` |
 | Rerun tests as files change | `npm run test:watch` |
-| Run visual tests | `npm run test:visual` |
+| Open a page in a browser and check it | `npm run verify -- --route /<path>` |
+| Open every page and post | `npm run verify -- --route all` |
+| Follow every link and image on the live site | `npm run check:links` |
+| Check live APIs and files against their contracts | `npm run check:live` |
+| Click through a feature | `npm run verify -- --journey <feature>` |
+| Break the modeled code and require the tests to notice | `npm run test:mutations:fast` |
 
-Run the Playwright tests in `tests/visual/` separately from CI. After an intentional change to fonts, colors, or layout, update the snapshots with `npm run test:visual:baseline`. For screenshots on a pull request, follow the [PR screenshot guide](docs/pr-screenshots.md).
+`npm test` skips the tests that need Redis; CI runs them. Anything that starts its own Redis uses `redis-server`, or Docker when that isn't installed. Browser checks need `npx playwright install chromium` once. For screenshots on a pull request, follow the [PR screenshot guide](docs/pr-screenshots.md).
+
+| When | What runs |
+| --- | --- |
+| Every pull request | Lint, types, formatting, all tests with Redis, the packaged Lambda, journeys and mutations the change can affect |
+| Before a deploy | The same checks, or the pull request's results for the same code |
+| After a deploy | The live site, requested as a bot |
+| Nightly | Every journey, every page and post, every link, and the contracts against live data |
+| Weekly | Bombadil's random exploration and its mutations |
+
 
 ## Publish a blog post
 

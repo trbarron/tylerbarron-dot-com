@@ -86,8 +86,7 @@ describe('Daily Puzzles API', () => {
     });
 
     it("should use today's date if no date parameter provided", async () => {
-      const today = new Date();
-      const expectedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const expectedDate = new Date().toISOString().slice(0, 10);
 
       mockRedis.get.mockResolvedValue(null);
 

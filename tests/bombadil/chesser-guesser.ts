@@ -9,8 +9,8 @@
 
 import { always, eventually } from '@antithesishq/bombadil';
 import { actions, extract, registerCustomAction, weighted } from '@antithesishq/bombadil/browser';
-import { back, inputs, reload, scroll } from '@antithesishq/bombadil/browser/defaults/actions';
-import { inFeature, wait } from './shared.ts';
+import { inputs, scroll } from '@antithesishq/bombadil/browser/defaults/actions';
+import { back, inFeature, reload, wait } from './shared.ts';
 
 // Shared page-health and UI invariants (re-exported by name so --no-scroll picks them up).
 export {
@@ -56,6 +56,10 @@ const cg = extract((state) => {
   const submitBtn = Array.from(doc.querySelectorAll('main button')).find((b) =>
     /^(Submit|Loading\.\.\.|Daily Complete!)/.test(text(b) ?? ''),
   );
+  // Locked while a guess is being sent, and on screen in review mode too, unlike the submit button.
+  const modeSwitch = Array.from(doc.querySelectorAll('main button')).filter((b) =>
+    /^(Endless|Ranked)$/i.test(text(b) ?? ''),
+  );
   const submitSpans = submitBtn ? Array.from(submitBtn.querySelectorAll('span')).map(text) : [];
   const submitLabel = submitSpans[0] ?? text(submitBtn);
   const submitEval = submitSpans[1] ?? null;
@@ -89,6 +93,7 @@ const cg = extract((state) => {
     sliderValue,
     submitLabel,
     submitEval,
+    sendingGuess: modeSwitch.length > 0 && modeSwitch.every((b) => b instanceof HTMLButtonElement && b.disabled),
     submitDisabled: submitBtn instanceof HTMLButtonElement ? submitBtn.disabled : null,
     yourGuess,
     actual,
@@ -151,10 +156,10 @@ export const reviewStateConsistent = always(() => {
   return reviewTotal >= 1 && reviewIndex >= 1 && reviewIndex <= reviewTotal && !sliderVisible;
 });
 
-/** A Loading... submit state always settles within 15 seconds. */
+/** Sending a guess always finishes within 15 seconds. */
 export const submitEventuallySettles = always(() => {
-  if (cg.current.submitLabel !== 'Loading...') return true;
-  return eventually(() => cg.current.submitLabel !== 'Loading...').within(15, 'seconds');
+  if (!cg.current.sendingGuess) return true;
+  return eventually(() => !cg.current.sendingGuess).within(15, 'seconds');
 });
 
 // Actions

@@ -1,0 +1,53 @@
+name: 🔭 Weekly exploration
+
+# Bombadil wanders through each feature checking properties in every state it
+# reaches, then each mutation shows it can still tell when one is broken. Too
+# slow for a pull request. GitHub emails the owner on failure.
+
+on:
+  schedule:
+    - cron: '41 10 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0
+
+jobs:
+  bombadil:
+    name: ${{ matrix.feature }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # tests/scripts/mutationSpecs.test.ts checks this against tests/bombadil/.
+        include:
+          - feature: blunder-watch
+            mutations: blunderWatch
+          - feature: chesser-guesser
+            mutations: chesserGuesserPage
+          - feature: maia-drills
+            mutations: maiaDrillsPage
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/browser
+        with:
+          full-chromium: 'true'
+
+      - name: 🔭 Explore for 10 minutes
+        run: npm run bombadil -- ${{ matrix.feature }} --time-limit 10m --out "$RUNNER_TEMP/bombadil"
+
+      - name: 🧬 Require every mutation to be caught
+        if: ${{ !cancelled() }}
+        run: npm run test:mutations -- tests/mutations/${{ matrix.mutations }}.mjs
+
+      - name: 📼 Upload the trace
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: bombadil-${{ matrix.feature }}
+          path: ${{ runner.temp }}/bombadil
+          retention-days: 14

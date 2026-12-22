@@ -20,7 +20,10 @@ export default {
     ],
     notCovered: ['formatEval', 'analysisUrl', 'withSearchEvals'],
   },
-  syncedAt: 'a55542d',
+  reviewed: {
+    'app/utils/chess/maia/maiaEncoding.ts': 'd1254976de33',
+    'app/utils/maiaDrills/drill.ts': '699bcb1b7d2f',
+  },
   mutations: [
     {
       name: 'mirror-off-by-one',

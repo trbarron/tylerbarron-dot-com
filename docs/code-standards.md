@@ -202,7 +202,7 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 
 **Approved Shared Components**:
 
-1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip
+1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip. It is the site's only image viewer; `ArticlePhoto` is the photo that opens it from a project page
 2. **Dialog** - Every modal: native `<dialog>` with Escape, backdrop close and a focus trap; `open` / `onClose` / `title` (see `DESIGN.md`)
 3. **Button** - Standardized buttons: `primary` / `secondary` / `danger` in `sm` / `md` / `lg` (see `DESIGN.md`); `buttonClass()` for button-styled links
 4. **TextField / Checkbox** - Labelled form fields (`app/components/Field.tsx`); the input's look comes from the global input rules, so don't style inputs directly
@@ -357,56 +357,25 @@ Prettier's settings live under `prettier` in `package.json` (single quotes, 120 
 
 ## Testing Standards
 
-### Component Tests
+Pick the lightest check that can fail for the bug you're worried about:
 
-Test extracted components independently:
+| What you changed | Check it with |
+| --- | --- |
+| A rule, a calculation, a parser | A Vitest test of a pure module (`tests/utils/`) |
+| State that changes through many steps | A model test over random steps (`tests/utils/*Model.test.ts`) |
+| An API route | A route test (`tests/api/`); its responses are checked against the contract |
+| Something two requests can race on | A real-Redis test (`tests/integration/`, `npm run test:redis`) |
+| What a component renders | `renderToStaticMarkup` in Vitest (`tests/components/`) |
+| Anything with clicks, timers or two players | A journey (`scripts/journeys/`) |
+| Any page | `npm run verify -- --route /<path>` |
 
-```typescript
-// tests/components/Button.spec.ts
-import { render, screen, fireEvent } from '@testing-library/react';
-import Button from '~/components/Button';
+There is no DOM in Vitest, so a hook can't be tested there. Move its decisions into a pure module the hook applies, and test that: `useMultipleChoiceChessGame` fetches, waits and draws, while `multipleChoiceChess/session.ts` decides.
 
-test('Button renders with correct variant', () => {
-  render(<Button variant="primary">Click me</Button>);
-  const button = screen.getByRole('button');
-  expect(button).toHaveClass('bg-black', 'text-white'); // Primary variant
-});
-
-test('Button calls onClick handler', () => {
-  const handleClick = vi.fn();
-  render(<Button variant="primary" onClick={handleClick}>Click</Button>);
-  fireEvent.click(screen.getByRole('button'));
-  expect(handleClick).toHaveBeenCalledOnce();
-});
-```
-
-### Visual Regression Tests
-
-Use Playwright for screenshot-based testing:
-
-```typescript
-// tests/visual/routes.spec.ts
-import { test, expect } from '@playwright/test';
-
-test('theRiddler route matches baseline', async ({ page }) => {
-  await page.goto('/theRiddler');
-  await expect(page).toHaveScreenshot('theRiddler.png', {
-    maxDiffPixels: 100  // Allow minor rendering differences
-  });
-});
-```
+A property or model test needs mutations that show it can fail (`tests/mutations/`).
 
 ### Screenshots in PRs
 
-Regression baselines (above) are not PR screenshots. For a PR that changes how a page looks, run `npm run pr-screenshots`: it captures production against the branch and posts the comment itself. See `CLAUDE.md` for the flags.
-
-### Existing Tests
-
-**Requirement**: All existing tests must continue to pass after refactoring.
-
-```bash
-npm test  # Must pass with 100% of existing tests
-```
+For a PR that changes how a page looks, run `npm run pr-screenshots`: it captures production against the branch and posts the comment itself. See `CLAUDE.md` for the flags.
 
 ## Documentation Standards
 
@@ -415,37 +384,8 @@ npm test  # Must pass with 100% of existing tests
 Add JSDoc comments for complex components:
 
 ```typescript
-/**
- * PhotoGallery displays a grid or masonry layout of images
- * with optional lightbox functionality.
- *
- * @example
- * ```tsx
- * <PhotoGallery
- *   images={['/img1.jpg', '/img2.jpg']}
- *   layout="grid"
- *   lightbox
- * />
- * ```
- */
-interface PhotoGalleryProps { ... }
-export default function PhotoGallery({ ... }: PhotoGalleryProps) { ... }
-```
-
-### README Updates
-
-Update component README if creating new shared component directory:
-
-```markdown
-# Components
-
-## PhotoGallery
-
-Image gallery component with grid/masonry layouts and lightbox support.
-
-**Props**: See `PhotoGallery.tsx` for full interface.
-
-**Usage**: Import from `~/components/PhotoGallery`
+/** A captioned photo in a project write-up that opens the lightbox. */
+export default function ArticlePhoto({ photo, index, onOpen, layout = 'start' }: ArticlePhotoProps) { ... }
 ```
 
 ## Migration Checklist
@@ -460,7 +400,7 @@ Use this checklist when refactoring a route:
 - [ ] Update imports to use new components/hooks
 - [ ] Verify TypeScript interfaces for all props
 - [ ] Run `npm run lint` and `npm run typecheck`
-- [ ] Run visual regression test for route
+- [ ] Run `npm run verify -- --route /<path>`
 - [ ] Verify existing functionality works (manual testing)
 - [ ] Verify existing tests pass (`npm test`)
 - [ ] Update route to use Tailwind-only styling
@@ -542,7 +482,7 @@ These standards are enforced through:
 1. **ESLint**: Automated linting catches violations
 2. **TypeScript**: Type checking prevents unsafe code
 3. **Code Review**: Human verification of patterns
-4. **Visual Regression**: Screenshot tests catch layout breaks
+4. **Browser checks**: `verify` catches console errors, sideways scrolling and broken server renders
 5. **Pre-Commit Hooks**: Blocks commits that violate standards
 
 ## Questions?

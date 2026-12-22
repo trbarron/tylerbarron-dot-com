@@ -1,5 +1,5 @@
 import { useState, Suspense, lazy } from 'react';
-import { Link, useLoaderData } from 'react-router';
+import { Link, useLoaderData, useRevalidator } from 'react-router';
 
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
@@ -22,6 +22,8 @@ export function meta() {
 }
 
 const DetailedStats = lazy(() => import('~/components/DetailedStats'));
+
+const REFRESH_MS = 240_000;
 
 export const loader = async () => {
   try {
@@ -112,18 +114,9 @@ export default function ChecoLiveTracker() {
     setShowDetails(!showDetails);
   };
 
-  usePolling(async () => {
-    try {
-      await fetch('https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint');
-    } catch (error) {
-      console.error('Error polling API:', error);
-    }
-  }, 240_000);
-
-  // Now it's safe to do conditional returns after all hooks
-  if (!basicData) {
-    return <h2 className="text-4xl font-bold text-black">Error loading data</h2>;
-  }
+  // The first poll runs at once, when the loader's answer is still fresh.
+  const { revalidate } = useRevalidator();
+  usePolling(() => (Date.now() - fetchedAt > REFRESH_MS / 2 ? revalidate() : undefined), REFRESH_MS);
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col">

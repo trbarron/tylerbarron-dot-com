@@ -18,7 +18,12 @@ export default {
     ],
     notCovered: ['loadPlaces', 'loadZips', 'findBySlug'],
   },
-  syncedAt: 'a55542d',
+  reviewed: {
+    'app/utils/pizza/towns.ts': '7f72eb459ea3',
+    'app/utils/chesserGuesser/puzzleSelection.ts': '5912712766ab',
+    'app/utils/camelUpCup/validation.server.ts': '45aca97638d7',
+    'app/utils/runescapeRascals/mapViewport.ts': '53d89ac0b254',
+  },
   mutations: [
     {
       name: 'pizza-slug-keeps-accents',

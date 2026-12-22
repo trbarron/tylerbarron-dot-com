@@ -4,14 +4,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  createSeededRandom,
-  dateSeed,
-  seededShuffle,
-  seededSelect,
-  getTodayDateString,
-  testSeededRandom,
-} from '~/utils/chesserGuesser/seededRandom';
+import { createSeededRandom, dateSeed, seededShuffle, seededSelect } from '~/utils/chesserGuesser/seededRandom';
 
 describe('Seeded Random Utils', () => {
   describe('createSeededRandom', () => {
@@ -265,39 +258,6 @@ describe('Seeded Random Utils', () => {
     });
   });
 
-  describe('getTodayDateString', () => {
-    it('should return date in YYYY-MM-DD format', () => {
-      const dateString = getTodayDateString();
-
-      expect(dateString).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    });
-
-    it('should pad month and day with zeros', () => {
-      const dateString = getTodayDateString();
-      const [year, month, day] = dateString.split('-');
-
-      expect(month).toHaveLength(2);
-      expect(day).toHaveLength(2);
-    });
-
-    it('should return current date', () => {
-      const dateString = getTodayDateString();
-      const now = new Date();
-
-      const [year, month, day] = dateString.split('-');
-
-      expect(parseInt(year)).toBe(now.getFullYear());
-      expect(parseInt(month)).toBe(now.getMonth() + 1);
-      expect(parseInt(day)).toBe(now.getDate());
-    });
-  });
-
-  describe('testSeededRandom', () => {
-    it('should validate seeded random is working', () => {
-      expect(testSeededRandom()).toBe(true);
-    });
-  });
-
   describe('Integration: Date to Puzzles', () => {
     it('should produce same puzzle selection for same date', () => {
       const date = '2024-01-15';
@@ -332,9 +292,9 @@ describe('Seeded Random Utils', () => {
       expect(selected1).not.toEqual(selected2);
     });
 
-    it('should handle full year of daily puzzles without duplicates', () => {
+    it('should handle full year of daily puzzles without repeating a day', () => {
       const puzzles = Array.from({ length: 400 }, (_, i) => i);
-      const dailySelections = new Map<string, number[]>();
+      const dailySelections = new Set<string>();
 
       // Generate puzzles for 365 days
       for (let day = 1; day <= 365; day++) {
@@ -343,7 +303,7 @@ describe('Seeded Random Utils', () => {
         const rng = createSeededRandom(seed);
         const selected = seededSelect(puzzles, 4, rng);
 
-        dailySelections.set(date, selected);
+        dailySelections.add(selected.join());
       }
 
       // Check that each day has unique selection

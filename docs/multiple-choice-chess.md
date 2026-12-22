@@ -27,7 +27,7 @@ Chessground board   <── HTTP ──>   (FEN, turn, scores,      <── HTTP
                       polling        last move, choices)           polling
 ```
 
-Each player's device runs Stockfish locally only on their own turn. The server never touches the engine. Clients poll a state endpoint roughly every second while waiting for the opponent's move; polling stops while the local engine is analyzing or the player is choosing.
+Each player's device runs Stockfish locally only on their own turn. The server never touches the engine. Clients poll a state endpoint roughly every second while waiting for the opponent's move, and every ten seconds on their own turn.
 
 ---
 
@@ -185,9 +185,12 @@ The game page polls with the shared `usePolling` hook (`app/hooks/usePolling.ts`
 |---|---|
 | Waiting for a second player | `/state` every 4 s |
 | Opponent's turn | `/state` every 1.2 s |
-| Engine analyzing, choosing, game over | Off |
+| Your turn: engine analyzing, or choosing | `/state` every 10 s |
+| Sending a move, game over | Off |
 
-Polling continues while the tab is hidden, because polls are how the player shows they're still there (below). On each response, `last_updated` is compared with the last value seen; only a change updates the board, scores and history.
+Polling continues on your own turn and while the tab is hidden, because polls are how the player shows they're still there (below), and how they hear that the opponent resigned. On each response, `last_updated` is compared with the last value seen; only a change updates the board, scores and history, and an older response is ignored.
+
+What each response changes is decided in `app/utils/multipleChoiceChess/session.ts`, which is pure. `useMultipleChoiceChessGame` does the fetching, waiting and drawing.
 
 ---
 
@@ -224,20 +227,20 @@ Post-pick, the four move buttons briefly reveal their rank via color before the 
 
 Loop:
   Active player's device:
-    - Stop polling
+    - Poll every 10 s, to stay present
     - Engine analyzes locally (spinner shown, board view-only)
     - 4 buttons appear in shuffled order
     - Player picks
     - POST /move with { move, rank, choices }
     - Redis updated: new FEN, turn flipped, last_updated bumped
     - Post-pick feedback shown briefly
-    - Resume polling (now waiting for opponent)
+    - Poll every 1.2 s (now waiting for opponent)
 
   Waiting player's device:
     - Polling detects last_updated changed
     - Move animates on board
     - Opponent's choices and rank shown as color-coded feedback
-    - Stop polling, run engine for own turn
+    - Run engine for own turn
 
 Until: checkmate / stalemate / resignation → status set to "complete"
 ```
@@ -257,7 +260,7 @@ Until: checkmate / stalemate / resignation → status set to "complete"
 Because the transport is polling rather than WebSockets, there's no connection to lose:
 
 - A player who closes the tab and comes back resumes from the game URL; the state comes from Redis.
-- No reconnection logic, heartbeats, or backoff.
+- A lost response needs no recovery of its own: the next poll puts the page right.
 - Each `/state` poll records the player's `white_last_seen` / `black_last_seen`, at most every 3 s. After 45 s without the opponent polling, the page shows an "opponent inactive" banner; after 90 s the player can claim the win (`/claimWin`, which re-checks the 90 s on the server).
 
 ---
@@ -276,5 +279,8 @@ Because the transport is polling rather than WebSockets, there's no connection t
 
 - `tests/api/multipleChoiceChessLifecycle.test.ts`, `tests/api/multipleChoiceChessMove.test.ts`, `tests/api/multipleChoiceChessState.test.ts`: route validation, auth, turn order, and race `409` responses (Redis stubbed).
 - `tests/integration/multipleChoiceChessGame.test.ts`: `gameState.server.ts` and the API routes against a **real** Redis (since `JOIN_SCRIPT`, `MOVE_SCRIPT`, `RESIGN_SCRIPT`, `CLAIM_WIN_SCRIPT`, and `TOUCH_SCRIPT` are Lua scripts), including concurrent joiners, duplicate moves, double-resign, resign racing checkmate, abandonment claim racing reconnect/move, and expired-key presence touches.
-- `tests/integration/multipleChoiceChessConformance.test.ts`: spec-driven conformance suite replaying 30 deterministic ITF traces from `tests/specs/multiple_choice_chess.py` → `tests/specs/multiple_choice_chess.itf.ndjson` against the real API route handlers + real Redis (DB 2). Regenerate traces after editing the spec with `node scripts/generate-mcc-traces.mjs`. CI runs both real-Redis suites in `🧪 Vitest` (`redis:7-alpine`) and verifies spec + trace freshness in `📐 Formal Checks` (`formal-checks.yml`).
+- `tests/integration/multipleChoiceChessConformance.test.ts`: spec-driven conformance suite replaying 30 deterministic ITF traces from `tests/specs/multiple_choice_chess.py` → `tests/specs/multiple_choice_chess.itf.ndjson` against the real API route handlers + real Redis (DB 2). Regenerate traces after editing the spec with `node scripts/generate-mcc-traces.mjs`. CI runs both real-Redis suites in `🧪 Vitest` (`redis:7-alpine`), and verifies spec + trace freshness and the mutations below in `🧬 Formal checks` (`deploy.yml`).
+- `tests/utils/multipleChoiceChessSessionModel.test.ts`: one player's page against a server over a network that loses, delays and reorders answers.
+- `tests/mutations/multipleChoiceChessServer.mjs` and `multipleChoiceChessSession.mjs`: bugs those tests must catch.
+- `npm run verify -- --journey multiple-choice-chess`: two browsers play each other.
 

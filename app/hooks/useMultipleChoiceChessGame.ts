@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { useNow } from '~/hooks/useNow';
 import { usePolling } from '~/hooks/usePolling';
@@ -6,14 +6,18 @@ import { parseUci, uciArrow } from '~/utils/chess/moves';
 import { getEngine, getThinkTime, isEngineTimeoutError } from '~/utils/multipleChoiceChess/stockfishEngine';
 import type { CandidateMove } from '~/utils/multipleChoiceChess/moveParser';
 import type { PublicGameState as GameState } from '~/utils/multipleChoiceChess/gameState.server';
-import type { MoveHistoryEntry } from '~/utils/multipleChoiceChess/types';
+import {
+  choicesReady,
+  NEW_SESSION,
+  pollInterval,
+  receive,
+  refused,
+  saved,
+  submit,
+  type Session,
+} from '~/utils/multipleChoiceChess/session';
 
-export type Phase =
-  'loading_engine' | 'waiting_opponent' | 'my_thinking' | 'my_choosing' | 'submitting' | 'opp_turn' | 'game_over';
-
-const ACTIVE_POLL_INTERVAL = 1200; // opponent's turn — fast feedback
-const WAITING_POLL_INTERVAL = 4000; // pre-game lobby wait — quieter
-const MOVE_PAUSE = 800;
+const MOVE_PAUSE = 800; // let the opponent's move be seen before our choices appear
 const NOW_TICK_INTERVAL = 2000; // re-render cadence for elapsed-time displays
 
 // Random legal moves used when the engine fails. Marked rank 0 so the server
@@ -43,31 +47,22 @@ interface UseMultipleChoiceChessGameOptions {
 }
 
 export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoiceChessGameOptions) {
-  const [phase, setPhase] = useState<Phase>('loading_engine');
-  const [gameState, setGameState] = useState<GameState | null>(null);
+  const [session, setSession] = useState<Session>(NEW_SESSION);
   const [candidates, setCandidates] = useState<CandidateMove[]>([]);
   const [pickedUci, setPickedUci] = useState<string | null>(null);
   const [hoveredUci, setHoveredUci] = useState<string | null>(null);
   const [engineReady, setEngineReady] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [lastMove, setLastMove] = useState<[string, string] | undefined>(undefined);
-  const [moveHistory, setMoveHistory] = useState<MoveHistoryEntry[]>([]);
   const [viewingMoveIndex, setViewingMoveIndex] = useState<number | null>(null);
   const [modalDismissed, setModalDismissed] = useState(false);
+  const { phase, game: gameState, history: moveHistory } = session;
 
-  const myColorRef = useRef<'white' | 'black' | null>(null);
-
-  // The server says which side this player is; it never sends either player's id.
-  const getMyColor = useCallback((gs: GameState): 'white' | 'black' | null => gs.you, []);
-
-  const isMyTurn = useCallback(
-    (gs: GameState): boolean => {
-      const c = getMyColor(gs);
-      return c !== null && gs.turn === c;
-    },
-    [getMyColor],
-  );
+  // The latest session, for the engine and network callbacks that outlive a render.
+  const current = useRef<Session>(NEW_SESSION);
+  const update = useCallback((next: Session) => {
+    current.current = next;
+    setSession(next);
+  }, []);
 
   // Engine boot
   const initEngine = useCallback(() => {
@@ -103,92 +98,72 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     }
   }, [gameId, playerId]);
 
-  const runAnalysis = useCallback(async (fen: string) => {
-    setPhase('my_thinking');
-    setCandidates([]);
-    setPickedUci(null);
+  /** Offer choices for the position, unless the game has moved on or ended by the time they're ready. */
+  const analyze = useCallback(
+    async (fen: string) => {
+      setCandidates([]);
+      setPickedUci(null);
+      const offer = (moves: CandidateMove[], notice?: string) => {
+        const next = choicesReady(current.current, fen);
+        if (next === current.current) return;
+        setCandidates(moves);
+        if (notice) setError(notice);
+        update(next);
+      };
 
-    try {
-      const engine = getEngine();
-      const moves = await engine.analyze(fen, getThinkTime());
-      if (moves.length === 0) throw new Error('Engine returned no moves');
-      setCandidates(moves);
-      setPhase('my_choosing');
-      return;
-    } catch (err) {
-      if (isEngineTimeoutError(err)) {
-        try {
-          const engine = getEngine();
-          engine.terminate();
-          await engine.init();
-          const recovered = await engine.analyze(fen, getThinkTime());
-          if (recovered.length > 0) {
-            setCandidates(recovered);
-            setPhase('my_choosing');
-            setError('Engine was slow, but recovered. Please choose a move.');
-            return;
+      let unavailable = 'Engine unavailable. Showing random legal moves (unscored) so you can keep playing.';
+      try {
+        const moves = await getEngine().analyze(fen, getThinkTime());
+        if (moves.length === 0) throw new Error('Engine returned no moves');
+        return offer(moves);
+      } catch (err) {
+        if (isEngineTimeoutError(err)) {
+          unavailable = 'Engine timed out. Showing random legal moves (unscored) so you can keep playing.';
+          try {
+            const engine = getEngine();
+            engine.terminate();
+            await engine.init();
+            const recovered = await engine.analyze(fen, getThinkTime());
+            if (recovered.length > 0) return offer(recovered, 'Engine was slow, but recovered. Please choose a move.');
+          } catch {
+            // fall through to random moves
           }
-        } catch {
-          // fall through to local fallback
-        }
-
-        const fallback = fallbackMovesFromFen(fen);
-        if (fallback.length > 0) {
-          setCandidates(fallback);
-          setPhase('my_choosing');
-          setError('Engine timed out. Showing random legal moves (unscored) so you can keep playing.');
-          return;
         }
       }
 
-      setError(`Analysis error: ${err instanceof Error ? err.message : String(err)}`);
-    }
+      const moves = fallbackMovesFromFen(fen);
+      if (moves.length > 0) offer(moves, unavailable);
+      else setError('No legal moves available. The game may be over.');
+    },
+    [update],
+  );
 
-    const moves = fallbackMovesFromFen(fen);
-    if (moves.length === 0) {
-      setError('No legal moves available. The game may be over.');
-      return;
-    }
-    setCandidates(moves);
-    setPhase('my_choosing');
-    setError('Engine unavailable. Showing random legal moves (unscored) so you can keep playing.');
-  }, []);
+  /** Ask the server where the game is, and act on what's new. Returns false when it didn't answer. */
+  const sync = useCallback(
+    async (signal?: AbortSignal): Promise<boolean> => {
+      const game = await fetchState();
+      if (!game) return false;
+      if (signal?.aborted) return true;
+      const before = current.current;
+      const next = receive(before, game);
+      if (next === before) return true;
+      update(next);
+      if (next.phase === 'my_thinking' && next.lastUpdated !== before.lastUpdated)
+        setTimeout(() => void analyze(game.fen), next.history.length > before.history.length ? MOVE_PAUSE : 0);
+      return true;
+    },
+    [fetchState, update, analyze],
+  );
 
-  const submitMove = useCallback(
-    async (gs: GameState, move: CandidateMove) => {
+  const pick = useCallback(
+    async (move: CandidateMove) => {
+      const before = current.current;
+      const sending = submit(before, move);
+      if (sending === before) return;
       setPickedUci(move.uci);
       setHoveredUci(null);
-      setPhase('submitting');
-
-      const { from, to, promotion } = parseUci(move.uci);
-
-      let optimisticFen = gs.fen;
-      try {
-        const optimistic = new Chess(gs.fen);
-        optimistic.move({ from, to, promotion });
-        optimisticFen = optimistic.fen();
-        setGameState({
-          ...gs,
-          fen: optimisticFen,
-          turn: gs.turn === 'white' ? 'black' : 'white',
-        });
-        setLastMove([from, to]);
-      } catch {
-        // engine moves should be legal; fall through
-      }
-
-      setMoveHistory((prev) => [
-        ...prev,
-        {
-          color: myColorRef.current ?? gs.turn,
-          san: move.san,
-          uci: move.uci,
-          rank: move.rank,
-          fenBefore: gs.fen,
-          fenAfter: optimisticFen,
-        },
-      ]);
       setViewingMoveIndex(null);
+      update(sending);
 
       try {
         const res = await fetch('/api/multipleChoiceChess/move', {
@@ -202,151 +177,32 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
             choices: candidates.map((c) => c.uci),
           }),
         });
-
-        if (!res.ok) {
-          const data = await res.json();
-          setGameState(gs);
-          setLastMove(undefined);
-          setMoveHistory((prev) => prev.slice(0, -1));
-          throw new Error(data.error ?? 'Move rejected');
-        }
-
-        const updated = await fetchState();
-        if (updated) {
-          setGameState(updated);
-          setLastUpdated(updated.last_updated);
-          setPhase(updated.status === 'complete' ? 'game_over' : 'opp_turn');
-        }
+        if (!res.ok) throw new Error((await res.json()).error ?? 'Move rejected');
+        update(saved(current.current));
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to submit move');
         setPickedUci(null);
-        setPhase('my_choosing');
+        update(refused(current.current, before));
       }
+      // Either way the phase changed, so polling asks again at once.
     },
-    [gameId, playerId, candidates, fetchState],
+    [gameId, playerId, candidates, update],
   );
 
-  const handleOpponentMove = useCallback(
-    (gs: GameState, prevFen: string) => {
-      if (gs.last_move) {
-        const { from, to, promotion } = parseUci(gs.last_move);
-        setLastMove([from, to]);
-
-        const movedColor: 'white' | 'black' = gs.turn === 'white' ? 'black' : 'white';
-        try {
-          const chess = new Chess(prevFen);
-          const result = chess.move({ from, to, promotion });
-          setMoveHistory((prev) => [
-            ...prev,
-            {
-              color: movedColor,
-              san: result.san,
-              uci: gs.last_move,
-              rank: gs.last_move_rank,
-              fenBefore: prevFen,
-              fenAfter: gs.fen,
-            },
-          ]);
-        } catch {
-          setMoveHistory((prev) => [
-            ...prev,
-            {
-              color: movedColor,
-              san: gs.last_move,
-              uci: gs.last_move,
-              rank: gs.last_move_rank,
-              fenBefore: prevFen,
-              fenAfter: gs.fen,
-            },
-          ]);
-        }
-      }
-
-      setTimeout(() => {
-        if (gs.status === 'complete') {
-          setPhase('game_over');
-        } else {
-          void runAnalysis(gs.fen);
-        }
-      }, MOVE_PAUSE);
-    },
-    [runAnalysis],
-  );
-
-  // Poll while waiting for an opponent or their move; the phase decides the rate,
-  // and polling stops on its own once it's our turn or the game ends. Kept up
-  // while the tab is hidden: our polls are our last_seen, and an opponent can
-  // claim a win once they stop.
-  const pollInterval =
-    phase === 'opp_turn' ? ACTIVE_POLL_INTERVAL : phase === 'waiting_opponent' ? WAITING_POLL_INTERVAL : null;
-  usePolling(
-    async () => {
-      const gs = await fetchState();
-      if (!gs) return;
-
-      // Waiting → active when the opponent joins.
-      if (gs.status === 'active' && (!gameState || gameState.status === 'waiting')) {
-        setGameState(gs);
-        setLastUpdated(gs.last_updated);
-        myColorRef.current = getMyColor(gs);
-        if (isMyTurn(gs)) void runAnalysis(gs.fen);
-        else setPhase('opp_turn');
-        return;
-      }
-
-      if (gs.last_updated > lastUpdated && gs.status !== 'waiting') {
-        const prevFen = gameState?.fen ?? gs.fen;
-        setGameState(gs);
-        setLastUpdated(gs.last_updated);
-        if (gs.status === 'complete') {
-          setPhase('game_over');
-          return;
-        }
-        if (isMyTurn(gs)) handleOpponentMove(gs, prevFen);
-      }
-    },
-    pollInterval,
-    { whileHidden: true },
-  );
+  // Kept up while the tab is hidden: our polls are our last_seen, and an
+  // opponent can claim a win once they stop.
+  usePolling((signal) => sync(signal), pollInterval(phase), { whileHidden: true });
 
   // Boot once engine is ready
   useEffect(() => {
     if (!engineReady) return;
-    let cancelled = false;
-
-    void (async () => {
-      const gs = await fetchState();
-      if (cancelled) return;
-      if (!gs) {
+    const controller = new AbortController();
+    void sync(controller.signal).then((found) => {
+      if (!found && !controller.signal.aborted)
         setError('Game not found. The link may be invalid or the game expired.');
-        return;
-      }
-
-      setGameState(gs);
-      setLastUpdated(gs.last_updated);
-      myColorRef.current = getMyColor(gs);
-
-      if (gs.status === 'complete') {
-        setPhase('game_over');
-        return;
-      }
-      if (gs.status === 'waiting') {
-        setPhase('waiting_opponent');
-        return;
-      }
-
-      if (isMyTurn(gs)) {
-        void runAnalysis(gs.fen);
-      } else {
-        setPhase('opp_turn');
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engineReady]);
+    });
+    return () => controller.abort();
+  }, [engineReady, sync]);
 
   // Keyboard navigation through history
   useEffect(() => {
@@ -371,14 +227,6 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     return () => window.removeEventListener('keydown', onKey);
   }, [moveHistory.length]);
 
-  const pick = useCallback(
-    (move: CandidateMove) => {
-      if (!gameState || phase !== 'my_choosing') return;
-      void submitMove(gameState, move);
-    },
-    [gameState, phase, submitMove],
-  );
-
   // Tick `now` while the game is in a state where elapsed-time matters
   // (waiting opponent or opponent's turn) so abandonment banners update.
   const now = useNow(phase === 'opp_turn' || phase === 'waiting_opponent' ? NOW_TICK_INTERVAL : null);
@@ -395,15 +243,11 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
         const data = await res.json();
         throw new Error(data.error ?? 'Failed to claim win');
       }
-      const updated = await fetchState();
-      if (updated) {
-        setGameState(updated);
-        setPhase('game_over');
-      }
+      await sync();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to claim win');
     }
-  }, [gameState, gameId, playerId, fetchState]);
+  }, [gameState, gameId, playerId, sync]);
 
   const resign = useCallback(async () => {
     if (!gameState) return;
@@ -414,17 +258,13 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
         body: JSON.stringify({ game_id: gameId, player_id: playerId }),
       });
       if (!res.ok) throw new Error('Failed to resign');
-      const updated = await fetchState();
-      if (updated) {
-        setGameState(updated);
-        setPhase('game_over');
-      }
+      await sync();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to resign');
     }
-  }, [gameState, gameId, playerId, fetchState]);
+  }, [gameState, gameId, playerId, sync]);
 
-  const color: 'white' | 'black' = gameState ? (getMyColor(gameState) ?? 'white') : 'white';
+  const color: 'white' | 'black' = gameState?.you ?? 'white';
 
   // Opponent inactivity: null when not applicable (no opponent yet, game over,
   // or it's our turn). Otherwise ms since their last poll.
@@ -442,8 +282,13 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
       ? (moveHistory[viewingMoveIndex]?.fenAfter ?? gameState?.fen ?? 'start')
       : (gameState?.fen ?? 'start');
 
-  const viewed = viewingMoveIndex !== null ? parseUci(moveHistory[viewingMoveIndex]?.uci ?? '') : null;
-  const displayedLastMove: [string, string] | undefined = viewed ? [viewed.from, viewed.to] : lastMove;
+  // Any move heard about this visit; none is highlighted after a reload.
+  const shown = moveHistory[viewingMoveIndex ?? moveHistory.length - 1];
+  const displayedLastMove = useMemo((): [string, string] | undefined => {
+    if (!shown) return undefined;
+    const { from, to } = parseUci(shown.uci);
+    return [from, to];
+  }, [shown]);
 
   const hoverShapes = hoveredUci && viewingMoveIndex === null ? [uciArrow(hoveredUci, 'blue')] : [];
 

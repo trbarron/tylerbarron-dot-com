@@ -53,7 +53,7 @@ describe('Submit Score API', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2024, 0, 15, 12));
+    vi.setSystemTime(new Date(Date.UTC(2024, 0, 15, 12)));
     mockRedis.incr.mockResolvedValue(1);
     vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfter: 0 });
     vi.mocked(rateLimitMiddleware).mockResolvedValue(null);

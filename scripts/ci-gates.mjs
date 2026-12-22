@@ -1,29 +1,34 @@
 #!/usr/bin/env node
 /**
- * Decide whether CI has to run the 🧭 Journeys job, which is the slowest check
- * and the one the deploy waits on. Two cases skip it:
+ * Decide whether CI has to run the two slow checks the deploy waits on:
  *
- * 1. No changed file can reach a journey: blog posts, their images, docs,
- *    tests, one-off generators. The other jobs still check those (the Lambda
- *    build compiles every post).
- * 2. A push to main whose tree is exactly what a pull request's journeys
- *    already passed on: the PR's head has the same tree as the pushed commit,
- *    and it already contained main as it stood before the push, so the merge
- *    ref CI tested on the PR was that same tree too.
+ *   🧭 Journeys        the features a change can reach, in a real browser
+ *   🧬 Formal checks   protocol specs, and every mutation the tests must catch
  *
- * Anything it can't be sure of runs the journeys: a manual run, a new or
- * force-pushed branch, a GitHub API error, a file not on the list below.
+ * Two cases skip one:
  *
- * Writes `run=true|false` and space-separated `features` (or all) to $GITHUB_OUTPUT and the reason to the job summary.
- * Dependency-free. Needs the full history (checkout with fetch-depth: 0;
- * filter: blob:none is enough, since only trees are compared).
+ * 1. No changed file can affect it: blog posts, their images, docs. The other
+ *    jobs still check those (the Lambda build compiles every post).
+ * 2. A push to main whose tree is exactly what a pull request's check already
+ *    passed on: the PR's head has the same tree as the pushed commit, and it
+ *    already contained main as it stood before the push, so the merge ref CI
+ *    tested on the PR was that same tree too.
+ *
+ * Anything it can't be sure of runs them: a manual run, a new or force-pushed
+ * branch, a GitHub API error, a file neither list below knows.
+ *
+ * Writes `run=true|false` and `features` (space-separated, or all) for the
+ * journeys and `formal=true|false` to $GITHUB_OUTPUT, and the reasons to the
+ * job summary. Dependency-free. Needs the full history (checkout with
+ * fetch-depth: 0; filter: blob:none is enough, since only trees are compared).
  */
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
-/** The journeys job's `name:` in deploy.yml; its check run on a PR head is what case 2 trusts. */
+/** The jobs' `name:` in deploy.yml; their check runs on a PR head are what case 2 trusts. */
 export const JOURNEYS_CHECK = '🧭 Journeys';
+export const FORMAL_CHECK = '🧬 Formal checks';
 
 /**
  * Paths no journey loads. Journey pages are app routes served by the dev
@@ -43,18 +48,18 @@ const UNREACHABLE = [
   // Generators and checks that run outside the dev server.
   /^scripts\/og-assets\//,
   /^scripts\/(generate-og-image|generate-pizza-data|build-runescape-font)\.py$/,
-  /^scripts\/(check-og-images|check-design|check-lint-disables|check-live-site|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|bombadil|analyze-bundle|generate-cc-traces|generate-mcc-traces)\.mjs$/,
-  /^scripts\/lib\/apiDocs\.ts$/,
+  /^scripts\/(check-og-images|check-links|check-design|check-lint-disables|check-live-site|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|test-redis|bombadil|analyze-bundle|generate-cc-traces|generate-mcc-traces)\.mjs$/,
+  /^scripts\/lib\/(apiDocs\.ts|mutation-specs\.mjs)$/,
   // Blog-only component and projects with no journey or imports from journey pages.
   /^app\/routes\/(projects|chess)\.tsx$/,
   /^app\/components\/(DirectoryPage|ProjectDirectory)\.tsx$/,
   /^app\/utils\/projects\.ts$/,
   /^app\/components\/GoalsSheet\.tsx$/,
-  /^app\/components\/(CollaborativeCheckmate|MultipleChoiceChess|RunescapeRascals)\//,
-  /^app\/contracts\/(camelUpCup|catTracker|collaborativeCheckmate|mediaProfile|multipleChoiceChess|pizzaRating|runescapeRascals|vampireSurvivors)\.ts$/,
-  /^app\/(utils|routes\/api)\/(camelUpCup|collaborativeCheckmate|mediaProfile|multipleChoiceChess|runescapeRascals|vampireSurvivors)\//,
-  /^app\/routes\/(camelUpCup|collaborativeCheckmate|multipleChoiceChess|runescapeRascals|vampireSurvivors|pizzaRating)\./,
-  /^\.github\/workflows\/formal-checks\.yml$/,
+  /^app\/components\/RunescapeRascals\//,
+  /^app\/contracts\/(camelUpCup|catTracker|mediaProfile|pizzaRating|runescapeRascals|vampireSurvivors)\.ts$/,
+  /^app\/(utils|routes\/api)\/(camelUpCup|mediaProfile|runescapeRascals|vampireSurvivors)\//,
+  /^app\/routes\/(camelUpCup|runescapeRascals|vampireSurvivors|pizzaRating)\./,
+  /^\.github\/workflows\/(nightly|weekly)\.yml$/,
   // Tooling config the dev server never reads.
   /^\.husky\//,
   /^(\.prettierignore|\.gitignore|\.git-blame-ignore-revs|commitlint\.config\.js|eslint\.config\.js|vitest\.config\.ts)$/,
@@ -70,7 +75,9 @@ const owners = new Map([
   ['blunderWatch', 'blunder-watch'],
   ['bookClub', 'book-club'],
   ['chesserGuesser', 'chesser-guesser'],
+  ['collaborativeCheckmate', 'collaborative-checkmate'],
   ['maiaDrills', 'maia-drills'],
+  ['multipleChoiceChess', 'multiple-choice-chess'],
   ['openingBlitz', 'opening-blitz'],
 ]);
 
@@ -79,7 +86,16 @@ function affected(file) {
   if (file === 'app/components/ChesserGuesser/UsernameModal.tsx') return ['blunder-watch', 'chesser-guesser'];
   if (file === 'app/components/MaiaDrills/RunProgress.tsx') return ['maia-drills', 'opening-blitz'];
   if (file === 'app/components/Chessboard.tsx' || file.startsWith('app/utils/chess/'))
-    return ['beyond-the-book', 'blunder-watch', 'chesser-guesser', 'maia-drills', 'opening-blitz'];
+    return [
+      'beyond-the-book',
+      'blunder-watch',
+      'chesser-guesser',
+      'collaborative-checkmate',
+      'maia-drills',
+      'multiple-choice-chess',
+      'opening-blitz',
+    ];
+  if (file.startsWith('app/utils/multiplayer/')) return ['collaborative-checkmate', 'multiple-choice-chess'];
   // Beyond the Book reads Opening Blitz's repertoires and reuses its move pickers.
   if (
     file === practiceTest ||
@@ -96,6 +112,8 @@ function affected(file) {
   )
     return ['beyond-the-book', 'opening-blitz'];
   if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
+  if (file === 'app/hooks/useCollaborativeCheckmate.ts') return ['collaborative-checkmate'];
+  if (file === 'app/hooks/useMultipleChoiceChessGame.ts') return ['multiple-choice-chess'];
   for (const [key, feature] of owners) {
     const component = key[0].toUpperCase() + key.slice(1);
     if (
@@ -113,10 +131,39 @@ function affected(file) {
   return ['all'];
 }
 
+/**
+ * Paths the models, properties and mutations can't depend on. Everything else
+ * runs them all: they take about as long as the journeys, which run alongside,
+ * and a list of modeled files would need updating with every new suite
+ * (tests/scripts/mutationSpecs.test.ts checks this one against the suites).
+ */
+const INFORMAL = [
+  /^posts\//,
+  /^public\//,
+  /^docs\//,
+  /^infra\//,
+  /^server\//,
+  /\.(md|py|css|sh)$/,
+  /^app\/(components|styles|features\/[^/]+\/(components|hooks))\//,
+  /^app\/routes\/[^/]+$/,
+  /^app\/[^/]+$/,
+  /^tests\/(bombadil|components)\//,
+  /^scripts\/(journeys|og-assets)\//,
+  /^\.(husky|claude)\//,
+  /^\.github\/(actions\/journeys|workflows\/(nightly|weekly))\b/,
+];
+
 const run = (reason, features = 'all') => ({ run: true, reason, features });
 const skip = (reason) => ({ run: false, reason, features: '' });
 
-function byFiles(files) {
+export function formalByFiles(files) {
+  // The specs are Python, unlike anything else the checks run.
+  const relevant = files.filter((f) => f.startsWith('tests/specs/') || !INFORMAL.some((re) => re.test(f)));
+  if (relevant.length === 0) return skip(`None of the ${files.length} changed file(s) can affect a model or property.`);
+  return run(`Changed files the models or properties may use: ${relevant.slice(0, 5).join(', ')}.`);
+}
+
+function journeysByFiles(files) {
   if (files.length === 0) return skip('No files changed.');
   const reachable = files.filter((f) => !unreachable(f));
   if (reachable.length === 0) return skip(`None of the ${files.length} changed file(s) can reach a journey.`);
@@ -129,23 +176,27 @@ function byFiles(files) {
   );
 }
 
+export const JOURNEYS = { check: JOURNEYS_CHECK, byFiles: journeysByFiles };
+export const FORMAL = { check: FORMAL_CHECK, byFiles: formalByFiles };
+
 /**
- * The decision. `io` does the git and GitHub work so tests can fake it:
+ * The decision for one gate. `io` does the git and GitHub work so tests can fake it:
  *   changedFiles(from, to) → string[] | null (null: `from` isn't in the history)
  *   mergedPr(sha)          → { number, headSha } | null, the PR merged as `sha`
  *   sameTree(a, b), contains(descendant, ancestor) → boolean
- *   journeysConclusion(sha) → the latest Journeys check conclusion on `sha`, or null
+ *   conclusion(sha, check) → the latest conclusion of the named check on `sha`, or null
  *
  * @param {{ eventName: string, before?: string, sha?: string }} context
  * @param {any} io
+ * @param {{ check: string, byFiles: (files: string[]) => { run: boolean, reason: string, features: string } }} gate
  */
-export async function decide({ eventName, before, sha }, io) {
+export async function decide({ eventName, before, sha }, io, { check, byFiles } = JOURNEYS) {
   if (eventName === 'pull_request') {
     // The checkout is the PR's merge ref: its first parent is the base branch.
     const files = await io.changedFiles('HEAD^1', 'HEAD');
     return files ? byFiles(files) : run('Could not diff the pull request against its base.');
   }
-  if (eventName !== 'push') return run(`A ${eventName} run always runs the journeys.`);
+  if (eventName !== 'push') return run(`A ${eventName} run always runs everything.`);
   if (!before || /^0+$/.test(before)) return run('New branch: nothing to compare against.');
 
   const files = await io.changedFiles(before, sha);
@@ -160,16 +211,16 @@ export async function decide({ eventName, before, sha }, io) {
     return verify(`The merge differs from #${pr.number}'s head, so its checks don't cover it.`);
   if (!(await io.contains(pr.headSha, before)))
     return verify(`#${pr.number} was behind main when merged, so its checks ran on other code.`);
-  let conclusion = await io.journeysConclusion(pr.headSha);
-  // A merge can beat the PR browser job. Only wait for an existing matching
+  let conclusion = await io.conclusion(pr.headSha, check);
+  // A merge can beat the PR's own check. Only wait for an existing matching
   // check, for at most 90 seconds of sleep. Never treat a timeout as success.
   for (let attempt = 0; conclusion === 'unfinished' && attempt < 9; attempt++) {
     await io.wait(10_000);
-    conclusion = await io.journeysConclusion(pr.headSha);
+    conclusion = await io.conclusion(pr.headSha, check);
   }
   if (conclusion !== 'success')
-    return verify(`#${pr.number}'s journeys ${conclusion ? `ended ${conclusion}` : 'have no result'}.`);
-  return skip(`#${pr.number} passed the journeys on this exact tree (${pr.headSha.slice(0, 7)}).`);
+    return verify(`#${pr.number}'s check ${conclusion ? `ended ${conclusion}` : 'has no result'}.`);
+  return skip(`#${pr.number} passed on this exact tree (${pr.headSha.slice(0, 7)}).`);
 }
 
 function git(...args) {
@@ -224,9 +275,9 @@ function githubIo() {
     },
     sameTree: (a, b) => git('rev-parse', `${a}^{tree}`) === git('rev-parse', `${b}^{tree}`),
     contains: (descendant, ancestor) => gitOk('merge-base', '--is-ancestor', ancestor, descendant),
-    async journeysConclusion(sha) {
+    async conclusion(sha, check) {
       const { check_runs: runs } = await get(
-        `/commits/${sha}/check-runs?check_name=${encodeURIComponent(JOURNEYS_CHECK)}&filter=latest`,
+        `/commits/${sha}/check-runs?check_name=${encodeURIComponent(check)}&filter=latest`,
       );
       const ours = runs.filter((r) => r.app?.slug === 'github-actions');
       if (!ours.length) return null;
@@ -244,17 +295,21 @@ async function main() {
     before: event.before,
     sha: process.env.GITHUB_SHA ?? git('rev-parse', 'HEAD'),
   };
-  let decision;
-  try {
-    decision = await decide(context, githubIo());
-  } catch (error) {
-    decision = run(`Could not decide (${error.message}), so running them.`);
-  }
-  const line = `Journeys ${decision.run ? `run (${decision.features})` : 'skipped'}: ${decision.reason}`;
-  console.log(line);
+  const io = githubIo();
+  const decideOrRun = (gate) =>
+    decide(context, io, gate).catch((error) => run(`Could not decide (${error.message}), so running them.`));
+  const [journeys, formal] = [await decideOrRun(JOURNEYS), await decideOrRun(FORMAL)];
+  const summary = [
+    `Journeys ${journeys.run ? `run (${journeys.features})` : 'skipped'}: ${journeys.reason}`,
+    `Formal checks ${formal.run ? 'run' : 'skipped'}: ${formal.reason}`,
+  ].join('\n\n');
+  console.log(summary);
   if (process.env.GITHUB_OUTPUT)
-    fs.appendFileSync(process.env.GITHUB_OUTPUT, `run=${decision.run}\nfeatures=${decision.features}\n`);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `run=${journeys.run}\nfeatures=${journeys.features}\nformal=${formal.run}\n`,
+    );
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

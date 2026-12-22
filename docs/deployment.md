@@ -68,16 +68,27 @@ Runs on `main` are never cancelled by a newer push (`concurrency` in `deploy.yml
 deploy cancelled between publishing assets and updating the Lambda is the half-state this
 avoids.
 
-## Browser journeys
+## Slow checks: journeys and formal checks
 
-The Deploy workflow runs `scripts/journeys-needed.mjs` before installing browser
-dependencies. The job summary lists the selected features or explains a skip.
+The Deploy workflow runs `scripts/ci-gates.mjs` first, to decide which of its two slow
+checks a change needs. The job summary lists the selected features or explains a skip.
+The deploy waits for both.
+
+`main` has no required checks: semantic-release pushes the version commit straight to it,
+and a repository owned by a person can't exempt the GitHub Actions app from that rule. A
+pull request can be merged while red, but it won't deploy.
+
+**Formal checks** lint and model-check the multiplayer protocol specs, then run every
+mutation in `tests/mutations/` that a Vitest check must catch. They run unless every
+changed file is one the models can't depend on (posts, images, docs, components, pages).
+
+**Journeys** drive features in a browser.
 Known feature paths select the union of their journeys. Shared or unknown code
 defaults to all features unless the gate lists its consumers. Vitest checks
 the ownership rules against runtime imports from the root, pages and API routes.
 Keep the rules current for dependencies outside that graph, including assets.
 
-On main, the gate can reuse the PR check only if the PR contained the previous
+On main, the gate can reuse a PR's check only if the PR contained the previous
 main and its tree matches the push. For a pending check it waits up to nine
 10-second intervals. Only success counts. Otherwise main runs its own checks.
 
@@ -87,8 +98,12 @@ a report per scenario and screenshots of failures. Reproduce locally with
 `npm run verify -- --journey book-club --journey opening-blitz` (substitute
 the selected features), or `--journey all` for the full suite.
 
-Nightly journeys runs the full suite at 09:23 UTC with screenshots of every
-step. It can also be dispatched manually. This workflow has no deploy job.
+The Nightly workflow runs at 09:23 UTC: the full suite with screenshots of every step,
+and `npm run verify -- --route all`, which opens every page and post at both widths. It also follows every link on the live
+site (`npm run check:links`) and checks third-party APIs, CDN files and public endpoints
+against their contracts (`npm run check:live`).
+The Weekly exploration workflow runs Bombadil and its mutations on Mondays. Both can be
+dispatched manually, and neither deploys. A failure of either emails the owner.
 
 ## Pages cached at the edge
 
@@ -302,8 +317,8 @@ checks its output for unexpected external modules. The Lambda has no separate np
 install. `arc deploy --no-hydrate` preserves the checked artifact.
 
 `@aws-sdk/client-sns` is provided by Lambda’s Node runtime. Camel Up Cup imports it
-only when notifying about a submission. The 3D viewer and lightbox also remain
-external, with dynamic imports that only run in the browser.
+only when notifying about a submission. The 3D viewer also remains external,
+with a dynamic import that only runs in the browser.
 
 `npm run test:deploy` builds the Lambda and invokes the packaged handler with
 Googlebot requests. It copies the artifact outside the repository so runtime imports

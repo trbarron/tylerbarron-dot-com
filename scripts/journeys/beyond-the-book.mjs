@@ -6,6 +6,7 @@
 // server's build reads window.__beyondTheBookFixture (app/utils/beyondTheBook/engines.ts).
 
 import { readFile } from 'node:fs/promises';
+import { movePiece } from '../lib/chessboard.mjs';
 import { Chess } from 'chess.js';
 
 const ROUTE = ['d4', 'Nf6', 'c4', 'e5', 'd5'];
@@ -28,21 +29,6 @@ function fixture() {
   }
   scores[key(chess.fen())] = { h2h3: 30 };
   return { replies, scores, final: chess.fen() };
-}
-
-/** Click-to-move with Black at the bottom. chessground's board has no accessible name. */
-async function move(page, expect, from, to) {
-  const board = page.locator('cg-board');
-  await board.scrollIntoViewIfNeeded();
-  const box = await board.boundingBox();
-  const size = box.width / 8;
-  const click = (sq) =>
-    page.mouse.click(box.x + (7 - (sq.charCodeAt(0) - 97) + 0.5) * size, box.y + (Number(sq[1]) - 1 + 0.5) * size);
-  await expect(async () => {
-    if ((await board.locator('square.selected').count()) === 0) await click(from);
-    await expect(board.locator('square.selected')).toHaveCount(1, { timeout: 250 });
-  }).toPass({ timeout: 5000 });
-  await click(to);
 }
 
 export default {
@@ -75,16 +61,16 @@ export default {
       });
 
       await step('Play five moves; Maia answers each but the last', async () => {
-        await move(page, expect, 'f8', 'c5');
+        await movePiece(page, 'f8', 'c5', 'black');
         await expect(moves).toContainText('4. Nc3');
         await expect(page.getByText('Move 2 of 5')).toBeVisible();
-        await move(page, expect, 'd7', 'd6');
+        await movePiece(page, 'd7', 'd6', 'black');
         await expect(moves).toContainText('5. e3');
-        await move(page, expect, 'e8', 'g8');
+        await movePiece(page, 'e8', 'g8', 'black');
         await expect(moves).toContainText('6. Nf3');
-        await move(page, expect, 'c8', 'g4');
+        await movePiece(page, 'c8', 'g4', 'black');
         await expect(moves).toContainText('7. Be2');
-        await move(page, expect, 'b8', 'd7');
+        await movePiece(page, 'b8', 'd7', 'black');
       });
 
       await step('Review: four acceptable moves, …Bg4 the largest loss', async () => {
@@ -121,13 +107,13 @@ export default {
         });
         await page.getByRole('button', { name: 'Retry position' }).click();
         await expect(page.getByText('Move 1 of 5')).toBeVisible();
-        await move(page, expect, 'f8', 'c5');
+        await movePiece(page, 'f8', 'c5', 'black');
         await expect(moves).toContainText('4. Nc3');
         await expect(yourMove).toBeVisible();
       });
 
       await step('A new move Maia can’t answer: try again is offered', async () => {
-        await move(page, expect, 'a7', 'a5');
+        await movePiece(page, 'a7', 'a5', 'black');
         await expect(page.getByText('Maia couldn’t move')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
       });

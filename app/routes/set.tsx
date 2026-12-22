@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import LightboxComponent from '~/components/Lightbox';
+import Lightbox from '~/components/Lightbox';
 
 const setSetup = getImageUrl('Set/setSetup.jpg');
 const setAnswers = getImageUrl('Set/setAnswers.jpg');
@@ -103,7 +103,7 @@ const Set = () => {
         </section>
       </main>
       <Footer />
-      <LightboxComponent open={open} close={() => setOpen(false)} slides={photos} index={photoIndex} />
+      <Lightbox open={open} close={() => setOpen(false)} slides={photos} index={photoIndex} />
     </div>
   );
 };

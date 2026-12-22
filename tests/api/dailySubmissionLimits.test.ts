@@ -40,7 +40,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.counts.clear();
   vi.useFakeTimers();
-  vi.setSystemTime(new Date(2024, 0, 15, 12));
+  vi.setSystemTime(new Date(Date.UTC(2024, 0, 15, 12)));
   mocks.get.mockResolvedValue(null);
   mocks.joinGame.mockResolvedValue(publicGame());
   mocks.cooldown.mockResolvedValue(null);

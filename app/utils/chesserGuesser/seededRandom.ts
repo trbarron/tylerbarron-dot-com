@@ -55,30 +55,9 @@ export function seededSelect<T>(array: T[], count: number, rng: () => number): T
 }
 
 /**
- * Get today's date string in YYYY-MM-DD format
+ * Today's date in UTC, as YYYY-MM-DD. The page and the server both use this, so
+ * they agree on the day's puzzles whatever timezone the player is in.
  */
 export function getTodayDateString(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-/**
- * Test if seeded random is working correctly
- */
-export function testSeededRandom(): boolean {
-  const seed = 12345;
-  const rng1 = createSeededRandom(seed);
-  const rng2 = createSeededRandom(seed);
-
-  // Same seed should produce same sequence
-  for (let i = 0; i < 100; i++) {
-    if (rng1() !== rng2()) {
-      return false;
-    }
-  }
-
-  return true;
+  return new Date().toISOString().slice(0, 10);
 }
