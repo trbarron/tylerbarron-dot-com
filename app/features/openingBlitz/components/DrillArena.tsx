@@ -169,7 +169,7 @@ function FeedbackText({ feedback }: { feedback: Feedback }) {
 }
 
 export default function DrillArena({ rep, config, store, review, onFinish }: DrillArenaProps) {
-  const { state, opts, engineStatus, download, move, playMove, callOutOfBook, stop, outOfBookEnabled } =
+  const { state, opts, engineStatus, missingData, download, move, playMove, callOutOfBook, stop, outOfBookEnabled } =
     useOpeningBlitz({
       rep,
       config,
@@ -214,7 +214,7 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
             />
           ) : (
             <p className="font-neo text-sm text-gray-700">
-              {engineStatus === 'loading' ? 'Starting Maia…' : 'Loading…'}
+              {engineStatus === 'loading' && config.replyMode === 'adaptive' ? 'Starting Maia…' : 'Loading…'}
             </p>
           )}
         </Panel>
@@ -246,6 +246,11 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
       className="grid scroll-mt-2 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
     >
       <div className="space-y-3">
+        {missingData && (
+          <Notice tone="info">
+            Lichess counts didn’t load. {engineStatus === 'ready' ? 'Using Maia.' : 'Using equal chances.'}
+          </Notice>
+        )}
         {engineStatus === 'failed' && <Notice tone="info">Maia didn’t load. Drilling without it.</Notice>}
         <div className="font-neo border-4 border-black bg-white text-black">
           {/* Two groups, so a phone wraps them into two tidy rows. */}

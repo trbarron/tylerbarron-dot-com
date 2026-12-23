@@ -1,12 +1,12 @@
 # Opening Blitz
 
-A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or a built-in starter), then play your repertoire's moves against a 5 s shot clock with three strikes and a streak multiplier, on the board or by typing SAN. Repertoires stay in the browser; finished runs post their points to a shared leaderboard (Redis), with a username chosen once. Maia-3 weighting is on by default (journeys turn it off); out-of-book deviations add Stockfish. Journeys: `scripts/journeys/opening-blitz.mjs`.
+A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or a built-in starter), then play your repertoire's moves against a 5 s shot clock with three strikes and a streak multiplier, on the board or by typing SAN. Repertoires stay in the browser; finished runs post their points to a shared leaderboard (Redis), with a username chosen once. Timed drills default to Lichess blitz frequencies. Maia-3 handles missing counts and optional adaptive weighting. Out-of-book deviations add Stockfish. Journeys: `scripts/journeys/opening-blitz.mjs`.
 
 ## Sub-features
 
 - **Starters** tab: load a built-in repertoire; it is saved (IndexedDB) and selected, and survives a reload. `starter-load`.
 - **Import PGN** (paste, color toggle, name) and the **Repertoires** list. `paste-and-drill`, `type-notation`.
-- **Drill** settings: input (Board / Type notation), **Openings** filter, **Maia opponent**; the fixed rules line (5 s, 3 strikes, ×5). Filter listing: `starter-load`; the rest: `paste-and-drill`, `type-notation`.
+- **Drill** settings: input (Board / Type notation), **Openings** filter, **Opponent** (Lichess blitz or Adaptive, Elo, deviations); the fixed rules line (5 s, 3 strikes, ×5). Filter listing: `starter-load`; default opponent: `lichess-replies`; the rest: `paste-and-drill`, `type-notation`.
 - Promotion choices and waiting for score credit before claiming a username. `promotion`.
 - The drill on the board: book moves score, the panel's title bar names the opening (Lichess's opening names, by position), a wrong move costs a strike and shows the book move, playing it goes on. `paste-and-drill`.
 - The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
@@ -18,7 +18,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - **Study** (start at a move, try again, **Show move**, **Review line**, **Retry position**) and **Due review** the next day (a faked clock): `study`. Scheduling rules, starting moves in the starter books, transpositions and time zones: `tests/utils/openingBlitzStudy.test.ts`.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
 - Lichess Study import, rename, replace PGN, delete of an imported PGN: not covered. Migration from the previous database and deleting and reloading a starter are covered by `upgrade-progress`.
-- **Maia opponent** (Elo weighting, out-of-book deviations, Stockfish grading): not covered, beyond weighting being checked by default; it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
+- **Maia** (fallback probabilities, adaptive Elo weighting, out-of-book deviations, Stockfish grading) is only covered through settings because it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
 
 ## How to get to it (user POV)
 
@@ -36,10 +36,15 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - **Reload** → the repertoire is still listed and the **Drill** panel is back.
 - Load the full Black book → it is selected with 582 lines and 922 positions, and the short book remains available.
 
+`lichess-replies`:
+
+- Import a two-line Black book. Confirm Lichess blitz defaults to the 1400–1599 band. Switch to Adaptive, verify Elo weighting and switch back.
+- Use a fixed draw of 0.65. The opponent plays e4 on both lines, even after a correct response. A draw of 0.75 then produces d4.
+
 `paste-and-drill` (PGN `1. e4 e5 2. Nf3 {Develop} Nc6 3. Bb5`, as White):
 
 - **Import PGN** with the pasted text → "1 lines · 3 positions".
-- The rules line "5 s per move · 3 strikes" and the **Leaderboard** show; **Weight replies by Elo** is checked. Uncheck it, **Start drill** → the shot clock and "Your move".
+- The rules line "5 s per move · 3 strikes" and the **Leaderboard** show; switch to **Adaptive** and uncheck **Weight replies by Elo**, **Start drill** → the shot clock and "Your move".
 - Play e2–e4, g1–f3, f1–b5 by clicking squares → the moves show `1 e4 e5` (a list in the side panel on desktop, a strip under the board on a phone; the journey reads whichever is visible), the comment "Develop", then "Score 3" and "Streak 3". The opening name goes "King's Pawn Game" → "King's Knight Opening: Normal Variation" → "Ruy Lopez".
 - The next line starts at move 1; play e2–e4 → "Score 4", then d2–d4 → "Missed — try Nf3", "2 of 3 strikes left", "Play the green move to go on." (The miss is at move 2 because a one-move book's 1.e4 is left out of progress and reviews.)
 - Play g1–f3 → the line goes on; the score stays at 4.
@@ -51,7 +56,7 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 
 `type-notation` (same PGN):
 
-- Pick **Type notation**, uncheck Maia weighting, **Start drill** → the **Move** box has the focus.
+- Pick **Type notation**, select Adaptive and uncheck Maia weighting, **Start drill** → the **Move** box has the focus.
 - Type `e4` + Enter → `1. e4 e5`, "Score 1", the box is empty and still focused.
 - Type `Nff3` → "Illegal move", still "3 of 3 strikes left".
 - Type `nc3` → "Missed — try Nf3", "2 of 3 strikes left", "Type the book move to go on."

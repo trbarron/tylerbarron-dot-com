@@ -434,6 +434,11 @@ export function parsePrefs(raw: string | null): Prefs {
       inputMode: c.inputMode === 'type' ? 'type' : 'board',
       branches:
         Array.isArray(c.branches) && c.branches.every((b) => typeof b === 'string') ? (c.branches as string[]) : null,
+      // Keep a previous explicit opt-out from Elo weighting and the model download.
+      replyMode:
+        c.replyMode === 'adaptive' || (c.replyMode === undefined && c.maiaWeighting === false)
+          ? 'adaptive'
+          : DEFAULT_CONFIG.replyMode,
       maiaWeighting: c.maiaWeighting !== false,
       elo,
       deviations: c.deviations === true,

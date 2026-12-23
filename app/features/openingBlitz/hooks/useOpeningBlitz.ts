@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { useBlitzEngines } from './useBlitzEngines';
 import { useBlitzRunLog } from './useBlitzRunLog';
 import { gradeOffBook, pickDeviation, topMove } from '../lib/deviation';
+import { pickByFrequency, pickFrequencyStart } from '../lib/frequencies';
 import { formatLine } from '../lib/pgnTree';
 import { buildIndex, openingBranches, pathTo, pickOpponentEdge, type PathStep } from '../lib/scheduler';
 import {
@@ -75,7 +76,7 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   );
   const index = useMemo(() => buildIndex(rep, review ? null : config.branches), [rep, review, config.branches]);
   const branches = useMemo(() => openingBranches(rep), [rep]);
-  const { engines, status: engineStatus, download } = useBlitzEngines(config, timed);
+  const { engines, status: engineStatus, download, weights, missingData } = useBlitzEngines(config, timed, index);
   const engineReady = engineStatus !== 'loading';
   const [state, setState] = useState<RunState | null>(null);
 
@@ -90,7 +91,9 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
       const path = pathTo(index, key);
       start = { key, path, label: familyLabel(branches, rootFen, path), deviateAt: null };
     } else {
-      const from = index.starts[Math.floor(Math.random() * index.starts.length)];
+      const from = weights
+        ? pickFrequencyStart(index, weights, Math.random)
+        : index.starts[Math.floor(Math.random() * index.starts.length)];
       start = { ...from, label: familyLabel(branches, rootFen, from.path), deviateAt };
     }
     return startLine(s, rep, start, opts, Date.now());
@@ -138,12 +141,16 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
           return;
         }
       }
-      if (e && config.maiaWeighting && node.edges.length > 1) probs = await e.probabilities(node.fen, config.elo);
+      if (e && node.edges.length > 1 && (weights ? !weights[node.key] : config.maiaWeighting)) {
+        probs = await e.probabilities(node.fen, config.elo);
+      }
     } catch {
       probs = undefined;
     }
     const sched = { seenThisRun: state.seenThisRun, stats: state.stats, clockMs: opts.clockMs };
-    const edge = pickOpponentEdge(index, node, sched, Math.random, probs);
+    const edge = weights
+      ? pickByFrequency(node.edges, weights[node.key] ?? probs, Math.random)
+      : pickOpponentEdge(index, node, sched, Math.random, probs);
     const now = Date.now();
     if (isCurrent())
       setState((s) => (s?.line === line && s.status === 'opponent' ? opponentMoved(s, rep, edge, opts, now) : s));
@@ -253,6 +260,7 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
     state,
     opts,
     engineStatus,
+    missingData,
     download,
     move,
     playMove,
