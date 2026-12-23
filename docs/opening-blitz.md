@@ -13,13 +13,13 @@ See the [2027 opening training roadmap](opening-training/roadmap.md) for propose
 
 Because Chessbook does not expose a public API to pull user accounts directly, the primary import path is Chessbook's one-click **Export PGN** (file drop or paste), paired with Lichess Study URL import and built-in starter repertoires so anyone can play immediately.
 
-An optional **Maia-3 Opponent** toggle uses the site's browser-hosted Maia-3 ONNX model (`600–2600` continuous Elo) to weight opponent branches by what players at your target rating actually play—and optionally inject realistic **out-of-book deviations** so you practice spotting when the opponent leaves your prep instead of autopiloting memorized moves.
+In timed drills the opponent samples book replies by their frequency in rated Lichess blitz games at the selected rating. **Adaptive** practice favors unfamiliar and difficult positions. Both modes support optional **out-of-book deviations**.
 
 ### Design principles
 
 - **Standard chess only:** no fairy pieces, no custom rules.
 - **100% browser-only (zero server required):** parsing, repertoire storage (`IndexedDB` + `localStorage`), drill scheduling, Stockfish, and optional Maia-3 all run locally in the browser. No Redis keys or backend API routes are needed for v1.
-- **Cold start:** Maia weighting is on by default, so the first drill downloads Maia-3 once (cached after that, with a progress bar). Turning it off drills with no download. Stockfish loads only for **Out-of-book deviations**.
+- **Cold start** — Lichess blitz loads one local table for the selected rating band. Maia-3 downloads once if a position needs fallback, adaptive Elo weighting is on, or deviations are enabled. Stockfish loads only for deviations.
 - **Plain, functional copy:** follow `AGENTS.md` product copy rules — literal controls ("Import PGN", "Start drill", "Out of book", "White", "Black"), no filler paragraphs or storage explanations.
 
 ---
@@ -134,10 +134,10 @@ Spec: `docs/opening-training/recognition.md`. Code: `app/features/openingBlitz/l
 ### Line selection & pacing
 
 - Opponent replies animate rapidly (`180 ms`) with `lastMove` highlighted so the player stays in flow.
-- **Weighted scheduling (no external server):**
+- **Adaptive scheduling**
   - Track lightweight per-position session stats in memory (and persist summary miss counts per `(repertoireId, positionKey)` in `IndexedDB`): `seen`, `missed`, `avgMs`.
   - Prioritize unvisited branches first in a run, then weight toward positions with higher miss rates or slower response times.
-  - When **Maia Opponent** weighting is enabled, multiply each opponent branch's selection weight by `Math.max(0.01, maiaProb(edge.uci, targetElo))` so common human replies at your Elo appear far more often than obscure sidelines.
+  - When **Weight replies by Elo** is enabled, multiply each opponent branch's selection weight by `Math.max(0.01, maiaProb(edge.uci, targetElo))` so common human replies at your Elo appear far more often than obscure sidelines.
 - **Mistake & timeout handling:**
   - Playing an illegal move: prevented by Chessground legal move destinations.
   - Playing a legal non-book move or letting the shot clock hit `0.0 s`:
@@ -170,8 +170,17 @@ Spec: `docs/opening-training/recognition.md`. Code: `app/features/openingBlitz/l
 
 Both features live behind clean toggles in the drill setup panel and are **off by default** so first-time users start drilling with zero download wait:
 
-### A. Maia-3 Opponent Weighting
-- Toggle: **Weight replies by Elo** + Elo slider (`600`–`2600`, step `100`, default `1500`).
+### A. Opponent replies
+
+**Lichess blitz** is the timed default. At each opponent choice, divide each eligible move’s count by the sum of the eligible counts. An 80/20 split stays 80/20 on every visit, regardless of previous answers. Sampling is independent, so short runs will vary. Selected opening prefixes also use those probabilities, counting each distinct reply once. Player moves in a prefix are chosen uniformly. Study, Recognition and missed-position review keep their own scheduling.
+
+Statistics by [MyChessLab](https://mychesslab.uk/open-data), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [1.0.19 dataset](https://huggingface.co/datasets/mychesslab/open-chess-evals/tree/f5e7175b4b9d910f0d08240ae095a98617e0e9d4) covers November 2024 through October 2026. Both players must be in the selected rating band. The generator selects the combined Lichess blitz counts, joins the move and position tables and saves only four-field FEN, UCI move and game count. Each band includes the 20,000 most played positions with at least two published moves (or all if fewer), plus available positions from the bundled books. The browser fetches one gzipped JSON file from the site before play. No explorer login or per-move request is needed.
+
+To regenerate, install `duckdb huggingface_hub chess` in a Python 3.11+ virtual environment and run `python3 scripts/generate-opening-frequencies.py`. The script verifies the pinned Parquet files in `~/.cache/tylerbarron-opening-blitz`. Keep the nine generated files in `app/features/openingBlitz/lib/frequencies/` together. When updating the snapshot, update the revision, both checksums and the dates here.
+
+MyChessLab omits counts below five. If any eligible reply lacks a count, use Maia’s probabilities for that entire choice, with no practice multipliers or probability floor. If Maia is unavailable, draw uniformly there. Covered positions still use their counts. **Adaptive** keeps the earlier practice weighting, including the option to turn off Elo weighting. Existing users who turned off Elo weighting keep Adaptive with Maia off. Other existing settings default to Lichess blitz.
+
+- **Opponent Elo** spans 600–2600 in steps of 100 and defaults to 1500. **Weight replies by Elo** applies only to Adaptive.
 - Runs Maia-3 locally via the shared browser worker (see Section 6).
 - Lazily computes and caches `(positionKey, elo) -> Record<uci, prob>` in memory (and optionally `IndexedDB`) for opponent decision nodes with `edges.length > 1`. Shows a small progress indicator on first load of the 44 MB model (or instant ready if already cached from Marginal Maia Mentor).
 
@@ -199,7 +208,7 @@ Both features live behind clean toggles in the drill setup panel and are **off b
   - Input mode (`Board` | `Type Notation`).
   - A line stating the rules: `5 s per move · 3 strikes · ×5 max multiplier`.
   - Optional opening branch filter (collapsible list of top-level variations with checkboxes).
-  - Collapsible **Maia Opponent** options: *Weight replies by Elo* (`600–2600`, **on by default**), *Out-of-book deviations* toggle.
+  - **Opponent** options include Lichess blitz, Adaptive, opponent Elo and out-of-book deviations.
 - **Leaderboard panel (`Panel`)**, under the settings and beside the run summary: the all-players total, the top 20 totals (your row highlighted, and added below if you're outside it), and a **Username** field until one is saved.
   - Primary CTA: **Start drill**.
 
@@ -286,6 +295,7 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
 - [x] Unit tests:
   - `tests/utils/openingBlitzPgnTree.test.ts`: nested RAV variations `(...)`, sibling variations, `{comments}`, `; comments`, NAGs, multi-game PGNs, transpositions merging to one `PositionKey`, cycle prevention, color auto-detection, Chessbook-formatted PGN fixture, malformed PGN errors.
   - `tests/utils/openingBlitzScheduler.test.ts`: Full Line starts, opening branch filtering, miss weighting, Maia probability weighting, multiple valid player moves at one node.
+  - `tests/utils/openingBlitzFrequencies.test.ts` checks proportional draws, filtered starts, fallback decisions, saved defaults and the generated tables.
   - `tests/utils/openingBlitzSanInput.test.ts`: exact SAN, stripped `+`/`#`, castling `0-0`/`o-o`, lowercase piece letters (`nf3`), ambiguous `b` (`b4` pawn vs `bc4` bishop), illegal moves rejected without throwing.
   - `tests/utils/openingBlitzDeviation.test.ts`: off-book move selection (excludes repertoire moves, respects probability floor) and win-chance grading threshold.
   - Existing `maiaDrills` unit tests still pass after extracting shared Maia utilities.
@@ -306,7 +316,7 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
 
 - **Third strike:** the answer is still shown (green arrow, comment); playing it ends the run. Off-book third strikes show their feedback for the post-miss pause, then end it.
 - **Opening names:** the drill panel's title bar shows the name and ECO code of the line's latest named position (Lichess's CC0 [chess-openings](https://github.com/lichess-org/chess-openings) list, matched by position, so transpositions are named too). The table is `app/features/openingBlitz/lib/openingNames.json` (~70 KB gzipped, its own chunk), regenerated by `node scripts/generate-opening-names.mjs`.
-- **Clock, start and Maia defaults (December 2026):** the 3 s / 10 s clocks and Branch Sprint were removed, leaving a fixed 5 s clock and Full Line; Maia weighting is on by default (the first drill downloads the model, with a progress bar; if it fails the drill runs without it).
+- **Clock and start (December 2026)** — the 3 s / 10 s clocks and Branch Sprint were removed, leaving a fixed 5 s clock and Full Line.
 - **Leaderboard:** `app/features/openingBlitz/server/leaderboard.server.ts` (Redis: `openingBlitz:total`, `:runs`, the `:totals` sorted set, `:name:<lowercase>` claims, `:token:<sha256>` → username, and `:unclaimed:<id>` for a run posted before a name, kept an hour) behind `/api/openingBlitz/{player,run,leaderboard}`. The browser keeps `{ username, token }` in `localStorage` (`openingBlitz:player`). Runs are scored in the browser, since repertoires never leave it, so the server only rejects impossible runs (more right answers than attempts, more points than the multiplier allows, over 5,000 answers) and rate-limits by address (120 runs and 10 usernames an hour). The token is sent in the POST body because CloudFront doesn't forward `Authorization` headers it doesn't key the cache on.
 - **Clock bar and line changes:** the shot-clock bar is drained by the browser (a Web Animation from the clock's start to its deadline), so it moves every frame; the tenths readout ticks at 10 Hz. When a line ends without a miss the board dims and the panel says "Line complete"; the next line's pieces slide back over 400 ms (`RESET_ANIMATION_MS`, against 180 ms for a reply), and its clock, or the opponent's first move, waits until they've landed. After a miss the board isn't dimmed, so the answer stays readable.
 - **Progress:** a Progress view (from Drill settings or the run summary) reads the per-position stats. It groups the repertoire's positions by opening family (the Lichess name before the colon) and grades each on its positions' last 5 answers (`RECENT_ANSWERS` in `stats.ts`; lifetime totals are kept too), so early misses stop counting once a position is learned; the practice weighting reads the same window. Grades: *new* under 3 answers, *weak* under 70% right, *shaky* under 90% or slower than 2.5 s on average, otherwise *strong* (ready for deeper lines). *Weakest positions* lists up to 10 positions seen at least twice with a miss or a slow average, ranked by recent miss rate plus a time penalty, with the line and book move; *Practice these* drills them untimed. Stats stay per browser, so a phone and a desktop keep separate progress. A book's only first move (1.e4 in a one-move White book, `isForcedStart` in `stats.ts`) is asked and scored like any move and kept in the answer log, but updates no stats, makes no review card and isn't counted in Progress: every line starts with it, so it said nothing about recall and inflated accuracy by about a fifth. The board-coordinates toggle was removed.

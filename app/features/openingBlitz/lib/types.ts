@@ -64,7 +64,8 @@ export interface DrillConfig {
   inputMode: InputMode;
   /** Opening branches to drill (Branch ids); null drills everything. */
   branches: string[] | null;
-  /** Weight the opponent's replies by how often Maia expects them at `elo`. */
+  replyMode: 'lichess' | 'adaptive';
+  /** Also weight adaptive practice by Maia's predictions at `elo`. */
   maiaWeighting: boolean;
   elo: number;
   /** Sometimes have the opponent leave the repertoire. */
@@ -75,6 +76,7 @@ export const DEFAULT_CONFIG: DrillConfig = {
   mode: 'timed',
   inputMode: 'board',
   branches: null,
+  replyMode: 'lichess',
   maiaWeighting: true,
   elo: 1500,
   deviations: false,

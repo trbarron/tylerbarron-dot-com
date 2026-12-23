@@ -2,6 +2,7 @@ import { useId, useMemo } from 'react';
 import Button from '~/components/Button';
 import { Checkbox } from '~/components/Field';
 import Panel from '~/components/Panel';
+import { ratingBand } from '../lib/frequencies';
 import { buildIndex, openingBranches } from '../lib/scheduler';
 import {
   CLOCK_SECONDS,
@@ -58,6 +59,7 @@ export default function DrillSettings({
   const index = useMemo(() => buildIndex(rep, chosen), [rep, chosen]);
   const decisions = index.decisions.length;
   const eloId = useId();
+  const lichess = config.replyMode === 'lichess';
   const set = (patch: Partial<DrillConfig>) => onChange({ ...config, ...patch });
 
   const toggleBranch = (id: string, on: boolean) => {
@@ -145,13 +147,31 @@ export default function DrillSettings({
         ) : (
           <>
             <details className="border-2 border-black p-3">
-              <summary className={SUMMARY}>Maia opponent</summary>
+              <summary className={SUMMARY}>Opponent · {lichess ? 'Lichess blitz' : 'Adaptive'}</summary>
               <div className="mt-3 space-y-3">
-                <Checkbox
-                  label="Weight replies by Elo"
-                  checked={config.maiaWeighting}
-                  onChange={(e) => set({ maiaWeighting: e.target.checked })}
+                <Segmented
+                  label="Opponent replies"
+                  options={[
+                    { value: 'lichess', label: 'Lichess blitz' },
+                    { value: 'adaptive', label: 'Adaptive' },
+                  ]}
+                  value={config.replyMode}
+                  onChange={(replyMode) => set({ replyMode })}
                 />
+                {lichess ? (
+                  <p className="font-neo text-sm">
+                    Replies follow blitz frequencies among your book moves. Maia fills gaps in the data.
+                  </p>
+                ) : (
+                  <>
+                    <p className="font-neo text-sm">Prioritize unseen lines, misses and slow answers.</p>
+                    <Checkbox
+                      label="Weight replies by Elo"
+                      checked={config.maiaWeighting}
+                      onChange={(e) => set({ maiaWeighting: e.target.checked })}
+                    />
+                  </>
+                )}
                 <Checkbox
                   label="Include out-of-book deviations"
                   checked={config.deviations}
@@ -169,11 +189,26 @@ export default function DrillSettings({
                     max={ELO_MAX}
                     step={100}
                     value={config.elo}
-                    disabled={!config.maiaWeighting && !config.deviations}
+                    disabled={!lichess && !config.maiaWeighting && !config.deviations}
                     onChange={(e) => set({ elo: Number(e.target.value) })}
                   />
                 </div>
-                <p className="font-neo text-xs text-gray-600">Downloads Maia (~44 MB) the first time.</p>
+                {lichess && (
+                  <p className="font-neo text-xs text-gray-600">
+                    {ratingBand(config.elo).label} · Blitz counts adapted from{' '}
+                    <a className="underline" href="https://mychesslab.uk/open-data">
+                      MyChessLab
+                    </a>{' '}
+                    (
+                    <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">
+                      CC BY 4.0
+                    </a>
+                    )
+                  </p>
+                )}
+                {(lichess || config.maiaWeighting || config.deviations) && (
+                  <p className="font-neo text-xs text-gray-600">Maia downloads once if needed (~44 MB).</p>
+                )}
               </div>
             </details>
 

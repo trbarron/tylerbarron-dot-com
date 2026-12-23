@@ -9,9 +9,10 @@ import { movePiece } from '../lib/chessboard.mjs';
 // One line, so every move the drill asks for is known: White plays e4, Nf3, Bb5.
 const PGN = '[Event "Journey"]\n\n1. e4 e5 2. Nf3 {Develop} Nc6 3. Bb5 *';
 
-/** Maia weighting is on by default; journeys drill without it (it downloads ~44 MB from Hugging Face). */
+/** Exercise adaptive practice without downloading the Maia model. */
 async function maiaOff(page) {
-  await page.getByText('Maia opponent', { exact: true }).click();
+  await page.getByText('Opponent · Lichess blitz', { exact: true }).click();
+  await page.getByRole('radio', { name: 'Adaptive' }).click();
   await page.getByLabel('Weight replies by Elo').uncheck();
 }
 
@@ -308,6 +309,45 @@ export default {
       });
     },
 
+    'lichess-replies': async ({ page, step, open, expect }) => {
+      await step('Import a two-move Black book and check the default rating band', async () => {
+        await open();
+        await page.getByRole('tab', { name: 'Import PGN' }).click();
+        await page.getByLabel('Or paste PGN').fill('1. e4 (1. d4 d5) e5 *');
+        await page.getByRole('radio', { name: 'Black' }).click();
+        await page.getByRole('button', { name: 'Import PGN' }).click();
+        await page.getByText('Opponent · Lichess blitz', { exact: true }).click();
+        await expect(page.getByRole('radio', { name: 'Lichess blitz' })).toBeChecked();
+        await expect(page.getByText(/1400–1599 · Blitz counts/)).toBeVisible();
+        await page.getByRole('radio', { name: 'Adaptive' }).click();
+        await expect(page.getByLabel('Weight replies by Elo')).toBeChecked();
+        await page.getByRole('radio', { name: 'Lichess blitz' }).click();
+      });
+
+      await step('A 65th-percentile draw gives e4 even after answering it correctly', async () => {
+        // The observed share of e4 among e4 and d4 is ~72%. Uniform and
+        // freshness-weighted scheduling would both pick d4 on the second line.
+        await page.evaluate(() => {
+          Math.random = () => 0.65;
+        });
+        await page.getByRole('button', { name: 'Start drill' }).click();
+        const moves = page.locator('[aria-label="Moves"]:visible');
+        await expect(page.getByText('Your move')).toBeVisible();
+        await expect(moves).toHaveText(/e4/);
+        await movePiece(page, 'e7', 'e5', 'black');
+        await expect(page.getByText('Score 1', { exact: true })).toBeVisible();
+        await expect(page.getByText('Your move')).toBeVisible();
+        await expect(moves).toHaveText(/e4/);
+        await expect(page.getByText(/didn’t load/)).toHaveCount(0);
+        await page.evaluate(() => {
+          Math.random = () => 0.75;
+        });
+        await movePiece(page, 'e7', 'e5', 'black');
+        await expect(page.getByText('Score 2', { exact: true })).toBeVisible();
+        await expect(moves).toHaveText(/d4/);
+      });
+    },
+
     /** Paste a PGN, drill it: right moves score and name the opening, a wrong one costs a strike, then the summary, practice and progress. */
     'paste-and-drill': async ({ page, step, open, expect, redis }) => {
       // The moves: a list in the side panel on desktop, a strip under the board on a phone.
@@ -327,8 +367,7 @@ export default {
       await step('Settings: a 5 s clock and the leaderboard; Maia off, then start', async () => {
         await expect(page.getByText(/5 s per move · 3 strikes/)).toBeVisible();
         await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible();
-        // On by default.
-        await expect(page.getByLabel('Weight replies by Elo')).toBeChecked();
+        await expect(page.getByText('Opponent · Lichess blitz', { exact: true })).toBeVisible();
         await maiaOff(page);
         await page.getByRole('button', { name: 'Start drill' }).click();
         await expect(page.getByLabel('Shot clock')).toBeVisible();

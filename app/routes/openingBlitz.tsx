@@ -37,7 +37,7 @@ export function meta() {
   return buildMeta({
     title: 'Opening Blitz',
     description:
-      'Drill your Chessbook or Lichess opening repertoire against a shot clock, with optional Maia-weighted replies and out-of-book surprises.',
+      'Drill your opening repertoire against a five-second clock. Practice replies as often as players at your rating play them in Lichess blitz.',
     path: '/opening-blitz',
   });
 }
