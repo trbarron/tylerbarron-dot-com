@@ -26,6 +26,8 @@ const Bot = named(
     builtin: z.boolean().describe('A house bot.'),
     submitted: z.string().nullish().describe('ISO-8601 UTC submission time; absent for house bots and older boards.'),
     elo: z.number().nullish(),
+    eloLow: z.number().nullish().describe('Bottom of the 95% range for `elo`. Absent on older boards.'),
+    eloHigh: z.number().nullish().describe('Top of the 95% range for `elo`. Absent on older boards.'),
     wins: z.number().describe('Can be fractional when games end in a tie.'),
     games: z.number().int(),
     winPct: z.number(),
@@ -37,6 +39,21 @@ const Bot = named(
 );
 export type LeaderboardBot = z.infer<typeof Bot>;
 
+const HeadToHead = named(
+  'CuHeadToHead',
+  z.object({
+    bot: z.string(),
+    opponent: z.string(),
+    games: z.number().int().positive().describe('Recorded games with both bots at the table.'),
+    aheadPct: z
+      .number()
+      .min(0)
+      .max(100)
+      .describe('Share of those games `bot` finished with more coins than `opponent`; a tie counts half.'),
+  }),
+);
+export type HeadToHead = z.infer<typeof HeadToHead>;
+
 export const Leaderboard = named(
   'CuLeaderboard',
   z.object({
@@ -47,6 +64,10 @@ export const Leaderboard = named(
       .optional()
       .describe('The newest bot in this tournament.'),
     bots: z.array(Bot),
+    headToHead: z
+      .array(HeadToHead)
+      .optional()
+      .describe('One entry per pair of bots, in either order. Pairs with too few games are left out.'),
   }),
   'Standings from the latest tournament.',
 );

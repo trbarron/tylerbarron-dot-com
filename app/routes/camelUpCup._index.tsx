@@ -9,7 +9,10 @@ import TrophyModel from '~/components/TrophyModel';
 import { buildMeta } from '~/utils/seo';
 import { fetchLeaderboard, fetchPendingSubmissions } from '~/utils/camelUpCup/tournament.server';
 import type { Leaderboard, LeaderboardBot, PendingBot } from '~/utils/camelUpCup/types';
+import { compareStanding, headToHeadTable, ratingRanges } from '~/utils/camelUpCup/strength';
 import Button from '~/components/Button';
+import HeadToHeadTable from '~/components/CamelUpCup/HeadToHeadTable';
+import RatingChart from '~/components/CamelUpCup/RatingChart';
 import { TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 
@@ -65,14 +68,6 @@ function filterUnscoredPending(board: Leaderboard | null, pending: PendingBot[])
 function sortValue(bot: LeaderboardBot, key: SortKey): number | null {
   if (key === 'submitted') return parseSubmitted(bot.submitted)?.getTime() ?? null;
   return bot[key] ?? null;
-}
-
-/** Standing order: best Elo first, ties broken by win %. Falls back to win %
- *  alone on pre-rating boards where no bot has an Elo yet. */
-function compareStanding(a: LeaderboardBot, b: LeaderboardBot, hasElo: boolean): number {
-  if (!hasElo) return b.winPct - a.winPct;
-  const eloDiff = (b.elo ?? -Infinity) - (a.elo ?? -Infinity);
-  return eloDiff !== 0 ? eloDiff : b.winPct - a.winPct;
 }
 
 const ELO_TOOLTIP =
@@ -424,6 +419,9 @@ const CamelUpCupLeaderboard = () => {
   // The bot just entered from this page, if any.
   const [entered, setEntered] = useState<string | null>(null);
   const visiblePending = filterUnscoredPending(board, pending);
+  // Null on boards published before these were recorded.
+  const ratings = board && ratingRanges(board);
+  const headToHead = board && headToHeadTable(board);
 
   const handleSubmitted = useCallback(
     (botName: string) => {
@@ -482,6 +480,20 @@ const CamelUpCupLeaderboard = () => {
                   )}
                 </div>
               </section>
+
+              {ratings && (
+                <section className="subarticle prose">
+                  <h3 className="subarticle-title">Rating ranges</h3>
+                  <RatingChart ratings={ratings} />
+                </section>
+              )}
+
+              {headToHead && (
+                <section className="subarticle prose">
+                  <h3 className="subarticle-title">Head to head</h3>
+                  <HeadToHeadTable table={headToHead} />
+                </section>
+              )}
 
               <section className="subarticle prose">
                 <h3 className="subarticle-title">Enter your bot</h3>
