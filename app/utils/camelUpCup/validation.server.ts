@@ -47,13 +47,16 @@ export function validateAuthor(author: unknown): string | null {
   return result.success ? null : result.error.issues[0].message;
 }
 
-/** Returns a list of problems (empty = passes the fast checks). */
-export function validateBotCode(code: unknown): string[] {
+/** Returns a list of problems (empty = passes the fast checks). The Pokémon Cup passes its own limits. */
+export function validateBotCode(
+  code: unknown,
+  { imports = ALLOWED_IMPORTS, maxBytes = MAX_BOT_FILE_BYTES }: { imports?: Set<string>; maxBytes?: number } = {},
+): string[] {
   if (typeof code !== 'string' || code.trim().length === 0) {
     return ['Bot file is empty.'];
   }
-  if (new TextEncoder().encode(code).length > MAX_BOT_FILE_BYTES) {
-    return [`Bot file is too large (max ${MAX_BOT_FILE_BYTES / 1024} KB).`];
+  if (new TextEncoder().encode(code).length > maxBytes) {
+    return [`Bot file is too large (max ${maxBytes / 1024} KB).`];
   }
 
   const errors: string[] = [];
@@ -62,7 +65,7 @@ export function validateBotCode(code: unknown): string[] {
     const modules = match[1] ? match[1].split(',') : [match[2]];
     for (const mod of modules) {
       const root = mod.trim().split(/[ \t]/)[0].split('.')[0];
-      if (root && !ALLOWED_IMPORTS.has(root)) {
+      if (root && !imports.has(root)) {
         errors.push(`Import of '${root}' is not allowed. Bots are stdlib-compute only.`);
       }
     }

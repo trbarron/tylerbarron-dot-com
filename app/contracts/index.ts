@@ -15,6 +15,7 @@ import { mediaProfile } from './mediaProfile';
 import { multipleChoiceChess } from './multipleChoiceChess';
 import { openingBlitz } from './openingBlitz';
 import { pizzaRating } from './pizzaRating';
+import { pokemonCup } from './pokemonCup';
 import { runescapeRascals } from './runescapeRascals';
 import { vampireSurvivors } from './vampireSurvivors';
 
@@ -28,6 +29,7 @@ export const features: readonly FeatureContract[] = [
   bookClub,
   vampireSurvivors,
   camelUpCup,
+  pokemonCup,
   mediaProfile,
   runescapeRascals,
   pizzaRating,

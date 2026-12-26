@@ -2,7 +2,7 @@
 
 <!-- Generated from app/contracts/ by `npm run docs:api`. Edit the contracts, not this file: CI fails when they disagree. -->
 
-Every HTTP endpoint the site serves (38) and the data it shares with other programs. The zod schemas in `app/contracts/` are the source: routes validate requests with them, and responses are typed and tested against them.
+Every HTTP endpoint the site serves (39) and the data it shares with other programs. The zod schemas in `app/contracts/` are the source: routes validate requests with them, and responses are typed and tested against them.
 
 Machine-readable copies: [api/openapi.json](api/openapi.json) (OpenAPI 3.1) and, for data another program writes or reads, the JSON Schema files in [api/data/](api/data/).
 
@@ -27,6 +27,7 @@ Machine-readable copies: [api/openapi.json](api/openapi.json) (OpenAPI 3.1) and,
 - [Book club](#book-club): 2 endpoints, 2 data contracts
 - [Vampire Survivors Bot Lab](#vampire-survivors-bot-lab): 2 endpoints, 2 data contracts
 - [Camel Up Cup](#camel-up-cup): 1 endpoint, 2 data contracts
+- [Pokémon Cup](#pokmon-cup): 1 endpoint, 1 data contract
 - [Media Format Appreciation Profile](#media-format-appreciation-profile): 4 endpoints, 3 data contracts
 - [Runescape Rascals](#runescape-rascals): 1 endpoint, 3 data contracts
 - [National Pizza Ratings](#national-pizza-ratings): 0 endpoints, 4 data contracts
@@ -2348,6 +2349,88 @@ A bot waiting for a tournament.
   author: string
   code: string // The bot’s Python source.
   submitted: string // ISO-8601 UTC.
+}
+```
+
+## Pokémon Cup
+
+Page: `/pokemon-cup`
+
+### `POST /api/pokemonCup/submit`
+
+Enter the Pokémon Cup, or replace an entry. Nothing submitted here runs on the site.
+
+- **Rate limit:** 10 per hour per IP address
+- **Body type:** `multipart/form-data`
+- Entries close at the end of 14 February 2027 in Denver.
+- The site checks what it can quickly. `npm run squad` and `npm run check-bot` in the cup repository are the full checks.
+
+**Body**
+
+```ts
+{
+  botName: string // /^[A-Za-z][A-Za-z0-9_-]{2,23}$/
+  author: string // Stored trimmed. · ≤ 40 chars
+  file: string // The bot as Python, as described in the pokemon-cup-2k27 repository. · ≤ 524288 chars · binary
+  squad: string // Six Pokémon as a Showdown text export. · ≤ 6000 chars
+  code?: string // The replacement code from an earlier entry with the same bot name. Empty for a new entry. · /^([0-9a-f]{32})?$/
+}
+```
+
+**Responses**
+
+| Status | When | Body |
+| --- | --- | --- |
+| 200 | Entered. Tyler is emailed. | below |
+| 400 | A bad field, or a bot or squad that fails the fast checks. | `ApiError` |
+| 403 | Entries are closed, or the replacement code is wrong. | `ApiError` |
+| 409 | Another entry has that bot name. | `ApiError` |
+| 413 | The upload is too large. | `ApiError` |
+| 429 | Over the rate limit, or there is no room for more entries. | `ApiError` |
+| 500 | Redis failed. | `ApiError` |
+
+`200`
+
+```ts
+{
+  id: string
+  botName: string
+  code: string // Needed to replace this entry. Shown once.
+  replaced: boolean
+}
+```
+
+### Data: Entries
+
+| | |
+| --- | --- |
+| Where | Redis: `pokemoncup:entries` |
+| Format | hash: lowercase bot name → JSON; at most 40 entries; no expiry |
+| Written by | `POST /api/pokemonCup/submit` |
+| Read by | `npm run pokemon:queue` (scripts/pokemon-queue.mjs), and the `/pokemon-cup` page loader (names and dates only). |
+
+- The source is in a second hash, `pokemoncup:bots`: lowercase bot name → base64 of the gzipped file. One script writes both.
+
+Value: `PokemonCupEntry`
+
+### Types
+
+#### PokemonCupEntry
+
+An entry waiting for the cup.
+
+```ts
+{
+  id: string // /^entry-[0-9a-f-]{36}$/
+  botName: string
+  author: string
+  squad: string // The squad as a Showdown text export.
+  submitted: string // ISO-8601 UTC. When the entry was last sent.
+  version: integer // 1 for a new entry, one more for each replacement.
+  sha256: string // Of the bot’s source.
+  size: integer // Bytes of source.
+  stored: integer // Bytes the compressed source takes in Redis.
+  codeHash: string // SHA-256 of the replacement code. The code itself is never stored.
 }
 ```
 

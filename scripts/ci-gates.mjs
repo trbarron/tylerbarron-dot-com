@@ -56,9 +56,9 @@ const UNREACHABLE = [
   /^app\/utils\/projects\.ts$/,
   /^app\/components\/GoalsSheet\.tsx$/,
   /^app\/components\/RunescapeRascals\//,
-  /^app\/contracts\/(camelUpCup|catTracker|mediaProfile|pizzaRating|runescapeRascals|vampireSurvivors)\.ts$/,
-  /^app\/(utils|routes\/api)\/(camelUpCup|mediaProfile|runescapeRascals|vampireSurvivors)\//,
-  /^app\/routes\/(camelUpCup|runescapeRascals|vampireSurvivors|pizzaRating)\./,
+  /^app\/contracts\/(camelUpCup|catTracker|mediaProfile|pizzaRating|pokemonCup|runescapeRascals|vampireSurvivors)\.ts$/,
+  /^app\/(utils|routes\/api)\/(camelUpCup|mediaProfile|pokemonCup|runescapeRascals|vampireSurvivors)\//,
+  /^app\/routes\/(camelUpCup|pokemonCup|runescapeRascals|vampireSurvivors|pizzaRating)\./,
   /^\.github\/workflows\/(nightly|weekly)\.yml$/,
   // Tooling config the dev server never reads.
   /^\.husky\//,

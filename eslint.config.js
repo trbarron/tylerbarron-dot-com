@@ -169,6 +169,12 @@ export default tseslint.config(
               message:
                 "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sns')` where it is needed, as camelUpCup/tournament.server.ts does.",
             },
+            {
+              name: '@aws-sdk/client-sesv2',
+              allowTypeImports: true,
+              message:
+                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sesv2')` where it is needed, as pokemonCup/entries.server.ts does.",
+            },
           ],
         },
       ],

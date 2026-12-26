@@ -18,6 +18,7 @@ export default [
   route('blunder-watch', 'routes/blunderWatch.tsx'),
   route('bouldering-tracker', 'routes/boulderingTracker.tsx'),
   route('camel-up-cup', 'routes/camelUpCup._index.tsx'),
+  route('pokemon-cup', 'routes/pokemonCup.tsx'),
   route('camel-up-cup/2018', 'routes/camelUpCup.2018.tsx'),
   // The live leaderboard moved up to /camel-up-cup; keep the old sub-path working.
   route('camel-up-cup/leaderboard', 'routes/camelUpCup.leaderboardRedirect.ts'),
@@ -83,6 +84,9 @@ export default [
 
   // API routes for Camel Up Cup bot submissions
   route('api/camelUpCup/submit', 'routes/api/camelUpCup/submit.ts'),
+
+  // API routes for Pokémon Cup entries
+  route('api/pokemonCup/submit', 'routes/api/pokemonCup/submit.ts'),
 
   // API routes for Media Format Appreciation Profile shared results
   route('api/mediaProfile/share', 'routes/api/mediaProfile/share.ts'),

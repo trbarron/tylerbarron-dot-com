@@ -21,7 +21,7 @@ export default {
   reviewed: {
     'app/utils/pizza/towns.ts': '7f72eb459ea3',
     'app/utils/chesserGuesser/puzzleSelection.ts': '5912712766ab',
-    'app/utils/camelUpCup/validation.server.ts': '45aca97638d7',
+    'app/utils/camelUpCup/validation.server.ts': 'd02d98c8b9b8',
     'app/utils/runescapeRascals/mapViewport.ts': '53d89ac0b254',
   },
   mutations: [
@@ -64,8 +64,22 @@ export default {
       name: 'camel-allows-disallowed-import',
       promise: 'validateBotCode rejects imports outside ALLOWED_IMPORTS',
       file: 'app/utils/camelUpCup/validation.server.ts',
-      from: 'if (root && !ALLOWED_IMPORTS.has(root)) {',
-      to: 'if (false && root && !ALLOWED_IMPORTS.has(root)) {',
+      from: 'if (root && !imports.has(root)) {',
+      to: 'if (false && root && !imports.has(root)) {',
+    },
+    {
+      name: 'camel-ignores-other-cups-imports',
+      promise: 'validateBotCode uses the import list it is given',
+      file: 'app/utils/camelUpCup/validation.server.ts',
+      from: 'if (root && !imports.has(root)) {',
+      to: 'if (root && !ALLOWED_IMPORTS.has(root)) {',
+    },
+    {
+      name: 'camel-ignores-other-cups-size',
+      promise: 'validateBotCode uses the size limit it is given',
+      file: 'app/utils/camelUpCup/validation.server.ts',
+      from: 'length > maxBytes) {',
+      to: 'length > MAX_BOT_FILE_BYTES) {',
     },
     {
       name: 'camel-allows-banned-calls',

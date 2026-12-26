@@ -39,6 +39,9 @@
       "name": "Camel Up Cup"
     },
     {
+      "name": "Pokémon Cup"
+    },
+    {
       "name": "Media Format Appreciation Profile"
     },
     {
@@ -4171,6 +4174,153 @@
           },
           "429": {
             "description": "Over the rate limit, or the waiting list (25 bots) is full.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Redis failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pokemonCup/submit": {
+      "post": {
+        "tags": [
+          "Pokémon Cup"
+        ],
+        "summary": "Enter the Pokémon Cup, or replace an entry. Nothing submitted here runs on the site.",
+        "description": "Rate limit: 10 per hour per IP address.\n\nEntries close at the end of 14 February 2027 in Denver.\n\nThe site checks what it can quickly. `npm run squad` and `npm run check-bot` in the cup repository are the full checks.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "botName": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{2,23}$"
+                  },
+                  "author": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": "Stored trimmed."
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "contentEncoding": "binary",
+                    "maxLength": 524288,
+                    "description": "The bot as Python, as described in the pokemon-cup-2k27 repository."
+                  },
+                  "squad": {
+                    "type": "string",
+                    "maxLength": 6000,
+                    "description": "Six Pokémon as a Showdown text export."
+                  },
+                  "code": {
+                    "description": "The replacement code from an earlier entry with the same bot name. Empty for a new entry.",
+                    "type": "string",
+                    "pattern": "^([0-9a-f]{32})?$"
+                  }
+                },
+                "required": [
+                  "botName",
+                  "author",
+                  "file",
+                  "squad"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entered. Tyler is emailed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "botName": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Needed to replace this entry. Shown once."
+                    },
+                    "replaced": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "botName",
+                    "code",
+                    "replaced"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A bad field, or a bot or squad that fails the fast checks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Entries are closed, or the replacement code is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another entry has that bot name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The upload is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit, or there is no room for more entries.",
             "content": {
               "application/json": {
                 "schema": {
