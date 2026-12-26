@@ -17,6 +17,7 @@ export function meta() {
     title: 'Pokémon Cup 2k27',
     description: 'A Gen 3 Pokémon tournament for bots. Build a squad, write a bot and enter by February 14.',
     path: '/pokemon-cup',
+    noIndex: true, // unlisted for now; also add it to app/utils/projects.ts to launch it
   });
 }
 

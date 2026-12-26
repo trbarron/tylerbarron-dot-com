@@ -21,7 +21,7 @@ export const PROJECTS = {
   'multiple-choice-chess': 'Multiple Choice Chess (/multiple-choice-chess)',
   'cat-tracker': 'Cat Tracker (/cat-tracker)',
   'camel-up-cup': 'Camel Up Cup (/camel-up-cup)',
-  'pokemon-cup': 'Pokémon Cup (/pokemon-cup)',
+  'pokemon-cup': 'Pokémon Cup (/pokemon-cup), unlisted',
   'bouldering-tracker': 'Bouldering Tracker (/bouldering-tracker)',
   'generative-art': 'Generative Art (/generative-art)',
   'the-riddler': 'The Riddler (/the-riddler)',

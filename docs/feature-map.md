@@ -12,7 +12,7 @@ Homepage. **Projects** shows curated cards (`FEATURED_URLS` in `app/utils/projec
 
 ## /pokemon-cup
 
-Pokémon Cup 2k27, a tournament for bots. Poster, links to the guide, rules, pool and code, the entry form (**Bot name**, **Your name**, **Bot file (.py, max 512 KB)**, **Squad (Showdown export)**, **Replacement code**) and the **Entries** table (**Bot**, **By**, **Sent**). A new entry shows its replacement code once. After February 14, 2027 the form is replaced by **Entries closed**. Data: names and dates from Redis (`pokemoncup:entries`); the form posts to `/api/pokemonCup/submit`, which emails an alert through SES.
+Shadow launch: not linked from the homepage or sitemap, and `noindex`. Pokémon Cup 2k27, a tournament for bots. Poster, links to the guide, rules, pool and code, the entry form (**Bot name**, **Your name**, **Bot file (.py, max 512 KB)**, **Squad (Showdown export)**, **Replacement code**) and the **Entries** table (**Bot**, **By**, **Sent**). A new entry shows its replacement code once. After February 14, 2027 the form is replaced by **Entries closed**. Data: names and dates from Redis (`pokemoncup:entries`); the form posts to `/api/pokemonCup/submit`, which emails an alert through SES.
 
 ## /projects
 
