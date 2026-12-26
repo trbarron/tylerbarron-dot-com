@@ -2363,7 +2363,7 @@ Enter the Pokémon Cup, or replace an entry. Nothing submitted here runs on the 
 - **Rate limit:** 10 per hour per IP address
 - **Body type:** `multipart/form-data`
 - Entries close at the end of 14 February 2027 in Denver.
-- The site checks what it can quickly. `npm run squad` and `npm run check-bot` in the cup repository are the full checks.
+- The site checks what it can quickly. `cup.py check` and `cup.py squad` in the cup repository are the full checks.
 
 **Body**
 

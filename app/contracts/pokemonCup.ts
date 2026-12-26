@@ -52,7 +52,7 @@ export const submit = endpoint({
   rateLimits: [{ max: 10, windowSeconds: 3600 }],
   notes: [
     'Entries close at the end of 14 February 2027 in Denver.',
-    'The site checks what it can quickly. `npm run squad` and `npm run check-bot` in the cup repository are the full checks.',
+    'The site checks what it can quickly. `cup.py check` and `cup.py squad` in the cup repository are the full checks.',
   ],
   responses: {
     200: {
