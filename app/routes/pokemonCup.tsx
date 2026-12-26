@@ -122,14 +122,14 @@ const PokemonCup = () => {
                       media="(max-width: 639px)"
                       srcSet={getImageUrl('PokemonCup/poster-phone.png')}
                       width={628}
-                      height={3833}
+                      height={3862}
                     />
                     <img
                       src={getImageUrl('PokemonCup/poster.png')}
                       width={1600}
-                      height={2667}
+                      height={2701}
                       className="mx-auto h-auto w-full max-w-2xl"
-                      alt="Pokémon Cup 2k27. Pick six of 64 Pokémon and write a bot to play them in Gen 3 single battles. Each battle, the bot secretly picks four. Bots can call Claude Opus once, Claude Sonnet three times and Jev five times a game. Enter by February 14."
+                      alt="Pokémon Cup 2k27. Pick six of 64 Pokémon and write a bot to play them in Gen 3 single battles. Each battle, the bot secretly picks four. Each game, a bot can call one large AI model, a small one three times and Jev five times, choosing Anthropic, OpenAI or Google. Enter by February 14."
                     />
                   </picture>
                   <p>
@@ -149,9 +149,9 @@ const PokemonCup = () => {
                 <div className="overflow-hidden bg-white break-words">
                   {open ? (
                     <p>
-                      One entry per person, by February 14, 2027 at 11:59 PM Mountain. Run{' '}
-                      <code className="font-mono">npm run check-bot</code> and{' '}
-                      <code className="font-mono">npm run squad</code> first.
+                      One entry per person, by February 14, 2027 at 11:59 PM Mountain. You only need Python. Run{' '}
+                      <code className="font-mono">python3 cup.py check</code> and{' '}
+                      <code className="font-mono">python3 cup.py squad</code> first.
                     </p>
                   ) : (
                     <p>Entries closed on February 14, 2027.</p>
