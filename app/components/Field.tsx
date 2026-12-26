@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 
 // Labelled form fields, as specified in DESIGN.md ("Inputs, Selects, Textareas").
 // The input's own look (2px black border, grey on focus, square checkbox) comes
@@ -33,6 +33,25 @@ export function TextField({ label, hint, className = '', id, ...input }: TextFie
       </label>
       <input id={inputId} className="w-full" {...input} />
       {hint && <span className="font-neo mt-1 block text-xs text-gray-600">{hint}</span>}
+    </div>
+  );
+}
+
+export interface TextAreaFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> {
+  label: ReactNode;
+  className?: string;
+}
+
+/** TextField for several lines, in the code font: pasted exports, PGNs and the like. */
+export function TextAreaField({ label, className = '', id, ...textarea }: TextAreaFieldProps) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  return (
+    <div className={className}>
+      <label htmlFor={inputId} className={LABEL}>
+        {label}
+      </label>
+      <textarea id={inputId} className="w-full font-mono text-sm" {...textarea} />
     </div>
   );
 }

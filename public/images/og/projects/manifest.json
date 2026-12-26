@@ -135,6 +135,14 @@
     "theme": "chess",
     "title": "Opening Blitz"
   },
+  "pokemon-cup": {
+    "cardArt": "/images/PokemonCup/pool.png",
+    "label": "GAMES",
+    "path": "/pokemon-cup",
+    "tagline": "Build a squad and write a bot",
+    "theme": "image",
+    "title": "Pok\u00e9mon Cup 2k27"
+  },
   "runescape-rascals": {
     "path": "/runescape-rascals",
     "tagline": "Four AI agents playing in a RuneScape world together",

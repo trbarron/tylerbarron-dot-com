@@ -258,6 +258,28 @@ was empty afterwards. No submitted code was executed.
   `/private/tmp/camel-retirement-20261113`. These may contain secrets; do not commit
   them. The separate local tournament runner remains audit task 27.
 
+## Pokémon Cup: stored and emailed, never run here
+
+An entry is a bot (up to 512 KB) and a squad. The details go in the Redis hash
+`pokemoncup:entries` and the gzipped bot in `pokemoncup:bots`, both keyed by lowercase bot
+name and written by one script. The limits are 40 entries and 8 MB of stored bots. Entries
+close at the end of 14 February 2027 in Denver (`ENTRIES_CLOSE` in `app/contracts/pokemonCup.ts`).
+
+Each entry or replacement sends an alert through SES (`us-west-2`) from and to the verified
+address in `POKEMON_CUP_EMAIL`. The alert has the names, squad and hash, not the bot. If it
+fails, the entry is still stored and the failure is logged. The account is in the SES
+sandbox, which is enough: alerts only go to an address that is already verified.
+
+Run `scripts/setup-pokemon-cup-mail.sh <address>` once from an admin session, before the
+first deploy. It stores the address as
+`/tb-website-remix/production/POKEMON_CUP_EMAIL`, adds the inline policy
+`pokemon-cup-mail` to the site role (send only from that address, only to itself), and
+sends a test message. The address is kept only in AWS.
+
+`npm run pokemon:queue` lists the entries, `-- pull [dir]` writes a cup folder for the
+[pokemon-cup-2k27](https://github.com/trbarron/pokemon-cup-2k27) repository, and
+`-- remove <bot name>` removes one.
+
 ## Content-Security-Policy: eval on the Maia page only
 
 `app/utils/csp.server.ts` builds the policy per document. Every page gets
@@ -316,8 +338,8 @@ bare npm imports. esbuild resolves those imports when it packages the Lambda and
 checks its output for unexpected external modules. The Lambda has no separate npm
 install. `arc deploy --no-hydrate` preserves the checked artifact.
 
-`@aws-sdk/client-sns` is provided by Lambda’s Node runtime. Camel Up Cup imports it
-only when notifying about a submission. The 3D viewer also remains external,
+`@aws-sdk/client-sns` and `@aws-sdk/client-sesv2` are provided by Lambda’s Node runtime.
+Camel Up Cup and Pokémon Cup import them only when announcing a submission. The 3D viewer also remains external,
 with a dynamic import that only runs in the browser.
 
 `npm run test:deploy` builds the Lambda and invokes the packaged handler with

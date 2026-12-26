@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const serverDir = path.join(root, 'server');
-const runtimePackages = ['@aws-sdk/client-sns', '@aws-sdk/client-dynamodb'];
+const runtimePackages = ['@aws-sdk/client-sns', '@aws-sdk/client-sesv2', '@aws-sdk/client-dynamodb'];
 const browserPackages = ['@google/model-viewer'];
 
 const { metafile, outputFiles } = await build({

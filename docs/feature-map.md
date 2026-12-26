@@ -10,6 +10,10 @@ Every page a visitor can open, described from their side: what the page is for, 
 
 Homepage. **Projects** shows curated cards (`FEATURED_URLS` in `app/utils/projects.ts`). **Recent writing** shows the five newest public posts, including project write-ups. **All projects** and **All writing** open the full indexes. Data: static project and post indexes.
 
+## /pokemon-cup
+
+Pokémon Cup 2k27, a tournament for bots. Poster, links to the guide, rules, pool and code, the entry form (**Bot name**, **Your name**, **Bot file (.py, max 512 KB)**, **Squad (Showdown export)**, **Replacement code**) and the **Entries** table (**Bot**, **By**, **Sent**). A new entry shows its replacement code once. After February 14, 2027 the form is replaced by **Entries closed**. Data: names and dates from Redis (`pokemoncup:entries`); the form posts to `/api/pokemonCup/submit`, which emails an alert through SES.
+
 ## /projects
 
 Project directory. **Tools & games** includes the chess collection. **Experiments** links directly to the Rascals and Vampire Survivors dashboards until their articles are published. **Archive** collects earlier projects. Data: static project index.

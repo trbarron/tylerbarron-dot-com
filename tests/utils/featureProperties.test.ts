@@ -188,6 +188,20 @@ describe('Camel Up Cup validateBotCode properties', () => {
     );
   });
 
+  it('uses the import list and size limit another cup passes', () => {
+    const bot = (head: string) => `${head}\nclass Bot:\n    def move(self, p, g):\n        return None\n`;
+    fc.assert(
+      fc.property(fc.constantFrom(...bannedModules), fc.constantFrom(...allowedList), (theirs, ours) => {
+        const imports = new Set([theirs]);
+        expect(validateBotCode(bot(`import ${theirs}`), { imports })).toEqual([]);
+        expect(validateBotCode(bot(`import ${ours}`), { imports }).join()).toContain(`'${ours}'`);
+      }),
+    );
+    const large = bot('#'.repeat(MAX_BOT_FILE_BYTES));
+    expect(validateBotCode(large)).toHaveLength(1);
+    expect(validateBotCode(large, { maxBytes: MAX_BOT_FILE_BYTES * 2 })).toEqual([]);
+  });
+
   it('always rejects disallowed imports, banned calls, dunder attributes, and missing move() method', () => {
     fc.assert(
       fc.property(fc.constantFrom(...bannedModules), fc.boolean(), (mod, useFrom) => {

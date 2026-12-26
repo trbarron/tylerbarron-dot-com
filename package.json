@@ -29,6 +29,7 @@
     "typecheck": "tsc",
     "pr-screenshots": "node scripts/pr-screenshots.mjs",
     "camel:queue": "node --env-file-if-exists=.env scripts/camel-queue.mjs",
+    "pokemon:queue": "node --env-file-if-exists=.env scripts/pokemon-queue.mjs",
     "bombadil": "node scripts/bombadil.mjs",
     "verify": "node scripts/verify-page.mjs"
   },
@@ -50,6 +51,7 @@
     "@antithesishq/bombadil": "0.9.0",
     "@architect/architect": "^12.0.2",
     "@aws-sdk/client-dynamodb": "^3.1196.0",
+    "@aws-sdk/client-sesv2": "^3.1197.0",
     "@aws-sdk/client-sns": "^3.1196.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.4",
