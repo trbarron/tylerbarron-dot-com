@@ -45,6 +45,13 @@
           "items": {
             "$ref": "#/$defs/CuLeaderboardBot"
           }
+        },
+        "headToHead": {
+          "description": "One entry per pair of bots, in either order. Pairs with too few games are left out.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CuHeadToHead"
+          }
         }
       },
       "required": [
@@ -110,6 +117,20 @@
             "null"
           ]
         },
+        "eloLow": {
+          "description": "Bottom of the 95% range for `elo`. Absent on older boards.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "eloHigh": {
+          "description": "Top of the 95% range for `elo`. Absent on older boards.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "wins": {
           "type": "number",
           "description": "Can be fractional when games end in a tie."
@@ -153,6 +174,36 @@
         "avgMoveMs",
         "maxMoveMs",
         "actions"
+      ],
+      "additionalProperties": false
+    },
+    "CuHeadToHead": {
+      "type": "object",
+      "properties": {
+        "bot": {
+          "type": "string"
+        },
+        "opponent": {
+          "type": "string"
+        },
+        "games": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Recorded games with both bots at the table."
+        },
+        "aheadPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Share of those games `bot` finished with more coins than `opponent`; a tie counts half."
+        }
+      },
+      "required": [
+        "bot",
+        "opponent",
+        "games",
+        "aheadPct"
       ],
       "additionalProperties": false
     }

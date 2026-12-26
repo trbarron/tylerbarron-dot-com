@@ -4,7 +4,7 @@
 // The shapes are the contract's: app/contracts/camelUpCup.ts.
 import type { PendingSubmission } from '~/contracts/camelUpCup';
 
-export type { Leaderboard, LeaderboardBot, PendingSubmission } from '~/contracts/camelUpCup';
+export type { HeadToHead, Leaderboard, LeaderboardBot, PendingSubmission } from '~/contracts/camelUpCup';
 
 /** Public metadata for a bot waiting in Redis (never includes source code). */
 export type PendingBot = Pick<PendingSubmission, 'id' | 'botName' | 'author' | 'submitted'>;

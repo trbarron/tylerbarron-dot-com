@@ -2283,6 +2283,17 @@ Value: `CuPendingSubmission`
 
 ### Types
 
+#### CuHeadToHead
+
+```ts
+{
+  bot: string
+  opponent: string
+  games: integer // Recorded games with both bots at the table. · > 0
+  aheadPct: number // Share of those games `bot` finished with more coins than `opponent`; a tie counts half. · 0–100
+}
+```
+
 #### CuLeaderboard
 
 Standings from the latest tournament.
@@ -2298,6 +2309,7 @@ Standings from the latest tournament.
     author: string | null
   }
   bots: CuLeaderboardBot[]
+  headToHead?: CuHeadToHead[] // One entry per pair of bots, in either order. Pairs with too few games are left out.
 }
 ```
 
@@ -2313,6 +2325,8 @@ Standings from the latest tournament.
   builtin: boolean // A house bot.
   submitted?: string | null // ISO-8601 UTC submission time; absent for house bots and older boards.
   elo?: number | null
+  eloLow?: number | null // Bottom of the 95% range for `elo`. Absent on older boards.
+  eloHigh?: number | null // Top of the 95% range for `elo`. Absent on older boards.
   wins: number // Can be fractional when games end in a tie.
   games: integer
   winPct: number
