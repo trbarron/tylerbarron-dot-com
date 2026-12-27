@@ -26,15 +26,11 @@ const Bot = named(
     builtin: z.boolean().describe('A house bot.'),
     submitted: z.string().nullish().describe('ISO-8601 UTC submission time; absent for house bots and older boards.'),
     elo: z.number().nullish(),
-    eloLow: z.number().nullish().describe('Bottom of the 95% range for `elo`. Absent on older boards.'),
-    eloHigh: z.number().nullish().describe('Top of the 95% range for `elo`. Absent on older boards.'),
     wins: z.number().describe('Can be fractional when games end in a tie.'),
     games: z.number().int(),
     winPct: z.number(),
     avgCoins: z.number(),
-    avgMoveMs: z.number(),
     maxMoveMs: z.number(),
-    actions: z.record(z.string(), z.number()).describe('How often the bot took each kind of action.'),
   }),
 );
 export type LeaderboardBot = z.infer<typeof Bot>;
@@ -59,10 +55,6 @@ export const Leaderboard = named(
   z.object({
     updated: z.string().describe('ISO-8601 UTC.'),
     totalGames: z.number().int(),
-    lastSubmission: z
-      .object({ id: z.string(), botName: z.string(), author: z.string().nullable() })
-      .optional()
-      .describe('The newest bot in this tournament.'),
     bots: z.array(Bot),
     headToHead: z
       .array(HeadToHead)
@@ -140,6 +132,7 @@ export const camelUpCup = feature({
       shared: true,
       notes: [
         'Never put a sample under public/images/camel-up/: the deploy’s image sync would overwrite the live board.',
+        'Anyone can download this file, so it holds only what the page shows. Fields not listed here are dropped before the page gets them.',
         'A board that doesn’t fit is logged and the page shows no standings.',
       ],
       schema: Leaderboard,
