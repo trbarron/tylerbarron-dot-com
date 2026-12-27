@@ -9,10 +9,9 @@ import TrophyModel from '~/components/TrophyModel';
 import { buildMeta } from '~/utils/seo';
 import { fetchLeaderboard, fetchPendingSubmissions } from '~/utils/camelUpCup/tournament.server';
 import type { Leaderboard, LeaderboardBot, PendingBot } from '~/utils/camelUpCup/types';
-import { compareStanding, headToHeadTable, ratingRanges } from '~/utils/camelUpCup/strength';
+import { compareStanding, headToHeadTable } from '~/utils/camelUpCup/strength';
 import Button from '~/components/Button';
 import HeadToHeadTable from '~/components/CamelUpCup/HeadToHeadTable';
-import RatingChart from '~/components/CamelUpCup/RatingChart';
 import { TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 
@@ -419,8 +418,7 @@ const CamelUpCupLeaderboard = () => {
   // The bot just entered from this page, if any.
   const [entered, setEntered] = useState<string | null>(null);
   const visiblePending = filterUnscoredPending(board, pending);
-  // Null on boards published before these were recorded.
-  const ratings = board && ratingRanges(board);
+  // Null on boards published before this was recorded.
   const headToHead = board && headToHeadTable(board);
 
   const handleSubmitted = useCallback(
@@ -480,13 +478,6 @@ const CamelUpCupLeaderboard = () => {
                   )}
                 </div>
               </section>
-
-              {ratings && (
-                <section className="subarticle prose">
-                  <h3 className="subarticle-title">Rating ranges</h3>
-                  <RatingChart ratings={ratings} />
-                </section>
-              )}
 
               {headToHead && (
                 <section className="subarticle prose">

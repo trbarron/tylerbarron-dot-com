@@ -1,4 +1,4 @@
-// What the Camel Up Cup page's strength charts draw, worked out from the board.
+// What the Camel Up Cup page's standings and head-to-head table show, worked out from the board.
 
 import type { Leaderboard, LeaderboardBot } from './types';
 
@@ -13,38 +13,6 @@ export function compareStanding(a: LeaderboardBot, b: LeaderboardBot, hasElo: bo
 function byStanding(board: Leaderboard): LeaderboardBot[] {
   const hasElo = board.bots.some((bot) => typeof bot.elo === 'number');
   return [...board.bots].sort((a, b) => compareStanding(a, b, hasElo));
-}
-
-export interface RatingRange {
-  name: string;
-  elo: number;
-  low: number;
-  high: number;
-}
-
-export interface RatingRanges {
-  bots: RatingRange[];
-  /** The axis, on round numbers that hold every range. */
-  min: number;
-  max: number;
-  ticks: number[];
-}
-
-const TICK = 50;
-
-/** Bots with a rating range, best first, or null when the board has fewer than two. */
-export function ratingRanges(board: Leaderboard): RatingRanges | null {
-  const bots = byStanding(board).flatMap(({ name, elo, eloLow, eloHigh }) =>
-    elo != null && eloLow != null && eloHigh != null ? [{ name, elo, low: eloLow, high: eloHigh }] : [],
-  );
-  if (bots.length < 2) return null;
-  const min = Math.floor(Math.min(...bots.map((b) => b.low)) / TICK) * TICK;
-  const max = Math.max(min + TICK, Math.ceil(Math.max(...bots.map((b) => b.high)) / TICK) * TICK);
-  // At most seven labels, so they fit on a phone.
-  const step = TICK * Math.ceil((max - min) / TICK / 6);
-  const ticks: number[] = [];
-  for (let v = min; v <= max; v += step) ticks.push(v);
-  return { bots, min, max, ticks };
 }
 
 export interface HeadToHeadCell {
