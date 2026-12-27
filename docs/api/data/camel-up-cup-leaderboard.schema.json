@@ -16,30 +16,6 @@
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         },
-        "lastSubmission": {
-          "description": "The newest bot in this tournament.",
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "botName": {
-              "type": "string"
-            },
-            "author": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          },
-          "required": [
-            "id",
-            "botName",
-            "author"
-          ],
-          "additionalProperties": false
-        },
         "bots": {
           "type": "array",
           "items": {
@@ -117,20 +93,6 @@
             "null"
           ]
         },
-        "eloLow": {
-          "description": "Bottom of the 95% range for `elo`. Absent on older boards.",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "eloHigh": {
-          "description": "Top of the 95% range for `elo`. Absent on older boards.",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
         "wins": {
           "type": "number",
           "description": "Can be fractional when games end in a tie."
@@ -146,21 +108,8 @@
         "avgCoins": {
           "type": "number"
         },
-        "avgMoveMs": {
-          "type": "number"
-        },
         "maxMoveMs": {
           "type": "number"
-        },
-        "actions": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "type": "number"
-          },
-          "description": "How often the bot took each kind of action."
         }
       },
       "required": [
@@ -171,9 +120,7 @@
         "games",
         "winPct",
         "avgCoins",
-        "avgMoveMs",
-        "maxMoveMs",
-        "actions"
+        "maxMoveMs"
       ],
       "additionalProperties": false
     },

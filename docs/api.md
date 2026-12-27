@@ -2267,6 +2267,7 @@ Enter a bot in the next tournament. Nothing submitted here runs on the site.
 | JSON Schema | [api/data/camel-up-cup-leaderboard.schema.json](api/data/camel-up-cup-leaderboard.schema.json) |
 
 - Never put a sample under public/images/camel-up/: the deploy’s image sync would overwrite the live board.
+- Anyone can download this file, so it holds only what the page shows. Fields not listed here are dropped before the page gets them.
 - A board that doesn’t fit is logged and the page shows no standings.
 
 Value: `CuLeaderboard`
@@ -2303,12 +2304,6 @@ Standings from the latest tournament.
 {
   updated: string // ISO-8601 UTC.
   totalGames: integer
-  // The newest bot in this tournament.
-  lastSubmission?: {
-    id: string
-    botName: string
-    author: string | null
-  }
   bots: CuLeaderboardBot[]
   headToHead?: CuHeadToHead[] // One entry per pair of bots, in either order. Pairs with too few games are left out.
 }
@@ -2326,15 +2321,11 @@ Standings from the latest tournament.
   builtin: boolean // A house bot.
   submitted?: string | null // ISO-8601 UTC submission time; absent for house bots and older boards.
   elo?: number | null
-  eloLow?: number | null // Bottom of the 95% range for `elo`. Absent on older boards.
-  eloHigh?: number | null // Top of the 95% range for `elo`. Absent on older boards.
   wins: number // Can be fractional when games end in a tie.
   games: integer
   winPct: number
   avgCoins: number
-  avgMoveMs: number
   maxMoveMs: number
-  actions: Record<string, number> // How often the bot took each kind of action.
 }
 ```
 

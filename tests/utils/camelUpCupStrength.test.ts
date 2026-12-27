@@ -11,12 +11,19 @@ const bot = (name: string, elo: number) => ({
   games: 4,
   winPct: 25,
   avgCoins: 20,
-  avgMoveMs: 1,
   maxMoveMs: 2,
-  actions: {},
 });
 const board = (rest: object) =>
   Leaderboard.parse({ updated: '2026-12-26T00:00:00Z', totalGames: 4, bots: [], ...rest });
+
+describe('Leaderboard', () => {
+  it('drops anything the page does not show, so it never reaches the browser', () => {
+    const extra = { ...bot('A', 1500), actions: { roll: 40 }, avgMoveMs: 3, eloLow: 1490, eloHigh: 1510 };
+    const parsed = board({ bots: [extra], localRun: {} });
+    expect(parsed).not.toHaveProperty('localRun');
+    expect(parsed.bots[0]).toEqual(bot('A', 1500));
+  });
+});
 
 describe('headToHeadTable', () => {
   const bots = [bot('Weak', 1400), bot('Strong', 1600), bot('Unmet', 1500)];
