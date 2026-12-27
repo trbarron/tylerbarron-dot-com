@@ -50,9 +50,9 @@
   "devDependencies": {
     "@antithesishq/bombadil": "0.9.0",
     "@architect/architect": "^12.0.2",
-    "@aws-sdk/client-dynamodb": "^3.1196.0",
+    "@aws-sdk/client-dynamodb": "^3.1197.0",
     "@aws-sdk/client-sesv2": "^3.1197.0",
-    "@aws-sdk/client-sns": "^3.1196.0",
+    "@aws-sdk/client-sns": "^3.1197.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^9.39.5",
@@ -95,7 +95,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "unist-util-visit": "^5.2.0",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   },
