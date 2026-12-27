@@ -77,7 +77,9 @@ function runCheck(check, { mutated = false } = {}) {
         'npx',
         ...['vitest', 'run', check, '--reporter=json', '--outputFile', report],
         // One failure catches a mutation; without this, one that hangs every test waits for them all.
-        ...(mutated ? ['--bail=1'] : []),
+        // Run files sequentially when bailing: Vitest's JSON reporter can race with parallel workers
+        // on --bail=1 and flush before the failing assertion is recorded.
+        ...(mutated ? ['--bail=1', '--no-file-parallelism'] : []),
       ]
     : check.command;
   const result = spawnSync(cmd, args, {
