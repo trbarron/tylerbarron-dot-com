@@ -69,7 +69,7 @@ afterEach(() => {
 });
 
 describe('POST /api/pokemonCup/submit', () => {
-  it('stores the entry, returns its code and emails an alert without the bot', async () => {
+  it('stores the entry, returns its code and emails an alert without the squad or the bot', async () => {
     const res = await send();
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -85,7 +85,8 @@ describe('POST /api/pokemonCup/submit', () => {
       Content: { Simple: { Subject: { Data: 'Pokémon Cup: MyBot by Fred' } } },
     });
     const text = input.Content.Simple.Body.Text.Data;
-    expect(text).toContain('Raichu, Lapras, Mr. Mime, Pinsir, Gligar, Scyther');
+    expect(text).toContain('MyBot by Fred entered.');
+    expect(text).not.toMatch(/Raichu|Lapras|Mime|Pinsir|Gligar|Scyther|Magnet|Toxic/); // the organizer competes too
     expect(text).not.toContain('legal_actions');
     expect(text).not.toContain(body.code);
   });

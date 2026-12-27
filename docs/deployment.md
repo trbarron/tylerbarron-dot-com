@@ -266,9 +266,10 @@ name and written by one script. The limits are 40 entries and 8 MB of stored bot
 close at the end of 14 February 2027 in Denver (`ENTRIES_CLOSE` in `app/contracts/pokemonCup.ts`).
 
 Each entry or replacement sends an alert through SES (`us-west-2`) from and to the verified
-address in `POKEMON_CUP_EMAIL`. The alert has the names, squad and hash, not the bot. If it
-fails, the entry is still stored and the failure is logged. The account is in the SES
-sandbox, which is enough: alerts only go to an address that is already verified.
+address in `POKEMON_CUP_EMAIL`. The alert has the names and hash, not the squad or the bot,
+because the organizer also competes. If it fails, the entry is still stored and the failure
+is logged. The account is in the SES sandbox, which is enough: alerts only go to an address
+that is already verified.
 
 Run `scripts/setup-pokemon-cup-mail.sh <address>` once from an admin session, before the
 first deploy. It stores the address as

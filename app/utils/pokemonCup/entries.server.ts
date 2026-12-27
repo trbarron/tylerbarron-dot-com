@@ -8,7 +8,6 @@ import { getRedisClient } from '../redis.server';
 import { checkRateLimit } from '../rateLimit.server';
 import { readStored } from '../contract.server';
 import { ENTRIES_CLOSE, Entry } from '~/contracts/pokemonCup';
-import { readSquad } from './validation.server';
 
 export const ENTRIES_KEY = 'pokemoncup:entries';
 export const BOTS_KEY = 'pokemoncup:bots';
@@ -117,13 +116,11 @@ export function alertSubject({ botName, author, version }: Pick<Entry, 'botName'
   return `Pokémon Cup: ${botName} by ${who}${version > 1 ? ` (version ${version})` : ''}`;
 }
 
+/** Leaves out the squad and the bot: whoever runs the cup also competes, and must not see other entries early. */
 export function alertBody(entry: Entry): string {
   return [
     `${entry.botName} by ${entry.author} ${entry.version > 1 ? 'replaced an entry' : 'entered'}.`,
     '',
-    `Squad:   ${readSquad(entry.squad)
-      .map((mon) => mon.species)
-      .join(', ')}`,
     `Bot:     ${(entry.size / 1024).toFixed(1)} KB, SHA-256 ${entry.sha256}`,
     `Sent:    ${entry.submitted}`,
     `Version: ${entry.version}`,
