@@ -1,0 +1,79 @@
+import { existsSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import * as engine from '~/features/pokemonFight/lib/cupEngine.client.js';
+import { applyStep, EMPTY_FIELD, STEP_MS } from '~/features/pokemonFight/lib/field';
+import { BOTS, PICKS, SQUADS, toggle } from '~/features/pokemonFight/lib/setup';
+import type { BotId, Question } from '~/features/pokemonFight/lib/types';
+import { POOL } from '~/utils/pokemonCup/pool';
+
+/** Plays a battle by counting through the choices, and checks the screen against the engine after each turn. */
+async function playOut(bot: BotId, game: number, check: (q: Question, field: typeof EMPTY_FIELD) => void) {
+  let field = EMPTY_FIELD;
+  let n = game;
+  const squad = Object.values(SQUADS)[game % 4];
+  const result = await engine.fight({
+    bot,
+    squad,
+    botSquad: Object.values(SQUADS)[(game + 1) % 4],
+    seed: `9,8,7,${game}`,
+    ask: async (q) => {
+      field = q.steps.reduce(applyStep, field);
+      if (q.phase === 'teampreview') return squad.slice(0, PICKS);
+      check(q, field);
+      n += 5;
+      return q.choices[n % q.choices.length].index;
+    },
+  });
+  return { result, field: result.steps.reduce(applyStep, field) };
+}
+
+describe('the vendored engine', () => {
+  it('has the squads, species and bots that the page offers', () => {
+    expect(engine.TEAMS).toEqual(SQUADS);
+    expect(engine.SPECIES).toEqual(POOL);
+    expect(Object.keys(engine.BOTS).sort()).toEqual(BOTS.map((b) => b.value).sort());
+  });
+
+  it('has a picture for every species', () => {
+    for (const species of engine.SPECIES)
+      expect(
+        existsSync(`public/images/PokemonFight/${species.toLowerCase().replace(/[^a-z0-9]/g, '')}.png`),
+        species,
+      ).toBe(true);
+  });
+
+  it.each(BOTS.map((b) => b.value))('plays whole battles against %s, and the screen always agrees', async (bot) => {
+    for (let game = 0; game < 8; game++) {
+      const { result, field } = await playOut(bot, game, (q, shown) => {
+        for (const [side, squad] of [q.mine, q.foe].entries()) {
+          const active = squad.find((mon) => mon.active);
+          expect([...shown.fainted[side]].sort()).toEqual(
+            squad
+              .filter((mon) => mon.fainted)
+              .map((mon) => mon.species)
+              .sort(),
+          );
+          if (!active) continue;
+          expect(shown.active[side]!.species).toBe(active.species);
+          // The log never rounds a hurt Pokémon up to 100%, but the bots' view does.
+          expect([active.hpPct, Math.min(active.hpPct, 99)]).toContain(shown.active[side]!.hp);
+          expect(shown.active[side]!.status).toBe(active.status ?? '');
+        }
+        expect(shown.turn).toBe(q.turn);
+      });
+      expect(field.fainted.map((list) => PICKS - list.length)).toEqual(result.left);
+      expect(field.log.length).toBeGreaterThan(10);
+      for (const { text } of field.log) expect(text).not.toMatch(/undefined|null|NaN/);
+    }
+  });
+});
+
+it('every step has a time on screen', () => {
+  for (const ms of Object.values(STEP_MS)) expect(ms).toBeGreaterThanOrEqual(0);
+});
+
+it('a full list takes no more, but gives one back', () => {
+  expect(toggle(['a', 'b'], 'c', 2)).toEqual(['a', 'b']);
+  expect(toggle(['a', 'b'], 'a', 2)).toEqual(['b']);
+  expect(toggle(['a'], 'c', 2)).toEqual(['a', 'c']);
+});
