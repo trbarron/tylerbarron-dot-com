@@ -4211,11 +4211,12 @@
                 "properties": {
                   "botName": {
                     "type": "string",
-                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{2,23}$"
+                    "maxLength": 40,
+                    "description": "1–40 characters, no slashes or control characters. Stored trimmed."
                   },
                   "author": {
                     "type": "string",
-                    "maxLength": 40,
+                    "maxLength": 60,
                     "description": "Stored trimmed."
                   },
                   "file": {

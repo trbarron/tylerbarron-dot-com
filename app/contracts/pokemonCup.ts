@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { Author, BotName } from './camelUpCup';
 import { data, endpoint, failure, feature, named } from './define';
 
 export const MAX_BOT_BYTES = 512 * 1024;
@@ -7,7 +6,28 @@ export const MAX_SQUAD_CHARS = 6000;
 /** The end of 14 February 2027 in Denver. */
 export const ENTRIES_CLOSE = '2027-02-15T07:00:00.000Z';
 
+const BOT_NAME_MESSAGE = 'Bot name must be 1–40 characters and cannot contain slashes.';
+const AUTHOR_MESSAGE = 'Your name is required (max 60 characters).';
 const CODE_MESSAGE = 'That replacement code is not valid.';
+const UNSAFE_NAME_RE = /[/\\]|[\p{Cc}\p{Cf}]/u;
+
+export const PokemonBotName = z
+  .string({ error: BOT_NAME_MESSAGE })
+  .max(40, { error: BOT_NAME_MESSAGE })
+  .refine(
+    (name) => {
+      const trimmed = name.trim();
+      return trimmed.length >= 1 && trimmed !== '.' && trimmed !== '..' && !UNSAFE_NAME_RE.test(trimmed);
+    },
+    { error: BOT_NAME_MESSAGE },
+  )
+  .describe('1–40 characters, no slashes or control characters. Stored trimmed.');
+
+export const PokemonAuthor = z
+  .string({ error: AUTHOR_MESSAGE })
+  .max(60, { error: AUTHOR_MESSAGE })
+  .refine((a) => a.trim().length > 0, { error: AUTHOR_MESSAGE })
+  .describe('Stored trimmed.');
 
 export const Entry = named(
   'PokemonCupEntry',
@@ -33,8 +53,8 @@ export const submit = endpoint({
   summary: 'Enter the Pokémon Cup, or replace an entry. Nothing submitted here runs on the site.',
   bodyType: 'multipart/form-data',
   body: z.object({
-    botName: BotName,
-    author: Author,
+    botName: PokemonBotName,
+    author: PokemonAuthor,
     file: z
       .file({ error: 'Attach your bot as a .py file.' })
       .max(MAX_BOT_BYTES, { error: 'Bot file is too large (max 512 KB).' })

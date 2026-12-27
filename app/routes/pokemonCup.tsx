@@ -1,13 +1,12 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Link, useLoaderData, useRevalidator, type LinksFunction } from 'react-router';
 
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
-import Button, { buttonClass } from '~/components/Button';
-import { TextAreaField, TextField } from '~/components/Field';
-import Notice from '~/components/Notice';
+import { buttonClass } from '~/components/Button';
 import Panel from '~/components/Panel';
-import { useCopy } from '~/hooks/useCopy';
+import EnterCard from '~/components/PokemonCup/EnterCard';
+import Poster from '~/components/PokemonCup/Poster';
 import { getImageUrl } from '~/utils/cdn';
 import { entriesOpen, fetchEntries } from '~/utils/pokemonCup/entries.server';
 import { pickEncounter, type Encounter } from '~/utils/pokemonCup/intro';
@@ -39,12 +38,6 @@ export function meta() {
 
 export async function loader() {
   return { entries: await fetchEntries(), open: entriesOpen() };
-}
-
-interface Entered {
-  botName: string;
-  code: string;
-  replaced: boolean;
 }
 
 let cachedEncounter: { search: string; value: Encounter | null } | null = null;
@@ -105,106 +98,20 @@ function Gen1Intro() {
   );
 }
 
-function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    setError(null);
-    setBusy(true);
-    try {
-      const res = await fetch('/api/pokemonCup/submit', { method: 'POST', body: new FormData(form) });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? 'Your entry was not saved.');
-        return;
-      }
-      form.reset();
-      onEntered(data);
-    } catch {
-      setError('Your entry was not saved. Check your connection and try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row">
-        <TextField
-          label="Bot name"
-          className="flex-1"
-          name="botName"
-          required
-          pattern="[A-Za-z][A-Za-z0-9_\-]{2,23}"
-          title="3–24 characters: letters, digits, underscores, or dashes; starts with a letter"
-        />
-        <TextField label="Your name" className="flex-1" name="author" required maxLength={40} />
-      </div>
-      <TextField label="Bot file (.py, max 512 KB)" name="file" type="file" accept=".py" required />
-      <TextAreaField
-        label="Squad (Showdown export)"
-        name="squad"
-        required
-        rows={10}
-        maxLength={6000}
-        spellCheck={false}
-        placeholder={
-          'Raichu @ Magnet\nAbility: Static\nEVs: 4 HP / 252 SpA / 252 Spe\nTimid Nature\n- Thunderbolt\n- Thunder Wave\n- Toxic\n- Brick Break'
-        }
-      />
-      <TextField
-        label="Replacement code"
-        name="code"
-        autoComplete="off"
-        spellCheck={false}
-        pattern="[0-9a-f]{32}"
-        title="The 32-character code from your earlier entry"
-        hint="Only to replace an earlier entry."
-      />
-      {error && <Notice>{error}</Notice>}
-      <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
-        {busy ? 'Sending…' : 'Enter the cup'}
-      </Button>
-    </form>
-  );
-}
-
 const PokemonCup = () => {
   const { entries, open } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
-  const [entered, setEntered] = useState<Entered | null>(null);
-  const { state: copyState, copy } = useCopy();
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-white">
       <Gen1Intro />
       <Navbar />
       <main className="font-neo mx-auto flex w-full max-w-2xl flex-grow flex-col gap-6 px-4 py-6 text-black sm:py-8">
-        <h1 className="sr-only">Pokémon Cup 2k27</h1>
-
-        <picture className="block bg-white">
-          <source
-            media="(max-width: 639px)"
-            srcSet={getImageUrl('PokemonCup/poster-phone.png')}
-            width={780}
-            height={4104}
-          />
-          <img
-            src={getImageUrl('PokemonCup/poster.png')}
-            width={1600}
-            height={2570}
-            className="block h-auto w-full"
-            alt="Pokémon Cup 2k27. Pick six of 64 Pokémon and write a bot to play them in Gen 3 single battles. Each battle, the bot secretly picks four. Each game, a bot can call one large AI model, a small one three times and Jev five times, choosing Anthropic, OpenAI or Google. Enter by February 14."
-          />
-        </picture>
+        <Poster repo={REPO} />
 
         <section className="border-4 border-black bg-white">
           <header className="flex flex-wrap items-center justify-between gap-2 border-b-4 border-black bg-black px-4 py-3 text-white">
             <h2 className="m-0 text-sm font-extrabold tracking-wider uppercase">Sample fight</h2>
-            <span className="font-mono text-xs tracking-wider text-white/80 uppercase">Gen 3 · Bring 6, pick 4</span>
           </header>
           <div className="pc-arena" aria-hidden="true">
             <div className="pc-fighter">
@@ -233,7 +140,7 @@ const PokemonCup = () => {
           </div>
           <div className="flex flex-col gap-4 border-t-4 border-black bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="m-0 text-sm leading-relaxed font-medium text-neutral-800">
-              Play a battle against Max Damage Max, Heuristic Hank or Search Sage in your browser.
+              Battle against sample bots in your browser
             </p>
             <Link
               to="/pokemon-cup/fight"
@@ -259,44 +166,7 @@ const PokemonCup = () => {
           ))}
         </nav>
 
-        <Panel
-          title="Enter"
-          aside={open ? <span className="font-mono text-xs uppercase">Due Feb 14</span> : undefined}
-          padded
-        >
-          {open ? (
-            <p className="m-0 text-sm leading-relaxed text-neutral-800">
-              One entry per person, by February 14, 2027 at 11:59 PM Mountain. You only need Python. Run{' '}
-              <code className="bg-neutral-100 px-1.5 py-0.5 font-mono text-xs">python3 cup.py check</code> and{' '}
-              <code className="bg-neutral-100 px-1.5 py-0.5 font-mono text-xs">python3 cup.py squad</code> first.
-            </p>
-          ) : (
-            <p className="m-0 text-sm text-neutral-800">Entries closed on February 14, 2027.</p>
-          )}
-          {entered && (
-            <Notice
-              tone="info"
-              title={`${entered.botName} is ${entered.replaced ? 'replaced' : 'entered'}.`}
-              action={
-                <Button size="sm" onClick={() => void copy(entered.code)}>
-                  {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy code'}
-                </Button>
-              }
-              className="mt-4"
-            >
-              Save this code. You need it to replace your entry:{' '}
-              <code className="font-mono break-all">{entered.code}</code>
-            </Notice>
-          )}
-          {open && (
-            <EntryForm
-              onEntered={(result) => {
-                setEntered(result);
-                void revalidator.revalidate();
-              }}
-            />
-          )}
-        </Panel>
+        <EnterCard open={open} onSubmitted={() => void revalidator.revalidate()} />
 
         <Panel
           title="Entries"

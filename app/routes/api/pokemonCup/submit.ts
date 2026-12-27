@@ -26,7 +26,8 @@ export async function action({ request }: ActionFunctionArgs) {
       code: field('code'),
     });
     if (!fields.ok) return reply(submit, 400, { error: fields.error });
-    const { botName, author, file, squad, code = '' } = fields.data;
+    const { botName: rawBotName, author, file, squad, code = '' } = fields.data;
+    const botName = rawBotName.trim();
 
     const source = await file.text();
     const problems = [...checkBot(source), ...checkSquad(squad)];

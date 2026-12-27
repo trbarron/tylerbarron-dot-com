@@ -152,6 +152,14 @@ describe('POST /api/pokemonCup/submit', () => {
     expect(redis.eval).not.toHaveBeenCalled();
   });
 
+  it('accepts relaxed bot names with spaces, digits, and punctuation', async () => {
+    for (const botName of ['A', '2k27 Bot!', "Zoë's #1 Bot"]) {
+      const res = await send({ botName });
+      expect(res.status).toBe(200);
+      expect((await res.json()).botName).toBe(botName);
+    }
+  });
+
   it('accepts a bot just under 512 KB', async () => {
     expect((await send({}, BOT + '#'.repeat(512 * 1024 - BOT.length))).status).toBe(200);
   });
