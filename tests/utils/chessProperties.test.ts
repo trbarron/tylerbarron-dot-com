@@ -82,18 +82,22 @@ describe('parseScore / scoreValue', () => {
     );
   });
 
-  it('ranks any mate for the mover above any centipawn eval, and sooner mates higher', () => {
+  it('ranks any mate for the mover above any centipawn eval, and any mate against below', () => {
     fc.assert(
       fc.property(score, score, (a, b) => {
         const rank = (s: EngineScore) => (s.type === 'mate' ? (s.value > 0 ? 2 : 0) : 1);
         if (rank(a) !== rank(b)) expect(scoreValue(a) > scoreValue(b)).toBe(rank(a) > rank(b));
-        if (a.type === 'mate' && b.type === 'mate' && a.value > 0 && b.value > 0 && a.value < b.value) {
-          expect(scoreValue(a)).toBeGreaterThan(scoreValue(b));
-        }
-        if (a.type === 'mate' && b.type === 'mate' && a.value < 0 && b.value < 0 && a.value < b.value) {
-          // Mated in more moves (closer to 0 is sooner): -1 is worse than -5.
-          expect(scoreValue(a)).toBeGreaterThan(scoreValue(b));
-        }
+      }),
+    );
+  });
+
+  // Every pair here tests both orders. Drawn from `score`, only 1 pair in 32 did.
+  it('ranks a sooner mate higher for the mover, and lower against', () => {
+    const mate = (value: number) => scoreValue({ type: 'mate', value });
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 200 }), fc.integer({ min: 1, max: 200 }), (moves, more) => {
+        expect(mate(moves)).toBeGreaterThan(mate(moves + more));
+        expect(mate(-moves)).toBeLessThan(mate(-moves - more));
       }),
     );
   });
