@@ -34,13 +34,23 @@ describe('winPercent', () => {
 });
 
 describe('formatEval / formatPawns', () => {
+  // Draw half the inputs near zero so negative values that round to zero (-49..-1 at 0 decimals,
+  // -4..-1 at 1 decimal) are hit reliably rather than on <1% of uniform [-999, 999] draws.
+  const nearZeroOrAny = fc.oneof(fc.integer({ min: -50, max: 50 }), fc.integer({ min: -999, max: 999 }));
+
   it('never shows negative zero, and signs nonzero values', () => {
     fc.assert(
-      fc.property(fc.integer({ min: -999, max: 999 }), fc.integer({ min: 0, max: 3 }), (x, decimals) => {
+      fc.property(nearZeroOrAny, fc.integer({ min: 0, max: 3 }), (x, decimals) => {
         const text = formatPawns(x, { decimals });
         expect(text).not.toMatch(/^-0(\.0*)?$/);
         expect(text).toMatch(/^([+-]\d+(\.\d+)?|0(\.0+)?)$/);
       }),
+      {
+        examples: [
+          [-1, 1],
+          [-49, 0],
+        ],
+      },
     );
   });
 
