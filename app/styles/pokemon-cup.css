@@ -1,19 +1,31 @@
 /*
- * Styles specific to /pokemon-cup: the Gen 1 black-to-transparent intro wipe and
- * the monochrome battle preview strip bridging the poster and /pokemon-cup/fight.
+ * Styles specific to /pokemon-cup: three Gen 1 black-to-transparent random encounter
+ * wipes (spiral, stripes, shrink) and the monochrome battle preview strip bridging
+ * the poster and /pokemon-cup/fight.
  */
 
-/* ── Gen 1 spiral intro (black -> transparent) ── */
+/* ── Shared Gen 1 encounter overlay ── */
 
 .pc-intro {
   position: fixed;
   inset: 0;
   z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@keyframes pc-intro-finish {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* ── 1. Clockwise spiral tile wipe (Gen 1 BattleTransition_Spiral) ── */
+
+.pc-intro-spiral {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
-  overflow: hidden;
-  pointer-events: none;
   animation: pc-intro-finish 1ms linear 940ms forwards;
 }
 
@@ -228,9 +240,130 @@
   }
 }
 
-@keyframes pc-intro-finish {
-  to {
-    visibility: hidden;
+/* ── 2. Interlaced horizontal stripes (Gen 1 BattleTransition_HorizontalStripes) ── */
+
+.pc-intro-stripes {
+  display: grid;
+  grid-template-rows: repeat(16, 1fr);
+  animation: pc-intro-finish 1ms linear 940ms forwards;
+}
+
+.pc-stripe {
+  width: 100%;
+  height: calc(100% + 1px);
+  background: #000;
+  animation: pc-stripe-left 620ms steps(10, end) calc(70ms + var(--r, 0) * 14ms) both;
+}
+
+.pc-stripe:nth-child(even) {
+  animation-name: pc-stripe-right;
+}
+
+.pc-stripe:nth-child(1),
+.pc-stripe:nth-child(2) {
+  --r: 0;
+}
+.pc-stripe:nth-child(3),
+.pc-stripe:nth-child(4) {
+  --r: 1;
+}
+.pc-stripe:nth-child(5),
+.pc-stripe:nth-child(6) {
+  --r: 2;
+}
+.pc-stripe:nth-child(7),
+.pc-stripe:nth-child(8) {
+  --r: 3;
+}
+.pc-stripe:nth-child(9),
+.pc-stripe:nth-child(10) {
+  --r: 4;
+}
+.pc-stripe:nth-child(11),
+.pc-stripe:nth-child(12) {
+  --r: 5;
+}
+.pc-stripe:nth-child(13),
+.pc-stripe:nth-child(14) {
+  --r: 6;
+}
+.pc-stripe:nth-child(15),
+.pc-stripe:nth-child(16) {
+  --r: 7;
+}
+
+@keyframes pc-stripe-left {
+  0% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  99% {
+    transform: translateX(-100%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes pc-stripe-right {
+  0% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  99% {
+    transform: translateX(100%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+/* ── 3. Concentric box shrink (Gen 1 BattleTransition_Shrink) ── */
+
+.pc-intro-shrink {
+  animation: pc-intro-finish 1ms linear 1000ms forwards;
+}
+
+.pc-shrink-layer {
+  position: absolute;
+  inset: 0;
+  animation: pc-shrink-in 700ms steps(8, end) both;
+}
+
+.pc-shrink-core {
+  z-index: 3;
+  background: #000;
+  animation-delay: 70ms;
+}
+
+.pc-shrink-trail {
+  z-index: 2;
+  background: rgb(0 0 0 / 0.55);
+  animation-delay: 158ms;
+}
+
+.pc-shrink-echo {
+  z-index: 1;
+  background: rgb(0 0 0 / 0.25);
+  animation-delay: 246ms;
+}
+
+@keyframes pc-shrink-in {
+  0% {
+    clip-path: inset(0%);
+    opacity: 1;
+  }
+  99% {
+    clip-path: inset(50%);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(50%);
+    opacity: 0;
   }
 }
 

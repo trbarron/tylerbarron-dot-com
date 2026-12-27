@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Link, useLoaderData, useRevalidator, type LinksFunction } from 'react-router';
 
 import { Navbar } from '../components/Navbar.js';
@@ -9,12 +9,14 @@ import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
 import { getImageUrl } from '~/utils/cdn';
 import { entriesOpen, fetchEntries } from '~/utils/pokemonCup/entries.server';
+import { pickEncounter, type Encounter } from '~/utils/pokemonCup/intro';
 import { buildMeta } from '~/utils/seo';
 
 import cupStyles from '../styles/pokemon-cup.css?url';
 
 const REPO = 'https://github.com/trbarron/pokemon-cup-2k27';
-const INTRO_TILES = Array.from({ length: 64 }, (_, i) => i);
+const SPIRAL_TILES = Array.from({ length: 64 }, (_, i) => i);
+const STRIPE_BARS = Array.from({ length: 16 }, (_, i) => i);
 
 const RESOURCES = [
   { label: 'Write a bot', href: `${REPO}/blob/main/docs/writing-a-bot.md` },
@@ -44,21 +46,60 @@ interface Entered {
   replaced: boolean;
 }
 
-/** Gen 1-style black-to-transparent clockwise spiral reveal over the cup page. */
+let cachedEncounter: { search: string; value: Encounter | null } | null = null;
+const encounterListeners = new Set<() => void>();
+
+function resolveEncounter(): Encounter | null {
+  const search = window.location.search;
+  if (cachedEncounter && cachedEncounter.search === search) return cachedEncounter.value;
+  const value = pickEncounter({
+    search,
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    storage: window.localStorage,
+  });
+  cachedEncounter = { search, value };
+  return value;
+}
+
+function dismissEncounter() {
+  cachedEncounter = { search: window.location.search, value: null };
+  for (const listener of encounterListeners) listener();
+}
+
+function subscribeEncounter(onChange: () => void) {
+  encounterListeners.add(onChange);
+  return () => {
+    encounterListeners.delete(onChange);
+  };
+}
+
+/** Shows one random Gen 1 encounter wipe on the browser's first visit to /pokemon-cup. */
+function useGen1Encounter(): Encounter | null {
+  return useSyncExternalStore(subscribeEncounter, resolveEncounter, () => null);
+}
+
+/** Gen 1-style black-to-transparent encounter reveal over the cup page. */
 function Gen1Intro() {
-  const [done, setDone] = useState(false);
-  if (done) return null;
+  const encounter = useGen1Encounter();
+  if (!encounter) return null;
   return (
     <div
-      className="pc-intro"
+      key={encounter}
+      className={`pc-intro pc-intro-${encounter}`}
       aria-hidden="true"
       onAnimationEnd={(e) => {
-        if (e.target === e.currentTarget) setDone(true);
+        if (e.target === e.currentTarget) dismissEncounter();
       }}
     >
-      {INTRO_TILES.map((i) => (
-        <span key={i} className="pc-tile" />
-      ))}
+      {encounter === 'spiral' && SPIRAL_TILES.map((i) => <span key={i} className="pc-tile" />)}
+      {encounter === 'stripes' && STRIPE_BARS.map((i) => <span key={i} className="pc-stripe" />)}
+      {encounter === 'shrink' && (
+        <>
+          <span className="pc-shrink-layer pc-shrink-echo" />
+          <span className="pc-shrink-layer pc-shrink-trail" />
+          <span className="pc-shrink-layer pc-shrink-core" />
+        </>
+      )}
     </div>
   );
 }
