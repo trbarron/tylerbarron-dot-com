@@ -88,6 +88,10 @@ it('says what happened to a hit over the target, without taking time or the mess
   expect(hit.log.map((line) => line.text)).toContain("It's super effective!");
   expect(steps.map(stepMs).map((ms) => ms > 0)).toEqual([true, true, false, false, true]);
   expect(applyStep(hit, { k: 'move', s: 1, x: 'Arcanine used Crunch!' }).callouts).toEqual([]);
+  const fainted = applyStep(hit, { k: 'faint', s: 1, x: 'Arcanine fainted!' });
+  expect(fainted.active[1]?.hp).toBe(0);
+  expect(fainted.active[1]?.gone).toBe(true);
+  expect(fainted.callouts).toEqual([]);
 });
 
 it('a full list takes no more, but gives one back', () => {
