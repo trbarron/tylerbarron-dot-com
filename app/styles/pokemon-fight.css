@@ -1,0 +1,404 @@
+/*
+ * The battle screen of /pokemon-cup/fight: a Gen 3 layout in black and white. Color marks only
+ * types and status, which is a deliberate exception to DESIGN.md for a game display.
+ *
+ * Loaded by that route alone. It is CSS, not utilities, for the stepped pixel corners, the font's
+ * palettes and the animations.
+ */
+
+@font-face {
+  font-family: 'Emerald';
+  src: url('/fonts/emerald-latin.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* The font draws its own drop shadow: color 0 is the letter, 1 the shadow. */
+@font-palette-values --light {
+  font-family: 'Emerald';
+  override-colors:
+    0 #fff,
+    1 #5a5a5a;
+}
+
+.pf-screen {
+  border: 4px solid #000;
+  background: #fff;
+  color: #000;
+  font-family: 'Emerald', var(--font-neo);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0;
+}
+
+.pf-screen button {
+  border-radius: 0;
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ── The field ── */
+
+.pf-field {
+  position: relative;
+  height: 244px;
+  overflow: hidden;
+  background: repeating-linear-gradient(#ededed 0 6px, #e2e2e2 6px 8px);
+}
+
+.pf-ground {
+  position: absolute;
+  border: 4px solid #a9a9a9;
+  border-radius: 50%;
+  background: #c9c9c9;
+}
+
+.pf-ground-foe {
+  top: 100px;
+  right: -10px;
+  width: 176px;
+  height: 44px;
+}
+
+.pf-ground-you {
+  bottom: -14px;
+  left: -28px;
+  width: 216px;
+  height: 50px;
+}
+
+.pf-fighter {
+  position: absolute;
+  width: 128px;
+  height: 128px;
+}
+
+.pf-fighter-foe {
+  top: 2px;
+  right: 14px;
+}
+
+.pf-fighter-you {
+  bottom: 0;
+  left: 10px;
+}
+
+.pf-substitute {
+  opacity: 0.45;
+}
+
+/* ── The name boxes: a black frame with stepped corners, and a hard shadow ── */
+
+.pf-box {
+  position: absolute;
+  width: 180px;
+  filter: drop-shadow(4px 4px 0 #555);
+}
+
+.pf-box-foe {
+  top: 14px;
+  left: 8px;
+}
+
+.pf-box-you {
+  right: 10px;
+  bottom: 14px;
+}
+
+.pf-frame,
+.pf-frame > div {
+  clip-path: polygon(
+    0 6px,
+    3px 6px,
+    3px 3px,
+    6px 3px,
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 3px,
+    calc(100% - 3px) 3px,
+    calc(100% - 3px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 3px),
+    3px calc(100% - 3px),
+    3px calc(100% - 6px),
+    0 calc(100% - 6px)
+  );
+}
+
+.pf-frame {
+  padding: 3px;
+  background: #000;
+}
+
+.pf-frame > div {
+  padding: 5px 9px 6px;
+  background: #fff;
+}
+
+.pf-hp {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 3px 0 4px;
+  padding: 2px 3px 2px 5px;
+  background: #000;
+  color: #fff;
+  font-palette: --light;
+  line-height: 10px;
+}
+
+.pf-hp svg {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  border: 2px solid #fff;
+  background: #bbb;
+}
+
+.pf-hp rect {
+  fill: #000;
+  transition: width 0.5s linear;
+}
+
+.pf-ball {
+  width: 9px;
+  height: 9px;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: #000;
+}
+
+.pf-ball-out {
+  background: transparent;
+  opacity: 0.4;
+}
+
+/* ── Labels ── */
+
+.pf-tag {
+  padding: 0 5px;
+  background: #000;
+  color: #fff;
+  font-palette: --light;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* White text on each of these has a contrast of at least 4.5. */
+.pf-tag[data-tone='Fire'],
+.pf-tag[data-tone='brn'] {
+  background: #b8441f;
+}
+.pf-tag[data-tone='Water'] {
+  background: #3a6fc4;
+}
+.pf-tag[data-tone='Grass'] {
+  background: #35803a;
+}
+.pf-tag[data-tone='Electric'],
+.pf-tag[data-tone='par'] {
+  background: #8a6d00;
+}
+.pf-tag[data-tone='Ice'],
+.pf-tag[data-tone='frz'] {
+  background: #257a85;
+}
+.pf-tag[data-tone='Fighting'] {
+  background: #9c2f27;
+}
+.pf-tag[data-tone='Poison'],
+.pf-tag[data-tone='psn'],
+.pf-tag[data-tone='tox'] {
+  background: #8e4390;
+}
+.pf-tag[data-tone='Ground'] {
+  background: #8a6534;
+}
+.pf-tag[data-tone='Flying'] {
+  background: #6a5fc0;
+}
+.pf-tag[data-tone='Psychic'] {
+  background: #bd3a6c;
+}
+.pf-tag[data-tone='Bug'] {
+  background: #66760f;
+}
+.pf-tag[data-tone='Rock'] {
+  background: #7d6b2c;
+}
+.pf-tag[data-tone='Ghost'] {
+  background: #604a86;
+}
+.pf-tag[data-tone='Dragon'] {
+  background: #5a35d6;
+}
+.pf-tag[data-tone='Dark'] {
+  background: #5b483b;
+}
+.pf-tag[data-tone='Steel'] {
+  background: #63637d;
+}
+.pf-tag[data-tone='Normal'],
+.pf-tag[data-tone='slp'] {
+  background: #6b6b5c;
+}
+
+/* ── The message box ── */
+
+.pf-message {
+  padding: 5px;
+  border-top: 4px solid #000;
+  background: #1c1c1c;
+  color: #fff;
+  font-palette: --light;
+}
+
+.pf-message > p {
+  min-height: 52px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 2px solid #8a8a8a;
+  font-size: 16px;
+  line-height: 16px;
+}
+
+/* ── Moves, Switch, Info ── */
+
+.pf-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 4px solid #000;
+}
+
+.pf-tabs button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: #000;
+}
+
+.pf-tabs button + button {
+  border-left: 2px solid #000;
+}
+
+.pf-tabs button[aria-selected='true'] {
+  background: #000;
+  color: #fff;
+  font-palette: --light;
+}
+
+.pf-panel {
+  min-height: 196px;
+  padding: 8px;
+  border-top: 4px solid #000;
+}
+
+.pf-choice {
+  display: flex;
+  width: 100%;
+  padding: 7px 8px;
+  border: 2px solid #000;
+  background: #fff;
+  color: #000;
+  text-align: left;
+}
+
+.pf-choice:not(:disabled):is(:hover, :focus-visible) {
+  background: #e5e5e5;
+  color: #000;
+  outline: 2px solid #000;
+}
+
+.pf-choice:disabled {
+  border-color: #000;
+  background: #fff;
+  color: #000;
+  opacity: 0.45;
+}
+
+.pf-move {
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 86px;
+}
+
+.pf-switch {
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+}
+
+.pf-note {
+  color: #555;
+}
+
+/* ── Animations ── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-enter-foe {
+    animation: pf-from-right 0.35s ease-out;
+  }
+  .pf-enter-you {
+    animation: pf-from-left 0.35s ease-out;
+  }
+  .pf-attack-foe {
+    animation: pf-lunge-left 0.3s;
+  }
+  .pf-attack-you {
+    animation: pf-lunge-right 0.3s;
+  }
+  .pf-hit {
+    animation: pf-blink 0.4s steps(1);
+  }
+  .pf-faint {
+    animation: pf-sink 0.5s ease-in forwards;
+  }
+}
+
+@keyframes pf-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(80px);
+  }
+}
+@keyframes pf-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-80px);
+  }
+}
+@keyframes pf-lunge-left {
+  50% {
+    transform: translate(-16px, 8px);
+  }
+}
+@keyframes pf-lunge-right {
+  50% {
+    transform: translate(16px, -8px);
+  }
+}
+@keyframes pf-blink {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+}
+@keyframes pf-sink {
+  to {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}

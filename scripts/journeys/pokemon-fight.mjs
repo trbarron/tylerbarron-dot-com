@@ -8,7 +8,7 @@
 async function playOut(page, expect) {
   const over = page.getByRole('button', { name: 'Rematch' });
   const skip = page.getByRole('button', { name: 'Skip' });
-  const choices = page.locator('[role=group][aria-label=Moves] button, [role=group][aria-label=Switch] button');
+  const choices = page.getByRole('tabpanel').getByRole('button');
   let turns = 0;
   while (!(await over.isVisible())) {
     expect(turns++).toBeLessThan(250);
@@ -52,12 +52,28 @@ export default {
         await page.getByRole('button', { name: 'Battle' }).click();
       });
 
-      await step('Turn 1: Lapras is out, with its four moves and three switches', async () => {
+      await step('Turn 1: Lapras is out, with its four moves', async () => {
         await expect(page.getByText('Lapras, go!').first()).toBeVisible();
-        const moves = page.getByRole('group', { name: 'Moves' }).getByRole('button');
+        const moves = page.getByRole('tabpanel', { name: 'Moves' }).getByRole('button');
         await expect(moves).toHaveCount(4, { timeout: 15_000 });
         await expect(moves.first()).toBeEnabled({ timeout: 15_000 });
-        await expect(page.getByRole('group', { name: 'Switch' }).getByRole('button')).toHaveCount(3);
+        await expect(page.getByText('What will Lapras do?').first()).toBeVisible();
+      });
+
+      await step('Info: what the battle has shown of the other side', async () => {
+        await page.getByRole('tab', { name: 'Info' }).click();
+        const info = page.getByRole('tabpanel', { name: 'Info' });
+        await expect(info.getByText('4 unknown', { exact: true })).toBeVisible();
+        await expect(info.getByText('Not seen')).toHaveCount(5);
+        await expect(info.getByText('Moves first')).toBeVisible();
+      });
+
+      await step('Switch: the three other picks, then Scyther comes in', async () => {
+        await page.getByRole('tab', { name: 'Switch' }).click();
+        const others = page.getByRole('tabpanel', { name: 'Switch' }).getByRole('button');
+        await expect(others).toHaveCount(3);
+        await others.filter({ hasText: 'Scyther' }).click();
+        await expect(page.getByText('Scyther, go!').first()).toBeVisible();
       });
 
       await step('Play to the end: a result and a rematch', async () => {

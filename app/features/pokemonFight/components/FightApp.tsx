@@ -1,46 +1,41 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import Button, { buttonClass } from '~/components/Button';
 import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
 import { useFight, type FightSettings } from '../hooks/useFight';
 import { BOTS } from '../lib/setup';
-import type { FightResult, FoeMon } from '../lib/types';
+import type { FightResult, Question } from '../lib/types';
 import BattleField from './BattleField';
 import Controls from './Controls';
 import PickScreen from './PickScreen';
 import SetupScreen from './SetupScreen';
 
-const outcome = ({ winner, left, capped }: FightResult, foeName: string) => {
-  if (winner < 0) return 'Tie';
-  const score = `${Math.max(...left)}–${Math.min(...left)}`;
-  return `${winner === 0 ? 'You win' : `${foeName} wins`} ${score}${capped ? ' at the turn limit' : ''}`;
-};
-
-/** Brings the battle into view when it starts: on a phone the header would push the moves off the screen. */
-const showTop = (element: HTMLElement | null) => element?.scrollIntoView();
-
-/** What the battle has shown of the other squad. */
-function Seen({ foe, fainted }: { foe: FoeMon[]; fainted: string[] }) {
+function Outcome({ result: { winner, left, capped }, foeName }: { result: FightResult; foeName: string }) {
   return (
-    <ul className="m-0 list-none space-y-1 p-3 text-sm">
-      {foe.map((mon) => (
-        <li
-          key={mon.species}
-          className={fainted.includes(mon.species) || mon.brought === false ? 'text-neutral-500' : ''}
-        >
-          <strong>{mon.species}</strong>{' '}
-          {mon.brought === false
-            ? 'Not picked'
-            : fainted.includes(mon.species)
-              ? 'Fainted'
-              : mon.brought
-                ? `${mon.hpPct}%${mon.moves.length ? ` · ${mon.moves.join(', ')}` : ''}`
-                : 'Not seen'}
-        </li>
-      ))}
-    </ul>
+    <h2 className="font-neo m-0 mb-3 p-0 text-xl font-extrabold uppercase">
+      {winner < 0 ? 'Tie' : winner === 0 ? 'You win ' : `${foeName} wins `}
+      {winner >= 0 && (
+        <span className="whitespace-nowrap">
+          {Math.max(...left)}–{Math.min(...left)}
+        </span>
+      )}
+      {capped && ' at the turn limit'}
+    </h2>
   );
+}
+
+/**
+ * Brings the battle to the top of the screen when it starts, so the moves fit below it on a phone. It is at least
+ * as tall as the screen, or the page would be too short to scroll that far before the moves appear.
+ */
+const showTop = (element: HTMLElement | null) => element?.scrollIntoView({ behavior: 'instant' });
+
+const promptFor = ({ phase, mine }: Question) =>
+  phase === 'switch' ? 'Choose the next Pokémon.' : `What will ${mine.find((mon) => mon.active)?.species} do?`;
+
+function Narrow({ children }: { children: ReactNode }) {
+  return <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">{children}</div>;
 }
 
 export default function FightApp() {
@@ -53,7 +48,12 @@ export default function FightApp() {
     start(next);
   };
 
-  if (stage === 'setup' || !settings) return <SetupScreen onStart={begin} />;
+  if (stage === 'setup' || !settings)
+    return (
+      <Narrow>
+        <SetupScreen onStart={begin} />
+      </Narrow>
+    );
   if (stage === 'failed')
     return (
       <Notice
@@ -68,31 +68,42 @@ export default function FightApp() {
       </Notice>
     );
   if (!question) return <Notice tone="info">Loading…</Notice>;
-  if (stage === 'pick') return <PickScreen question={question} foeName={foeName} onPick={choose} />;
+  if (stage === 'pick')
+    return (
+      <Narrow>
+        <PickScreen question={question} foeName={foeName} onPick={choose} />
+      </Narrow>
+    );
 
   return (
-    <>
-      <div ref={showTop} className="scroll-mt-4">
-        <BattleField field={field} mine={question.mine} foe={question.foe} />
-      </div>
-      {stage === 'over' && result ? (
-        <div className="space-y-3 border-4 border-black bg-white p-4 text-center text-black">
-          <h2 className="font-neo m-0 mb-3 p-0 text-2xl font-extrabold uppercase">{outcome(result, foeName)}</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button variant="primary" onClick={() => begin(settings)}>
-              Rematch
-            </Button>
-            <Button onClick={leave}>Change squad</Button>
-          </div>
-          <Link to="/pokemon-cup" className={buttonClass({ size: 'sm', className: 'w-full' })}>
-            Write a bot for the cup
-          </Link>
-        </div>
-      ) : (
-        <>
-          {question.phase !== 'teampreview' && (
-            <Controls question={question} disabled={stage !== 'choose'} onChoose={choose} />
+    <div ref={showTop} className="grid min-h-dvh scroll-mt-4 content-start items-start gap-4 lg:grid-cols-[26rem_1fr]">
+      <div className="mx-auto w-full max-w-[26rem] space-y-3">
+        <div className="pf-screen">
+          <BattleField field={field} mine={question.mine} prompt={stage === 'choose' ? promptFor(question) : null} />
+          {stage !== 'over' && question.phase !== 'teampreview' && (
+            <Controls
+              question={question}
+              weather={field.weather}
+              fainted={field.fainted[1]}
+              disabled={stage !== 'choose'}
+              onChoose={choose}
+            />
           )}
+        </div>
+        {stage === 'over' && result ? (
+          <div className="border-4 border-black bg-white p-4 text-center text-black">
+            <Outcome result={result} foeName={foeName} />
+            <div className="grid gap-2">
+              <Button variant="primary" onClick={() => begin(settings)}>
+                Rematch
+              </Button>
+              <Button onClick={leave}>Change squad</Button>
+              <Link to="/pokemon-cup" className={buttonClass({ size: 'sm' })}>
+                Write a bot for the cup
+              </Link>
+            </div>
+          </div>
+        ) : (
           <div className="flex justify-between gap-2">
             <Button size="sm" variant="danger" onClick={leave}>
               Leave
@@ -101,13 +112,10 @@ export default function FightApp() {
               Skip
             </Button>
           </div>
-        </>
-      )}
-      <Panel title={`${foeName}’s squad`}>
-        <Seen foe={question.foe} fainted={field.fainted[1]} />
-      </Panel>
-      <Panel title="Battle log">
-        <ol className="m-0 max-h-72 list-none space-y-0.5 overflow-y-auto p-3 text-sm">
+        )}
+      </div>
+      <Panel title="Battle log" className="min-w-0">
+        <ol className="m-0 max-h-72 list-none space-y-0.5 overflow-y-auto p-3 text-sm lg:max-h-[34rem]">
           {[...field.log].reverse().map((line, i) => (
             <li key={field.log.length - i} className={line.heading ? 'font-extrabold uppercase' : ''}>
               {line.text}
@@ -115,6 +123,6 @@ export default function FightApp() {
           ))}
         </ol>
       </Panel>
-    </>
+    </div>
   );
 }

@@ -21,6 +21,9 @@ export interface OwnMon extends Mon {
 export interface FoeMon extends Mon {
   /** The names of the moves it has used. */
   moves: string[];
+  /** Null until the battle shows it, '' once it is used up or gone. */
+  item: string | null;
+  ability: string | null;
   /** True once seen, false once all four picks are known, null while unknown. */
   brought: boolean | null;
 }
@@ -38,11 +41,15 @@ export interface MoveChoice {
   pp: number | null;
   /** The type multiplier against the opposing Pokémon, for moves that do damage. */
   effect: number | null;
+  /** Roughly how much it does, as a percentage of full HP. Null for no damage. */
+  damage: number | null;
 }
 export interface SwitchChoice {
   type: 'switch';
   index: number;
   species: string;
+  /** The worst that the active opponent's known attacks would do, or null when none is known. */
+  threat: { move: string; damage: number } | null;
 }
 
 /** One thing that happened, in order. `k` is the kind, `s` the side (0 is the person), `x` the text. */
@@ -71,6 +78,8 @@ export interface Question {
   turn: number;
   mine: OwnMon[];
   foe: FoeMon[];
+  /** Who moves first, or null when the battle has not shown enough. */
+  faster: 'you' | 'foe' | null;
   choices: (MoveChoice | SwitchChoice)[];
   steps: Step[];
 }

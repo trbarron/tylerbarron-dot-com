@@ -16,7 +16,7 @@ Shadow launch: not linked from the homepage or sitemap, and `noindex`. Pokémon 
 
 ## /pokemon-cup/fight
 
-Shadow launch, linked from `/pokemon-cup` (**Fight a bot**). A person plays one battle against a house bot, all in the browser. **Opponent** (**Easy**, **Medium**, **Hard**), **Your squad** (four starter squads, or **Custom**: any six species), **Start**, then **Pick four**, **Battle**, the moves and **Switch** buttons, **Skip**, **Leave**, **Battle log**, **Rematch** and **Change squad**. Journeys: `npm run verify -- --journey pokemon-fight`. Data: none. The engine is `app/features/pokemonFight/lib/cupEngine.client.js`, built from the [pokemon-cup-2k27](https://github.com/trbarron/pokemon-cup-2k27) repository with `node scripts/build-browser.js <file>`; build it again when the cup's rules, sets or bots change.
+Shadow launch, linked from `/pokemon-cup` (**Fight a bot**). A person plays one battle against a house bot, all in the browser. **Opponent** (**Easy**, **Medium**, **Hard**), **Your squad** (four starter squads, or **Custom**: any six species), **Start**, then **Pick four**, **Battle**, the battle screen (tabs **Moves**, **Switch** and **Info**), **Skip**, **Leave**, **Battle log**, **Rematch** and **Change squad**. Journeys: `npm run verify -- --journey pokemon-fight`. Data: none. The engine is `app/features/pokemonFight/lib/cupEngine.client.js`, built from the [pokemon-cup-2k27](https://github.com/trbarron/pokemon-cup-2k27) repository with `node scripts/build-browser.js <file>`; build it again when the cup's rules, sets or bots change.
 
 ## /projects
 
