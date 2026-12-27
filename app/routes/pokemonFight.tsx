@@ -19,12 +19,9 @@ export function meta() {
 
 export default function PokemonFight() {
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
+    <div className="relative z-10 flex min-h-screen flex-col bg-white">
       <Navbar />
-      <main className="font-neo mx-auto flex w-full max-w-4xl flex-grow flex-col gap-4 p-4 text-black">
-        <h1 className="m-0 border-4 border-black bg-white p-4 text-2xl font-extrabold tracking-tight uppercase sm:text-3xl">
-          Fight a bot
-        </h1>
+      <main className="font-neo mx-auto flex w-full max-w-4xl flex-grow flex-col gap-4 px-4 py-6 text-black sm:py-8">
         <FightApp />
       </main>
       <Footer />

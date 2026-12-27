@@ -38,7 +38,7 @@ function NameBox({ who, fighter, fainted, hp }: { who: Who; fighter: Fighter; fa
                 <Tag key={stat}>{boostLabel(stat, n)}</Tag>
               ))}
             </span>
-            <span>{hp}</span>
+            <span className="shrink-0">{hp}</span>
           </div>
         </div>
       </div>
@@ -58,12 +58,12 @@ function OnField({ who, fighter, act }: { who: Who; fighter: Fighter; act: Act |
   );
 }
 
-function Message({ text }: { text: string }) {
+function Message({ text, instant }: { text: string; instant: boolean }) {
   const typed = useTyped(text);
   return (
     <p>
       <span className="sr-only">{text}</span>
-      <span aria-hidden>{typed}</span>
+      <span aria-hidden>{instant ? text : typed}</span>
     </p>
   );
 }
@@ -73,9 +73,11 @@ interface BattleFieldProps {
   mine: OwnMon[];
   /** What the message box says in place of the last thing that happened. */
   prompt: string | null;
+  /** Skip typewriter animation when the battle has already ended. */
+  instant?: boolean;
 }
 
-export default function BattleField({ field, mine, prompt }: BattleFieldProps) {
+export default function BattleField({ field, mine, prompt, instant = false }: BattleFieldProps) {
   const [you, foe] = field.active;
   const actOn = (side: 0 | 1) => (field.act?.side === side ? field.act : null);
   const stays = (side: 0 | 1) => {
@@ -111,7 +113,7 @@ export default function BattleField({ field, mine, prompt }: BattleFieldProps) {
         )}
       </div>
       <div className="pf-message" aria-live="polite">
-        <Message key={prompt ?? field.messageId} text={message} />
+        <Message key={prompt ?? field.messageId} text={message} instant={instant} />
       </div>
     </>
   );

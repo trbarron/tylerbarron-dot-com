@@ -59,6 +59,7 @@ const UNREACHABLE = [
   /^app\/contracts\/(camelUpCup|catTracker|mediaProfile|pizzaRating|pokemonCup|runescapeRascals|vampireSurvivors)\.ts$/,
   /^app\/(utils|routes\/api)\/(camelUpCup|mediaProfile|pokemonCup|runescapeRascals|vampireSurvivors)\//,
   /^app\/routes\/(camelUpCup|pokemonCup|runescapeRascals|vampireSurvivors|pizzaRating)\./,
+  /^app\/styles\/pokemon-cup\.css$/,
   /^\.github\/workflows\/(nightly|weekly)\.yml$/,
   // Tooling config the dev server never reads.
   /^\.husky\//,
@@ -99,7 +100,7 @@ function affected(file) {
       'multiple-choice-chess',
       'opening-blitz',
     ];
-  if (file === cupPool) return ['pokemon-fight'];
+  if (file === cupPool || file === 'app/styles/pokemon-fight.css') return ['pokemon-fight'];
   if (file.startsWith('app/utils/multiplayer/')) return ['collaborative-checkmate', 'multiple-choice-chess'];
   // Beyond the Book reads Opening Blitz's repertoires and reuses its move pickers.
   if (

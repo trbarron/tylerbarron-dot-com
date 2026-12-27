@@ -1,0 +1,295 @@
+/*
+ * Styles specific to /pokemon-cup: the Gen 1 black-to-transparent intro wipe and
+ * the monochrome battle preview strip bridging the poster and /pokemon-cup/fight.
+ */
+
+/* ── Gen 1 spiral intro (black -> transparent) ── */
+
+.pc-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  overflow: hidden;
+  pointer-events: none;
+  animation: pc-intro-finish 1ms linear 940ms forwards;
+}
+
+.pc-tile {
+  /* Slight 1px bleed avoids hairline seams between tiles at fractional DPR. */
+  width: calc(100% + 1px);
+  height: calc(100% + 1px);
+  background: #000;
+  animation: pc-tile-clear 140ms steps(3, end) calc(60ms + var(--s, 0) * 11ms) both;
+}
+
+/* Clockwise outside-in spiral order for the 8x8 tile grid (0..63). */
+.pc-tile:nth-child(1) {
+  --s: 0;
+}
+.pc-tile:nth-child(2) {
+  --s: 1;
+}
+.pc-tile:nth-child(3) {
+  --s: 2;
+}
+.pc-tile:nth-child(4) {
+  --s: 3;
+}
+.pc-tile:nth-child(5) {
+  --s: 4;
+}
+.pc-tile:nth-child(6) {
+  --s: 5;
+}
+.pc-tile:nth-child(7) {
+  --s: 6;
+}
+.pc-tile:nth-child(8) {
+  --s: 7;
+}
+.pc-tile:nth-child(16) {
+  --s: 8;
+}
+.pc-tile:nth-child(24) {
+  --s: 9;
+}
+.pc-tile:nth-child(32) {
+  --s: 10;
+}
+.pc-tile:nth-child(40) {
+  --s: 11;
+}
+.pc-tile:nth-child(48) {
+  --s: 12;
+}
+.pc-tile:nth-child(56) {
+  --s: 13;
+}
+.pc-tile:nth-child(64) {
+  --s: 14;
+}
+.pc-tile:nth-child(63) {
+  --s: 15;
+}
+.pc-tile:nth-child(62) {
+  --s: 16;
+}
+.pc-tile:nth-child(61) {
+  --s: 17;
+}
+.pc-tile:nth-child(60) {
+  --s: 18;
+}
+.pc-tile:nth-child(59) {
+  --s: 19;
+}
+.pc-tile:nth-child(58) {
+  --s: 20;
+}
+.pc-tile:nth-child(57) {
+  --s: 21;
+}
+.pc-tile:nth-child(49) {
+  --s: 22;
+}
+.pc-tile:nth-child(41) {
+  --s: 23;
+}
+.pc-tile:nth-child(33) {
+  --s: 24;
+}
+.pc-tile:nth-child(25) {
+  --s: 25;
+}
+.pc-tile:nth-child(17) {
+  --s: 26;
+}
+.pc-tile:nth-child(9) {
+  --s: 27;
+}
+.pc-tile:nth-child(10) {
+  --s: 28;
+}
+.pc-tile:nth-child(11) {
+  --s: 29;
+}
+.pc-tile:nth-child(12) {
+  --s: 30;
+}
+.pc-tile:nth-child(13) {
+  --s: 31;
+}
+.pc-tile:nth-child(14) {
+  --s: 32;
+}
+.pc-tile:nth-child(15) {
+  --s: 33;
+}
+.pc-tile:nth-child(23) {
+  --s: 34;
+}
+.pc-tile:nth-child(31) {
+  --s: 35;
+}
+.pc-tile:nth-child(39) {
+  --s: 36;
+}
+.pc-tile:nth-child(47) {
+  --s: 37;
+}
+.pc-tile:nth-child(55) {
+  --s: 38;
+}
+.pc-tile:nth-child(54) {
+  --s: 39;
+}
+.pc-tile:nth-child(53) {
+  --s: 40;
+}
+.pc-tile:nth-child(52) {
+  --s: 41;
+}
+.pc-tile:nth-child(51) {
+  --s: 42;
+}
+.pc-tile:nth-child(50) {
+  --s: 43;
+}
+.pc-tile:nth-child(42) {
+  --s: 44;
+}
+.pc-tile:nth-child(34) {
+  --s: 45;
+}
+.pc-tile:nth-child(26) {
+  --s: 46;
+}
+.pc-tile:nth-child(18) {
+  --s: 47;
+}
+.pc-tile:nth-child(19) {
+  --s: 48;
+}
+.pc-tile:nth-child(20) {
+  --s: 49;
+}
+.pc-tile:nth-child(21) {
+  --s: 50;
+}
+.pc-tile:nth-child(22) {
+  --s: 51;
+}
+.pc-tile:nth-child(30) {
+  --s: 52;
+}
+.pc-tile:nth-child(38) {
+  --s: 53;
+}
+.pc-tile:nth-child(46) {
+  --s: 54;
+}
+.pc-tile:nth-child(45) {
+  --s: 55;
+}
+.pc-tile:nth-child(44) {
+  --s: 56;
+}
+.pc-tile:nth-child(43) {
+  --s: 57;
+}
+.pc-tile:nth-child(35) {
+  --s: 58;
+}
+.pc-tile:nth-child(27) {
+  --s: 59;
+}
+.pc-tile:nth-child(28) {
+  --s: 60;
+}
+.pc-tile:nth-child(29) {
+  --s: 61;
+}
+.pc-tile:nth-child(37) {
+  --s: 62;
+}
+.pc-tile:nth-child(36) {
+  --s: 63;
+}
+
+@keyframes pc-tile-clear {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pc-intro-finish {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-intro {
+    display: none;
+  }
+}
+
+/* ── Sample fight preview strip (echoes /pokemon-cup/fight's Gen 3 arena) ── */
+
+.pc-arena {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 16px 20px;
+  overflow: hidden;
+  background: linear-gradient(to bottom, #f5f5f5 0 58%, #d4d4d4 58% calc(58% + 2px), #e8e8e8 calc(58% + 2px) 100%);
+}
+
+.pc-fighter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pc-ground {
+  position: absolute;
+  bottom: 24px;
+  width: 112px;
+  height: 24px;
+  border: 3px solid #9a9a9a;
+  border-radius: 50%;
+  background: #c9c9c9;
+}
+
+.pc-sprite {
+  position: relative;
+  z-index: 1;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+@media (min-width: 640px) {
+  .pc-arena {
+    padding: 20px 28px 22px;
+  }
+  .pc-ground {
+    bottom: 26px;
+    width: 136px;
+    height: 28px;
+  }
+  .pc-sprite {
+    width: 96px;
+    height: 96px;
+  }
+}

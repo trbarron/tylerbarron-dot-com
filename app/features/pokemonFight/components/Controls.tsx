@@ -8,21 +8,24 @@ const KNOWN_MOVES = 4;
 
 function MoveTile({ move, disabled, onClick }: { move: MoveChoice; disabled: boolean; onClick: () => void }) {
   const misses = move.accuracy !== null && move.accuracy < 100;
+  // Pure ASCII separator: the subset Emerald pixel font lacks a middle dot glyph.
   const facts = [
     move.damage !== null ? `About ${move.damage}%` : move.effect === 0 ? 'No effect' : move.about.replace(/\.$/, ''),
     ...(misses ? [`hits ${move.accuracy}%`] : []),
   ];
   return (
     <button type="button" disabled={disabled} onClick={onClick} className="pf-choice pf-move">
-      <span className="flex w-full justify-between gap-1">
+      <span className="flex w-full items-center justify-between gap-1">
         <span>{move.name}</span>
-        {move.effect !== null && move.effect !== 1 && <span>×{move.effect}</span>}
+        {move.effect !== null && move.effect !== 1 && (
+          <span className={move.effect >= 2 ? 'pf-tag' : 'pf-note'}>x{move.effect}</span>
+        )}
       </span>
       <span className="flex w-full items-center justify-between gap-1">
         <Tag tone={move.element}>{move.element}</Tag>
         {move.pp !== null && <span className="pf-note">{move.pp} PP</span>}
       </span>
-      <span className="pf-note">{facts.join(' · ')}</span>
+      <span className="pf-note">{facts.join(', ')}</span>
     </button>
   );
 }
@@ -40,7 +43,7 @@ const movesText = ({ moves }: FoeMon) => {
 function foeText(mon: FoeMon, fainted: boolean) {
   if (mon.brought === false) return 'Not picked';
   if (fainted) return 'Fainted';
-  return mon.brought ? `${mon.hpPct}% · ${movesText(mon)}` : 'Not seen';
+  return mon.brought ? `${mon.hpPct}% (${movesText(mon)})` : 'Not seen';
 }
 
 function Info({ question, weather, fainted }: { question: Question; weather: string; fainted: string[] }) {
