@@ -122,7 +122,7 @@ const PokemonCup = () => {
                       media="(max-width: 639px)"
                       srcSet={getImageUrl('PokemonCup/poster-phone.png')}
                       width={628}
-                      height={3904}
+                      height={3871}
                     />
                     <img
                       src={getImageUrl('PokemonCup/poster.png')}
