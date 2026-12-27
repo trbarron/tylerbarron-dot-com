@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as engine from '~/features/pokemonFight/lib/cupEngine.client.js';
 import { applyStep, calloutOf, EMPTY_FIELD, stepMs } from '~/features/pokemonFight/lib/field';
-import { BOTS, PICKS, SQUADS, toggle } from '~/features/pokemonFight/lib/setup';
+import { BOTS, filterSpecies, PICKS, sampleSpecies, SQUADS, toggle } from '~/features/pokemonFight/lib/setup';
 import type { BotId, Question, Step } from '~/features/pokemonFight/lib/types';
 import { POOL } from '~/utils/pokemonCup/pool';
 
@@ -94,4 +94,12 @@ it('a full list takes no more, but gives one back', () => {
   expect(toggle(['a', 'b'], 'c', 2)).toEqual(['a', 'b']);
   expect(toggle(['a', 'b'], 'a', 2)).toEqual(['b']);
   expect(toggle(['a'], 'c', 2)).toEqual(['a', 'c']);
+});
+
+it('filters species case-insensitively and samples unique species', () => {
+  expect(filterSpecies(['Mr. Mime', 'Raichu', 'Lapras'], '  mime ')).toEqual(['Mr. Mime']);
+  expect(filterSpecies(['Mr. Mime', 'Raichu'], '')).toEqual(['Mr. Mime', 'Raichu']);
+  const sampled = sampleSpecies(POOL, 6, () => 0.25);
+  expect(sampled).toHaveLength(6);
+  expect(new Set(sampled).size).toBe(6);
 });

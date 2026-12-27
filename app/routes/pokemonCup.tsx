@@ -7,6 +7,7 @@ import Button, { buttonClass } from '~/components/Button';
 import { TextAreaField, TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
+import { useCopy } from '~/hooks/useCopy';
 import { getImageUrl } from '~/utils/cdn';
 import { entriesOpen, fetchEntries } from '~/utils/pokemonCup/entries.server';
 import { pickEncounter, type Encounter } from '~/utils/pokemonCup/intro';
@@ -175,6 +176,7 @@ const PokemonCup = () => {
   const { entries, open } = useLoaderData<typeof loader>();
   const revalidator = useRevalidator();
   const [entered, setEntered] = useState<Entered | null>(null);
+  const { state: copyState, copy } = useCopy();
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-white">
@@ -275,6 +277,11 @@ const PokemonCup = () => {
             <Notice
               tone="info"
               title={`${entered.botName} is ${entered.replaced ? 'replaced' : 'entered'}.`}
+              action={
+                <Button size="sm" onClick={() => void copy(entered.code)}>
+                  {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy code'}
+                </Button>
+              }
               className="mt-4"
             >
               Save this code. You need it to replace your entry:{' '}

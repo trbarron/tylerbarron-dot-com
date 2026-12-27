@@ -75,9 +75,11 @@ interface BattleFieldProps {
   prompt: string | null;
   /** Skip typewriter animation when the battle has already ended. */
   instant?: boolean;
+  /** When set (during turn playback), tapping the field advances the turn immediately. */
+  onAdvance?: () => void;
 }
 
-export default function BattleField({ field, mine, prompt, instant = false }: BattleFieldProps) {
+export default function BattleField({ field, mine, prompt, instant = false, onAdvance }: BattleFieldProps) {
   const [you, foe] = field.active;
   const actOn = (side: 0 | 1) => (field.act?.side === side ? field.act : null);
   const stays = (side: 0 | 1) => {
@@ -111,6 +113,7 @@ export default function BattleField({ field, mine, prompt, instant = false }: Ba
             hp={mon ? `${hp}/${mon.maxhp}` : `${you.hp}%`}
           />
         )}
+        {onAdvance && <button type="button" aria-label="Advance turn" onClick={onAdvance} className="pf-skip-hit" />}
       </div>
       <div className="pf-message" aria-live="polite">
         <Message key={prompt ?? field.messageId} text={message} instant={instant} />

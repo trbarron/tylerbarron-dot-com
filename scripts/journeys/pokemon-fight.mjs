@@ -99,13 +99,15 @@ export default {
         await expect(page.getByRole('button', { name: /^Mr\. Mime/ })).toBeVisible();
       });
 
-      await step('Leave during the battle: setup is back', async () => {
+      await step('Leave during the battle: setup is back with the custom squad kept', async () => {
         for (const name of ['Haunter', 'Quagsire', 'Metang', 'Raichu'])
           await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
         await page.getByRole('button', { name: 'Battle' }).click();
         await expect(page.getByText('Haunter, go!').first()).toBeVisible();
         await page.getByRole('button', { name: 'Leave' }).click();
-        await expect(page.getByRole('radio', { name: 'Custom' })).toBeVisible();
+        await page.getByRole('dialog', { name: 'Leave this battle?' }).getByRole('button', { name: 'Leave' }).click();
+        await expect(page.getByRole('radio', { name: 'Custom' })).toBeChecked();
+        await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled();
       });
     },
   },

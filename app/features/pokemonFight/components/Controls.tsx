@@ -48,30 +48,50 @@ function foeText(mon: FoeMon, fainted: boolean) {
 
 function Info({ question, weather, fainted }: { question: Question; weather: string; fainted: string[] }) {
   const active = question.foe.find((mon) => mon.active);
+  const own = question.mine.find((mon) => mon.active);
   const known = (value: string | null) => (value === null ? 'Unknown' : value || 'None');
   const first = { you: 'You', foe: active?.species ?? '' };
-  const rows = [
-    ...(active
-      ? [
-          [active.species, movesText(active)],
-          ['Ability', known(active.ability)],
-          ['Item', known(active.item)],
-          ['Moves first', question.faster ? first[question.faster] : 'Unknown'],
-        ]
-      : []),
-    ['Weather', weather || 'None'],
+  type InfoRow = readonly [string, string, string];
+  const activeRows: InfoRow[] = active
+    ? [
+        ['foe-moves', active.species, movesText(active)],
+        ['foe-ability', 'Ability', known(active.ability)],
+        ['foe-item', 'Item', known(active.item)],
+        ['faster', 'Moves first', question.faster ? first[question.faster] : 'Unknown'],
+      ]
+    : [];
+  const foeRows: InfoRow[] = [
+    ...activeRows,
+    ['weather', 'Weather', weather || 'None'],
     ...question.foe
       .filter((mon) => mon !== active)
-      .map((mon) => [mon.species, foeText(mon, fainted.includes(mon.species))]),
+      .map((mon): InfoRow => [`foe-${mon.species}`, mon.species, foeText(mon, fainted.includes(mon.species))]),
   ];
+  const ownRows: InfoRow[] = own
+    ? [
+        ['own-species', 'Your active', `${own.species} (${own.types.join(' / ')})`],
+        ['own-ability', 'Your ability', own.ability],
+        ['own-item', 'Your item', own.item || 'None'],
+      ]
+    : [];
   return (
     <dl className="m-0 space-y-2">
-      {rows.map(([term, value]) => (
-        <div key={term} className="flex justify-between gap-4 border-b-2 border-dotted border-neutral-400 pb-1.5">
+      {foeRows.map(([id, term, value]) => (
+        <div key={id} className="flex justify-between gap-4 border-b-2 border-dotted border-neutral-400 pb-1.5">
           <dt className="pf-note shrink-0">{term}</dt>
           <dd className="m-0 text-right">{value}</dd>
         </div>
       ))}
+      {ownRows.length > 0 && (
+        <div className="space-y-2 border-t-2 border-black pt-2">
+          {ownRows.map(([id, term, value]) => (
+            <div key={id} className="flex justify-between gap-4 border-b-2 border-dotted border-neutral-400 pb-1.5">
+              <dt className="pf-note shrink-0">{term}</dt>
+              <dd className="m-0 text-right">{value}</dd>
+            </div>
+          ))}
+        </div>
+      )}
     </dl>
   );
 }
@@ -81,14 +101,18 @@ interface ControlsProps {
   weather: string;
   /** The opponent's fainted Pokémon. */
   fainted: string[];
+  /** Currently displayed friendly species on the field, to avoid showing stale moves mid-switch. */
+  activeSpecies: string | null;
   disabled: boolean;
   onChoose: (index: number) => void;
 }
 
-export default function Controls({ question, weather, fainted, disabled, onChoose }: ControlsProps) {
+export default function Controls({ question, weather, fainted, activeSpecies, disabled, onChoose }: ControlsProps) {
   const [picked, setTab] = useState<(typeof TABS)[number]>('Moves');
   const moves = question.choices.filter((c): c is MoveChoice => c.type === 'move');
   const switches = question.choices.filter((c): c is SwitchChoice => c.type === 'switch');
+  const ownActive = question.mine.find((mon) => mon.active)?.species ?? null;
+  const switchingIn = disabled && activeSpecies !== null && activeSpecies !== ownActive;
   // After a faint there is only a switch to choose.
   const tab = picked === 'Moves' && question.phase === 'switch' ? 'Switch' : picked;
   const choose = (index: number) => {
@@ -105,13 +129,16 @@ export default function Controls({ question, weather, fainted, disabled, onChoos
         ))}
       </div>
       <div className="pf-panel" role="tabpanel" aria-label={tab}>
-        {tab === 'Moves' && (
-          <div className="grid grid-cols-2 gap-2">
-            {moves.map((move) => (
-              <MoveTile key={move.index} move={move} disabled={disabled} onClick={() => choose(move.index)} />
-            ))}
-          </div>
-        )}
+        {tab === 'Moves' &&
+          (switchingIn ? (
+            <p className="pf-note m-0 py-6 text-center">Switching to {activeSpecies}...</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {moves.map((move) => (
+                <MoveTile key={move.index} move={move} disabled={disabled} onClick={() => choose(move.index)} />
+              ))}
+            </div>
+          ))}
         {tab === 'Switch' && (
           <div className="grid gap-2">
             {switches.length === 0 && <p className="m-0 text-base leading-4">No Pokémon can switch in.</p>}
