@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useLoaderData, useRevalidator } from 'react-router';
 
+// Imported, not served from public/images, so a new poster gets a new URL and no browser shows the old one.
+import poster from '../assets/pokemonCup/poster.png';
+import posterPhone from '../assets/pokemonCup/poster-phone.png';
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
 import Button from '~/components/Button';
 import { TextAreaField, TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
-import { getImageUrl } from '~/utils/cdn';
 import { entriesOpen, fetchEntries } from '~/utils/pokemonCup/entries.server';
 import { buildMeta } from '~/utils/seo';
 
@@ -118,14 +120,9 @@ const PokemonCup = () => {
               <section className="subarticle prose">
                 <div className="overflow-hidden bg-white break-words">
                   <picture>
-                    <source
-                      media="(max-width: 639px)"
-                      srcSet={getImageUrl('PokemonCup/poster-phone.png')}
-                      width={628}
-                      height={3871}
-                    />
+                    <source media="(max-width: 639px)" srcSet={posterPhone} width={628} height={3871} />
                     <img
-                      src={getImageUrl('PokemonCup/poster.png')}
+                      src={poster}
                       width={1600}
                       height={2752}
                       className="mx-auto h-auto w-full max-w-2xl"
