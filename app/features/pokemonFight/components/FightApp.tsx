@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import Button, { buttonClass } from '~/components/Button';
+import Dialog from '~/components/Dialog';
 import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
+import { useWindowEvent } from '~/hooks/useWindowEvent';
 import { useFight, type FightSettings } from '../hooks/useFight';
-import { BOTS } from '../lib/setup';
-import type { FightResult, Question } from '../lib/types';
+import { BOTS, INITIAL_DRAFT, type SetupDraft } from '../lib/setup';
+import type { FightResult, MoveChoice, Question } from '../lib/types';
 import BattleField from './BattleField';
 import Controls from './Controls';
 import PickScreen from './PickScreen';
@@ -46,20 +48,46 @@ function Narrow({ children }: { children: ReactNode }) {
 }
 
 export default function FightApp() {
-  const { stage, question, field, result, start, choose, skip, leave } = useFight();
+  const { stage, question, field, result, fast, toggleFast, start, choose, skip, leave } = useFight();
+  const [draft, setDraft] = useState<SetupDraft>(INITIAL_DRAFT);
   const [settings, setSettings] = useState<FightSettings | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const foeName = BOTS.find((b) => b.value === settings?.bot)?.name ?? '';
 
   const begin = (next: FightSettings) => {
+    setLeaving(false);
     setSettings(next);
     start(next);
   };
+
+  useWindowEvent(
+    'keydown',
+    (e) => {
+      if (leaving || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (e.key === ' ' && stage === 'playing') {
+        e.preventDefault();
+        skip();
+        return;
+      }
+      if (stage === 'choose' && question?.phase === 'move' && /^[1-4]$/.test(e.key)) {
+        const moves = question.choices.filter((c): c is MoveChoice => c.type === 'move');
+        const move = moves[Number(e.key) - 1];
+        if (move) {
+          e.preventDefault();
+          choose(move.index);
+        }
+      }
+    },
+    { enabled: stage === 'choose' || stage === 'playing' },
+  );
 
   if (stage === 'setup' || !settings)
     return (
       <Narrow>
         <FightHeader />
-        <SetupScreen onStart={begin} />
+        <SetupScreen draft={draft} onChange={setDraft} onStart={begin} />
       </Narrow>
     );
   if (stage === 'failed')
@@ -107,12 +135,14 @@ export default function FightApp() {
               mine={question.mine}
               prompt={stage === 'choose' ? promptFor(question) : null}
               instant={stage === 'over'}
+              onAdvance={stage === 'playing' ? skip : undefined}
             />
             {stage !== 'over' && question.phase !== 'teampreview' && (
               <Controls
                 question={question}
                 weather={field.weather}
                 fainted={field.fainted[1]}
+                activeSpecies={field.active[0]?.species ?? null}
                 disabled={stage !== 'choose'}
                 onChoose={choose}
               />
@@ -140,12 +170,17 @@ export default function FightApp() {
             </section>
           ) : (
             <div className="flex justify-between gap-2">
-              <Button size="sm" variant="danger" onClick={leave}>
+              <Button size="sm" variant="danger" onClick={() => setLeaving(true)}>
                 Leave
               </Button>
-              <Button size="sm" disabled={stage !== 'playing'} onClick={skip}>
-                Skip
-              </Button>
+              <div className="flex gap-2">
+                <Button size="sm" variant={fast ? 'primary' : 'secondary'} aria-pressed={fast} onClick={toggleFast}>
+                  Fast
+                </Button>
+                <Button size="sm" disabled={stage !== 'playing'} onClick={skip}>
+                  Skip
+                </Button>
+              </div>
             </div>
           )}
         </div>
@@ -166,6 +201,20 @@ export default function FightApp() {
           </ol>
         </Panel>
       </div>
+      <Dialog open={leaving} onClose={() => setLeaving(false)} title="Leave this battle?" size="sm">
+        <div className="grid grid-cols-2 gap-3 p-4">
+          <Button onClick={() => setLeaving(false)}>Cancel</Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              setLeaving(false);
+              leave();
+            }}
+          >
+            Leave
+          </Button>
+        </div>
+      </Dialog>
     </div>
   );
 }

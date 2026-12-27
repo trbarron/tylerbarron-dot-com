@@ -115,6 +115,20 @@
   padding: 2px 6px;
 }
 
+.pf-skip-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pf-skip-hit:hover {
+  background: transparent;
+}
+
 /* ── The name boxes: a black frame with stepped corners, and a hard shadow ── */
 
 .pf-box {
