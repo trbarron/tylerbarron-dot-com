@@ -1,102 +1,110 @@
-import type { Field, Fighter } from '../lib/field';
+import { useTyped } from '../hooks/useTyped';
+import type { Act, Field, Fighter } from '../lib/field';
+import { boostLabel } from '../lib/labels';
 import { PICKS } from '../lib/setup';
-import type { Mon } from '../lib/types';
+import type { OwnMon } from '../lib/types';
 import Sprite from './Sprite';
+import Tag from './Tag';
 
-const STATUS: Record<string, string> = {
-  slp: 'Asleep',
-  par: 'Paralyzed',
-  brn: 'Burned',
-  psn: 'Poisoned',
-  tox: 'Poisoned',
-  frz: 'Frozen',
-};
-const STAT: Record<string, string> = {
-  atk: 'Atk',
-  def: 'Def',
-  spa: 'SpA',
-  spd: 'SpD',
-  spe: 'Spe',
-  accuracy: 'Acc',
-  evasion: 'Eva',
-};
+type Who = 'you' | 'foe';
 
-function Plate({ fighter, types, left }: { fighter: Fighter | null; types: string[]; left: number }) {
-  if (!fighter) return <div className="min-h-20" />;
-  const tags = [
-    ...(fighter.status ? [STATUS[fighter.status] ?? fighter.status] : []),
-    ...(fighter.substitute ? ['Substitute'] : []),
-    ...Object.entries(fighter.boosts)
-      .filter(([, n]) => n)
-      .map(([stat, n]) => `${STAT[stat]} ${n > 0 ? '+' : '−'}${Math.abs(n)}`),
-  ];
+function NameBox({ who, fighter, fainted, hp }: { who: Who; fighter: Fighter; fainted: number; hp: string }) {
+  const left = PICKS - fainted;
+  const boosts = Object.entries(fighter.boosts).filter(([, n]) => n);
   return (
-    <div className="min-h-20 min-w-0 border-2 border-black bg-white p-2">
-      <div className="flex items-baseline justify-between gap-2 text-sm font-bold">
-        <span className="truncate">{fighter.species}</span>
-        <span>{fighter.hp}%</span>
+    <div className={`pf-box pf-box-${who}`}>
+      <div className="pf-frame">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <span>{fighter.species}</span>
+            <span className="flex gap-[3px]" role="img" aria-label={`${left} left`}>
+              {Array.from({ length: PICKS }, (_, i) => (
+                <span key={i} className={`pf-ball ${i < left ? '' : 'pf-ball-out'}`} />
+              ))}
+            </span>
+          </div>
+          <div className="pf-hp">
+            <span aria-hidden>HP</span>
+            <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden>
+              <rect width={fighter.hp} height={1} />
+            </svg>
+          </div>
+          <div className="flex items-start justify-between gap-2">
+            <span className="flex flex-wrap gap-1">
+              {fighter.status && <Tag tone={fighter.status} />}
+              {fighter.substitute && <Tag>Sub</Tag>}
+              {boosts.map(([stat, n]) => (
+                <Tag key={stat}>{boostLabel(stat, n)}</Tag>
+              ))}
+            </span>
+            <span>{hp}</span>
+          </div>
+        </div>
       </div>
-      <svg
-        viewBox="0 0 100 1"
-        preserveAspectRatio="none"
-        aria-hidden
-        className="mt-1 h-3 w-full border-2 border-black bg-white"
-      >
-        <rect width={fighter.hp} height={1} className="fill-black" />
-      </svg>
-      <div className="mt-1 flex flex-wrap items-center gap-1 text-[0.6875rem] font-bold">
-        <span className="font-medium text-neutral-600">{types.join(' / ')}</span>
-        {tags.map((tag) => (
-          <span key={tag} className="bg-black px-1 text-white">
-            {tag}
-          </span>
-        ))}
-      </div>
-      <div className="mt-1 text-[0.6875rem] text-neutral-600">{left} left</div>
     </div>
+  );
+}
+
+function OnField({ who, fighter, act }: { who: Who; fighter: Fighter; act: Act | null }) {
+  // A new key restarts the animation, so two hits in a row both show.
+  const move = act && (act.kind === 'hit' || act.kind === 'faint' ? `pf-${act.kind}` : `pf-${act.kind}-${who}`);
+  return (
+    <div className={`pf-fighter pf-fighter-${who} ${fighter.substitute ? 'pf-substitute' : ''}`}>
+      <div key={act?.id ?? 'still'} className={`h-full w-full ${move ?? ''}`}>
+        <Sprite species={fighter.species} flip={who === 'you'} className="h-full w-full" />
+      </div>
+    </div>
+  );
+}
+
+function Message({ text }: { text: string }) {
+  const typed = useTyped(text);
+  return (
+    <p>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden>{typed}</span>
+    </p>
   );
 }
 
 interface BattleFieldProps {
   field: Field;
-  mine: Mon[];
-  foe: Mon[];
+  mine: OwnMon[];
+  /** What the message box says in place of the last thing that happened. */
+  prompt: string | null;
 }
 
-export default function BattleField({ field, mine, foe }: BattleFieldProps) {
-  const [me, them] = field.active;
-  const typesOf = (list: Mon[], fighter: Fighter | null) =>
-    list.find((mon) => mon.species === fighter?.species)?.types ?? [];
-  const picture = (fighter: Fighter | null, flip: boolean) => (
-    <div className="flex h-28 items-end justify-center sm:h-36">
-      {fighter && fighter.hp > 0 && (
-        <Sprite
-          key={fighter.species}
-          species={fighter.species}
-          flip={flip}
-          className={`h-full w-auto ${fighter.substitute ? 'opacity-50' : ''}`}
-        />
-      )}
-    </div>
-  );
+export default function BattleField({ field, mine, prompt }: BattleFieldProps) {
+  const [you, foe] = field.active;
+  const actOn = (side: 0 | 1) => (field.act?.side === side ? field.act : null);
+  const stays = (side: 0 | 1) => {
+    const fighter = field.active[side];
+    return fighter && (!fighter.gone || actOn(side)?.kind === 'faint') ? fighter : null;
+  };
+  // The log only has percentages, so the exact HP shows once a turn has played out.
+  const mon = mine.find((own) => own.species === you?.species);
+  const hp = mon && you && (mon.hpPct === you.hp ? mon.hp : Math.round((you.hp * mon.maxhp) / 100));
+  const message = prompt ?? field.message;
   return (
-    <div className="border-4 border-black bg-neutral-100 text-black">
-      <div className="flex justify-between border-b-2 border-black bg-white px-3 py-1 text-xs font-bold uppercase">
-        <span>{field.turn > 0 && `Turn ${field.turn}`}</span>
-        <span>{field.weather}</span>
+    <>
+      <div className="pf-field">
+        <div className="pf-ground pf-ground-foe" />
+        <div className="pf-ground pf-ground-you" />
+        {stays(1) && <OnField who="foe" fighter={stays(1)!} act={actOn(1)} />}
+        {stays(0) && <OnField who="you" fighter={stays(0)!} act={actOn(0)} />}
+        {foe && <NameBox who="foe" fighter={foe} fainted={field.fainted[1].length} hp={`${foe.hp}%`} />}
+        {you && (
+          <NameBox
+            who="you"
+            fighter={you}
+            fainted={field.fainted[0].length}
+            hp={mon ? `${hp}/${mon.maxhp}` : `${you.hp}%`}
+          />
+        )}
       </div>
-      <div className="grid grid-cols-2 items-center gap-2 p-3">
-        <Plate fighter={them} types={typesOf(foe, them)} left={PICKS - field.fainted[1].length} />
-        {picture(them, false)}
-        {picture(me, true)}
-        <Plate fighter={me} types={typesOf(mine, me)} left={PICKS - field.fainted[0].length} />
+      <div className="pf-message" aria-live="polite">
+        <Message key={`${field.log.length}${message}`} text={message} />
       </div>
-      <p
-        aria-live="polite"
-        className="m-0 flex min-h-14 items-center border-t-2 border-black bg-white px-3 py-2 text-base font-bold"
-      >
-        {field.message}
-      </p>
-    </div>
+    </>
   );
 }

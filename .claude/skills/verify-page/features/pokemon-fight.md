@@ -7,9 +7,9 @@ A person plays one Gen 3 battle against a house bot of the Pokémon Cup: bring s
 - **Setup**: **Opponent** (Easy, Medium, Hard), a starter squad. `battle`.
 - **Custom squad**: any six species, with their default sets. `custom-squad`.
 - **Pick four**: both squads are shown; the first pick leads. `battle`.
-- **Battle**: moves, **Switch**, **Skip**, the result and **Rematch**. `battle`.
+- **Battle**: the **Moves**, **Switch** and **Info** tabs, **Skip**, the result and **Rematch**. `battle`.
 - **Leave**: back to setup. `custom-squad`.
-- **Battle log** and the opponent's squad panel: not covered by a journey; `tests/unit/pokemonFight.test.ts` covers the log.
+- **Battle log**: not covered by a journey; `tests/unit/pokemonFight.test.ts` covers the log.
 
 ## How to get to it (user POV)
 
@@ -23,7 +23,9 @@ Preconditions: baseline (`features/README.md`). Run `npm run verify -- --journey
 
 - **Setup**: Easy, Power, **Start** → **Pick four**.
 - **Pick**: Lapras, Arcanine, Scyther, Hypno → Lapras is marked Lead and a fifth is disabled. **Battle**.
-- **Turn 1** → "Lapras, go!", four moves, three switches.
+- **Turn 1** → "Lapras, go!", four moves, "What will Lapras do?".
+- **Info** → four unknown moves, five Pokémon not seen.
+- **Switch** → three Pokémon; Scyther comes in.
 - **Play out** the first choice each time → a result heading and **Rematch**.
 - **Rematch** → **Pick four** again.
 

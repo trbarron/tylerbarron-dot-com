@@ -1,0 +1,6 @@
+emerald-latin.woff2 is the basic Latin part of Emerald.ttf from
+https://github.com/ArcaneNibble/pokefont (release 0f5c9f), subset with fonttools.
+
+That project's build software and its extra glyphs have the 0BSD licence. The
+letter shapes are traced from the game Pokemon Emerald. This font is used only on
+the Pokemon Cup's fight page.
