@@ -11,6 +11,10 @@ app/utils/runescapeRascals/walked-routes.json
 # Regenerate with: node scripts/generate-opening-names.mjs
 app/features/openingBlitz/lib/openingNames.json
 
+# The Pokémon Cup's engine, minified by its own repository.
+# Regenerate with: node scripts/build-browser.js <this file>   (in pokemon-cup-2k27)
+app/features/pokemonFight/lib/cupEngine.client.js
+
 # Generated
 package-lock.json
 build/

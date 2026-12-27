@@ -60,6 +60,8 @@ export default tseslint.config(
       'node_modules/**',
       '.claude/**',
       'docs/**',
+      // Built from the pokemon-cup-2k27 repository.
+      'app/features/pokemonFight/lib/cupEngine.client.js',
     ],
   },
 

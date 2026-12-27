@@ -44,3 +44,4 @@ Change the journey file and its feature file in the same commit.
 | [Marginal Maia Mentor](maia-drills.md) | `/marginal-maia-mentor` | `remembered-form` | scratch Redis |
 | [Multiple Choice Chess](multiple-choice-chess.md) | `/multiple-choice-chess` | `play-and-resign`, `long-think`, `lost-refetch` | scratch Redis |
 | [Opening Blitz](opening-blitz.md) | `/opening-blitz` | `starter-load`, `paste-and-drill`, `type-notation` | scratch Redis (leaderboard); repertoires in browser storage |
+| [Pokémon fight](pokemon-fight.md) | `/pokemon-cup/fight` | `battle`, `custom-squad` | none |

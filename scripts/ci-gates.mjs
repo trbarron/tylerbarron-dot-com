@@ -67,7 +67,10 @@ const UNREACHABLE = [
 
 // This integration test runs alongside Opening Blitz journeys.
 const practiceTest = 'tests/integration/openingBlitzPractice.test.ts';
-export const unreachable = (file) => file !== practiceTest && UNREACHABLE.some((re) => re.test(file));
+// The fight page offers these species. The rest of the cup's own page has no journey.
+const cupPool = 'app/utils/pokemonCup/pool.ts';
+export const unreachable = (file) =>
+  file !== practiceTest && file !== cupPool && UNREACHABLE.some((re) => re.test(file));
 
 // Only known owners can narrow a run. Keep shared imports above directory rules.
 const owners = new Map([
@@ -79,6 +82,7 @@ const owners = new Map([
   ['maiaDrills', 'maia-drills'],
   ['multipleChoiceChess', 'multiple-choice-chess'],
   ['openingBlitz', 'opening-blitz'],
+  ['pokemonFight', 'pokemon-fight'],
 ]);
 
 function affected(file) {
@@ -95,6 +99,7 @@ function affected(file) {
       'multiple-choice-chess',
       'opening-blitz',
     ];
+  if (file === cupPool) return ['pokemon-fight'];
   if (file.startsWith('app/utils/multiplayer/')) return ['collaborative-checkmate', 'multiple-choice-chess'];
   // Beyond the Book reads Opening Blitz's repertoires and reuses its move pickers.
   if (
@@ -108,9 +113,11 @@ function affected(file) {
       file,
     ) ||
     /^app\/features\/openingBlitz\/server\/(practiceLog|leaderboard)\.server\.ts$/.test(file) ||
-    /^app\/features\/openingBlitz\/components\/(Promotions|Segmented)\.tsx$/.test(file)
+    /^app\/features\/openingBlitz\/components\/Promotions\.tsx$/.test(file)
   )
     return ['beyond-the-book', 'opening-blitz'];
+  if (file === 'app/features/openingBlitz/components/Segmented.tsx')
+    return ['beyond-the-book', 'opening-blitz', 'pokemon-fight'];
   if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
   if (file === 'app/hooks/useCollaborativeCheckmate.ts') return ['collaborative-checkmate'];
   if (file === 'app/hooks/useMultipleChoiceChessGame.ts') return ['multiple-choice-chess'];

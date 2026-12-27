@@ -19,6 +19,7 @@ export default [
   route('bouldering-tracker', 'routes/boulderingTracker.tsx'),
   route('camel-up-cup', 'routes/camelUpCup._index.tsx'),
   route('pokemon-cup', 'routes/pokemonCup.tsx'),
+  route('pokemon-cup/fight', 'routes/pokemonFight.tsx'),
   route('camel-up-cup/2018', 'routes/camelUpCup.2018.tsx'),
   // The live leaderboard moved up to /camel-up-cup; keep the old sub-path working.
   route('camel-up-cup/leaderboard', 'routes/camelUpCup.leaderboardRedirect.ts'),

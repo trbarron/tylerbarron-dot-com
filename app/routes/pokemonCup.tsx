@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useLoaderData, useRevalidator } from 'react-router';
+import { Link, useLoaderData, useRevalidator } from 'react-router';
 
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
-import Button from '~/components/Button';
+import Button, { buttonClass } from '~/components/Button';
 import { TextAreaField, TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 import { getImageUrl } from '~/utils/cdn';
@@ -132,6 +132,14 @@ const PokemonCup = () => {
                       alt="Pokémon Cup 2k27. Pick six of 64 Pokémon and write a bot to play them in Gen 3 single battles. Each battle, the bot secretly picks four. Each game, a bot can call one large AI model, a small one three times and Jev five times, choosing Anthropic, OpenAI or Google. Enter by February 14."
                     />
                   </picture>
+                  <div className="mt-4 px-4">
+                    <Link
+                      to="/pokemon-cup/fight"
+                      className={buttonClass({ variant: 'primary', size: 'lg', className: 'w-full' })}
+                    >
+                      Fight a bot
+                    </Link>
+                  </div>
                   <p>
                     <a href={`${REPO}/blob/main/docs/writing-a-bot.md`}>How to write a bot</a>
                     {' · '}
