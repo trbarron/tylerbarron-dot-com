@@ -73,7 +73,7 @@ export default function SetupScreen({ draft, onChange, onStart }: SetupScreenPro
           ))}
         </div>
         {squadName === CUSTOM_SQUAD ? (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 flex flex-col gap-4">
             <ul className="m-0 grid list-none grid-cols-3 gap-0.5 border-2 border-black bg-black p-0 sm:grid-cols-6">
               {SLOTS.map((slot) => {
                 const species = custom[slot];
@@ -90,7 +90,7 @@ export default function SetupScreen({ draft, onChange, onStart }: SetupScreenPro
                         <span className="mt-0.5 w-full truncate">{species}</span>
                       </button>
                     ) : (
-                      <div className="flex min-h-[76px] items-center justify-center bg-neutral-100 font-mono text-xs text-neutral-500">
+                      <div className="flex h-full min-h-[80px] items-center justify-center bg-neutral-100 font-mono text-xs text-neutral-500">
                         {slot + 1}
                       </div>
                     )}

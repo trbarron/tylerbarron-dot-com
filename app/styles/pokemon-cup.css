@@ -373,9 +373,10 @@
   }
 }
 
-/* ── Sample fight preview strip (echoes /pokemon-cup/fight's Gen 3 arena) ── */
+/* ── Preview strips for Sample fight and Enter cards ── */
 
-.pc-arena {
+.pc-arena,
+.pc-entry-stage {
   position: relative;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -384,6 +385,10 @@
   padding: 18px 16px 20px;
   overflow: hidden;
   background: linear-gradient(to bottom, #f5f5f5 0 58%, #d4d4d4 58% calc(58% + 2px), #e8e8e8 calc(58% + 2px) 100%);
+}
+
+.pc-entry-stage {
+  align-items: stretch;
 }
 
 .pc-fighter {
@@ -413,7 +418,8 @@
 }
 
 @media (min-width: 640px) {
-  .pc-arena {
+  .pc-arena,
+  .pc-entry-stage {
     padding: 20px 28px 22px;
   }
   .pc-ground {

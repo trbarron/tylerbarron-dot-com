@@ -32,7 +32,7 @@ function FightHeader({ subtitle }: { subtitle?: string }) {
     <header className="flex items-center justify-between gap-3 border-4 border-black bg-white px-4 py-3 sm:px-5 sm:py-4">
       <div className="min-w-0">
         <p className="m-0 truncate font-mono text-xs font-bold tracking-wider text-neutral-600 uppercase">
-          {subtitle ?? 'Pokémon Cup 2k27 · Gen 3'}
+          {subtitle ?? 'Pokémon Cup 2k27'}
         </p>
         <h1 className="m-0 text-2xl leading-tight font-extrabold tracking-tight uppercase sm:text-3xl">Fight a bot</h1>
       </div>

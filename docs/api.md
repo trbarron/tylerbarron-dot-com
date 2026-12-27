@@ -2369,8 +2369,8 @@ Enter the Pokémon Cup, or replace an entry. Nothing submitted here runs on the 
 
 ```ts
 {
-  botName: string // /^[A-Za-z][A-Za-z0-9_-]{2,23}$/
-  author: string // Stored trimmed. · ≤ 40 chars
+  botName: string // 1–40 characters, no slashes or control characters. Stored trimmed. · ≤ 40 chars
+  author: string // Stored trimmed. · ≤ 60 chars
   file: string // The bot as Python, as described in the pokemon-cup-2k27 repository. · ≤ 524288 chars · binary
   squad: string // Six Pokémon as a Showdown text export. · ≤ 6000 chars
   code?: string // The replacement code from an earlier entry with the same bot name. Empty for a new entry. · /^([0-9a-f]{32})?$/

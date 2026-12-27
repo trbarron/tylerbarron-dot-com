@@ -19,8 +19,30 @@ import Redis from 'ioredis';
 
 const ENTRIES_KEY = 'pokemoncup:entries';
 const BOTS_KEY = 'pokemoncup:bots';
-// The same shape the site enforces; a name that doesn't match never becomes a path.
-const NAME = /^[A-Za-z][A-Za-z0-9_-]{2,23}$/;
+// The same safety check the site enforces; filenames are sanitized separately.
+const UNSAFE_NAME = /[/\\]|[\p{Cc}\p{Cf}]/u;
+
+function isSafeName(name) {
+  return (
+    typeof name === 'string' &&
+    name.length >= 1 &&
+    name.length <= 40 &&
+    name !== '.' &&
+    name !== '..' &&
+    !UNSAFE_NAME.test(name)
+  );
+}
+
+function fileStem(name, used) {
+  const base = /^[A-Za-z0-9_-]+$/.test(name)
+    ? name
+    : name.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-|-$/g, '') || 'bot';
+  let candidate = base;
+  let n = 2;
+  while (used.has(candidate.toLowerCase())) candidate = `${base}-${n++}`;
+  used.add(candidate.toLowerCase());
+  return candidate;
+}
 
 /**
  * The files of a cup folder. Throws if a stored bot doesn't match its hash.
@@ -29,29 +51,33 @@ const NAME = /^[A-Za-z][A-Za-z0-9_-]{2,23}$/;
 export function cupFiles(entries, bots, seed) {
   /** @type {Record<string, string | Buffer>} */
   const files = {};
+  const usedStems = new Set();
   const sorted = Object.entries(entries)
     .map(([key, raw]) => [key, JSON.parse(raw)])
     .sort(([, a], [, b]) => a.submitted.localeCompare(b.submitted));
+  const cupEntries = [];
   for (const [key, entry] of sorted) {
-    if (!NAME.test(entry.botName) || key !== entry.botName.toLowerCase())
+    if (!isSafeName(entry.botName) || key !== entry.botName.toLowerCase())
       throw new Error(`Refusing unsafe name in ${entry.id}`);
     if (!bots[key]) throw new Error(`${entry.botName} has no stored bot`);
     const source = gunzipSync(Buffer.from(bots[key], 'base64'), { maxOutputLength: 1024 * 1024 });
     if (createHash('sha256').update(source).digest('hex') !== entry.sha256)
       throw new Error(`${entry.botName} does not match its hash`);
-    files[`bots/${entry.botName}.py`] = source;
-    files[`squads/${entry.botName}.txt`] = `${entry.squad}\n`;
+    const stem = fileStem(entry.botName, usedStems);
+    files[`bots/${stem}.py`] = source;
+    files[`squads/${stem}.txt`] = `${entry.squad}\n`;
+    cupEntries.push({
+      name: entry.botName,
+      author: entry.author,
+      bot: `bots/${stem}.py`,
+      squad: `squads/${stem}.txt`,
+    });
   }
   const cup = {
     name: 'Pokémon Cup 2k27',
     seed,
     gamesPerPairing: 10,
-    entries: sorted.map(([, e]) => ({
-      name: e.botName,
-      author: e.author,
-      bot: `bots/${e.botName}.py`,
-      squad: `squads/${e.botName}.txt`,
-    })),
+    entries: cupEntries,
   };
   files['cup.json'] = `${JSON.stringify(cup, null, 2)}\n`;
   return files;

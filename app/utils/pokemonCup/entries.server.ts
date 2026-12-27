@@ -112,8 +112,8 @@ export async function fetchEntries(): Promise<PublicEntry[]> {
 
 /** One line, whatever the entrant typed. */
 export function alertSubject({ botName, author, version }: Pick<Entry, 'botName' | 'author' | 'version'>): string {
-  const who = author.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').trim();
-  return `Pokémon Cup: ${botName} by ${who}${version > 1 ? ` (version ${version})` : ''}`;
+  const clean = (text: string) => text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').trim();
+  return `Pokémon Cup: ${clean(botName)} by ${clean(author)}${version > 1 ? ` (version ${version})` : ''}`;
 }
 
 /** Leaves out the squad and the bot: whoever runs the cup also competes, and must not see other entries early. */
