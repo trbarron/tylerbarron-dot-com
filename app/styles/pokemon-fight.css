@@ -44,7 +44,9 @@
   position: relative;
   height: 244px;
   overflow: hidden;
-  background: repeating-linear-gradient(#ededed 0 6px, #e2e2e2 6px 8px);
+  background:
+    repeating-linear-gradient(transparent 0 6px, rgb(0 0 0 / 0.035) 6px 8px),
+    linear-gradient(to bottom, #f5f5f5 0 47%, #cfcfcf 47% calc(47% + 2px), #e6e6e6 calc(47% + 2px) 100%);
 }
 
 .pf-ground {
@@ -128,7 +130,7 @@
 
 .pf-box-you {
   right: 10px;
-  bottom: 14px;
+  bottom: 10px;
 }
 
 .pf-frame,
@@ -170,13 +172,13 @@
 .pf-hp {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   margin: 3px 0 4px;
-  padding: 2px 3px 2px 5px;
+  padding: 2px 4px 2px 5px;
   background: #000;
   color: #fff;
   font-palette: --light;
-  line-height: 10px;
+  line-height: 12px;
 }
 
 .pf-hp svg {
@@ -321,7 +323,7 @@
 }
 
 .pf-panel {
-  min-height: 196px;
+  min-height: 204px;
   padding: 8px;
   border-top: 4px solid #000;
 }
@@ -352,8 +354,8 @@
 .pf-move {
   flex-direction: column;
   justify-content: space-between;
-  gap: 5px;
-  min-height: 86px;
+  gap: 6px;
+  min-height: 90px;
 }
 
 .pf-switch {

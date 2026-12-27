@@ -1,16 +1,29 @@
 import { useState } from 'react';
-import { Link, useLoaderData, useRevalidator } from 'react-router';
+import { Link, useLoaderData, useRevalidator, type LinksFunction } from 'react-router';
 
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
 import Button, { buttonClass } from '~/components/Button';
 import { TextAreaField, TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
+import Panel from '~/components/Panel';
 import { getImageUrl } from '~/utils/cdn';
 import { entriesOpen, fetchEntries } from '~/utils/pokemonCup/entries.server';
 import { buildMeta } from '~/utils/seo';
 
+import cupStyles from '../styles/pokemon-cup.css?url';
+
 const REPO = 'https://github.com/trbarron/pokemon-cup-2k27';
+const INTRO_TILES = Array.from({ length: 64 }, (_, i) => i);
+
+const RESOURCES = [
+  { label: 'Write a bot', href: `${REPO}/blob/main/docs/writing-a-bot.md` },
+  { label: 'Rules', href: `${REPO}/blob/main/RULES.md` },
+  { label: 'Species pool', href: `${REPO}/blob/main/docs/species-pool.md` },
+  { label: 'Code', href: REPO },
+];
+
+export const links: LinksFunction = () => [{ rel: 'stylesheet', href: cupStyles }];
 
 export function meta() {
   return buildMeta({
@@ -29,6 +42,25 @@ interface Entered {
   botName: string;
   code: string;
   replaced: boolean;
+}
+
+/** Gen 1-style black-to-transparent clockwise spiral reveal over the cup page. */
+function Gen1Intro() {
+  const [done, setDone] = useState(false);
+  if (done) return null;
+  return (
+    <div
+      className="pc-intro"
+      aria-hidden="true"
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget) setDone(true);
+      }}
+    >
+      {INTRO_TILES.map((i) => (
+        <span key={i} className="pc-tile" />
+      ))}
+    </div>
+  );
 }
 
 function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
@@ -57,8 +89,8 @@ function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto mt-4 space-y-3 px-4 lg:w-11/12">
-      <div className="flex flex-col gap-3 sm:flex-row">
+    <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <div className="flex flex-col gap-4 sm:flex-row">
         <TextField
           label="Bot name"
           className="flex-1"
@@ -91,11 +123,9 @@ function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
         hint="Only to replace an earlier entry."
       />
       {error && <Notice>{error}</Notice>}
-      <div className="flex justify-center">
-        <Button type="submit" variant="primary" disabled={busy}>
-          {busy ? 'Sending…' : 'Enter the cup'}
-        </Button>
-      </div>
+      <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
+        {busy ? 'Sending…' : 'Enter the cup'}
+      </Button>
     </form>
   );
 }
@@ -106,120 +136,154 @@ const PokemonCup = () => {
   const [entered, setEntered] = useState<Entered | null>(null);
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
+    <div className="relative z-10 flex min-h-screen flex-col bg-white">
+      <Gen1Intro />
       <Navbar />
-      <main className="flex-grow">
-        <section className="article">
-          <article className="article-card">
-            <header className="article-header">
-              <h1 className="article-title">Pokémon Cup 2k27</h1>
-            </header>
-            <div className="prose">
-              <section className="subarticle prose">
-                <div className="overflow-hidden bg-white break-words">
-                  <picture>
-                    <source
-                      media="(max-width: 639px)"
-                      srcSet={getImageUrl('PokemonCup/poster-phone.png')}
-                      width={628}
-                      height={3512}
-                    />
-                    <img
-                      src={getImageUrl('PokemonCup/poster.png')}
-                      width={1600}
-                      height={2593}
-                      className="mx-auto h-auto w-full max-w-2xl"
-                      alt="Pokémon Cup 2k27. Pick six of 64 Pokémon and write a bot to play them in Gen 3 single battles. Each battle, the bot secretly picks four. Each game, a bot can call one large AI model, a small one three times and Jev five times, choosing Anthropic, OpenAI or Google. Enter by February 14."
-                    />
-                  </picture>
-                  <div className="mt-4 px-4">
-                    <Link
-                      to="/pokemon-cup/fight"
-                      className={buttonClass({ variant: 'primary', size: 'lg', className: 'w-full' })}
-                    >
-                      Fight a bot
-                    </Link>
-                  </div>
-                  <p>
-                    <a href={`${REPO}/blob/main/docs/writing-a-bot.md`}>How to write a bot</a>
-                    {' · '}
-                    <a href={`${REPO}/blob/main/RULES.md`}>Rules</a>
-                    {' · '}
-                    <a href={`${REPO}/blob/main/docs/species-pool.md`}>Species pool</a>
-                    {' · '}
-                    <a href={REPO}>Code</a>
-                  </p>
-                </div>
-              </section>
+      <main className="font-neo mx-auto flex w-full max-w-2xl flex-grow flex-col gap-6 px-4 py-6 text-black sm:py-8">
+        <h1 className="sr-only">Pokémon Cup 2k27</h1>
 
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">Enter</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  {open ? (
-                    <p>
-                      One entry per person, by February 14, 2027 at 11:59 PM Mountain. You only need Python. Run{' '}
-                      <code className="font-mono">python3 cup.py check</code> and{' '}
-                      <code className="font-mono">python3 cup.py squad</code> first.
-                    </p>
-                  ) : (
-                    <p>Entries closed on February 14, 2027.</p>
-                  )}
-                  {entered && (
-                    <Notice
-                      tone="info"
-                      title={`${entered.botName} is ${entered.replaced ? 'replaced' : 'entered'}.`}
-                      className="mx-4 mt-4 lg:mx-auto lg:w-11/12"
-                    >
-                      Save this code. You need it to replace your entry:{' '}
-                      <code className="font-mono break-all">{entered.code}</code>
-                    </Notice>
-                  )}
-                  {open && (
-                    <EntryForm
-                      onEntered={(result) => {
-                        setEntered(result);
-                        void revalidator.revalidate();
-                      }}
-                    />
-                  )}
-                </div>
-              </section>
+        <picture className="block bg-white">
+          <source
+            media="(max-width: 639px)"
+            srcSet={getImageUrl('PokemonCup/poster-phone.png')}
+            width={628}
+            height={3512}
+          />
+          <img
+            src={getImageUrl('PokemonCup/poster.png')}
+            width={1600}
+            height={2593}
+            className="block h-auto w-full"
+            alt="Pokémon Cup 2k27. Pick six of 64 Pokémon and write a bot to play them in Gen 3 single battles. Each battle, the bot secretly picks four. Each game, a bot can call one large AI model, a small one three times and Jev five times, choosing Anthropic, OpenAI or Google. Enter by February 14."
+          />
+        </picture>
 
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">Entries</h3>
-                <div className="overflow-x-auto bg-white px-4">
-                  {entries.length === 0 ? (
-                    <p>No entries yet.</p>
-                  ) : (
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b-2 border-black text-left">
-                          <th className="py-2 pr-2">Bot</th>
-                          <th className="py-2 pr-2">By</th>
-                          <th className="py-2">Sent</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {entries.map((entry) => (
-                          <tr key={entry.botName} className="border-b border-gray-200">
-                            <td className="py-2 pr-2 font-mono break-all">{entry.botName}</td>
-                            <td className="py-2 pr-2">{entry.author}</td>
-                            <td className="py-2 whitespace-nowrap" suppressHydrationWarning>
-                              {new Date(entry.submitted).toLocaleDateString(undefined, {
-                                month: 'short',
-                                day: 'numeric',
-                              })}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              </section>
+        <section className="border-4 border-black bg-white">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b-4 border-black bg-black px-4 py-3 text-white">
+            <h2 className="m-0 text-sm font-extrabold tracking-wider uppercase">Sample fight</h2>
+            <span className="font-mono text-xs tracking-wider text-white/80 uppercase">Gen 3 · Bring 6, pick 4</span>
+          </header>
+          <div className="pc-arena" aria-hidden="true">
+            <div className="pc-fighter">
+              <div className="pc-ground" />
+              <img
+                src={getImageUrl('PokemonFight/raichu.png')}
+                alt=""
+                width={64}
+                height={64}
+                className="pc-sprite -scale-x-100"
+              />
+              <span className="mt-1 border-2 border-black bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider uppercase">
+                Raichu
+              </span>
             </div>
-          </article>
+            <span className="border-2 border-black bg-black px-2.5 py-1 font-mono text-xs font-bold tracking-widest text-white uppercase">
+              VS
+            </span>
+            <div className="pc-fighter">
+              <div className="pc-ground" />
+              <img src={getImageUrl('PokemonFight/lapras.png')} alt="" width={64} height={64} className="pc-sprite" />
+              <span className="mt-1 border-2 border-black bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider uppercase">
+                Lapras
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-col gap-4 border-t-4 border-black bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="m-0 text-sm leading-relaxed font-medium text-neutral-800">
+              Play a battle against Max Damage Max, Heuristic Hank or Search Sage in your browser.
+            </p>
+            <Link
+              to="/pokemon-cup/fight"
+              className={buttonClass({ variant: 'primary', size: 'lg', className: 'w-full shrink-0 sm:w-auto' })}
+            >
+              Fight a bot
+            </Link>
+          </div>
         </section>
+
+        <nav
+          aria-label="Cup documentation"
+          className="grid grid-cols-2 gap-0.5 border-4 border-black bg-black sm:grid-cols-4"
+        >
+          {RESOURCES.map(({ label, href }) => (
+            <a
+              key={label}
+              href={href}
+              className="flex min-h-12 items-center justify-center bg-white px-3 py-2.5 text-center text-xs font-bold tracking-wider text-black uppercase no-underline hover:bg-black hover:text-white"
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+
+        <Panel
+          title="Enter"
+          aside={open ? <span className="font-mono text-xs uppercase">Due Feb 14</span> : undefined}
+          padded
+        >
+          {open ? (
+            <p className="m-0 text-sm leading-relaxed text-neutral-800">
+              One entry per person, by February 14, 2027 at 11:59 PM Mountain. You only need Python. Run{' '}
+              <code className="bg-neutral-100 px-1.5 py-0.5 font-mono text-xs">python3 cup.py check</code> and{' '}
+              <code className="bg-neutral-100 px-1.5 py-0.5 font-mono text-xs">python3 cup.py squad</code> first.
+            </p>
+          ) : (
+            <p className="m-0 text-sm text-neutral-800">Entries closed on February 14, 2027.</p>
+          )}
+          {entered && (
+            <Notice
+              tone="info"
+              title={`${entered.botName} is ${entered.replaced ? 'replaced' : 'entered'}.`}
+              className="mt-4"
+            >
+              Save this code. You need it to replace your entry:{' '}
+              <code className="font-mono break-all">{entered.code}</code>
+            </Notice>
+          )}
+          {open && (
+            <EntryForm
+              onEntered={(result) => {
+                setEntered(result);
+                void revalidator.revalidate();
+              }}
+            />
+          )}
+        </Panel>
+
+        <Panel
+          title="Entries"
+          aside={entries.length > 0 ? <span className="font-mono text-xs">{entries.length}</span> : undefined}
+        >
+          {entries.length === 0 ? (
+            <p className="m-0 p-6 text-sm text-neutral-600">No entries yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-0 text-sm">
+                <thead>
+                  <tr>
+                    <th className="border-t-0 border-l-0">Bot</th>
+                    <th className="border-t-0">By</th>
+                    <th className="border-t-0 border-r-0">Sent</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {entries.map((entry) => (
+                    <tr key={entry.botName}>
+                      <td className="border-b-0 border-l-0 font-mono break-all">{entry.botName}</td>
+                      <td className="border-b-0">{entry.author}</td>
+                      <td className="border-r-0 border-b-0 whitespace-nowrap" suppressHydrationWarning>
+                        {new Date(entry.submitted).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
       </main>
       <Footer />
     </div>

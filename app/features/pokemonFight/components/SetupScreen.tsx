@@ -19,10 +19,22 @@ export default function SetupScreen({ onStart }: { onStart: (settings: FightSett
 
   return (
     <>
-      <Panel title="Opponent" aside={BOTS.find((b) => b.value === bot)!.name} padded>
+      <Panel
+        title="Opponent"
+        aside={<span className="font-mono text-xs font-bold">{BOTS.find((b) => b.value === bot)!.name}</span>}
+        padded
+      >
         <Segmented label="Opponent" options={BOTS} value={bot} onChange={setBot} />
       </Panel>
-      <Panel title="Your squad" aside={`${squad.length} / ${SQUAD_SIZE}`} padded>
+      <Panel
+        title="Your squad"
+        aside={
+          <span className="font-mono text-xs font-bold">
+            {squad.length} / {SQUAD_SIZE}
+          </span>
+        }
+        padded
+      >
         {/* Not <Segmented>: five names do not fit across a phone, so they take two rows there. */}
         <div
           role="radiogroup"
@@ -45,7 +57,7 @@ export default function SetupScreen({ onStart }: { onStart: (settings: FightSett
           ))}
         </div>
         {name === CUSTOM ? (
-          <ul className="mt-4 grid list-none grid-cols-4 gap-1 p-0 sm:grid-cols-8">
+          <ul className="mt-4 grid list-none grid-cols-4 gap-1.5 p-0 sm:grid-cols-8">
             {POOL.map((species) => {
               const chosen = custom.includes(species);
               return (
@@ -56,7 +68,9 @@ export default function SetupScreen({ onStart }: { onStart: (settings: FightSett
                     disabled={!chosen && custom.length === SQUAD_SIZE}
                     onClick={() => setCustom((list) => toggle(list, species, SQUAD_SIZE))}
                     className={`font-neo flex w-full flex-col items-center border-2 p-1 text-[0.6875rem] font-bold tracking-normal text-black normal-case disabled:opacity-40 ${
-                      chosen ? 'border-black bg-neutral-200' : 'border-transparent bg-white hover:border-black'
+                      chosen
+                        ? 'border-black bg-neutral-200'
+                        : 'border-neutral-200 bg-white hover:border-black hover:bg-neutral-100'
                     }`}
                   >
                     <Sprite species={species} />
@@ -67,11 +81,14 @@ export default function SetupScreen({ onStart }: { onStart: (settings: FightSett
             })}
           </ul>
         ) : (
-          <ul className="mt-4 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-6">
+          <ul className="mt-4 grid list-none grid-cols-3 gap-0.5 border-2 border-black bg-black p-0 sm:grid-cols-6">
             {squad.map((species) => (
-              <li key={species} className="flex flex-col items-center text-xs font-bold">
+              <li
+                key={species}
+                className="flex flex-col items-center bg-white px-1 py-2.5 text-center text-xs font-bold"
+              >
                 <Sprite species={species} className="w-16" />
-                {species}
+                <span className="mt-1">{species}</span>
               </li>
             ))}
           </ul>
