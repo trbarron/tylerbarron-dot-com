@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as engine from '~/features/pokemonFight/lib/cupEngine.client.js';
-import { applyStep, EMPTY_FIELD, STEP_MS } from '~/features/pokemonFight/lib/field';
+import { applyStep, calloutOf, EMPTY_FIELD, stepMs } from '~/features/pokemonFight/lib/field';
 import { BOTS, PICKS, SQUADS, toggle } from '~/features/pokemonFight/lib/setup';
-import type { BotId, Question } from '~/features/pokemonFight/lib/types';
+import type { BotId, Question, Step } from '~/features/pokemonFight/lib/types';
 import { POOL } from '~/utils/pokemonCup/pool';
 
 /** Plays a battle by counting through the choices, and checks the screen against the engine after each turn. */
@@ -63,13 +63,31 @@ describe('the vendored engine', () => {
       });
       expect(field.fainted.map((list) => PICKS - list.length)).toEqual(result.left);
       expect(field.log.length).toBeGreaterThan(10);
+      for (const { text } of field.log)
+        if (/effective|critical/i.test(text)) expect(calloutOf({ k: 'say', x: text })).toBeTruthy();
       for (const { text } of field.log) expect(text).not.toMatch(/undefined|null|NaN/);
     }
   });
 });
 
-it('every step has a time on screen', () => {
-  for (const ms of Object.values(STEP_MS)) expect(ms).toBeGreaterThanOrEqual(0);
+it('says what happened to a hit over the target, without taking time or the message', () => {
+  const steps: Step[] = [
+    { k: 'in', s: 1, p: 'Arcanine', hp: 100, st: '', x: 'Arcanine, go!' },
+    { k: 'move', s: 0, x: 'Lapras used Surf!' },
+    { k: 'say', s: 1, x: "It's super effective!" },
+    { k: 'say', s: 1, x: 'A critical hit!' },
+    { k: 'hp', s: 1, hp: 20, st: '' },
+  ];
+  const hit = steps.reduce(applyStep, EMPTY_FIELD);
+  expect(hit.callouts).toEqual([
+    { side: 1, text: 'Super effective!' },
+    { side: 1, text: 'Critical hit!' },
+  ]);
+  expect(hit.message).toBe('Lapras used Surf!');
+  expect(hit.messageId).toBe(2); // so the hit does not type the message again
+  expect(hit.log.map((line) => line.text)).toContain("It's super effective!");
+  expect(steps.map(stepMs).map((ms) => ms > 0)).toEqual([true, true, false, false, true]);
+  expect(applyStep(hit, { k: 'move', s: 1, x: 'Arcanine used Crunch!' }).callouts).toEqual([]);
 });
 
 it('a full list takes no more, but gives one back', () => {

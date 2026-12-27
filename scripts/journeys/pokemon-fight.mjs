@@ -78,7 +78,7 @@ export default {
 
       await step('Play to the end: a result and a rematch', async () => {
         await playOut(page, expect);
-        await expect(page.getByRole('heading', { name: /^(You win|Max Damage Max wins) [1-4]–0|^Tie/i })).toBeVisible();
+        await expect(page.getByRole('heading', { name: /^(You win|Max Damage Max wins|Tie)/i })).toBeVisible();
       });
 
       await step('Rematch: back to picking with the same squad', async () => {

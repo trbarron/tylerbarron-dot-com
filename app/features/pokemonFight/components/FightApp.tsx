@@ -11,19 +11,10 @@ import Controls from './Controls';
 import PickScreen from './PickScreen';
 import SetupScreen from './SetupScreen';
 
-function Outcome({ result: { winner, left, capped }, foeName }: { result: FightResult; foeName: string }) {
-  return (
-    <h2 className="font-neo m-0 mb-3 p-0 text-xl font-extrabold uppercase">
-      {winner < 0 ? 'Tie' : winner === 0 ? 'You win ' : `${foeName} wins `}
-      {winner >= 0 && (
-        <span className="whitespace-nowrap">
-          {Math.max(...left)}–{Math.min(...left)}
-        </span>
-      )}
-      {capped && ' at the turn limit'}
-    </h2>
-  );
-}
+const outcome = ({ winner, capped }: FightResult, foeName: string) => {
+  if (winner < 0) return 'Tie';
+  return `${winner === 0 ? 'You win' : `${foeName} wins`}${capped ? ' at the turn limit' : ''}`;
+};
 
 /**
  * Brings the battle to the top of the screen when it starts, so the moves fit below it on a phone. It is at least
@@ -92,7 +83,7 @@ export default function FightApp() {
         </div>
         {stage === 'over' && result ? (
           <div className="border-4 border-black bg-white p-4 text-center text-black">
-            <Outcome result={result} foeName={foeName} />
+            <h2 className="font-neo m-0 mb-3 p-0 text-2xl font-extrabold uppercase">{outcome(result, foeName)}</h2>
             <div className="grid gap-2">
               <Button variant="primary" onClick={() => begin(settings)}>
                 Rematch

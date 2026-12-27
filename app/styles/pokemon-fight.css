@@ -88,6 +88,31 @@
   opacity: 0.45;
 }
 
+/* "Super effective!" and the like, over the Pokémon that was hit. */
+.pf-callouts {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  width: 160px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.pf-callouts-foe {
+  top: 96px;
+  right: 0;
+}
+
+.pf-callouts-you {
+  bottom: 14px;
+  left: 0;
+}
+
+.pf-callouts .pf-tag {
+  padding: 2px 6px;
+}
+
 /* ── The name boxes: a black frame with stepped corners, and a hard shadow ── */
 
 .pf-box {
@@ -164,7 +189,7 @@
 
 .pf-hp rect {
   fill: #000;
-  transition: width 0.5s linear;
+  transition: width 0.3s linear;
 }
 
 .pf-ball {
@@ -345,22 +370,25 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .pf-enter-foe {
-    animation: pf-from-right 0.35s ease-out;
+    animation: pf-from-right 0.25s ease-out;
   }
   .pf-enter-you {
-    animation: pf-from-left 0.35s ease-out;
+    animation: pf-from-left 0.25s ease-out;
   }
   .pf-attack-foe {
-    animation: pf-lunge-left 0.3s;
+    animation: pf-lunge-left 0.25s;
   }
   .pf-attack-you {
-    animation: pf-lunge-right 0.3s;
+    animation: pf-lunge-right 0.25s;
+  }
+  .pf-callouts .pf-tag {
+    animation: pf-pop 0.12s ease-out;
   }
   .pf-hit {
-    animation: pf-blink 0.4s steps(1);
+    animation: pf-blink 0.3s steps(1);
   }
   .pf-faint {
-    animation: pf-sink 0.5s ease-in forwards;
+    animation: pf-sink 0.4s ease-in forwards;
   }
 }
 
@@ -384,6 +412,11 @@
 @keyframes pf-lunge-right {
   50% {
     transform: translate(16px, -8px);
+  }
+}
+@keyframes pf-pop {
+  from {
+    transform: scale(0.5);
   }
 }
 @keyframes pf-blink {

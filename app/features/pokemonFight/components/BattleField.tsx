@@ -26,7 +26,8 @@ function NameBox({ who, fighter, fainted, hp }: { who: Who; fighter: Fighter; fa
           <div className="pf-hp">
             <span aria-hidden>HP</span>
             <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden>
-              <rect width={fighter.hp} height={1} />
+              {/* A new key for a new Pokémon: its bar starts at its HP, and does not slide there from the last one's. */}
+              <rect key={fighter.species} width={fighter.hp} height={1} />
             </svg>
           </div>
           <div className="flex items-start justify-between gap-2">
@@ -92,6 +93,13 @@ export default function BattleField({ field, mine, prompt }: BattleFieldProps) {
         <div className="pf-ground pf-ground-you" />
         {stays(1) && <OnField who="foe" fighter={stays(1)!} act={actOn(1)} />}
         {stays(0) && <OnField who="you" fighter={stays(0)!} act={actOn(0)} />}
+        {field.callouts.length > 0 && (
+          <div className={`pf-callouts pf-callouts-${field.callouts[0].side ? 'foe' : 'you'}`}>
+            {field.callouts.map(({ text }) => (
+              <Tag key={text}>{text}</Tag>
+            ))}
+          </div>
+        )}
         {foe && <NameBox who="foe" fighter={foe} fainted={field.fainted[1].length} hp={`${foe.hp}%`} />}
         {you && (
           <NameBox
@@ -103,7 +111,7 @@ export default function BattleField({ field, mine, prompt }: BattleFieldProps) {
         )}
       </div>
       <div className="pf-message" aria-live="polite">
-        <Message key={`${field.log.length}${message}`} text={message} />
+        <Message key={prompt ?? field.messageId} text={message} />
       </div>
     </>
   );
