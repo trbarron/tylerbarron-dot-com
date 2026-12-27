@@ -189,13 +189,13 @@ const PokemonCup = () => {
           <source
             media="(max-width: 639px)"
             srcSet={getImageUrl('PokemonCup/poster-phone.png')}
-            width={628}
-            height={3512}
+            width={780}
+            height={4104}
           />
           <img
             src={getImageUrl('PokemonCup/poster.png')}
             width={1600}
-            height={2593}
+            height={2570}
             className="block h-auto w-full"
             alt="Pokémon Cup 2k27. Pick six of 64 Pokémon and write a bot to play them in Gen 3 single battles. Each battle, the bot secretly picks four. Each game, a bot can call one large AI model, a small one three times and Jev five times, choosing Anthropic, OpenAI or Google. Enter by February 14."
           />
