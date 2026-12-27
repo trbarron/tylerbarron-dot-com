@@ -25,9 +25,13 @@ export interface Field {
   turn: number;
   weather: string;
   message: string;
+  /** New for each message, so the same words can be typed out twice. */
+  messageId: number;
   active: [Fighter | null, Fighter | null];
   fainted: [string[], string[]];
   act: Act | null;
+  /** Shown over the Pokémon that was hit, until the next move or until it faints. */
+  callouts: { side: 0 | 1; text: string }[];
   log: LogLine[];
 }
 
@@ -35,24 +39,35 @@ export const EMPTY_FIELD: Field = {
   turn: 0,
   weather: '',
   message: '',
+  messageId: 0,
   active: [null, null],
   fainted: [[], []],
   act: null,
+  callouts: [],
   log: [],
 };
 
-/** How long each kind of step stays on screen, in ms. */
-export const STEP_MS: Record<Step['k'], number> = {
-  turn: 0,
-  in: 900,
-  move: 800,
-  hp: 650,
-  status: 800,
-  boost: 700,
-  faint: 1000,
-  say: 700,
-  weather: 800,
+/** What happened to a hit. These show over the target while its HP drops, so they add no time. */
+const CALLOUTS: Record<string, string> = {
+  "It's super effective!": 'Super effective!',
+  "It's not very effective.": 'Not very effective',
+  'A critical hit!': 'Critical hit!',
 };
+export const calloutOf = (step: Step) => (step.k === 'say' && step.x ? CALLOUTS[step.x] : undefined);
+
+/** How long each kind of step stays on screen, in ms. */
+const STEP_MS: Record<Step['k'], number> = {
+  turn: 0,
+  in: 450,
+  move: 400,
+  hp: 400,
+  status: 450,
+  boost: 400,
+  faint: 550,
+  say: 450,
+  weather: 450,
+};
+export const stepMs = (step: Step) => (calloutOf(step) ? 0 : STEP_MS[step.k]);
 
 const WEATHER: Record<string, string> = {
   RainDance: 'Rain',
@@ -94,8 +109,17 @@ function actOf(before: Fighter | null, step: Step): Act['kind'] | null {
 
 export function applyStep(field: Field, step: Step): Field {
   if (step.k === 'turn')
-    return { ...field, turn: step.n!, log: [...field.log, { text: `Turn ${step.n}`, heading: true }] };
-  const next: Field = { ...field, message: step.x ?? field.message };
+    return { ...field, callouts: [], turn: step.n!, log: [...field.log, { text: `Turn ${step.n}`, heading: true }] };
+  const callout = calloutOf(step);
+  if (callout)
+    return {
+      ...field,
+      callouts: [...field.callouts, { side: step.s!, text: callout }],
+      log: [...field.log, { text: step.x! }],
+    };
+  const next: Field = { ...field };
+  if (step.x) Object.assign(next, { message: step.x, messageId: field.messageId + 1 });
+  if (step.k === 'move' || step.k === 'in' || step.k === 'faint') next.callouts = [];
   if (step.k === 'weather') next.weather = WEATHER[step.w ?? ''] ?? '';
   let text = step.x;
   if (step.s !== undefined) {

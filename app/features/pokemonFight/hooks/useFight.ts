@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { applyStep, EMPTY_FIELD, STEP_MS, type Field } from '../lib/field';
+import { applyStep, EMPTY_FIELD, stepMs, type Field } from '../lib/field';
 import { randomSeed, randomSquad } from '../lib/setup';
 import type { Answer, BotId, CupEngine, FightResult, Question, Step } from '../lib/types';
 
@@ -83,7 +83,7 @@ export function useFight() {
       for (const step of steps) {
         field = applyStep(field, step);
         update({ field });
-        await run.pause(STEP_MS[step.k]);
+        await run.pause(stepMs(step));
       }
       run.played();
     };
