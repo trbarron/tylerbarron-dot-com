@@ -10,9 +10,8 @@ Models concurrent requests across:
   - state.ts    -> touchPlayer()           (refreshes player last_seen while active)
 
 Commands:
-  uvx --from wunderspec==0.141.1 wunderspec lint tests/specs/multiple_choice_chess.py
-  uvx --from wunderspec==0.141.1 wunderspec check tests/specs/multiple_choice_chess.py --instance fixed_atomic --property all_safe
-  node scripts/generate-mcc-traces.mjs
+  npm run check:specs
+  npm run sync:specs -- tests/specs/multiple_choice_chess.spec.mjs
 """
 
 from wunderspec import (

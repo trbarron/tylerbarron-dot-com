@@ -1,6 +1,6 @@
 /**
  * Replays Wunderspec traces (`tests/specs/multiple_choice_chess.py`; regenerate with
- * `node scripts/generate-mcc-traces.mjs`). Uses Redis DB 2 so keys stay isolated from
+ * `npm run sync:specs -- tests/specs/multiple_choice_chess.spec.mjs`). Uses Redis DB 2 so keys stay isolated from
  * other real-Redis suites (DB 0 / DB 1).
  */
 

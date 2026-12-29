@@ -33,8 +33,8 @@ const UNREACHABLE = [
   // Generators and checks that run outside the dev server.
   /^scripts\/og-assets\//,
   /^scripts\/(generate-og-image|generate-pizza-data|generate-opening-frequencies|build-runescape-font)\.py$/,
-  /^scripts\/(check-og-images|check-links|check-design|check-lint-disables|check-live-site|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|test-redis|bombadil|analyze-bundle|generate-cc-traces|generate-mcc-traces)\.mjs$/,
-  /^scripts\/lib\/(apiDocs\.ts|mutation-specs\.mjs)$/,
+  /^scripts\/(check-og-images|check-links|check-design|check-lint-disables|check-live-site|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|protocol-specs|test-redis|bombadil|analyze-bundle)\.mjs$/,
+  /^scripts\/lib\/(apiDocs\.ts|mutation-specs\.mjs|protocol-specs\.mjs)$/,
   // Blog-only component and projects with no journey or imports from journey pages.
   /^app\/routes\/(projects|chess)\.tsx$/,
   /^app\/components\/(DirectoryPage|ProjectDirectory)\.tsx$/,

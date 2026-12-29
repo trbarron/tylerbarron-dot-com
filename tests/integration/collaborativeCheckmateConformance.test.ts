@@ -1,6 +1,6 @@
 /**
  * Replays Wunderspec traces (`tests/specs/collaborative_checkmate.py`; regenerate with
- * `node scripts/generate-cc-traces.mjs`). Uses Redis DB 1 so global stats keys never race
+ * `npm run sync:specs -- tests/specs/collaborative_checkmate.spec.mjs`). Uses Redis DB 1 so global stats keys never race
  * with `collaborativeCheckmateGame.test.ts` (DB 0).
  *
  * Traces marked `maia` are replayed with two players against Maia, the rest with four.
