@@ -38,6 +38,7 @@ export const Entry = named(
     squad: z.string().describe('The squad as a Showdown text export.'),
     submitted: z.string().describe('ISO-8601 UTC. When the entry was last sent.'),
     version: z.number().int().describe('1 for a new entry, one more for each replacement.'),
+    rules: z.number().int().describe('The rules version on the site when the entry was last sent.'),
     sha256: z.string().describe('Of the bot’s source.'),
     size: z.number().int().describe('Bytes of source.'),
     stored: z.number().int().describe('Bytes the compressed source takes in Redis.'),

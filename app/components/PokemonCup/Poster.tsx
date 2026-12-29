@@ -1,5 +1,6 @@
 import { getImageUrl } from '~/utils/cdn';
 import { POOL } from '~/utils/pokemonCup/pool';
+import { RULES, RULES_URL } from '~/utils/pokemonCup/rules';
 
 const SAMPLE_SQUAD = ['Arcanine', 'Pidgeot', 'Blastoise', 'Raichu', 'Pinsir', 'Nidoqueen'] as const;
 const BENCHED = new Set<string>(['Pidgeot', 'Nidoqueen']);
@@ -56,6 +57,12 @@ export default function Poster({ repo }: PosterProps) {
         <h1 className="m-0 text-3xl leading-[0.95] font-extrabold tracking-tighter uppercase sm:text-[3.35rem]">
           Pokémon Cup 2k27
         </h1>
+        <p className="m-0 mt-2.5 text-sm font-bold">
+          <a href={`${RULES_URL}#versions`} className="text-white underline underline-offset-2 hover:no-underline">
+            Rules version {RULES.version}
+          </a>{' '}
+          · {RULES.date}
+        </p>
       </header>
 
       <div className="grid grid-cols-2 border-t-4 border-black sm:grid-cols-[1.25fr_1fr_1fr_1.15fr]">
@@ -156,31 +163,8 @@ export default function Poster({ repo }: PosterProps) {
         </div>
       </a>
 
-      <section className="border-t-4 border-black p-4 sm:p-5">
-        <h2 className="m-0 mb-1.5 text-lg leading-tight font-extrabold tracking-tight uppercase">
-          AI model calls per game
-        </h2>
-        <p className="m-0 text-sm leading-snug">Pick Anthropic, OpenAI or Google for each large or small call.</p>
-        <div className="mt-2.5 grid grid-cols-3 divide-x-2 divide-black border-2 border-black text-xs leading-snug">
-          <div className="p-2.5">
-            <span className="block text-2xl leading-none font-extrabold tracking-tighter">1</span>
-            <h3 className="m-0 mt-1 text-xs font-extrabold uppercase">Large</h3>
-            <p className="m-0 mt-0.5">Claude Sonnet, GPT Sol or Gemini Helium</p>
-          </div>
-          <div className="p-2.5">
-            <span className="block text-2xl leading-none font-extrabold tracking-tighter">3</span>
-            <h3 className="m-0 mt-1 text-xs font-extrabold uppercase">Small</h3>
-            <p className="m-0 mt-0.5">Claude Haiku, GPT Luna or Gemini Flash-Lite</p>
-          </div>
-          <div className="p-2.5">
-            <span className="block text-2xl leading-none font-extrabold tracking-tighter">5</span>
-            <h3 className="m-0 mt-1 text-xs font-extrabold uppercase">Jev</h3>
-          </div>
-        </div>
-      </section>
-
       <a
-        href={`${repo}/blob/main/RULES.md`}
+        href={RULES_URL}
         className="group block border-t-4 border-black bg-white p-4 text-black no-underline hover:bg-neutral-100 sm:p-5"
       >
         <div className="flex items-center justify-between gap-2">

@@ -2418,6 +2418,7 @@ An entry waiting for the cup.
   squad: string // The squad as a Showdown text export.
   submitted: string // ISO-8601 UTC. When the entry was last sent.
   version: integer // 1 for a new entry, one more for each replacement.
+  rules: integer // The rules version on the site when the entry was last sent.
   sha256: string // Of the bot’s source.
   size: integer // Bytes of source.
   stored: integer // Bytes the compressed source takes in Redis.

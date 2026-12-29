@@ -5,6 +5,7 @@ import { applyStep, calloutOf, EMPTY_FIELD, stepMs } from '~/features/pokemonFig
 import { BOTS, filterSpecies, PICKS, sampleSpecies, SQUADS, toggle } from '~/features/pokemonFight/lib/setup';
 import type { BotId, Question, Step } from '~/features/pokemonFight/lib/types';
 import { POOL } from '~/utils/pokemonCup/pool';
+import { RULES } from '~/utils/pokemonCup/rules';
 
 /** Plays a battle by counting through the choices, and checks the screen against the engine after each turn. */
 async function playOut(bot: BotId, game: number, check: (q: Question, field: typeof EMPTY_FIELD) => void) {
@@ -28,7 +29,8 @@ async function playOut(bot: BotId, game: number, check: (q: Question, field: typ
 }
 
 describe('the vendored engine', () => {
-  it('has the squads, species and bots that the page offers', () => {
+  it('has the rules version, squads, species and bots that the pages show', () => {
+    expect(engine.RULES).toEqual(RULES);
     expect(engine.TEAMS).toEqual(SQUADS);
     expect(engine.SPECIES).toEqual(POOL);
     expect(Object.keys(engine.BOTS).sort()).toEqual(BOTS.map((b) => b.value).sort());

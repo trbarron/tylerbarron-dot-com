@@ -95,6 +95,7 @@ export interface FightResult {
 export type Answer = number | string[];
 
 export interface CupEngine {
+  RULES: { version: number; date: string };
   SPECIES: string[];
   TEAMS: Record<string, string[]>;
   BOTS: Record<BotId, unknown>;

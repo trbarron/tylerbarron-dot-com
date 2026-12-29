@@ -26,6 +26,7 @@ vi.mock('@aws-sdk/client-sesv2', () => ({
 
 import { action } from '~/routes/api/pokemonCup/submit';
 import { alertSubject } from '~/utils/pokemonCup/entries.server';
+import { RULES } from '~/utils/pokemonCup/rules';
 
 const BOT = 'import pokemoncup as cup\n\nclass MyBot:\n    def move(player, g):\n        return g.legal_actions[0]\n';
 const SQUAD = [
@@ -133,6 +134,7 @@ describe('POST /api/pokemonCup/submit', () => {
   it.each([
     ['a banned import', {}, BOT.replace('import pokemoncup', 'import os, pokemoncup'), "'os'"],
     ['time, which Camel Up allows', {}, `import time\n${BOT}`, "'time'"],
+    ['a bot for old rules', {}, `RULES_VERSION = 1\n${BOT}`, 'for rules version 1. The current version is 2.'],
     ['a large bot', {}, BOT + '#'.repeat(512 * 1024), '512 KB'],
     ['five Pokémon', { squad: SQUAD.split('\n\n').slice(1).join('\n\n') }, BOT, 'This one has 5'],
     ['a species outside the pool', { squad: SQUAD.replace('Pinsir', 'Mewtwo') }, BOT, 'Mewtwo is not in the pool'],
@@ -154,6 +156,11 @@ describe('POST /api/pokemonCup/submit', () => {
       expect(res.status).toBe(200);
       expect((await res.json()).botName).toBe(botName);
     }
+  });
+
+  it('accepts json, re and the current rules version', async () => {
+    expect((await send({}, `import json, re\n${BOT}\nRULES_VERSION = ${RULES.version}\n`)).status).toBe(200);
+    expect(JSON.parse(redis.eval.mock.calls[0][5])).toMatchObject({ rules: RULES.version });
   });
 
   it('accepts a bot just under 512 KB', async () => {
