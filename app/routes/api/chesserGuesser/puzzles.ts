@@ -4,7 +4,7 @@ import { parseQuery, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { getTodayDateString } from '~/utils/chesserGuesser/daily';
 import type { ChessPuzzle } from '~/utils/chesserGuesser/types';
-import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
+import { checkRateLimit } from '~/utils/rateLimit.server';
 import { fetchPosition } from '~/utils/chesserGuesser/puzzleSource.server';
 
 const REDIS_KEY_PREFIX = 'chesserGuesser:dailyPuzzles:';
@@ -74,9 +74,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     if (!query.ok) return reply(puzzles, 400, { error: query.error });
     const dateString = query.data.date ?? getTodayDateString();
 
-    const rateLimited = await rateLimitMiddleware(request, 'puzzles');
-    if (rateLimited) {
-      return reply(puzzles, 429, rateLimited.error, rateLimited.headers);
+    const verdict = await checkRateLimit(request, 'chesserGuesser', 'puzzles', puzzles.rateLimits[0]);
+    if (!verdict.allowed) {
+      return reply(
+        puzzles,
+        429,
+        { error: 'Too many requests. Try again later.' },
+        { 'Retry-After': String(verdict.retryAfter) },
+      );
     }
 
     const puzzleSet = await getDailyPuzzles(dateString);

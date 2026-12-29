@@ -2,7 +2,6 @@ import { createLoaderArgs, createActionArgs } from '../setup';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { action } from '~/routes/api/chesserGuesser/submit';
 import { checkRateLimit } from '~/utils/rateLimit.server';
-import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 
 const mockRedis = {
   get: vi.fn(),
@@ -33,10 +32,6 @@ vi.mock('~/utils/rateLimit.server', () => ({
   checkRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfter: 0 }),
 }));
 
-vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({
-  rateLimitMiddleware: vi.fn().mockResolvedValue(null),
-}));
-
 describe('Submit Score API', () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -44,7 +39,6 @@ describe('Submit Score API', () => {
     vi.setSystemTime(new Date(Date.UTC(2024, 0, 15, 12)));
     mockRedis.incr.mockResolvedValue(1);
     vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfter: 0 });
-    vi.mocked(rateLimitMiddleware).mockResolvedValue(null);
     // Default: SET NX succeeds (no duplicate)
     mockRedis.set.mockResolvedValue('OK');
     mockRedis.mget.mockResolvedValue([null, null, null, null]);
