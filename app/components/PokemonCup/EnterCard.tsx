@@ -4,6 +4,7 @@ import { TextAreaField, TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 import { useCopy } from '~/hooks/useCopy';
 import { getImageUrl } from '~/utils/cdn';
+import { RULES } from '~/utils/pokemonCup/rules';
 
 const SQUAD_PREVIEW = ['venusaur', 'charizard', 'blastoise', 'haunter', 'scyther', 'aggron'] as const;
 
@@ -105,7 +106,11 @@ export default function EnterCard({ open, onSubmitted }: EnterCardProps) {
     <section className="border-4 border-black bg-white">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b-4 border-black bg-black px-4 py-3 text-white">
         <h2 className="m-0 text-sm font-extrabold tracking-wider uppercase">Enter</h2>
-        {open && <span className="font-mono text-xs tracking-wider text-white/80 uppercase">Due Feb 14</span>}
+        {open && (
+          <span className="font-mono text-xs tracking-wider text-white/80 uppercase">
+            Rules v{RULES.version} · Due Feb 14
+          </span>
+        )}
       </header>
 
       <div className="pc-entry-stage" aria-hidden="true">

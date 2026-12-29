@@ -12,7 +12,7 @@ Homepage. **Projects** shows curated cards (`FEATURED_URLS` in `app/utils/projec
 
 ## /pokemon-cup
 
-Shadow launch: not linked from the homepage or sitemap, and `noindex`. Pokémon Cup 2k27, a tournament for bots. Interactive poster (linking **The pool** to the species list and **Good to know** to the full rules), links to the guide, rules, pool and code, a **Fight a bot** card, an expandable **Enter a bot** card (**Bot name**, **Your name**, **Bot file (.py, max 512 KB)**, **Squad (Showdown export)**, **Replacement code**) and the **Entries** table (**Bot**, **By**, **Sent**). A new entry shows its replacement code once. After February 14, 2027 the form is replaced by **Entries closed**. Data: names and dates from Redis (`pokemoncup:entries`); the form posts to `/api/pokemonCup/submit`, which emails an alert through SES.
+Shadow launch: not linked from the homepage or sitemap, and `noindex`. Pokémon Cup 2k27, a tournament for bots. Interactive poster (with the rules version from `app/utils/pokemonCup/rules.ts`, linking **The pool** to the species list and **Good to know** to the full rules), links to the guide, rules, pool and code, a **Fight a bot** card, an expandable **Enter a bot** card (**Bot name**, **Your name**, **Bot file (.py, max 512 KB)**, **Squad (Showdown export)**, **Replacement code**) and the **Entries** table (**Bot**, **By**, **Sent**). A new entry shows its replacement code once. After February 14, 2027 the form is replaced by **Entries closed**. Data: names and dates from Redis (`pokemoncup:entries`); the form posts to `/api/pokemonCup/submit`, which emails an alert through SES.
 
 ## /pokemon-cup/fight
 

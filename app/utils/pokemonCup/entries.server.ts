@@ -8,6 +8,7 @@ import { getRedisClient } from '../redis.server';
 import { checkRateLimit } from '../rateLimit.server';
 import { readStored } from '../contract.server';
 import { ENTRIES_CLOSE, Entry } from '~/contracts/pokemonCup';
+import { RULES } from './rules';
 
 export const ENTRIES_KEY = 'pokemoncup:entries';
 export const BOTS_KEY = 'pokemoncup:bots';
@@ -74,6 +75,7 @@ export async function saveEntry({ botName, author, source, squad, code }: NewEnt
     squad,
     submitted: new Date().toISOString(),
     version: 1,
+    rules: RULES.version,
     sha256: sha256(source),
     size: Buffer.byteLength(source),
     stored: packed.length,
@@ -124,6 +126,7 @@ export function alertBody(entry: Entry): string {
     `Bot:     ${(entry.size / 1024).toFixed(1)} KB, SHA-256 ${entry.sha256}`,
     `Sent:    ${entry.submitted}`,
     `Version: ${entry.version}`,
+    `Rules:   version ${entry.rules}`,
     '',
     'To get every entry as a cup folder, in the site repo:',
     '  npm run pokemon:queue -- pull ./pokemon-cup',
