@@ -22,6 +22,14 @@ export async function startPromotion(page) {
   await page.locator('cg-board').waitFor();
 }
 
+/** For the pr-screenshots scenario: a small repertoire, its settings showing. */
+export async function importLine(page) {
+  await page.getByRole('tab', { name: 'Import PGN' }).click();
+  await page.getByLabel('Or paste PGN').fill(PGN);
+  await page.getByRole('button', { name: 'Import PGN' }).click();
+  await page.getByRole('button', { name: 'Start drill' }).waitFor();
+}
+
 export default {
   route: '/opening-blitz',
   redis: true,
