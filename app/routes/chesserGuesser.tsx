@@ -20,7 +20,6 @@ import { saveUsername, useUsername } from '~/hooks/useUsername';
 import UsernameDialog from '~/components/UsernameDialog';
 import { DailyProgressTracker } from '~/components/ChesserGuesser/DailyProgressTracker';
 import { Leaderboard } from '~/components/ChesserGuesser/Leaderboard';
-import { EndlessModePrompt } from '~/components/ChesserGuesser/EndlessModePrompt';
 import { DailyCompletionMessage } from '~/components/ChesserGuesser/DailyCompletionMessage';
 import { LeaderboardModal } from '~/components/ChesserGuesser/LeaderboardModal';
 import { EndlessProgressTracker } from '~/components/ChesserGuesser/EndlessProgressTracker';
@@ -35,7 +34,6 @@ import {
   parseDailyState,
   saveDailyState,
   incrementEndlessCount,
-  shouldShowEndlessPrompt,
   saveMaxStreak,
 } from '~/utils/chesserGuesser/localStorage';
 
@@ -119,8 +117,6 @@ export default function ChesserGuesserUnlimited() {
   const currentPuzzleIndex = heldPuzzle ?? completedPuzzles;
   const dailyTotalScore = dailyGameState?.totalScore ?? 0;
 
-  const [showEndlessPrompt, setShowEndlessPrompt] = useState(false);
-
   const [isReviewMode, setIsReviewMode] = useState(false);
   const [reviewPuzzleIndex, setReviewPuzzleIndex] = useState(0);
   const [puzzleHistory, setPuzzleHistory] = useState<PuzzleHistoryEntry[]>([]);
@@ -182,6 +178,7 @@ export default function ChesserGuesserUnlimited() {
   const toggleReviewMode = () => {
     const currentModeHistory = puzzleHistory.filter((p) => p.mode === gameMode);
     if (currentModeHistory.length === 0) return;
+    if (!isReviewMode) trackEvent('review_opened', { game: 'chesser_guesser', mode: gameMode });
     // Entering starts at the most recent round (index 0).
     setReviewPuzzleIndex(0);
     setIsReviewMode(!isReviewMode);
@@ -235,7 +232,6 @@ export default function ChesserGuesserUnlimited() {
     setPuzzleHistory((prev) => [entry, ...prev].slice(0, 15));
 
     incrementEndlessCount();
-    if (shouldShowEndlessPrompt()) setShowEndlessPrompt(true);
 
     void navigate('.', { replace: true });
   };
@@ -378,19 +374,6 @@ export default function ChesserGuesserUnlimited() {
             <div className="prose">
               {/* Mode Switcher */}
               <ModeSwitcher currentMode={gameMode} onModeChange={handleModeChange} disabled={isSubmitting} />
-
-              {/* Endless Mode Prompt */}
-              {showEndlessPrompt && gameMode === 'endless' && (
-                <EndlessModePrompt
-                  onTryRanked={() => {
-                    setShowEndlessPrompt(false);
-                    handleModeChange('daily');
-                  }}
-                  onDismiss={() => {
-                    setShowEndlessPrompt(false);
-                  }}
-                />
-              )}
 
               {/* Daily Loading State */}
               {gameMode === 'daily' && isDailyLoading && (
