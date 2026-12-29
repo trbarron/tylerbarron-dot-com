@@ -8,6 +8,7 @@ A daily chess game plays itself out move by move; the player presses **Blunder**
 - **Playback**: the board, "White/Black to move", the "n / 7" move counter, fast-forward after the last blunder, the checkmate banner. Every journey.
 - **Flagging**: the **Blunder** button and Space, one flag per move, the live score panel. Every journey.
 - **Submitting**: the username dialog at the end, results (**Game #n Complete**, points, Caught / Missed / False pos., rank), the stored submission and leaderboard entry. `play-and-submit`.
+- **Failed submission**: **Couldn’t submit your score.** above the results, **Retry**. `failed-submit`. The message for a name that already has a score is not covered.
 - **Skip**: results worked out in the browser, nothing sent. `skip-username`.
 - **You already played today** after a reload. `play-and-submit`, `skip-username`.
 - **Copy Results**, **Analyze on Lichess**, **View Leaderboard** scroll, the blunder replay thumbnails: not covered.
@@ -18,9 +19,9 @@ Home page → **Blunder Watch** (or `/blunder-watch`). The game starts with **St
 
 ## Driving it with npm run verify
 
-Preconditions: baseline (`features/README.md`); `redis-server` installed. Run `npm run verify -- --journey blunder-watch`, or one journey with `/play-and-submit`, `/skip-username` or `/over-midnight`. For exploratory property-based testing over the same seeded setup, run `npm run bombadil -- blunder-watch` (add `--headed --no-scroll` to watch without random scroll actions; mutations live in `tests/mutations/blunderWatch.mjs`).
+Preconditions: baseline (`features/README.md`); `redis-server` installed. Run `npm run verify -- --journey blunder-watch`, or one journey with `/play-and-submit`, `/failed-submit`, `/skip-username` or `/over-midnight`. For exploratory property-based testing over the same seeded setup, run `npm run bombadil -- blunder-watch` (add `--headed --no-scroll` to watch without random scroll actions; mutations live in `tests/mutations/blunderWatch.mjs`).
 
-All three journeys seed today's game (UTC date) in the scratch Redis: scholar's mate, `e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#`, with plies 2 (Qh5) and 4 (Bc4) marked as blunders. They then play it the same way:
+All four journeys seed today's game (UTC date) in the scratch Redis: scholar's mate, `e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#`, with plies 2 (Qh5) and 4 (Bc4) marked as blunders. They then play it the same way:
 
 - **Start the game** → "White to move", "0 / 7".
 - **At "1 / 7", click Blunder** on 1.e4 (not a blunder) → live score −30, the button disabled for that move.
@@ -34,6 +35,8 @@ All three journeys seed today's game (UTC date) in the scratch Redis: scholar's 
 - **Username** `verify_bot`, **Submit** → "Game #7 Complete", the live score in points, Caught 1 / Missed 1 / False pos. 1, "You ranked #1 of 1 players today"; `blunderWatch:submission:<date>:verify_bot` stored with the same score and counts.
 - → the **Daily Leaderboard** lists verify_bot (you).
 - **Reload** → "You already played today", no **How to play**, no start button.
+
+`failed-submit` breaks the submit request: the results show under **Couldn’t submit your score.** with no rank and nothing stored; **Retry**, with the request working again, stores and ranks the same score.
 
 `skip-username`, after the game:
 
