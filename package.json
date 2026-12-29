@@ -24,8 +24,6 @@
     "check:links": "node scripts/check-links.mjs",
     "check:live": "LIVE_CHECKS=1 vitest run",
     "check:design": "node scripts/check-design.mjs",
-    "check:specs": "node scripts/protocol-specs.mjs --check",
-    "sync:specs": "node scripts/test-redis.mjs node scripts/protocol-specs.mjs --sync",
     "docs:api": "vitest run tests/unit/apiContract.test.ts --update",
     "prepare": "husky",
     "typecheck": "tsc",

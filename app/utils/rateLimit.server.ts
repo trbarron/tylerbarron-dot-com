@@ -1,10 +1,5 @@
-// Per-IP fixed-window rate limiting, shared by the endpoints that only need to
-// stop someone filling Redis with junk (Maia decks, Media Profile shares). One
-// INCR per check: `ratelimit:{scope}:{bucket}:{ip}:{window}`.
-//
-// Deliberately simpler than the sliding-window limiter in
-// `~/utils/chesserGuesser/rateLimit.server`, which exists to make a daily
-// puzzle allowance exact.
+// Per-IP fixed-window rate limiting, to stop someone filling Redis with junk.
+// One INCR per check: `ratelimit:{scope}:{bucket}:{ip}:{window}`.
 
 import { getRedisClient } from '~/utils/redis.server';
 

@@ -12,8 +12,8 @@ import { createLoaderArgs } from '../setup';
 
 const mockRedis = { get: vi.fn(), set: vi.fn() };
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => mockRedis }));
-vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({
-  rateLimitMiddleware: vi.fn().mockResolvedValue(null),
+vi.mock('~/utils/rateLimit.server', () => ({
+  checkRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfter: 0 }),
 }));
 
 // From the last place on Earth to reach a day to the first.

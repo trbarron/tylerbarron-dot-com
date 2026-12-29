@@ -1,9 +1,7 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
-import Lightbox from '~/components/Lightbox';
 import ArticlePhoto from '~/components/ArticlePhoto';
 import { buildMeta } from '~/utils/seo';
 
@@ -22,9 +20,6 @@ const checoWorking = getImageUrl('CatTracker/checoWorking.jpg');
 const checoSetup = getImageUrl('CatTracker/checoSetup.jpg');
 
 export default function CatTrackerBlog() {
-  const [open, setOpen] = useState(false);
-  const [photoIndex, setPhotoIndex] = useState(0);
-
   const photos = [
     {
       src: checoSetup,
@@ -42,11 +37,6 @@ export default function CatTrackerBlog() {
       caption: 'Work time displayed on a Vestaboard',
     },
   ];
-
-  const openLightbox = (index: number) => {
-    setPhotoIndex(index);
-    setOpen(true);
-  };
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
@@ -66,7 +56,7 @@ export default function CatTrackerBlog() {
                     With a free weekend, I decided to turn this into a project to track his effort.
                   </p>
 
-                  <ArticlePhoto photo={photos[0]} index={0} onOpen={openLightbox} layout="center" />
+                  <ArticlePhoto photos={photos} index={0} layout="center" />
 
                   <p>
                     To measure Checo&apos;s presence, I built a system using a Raspberry Pi W Zero 2 and a Raspberry Pi
@@ -74,7 +64,7 @@ export default function CatTrackerBlog() {
                     and Python in Lambda functions and on the RPi.
                   </p>
 
-                  <ArticlePhoto photo={photos[1]} index={1} onOpen={openLightbox} layout="center" />
+                  <ArticlePhoto photos={photos} index={1} layout="center" />
 
                   <p>
                     The camera captures photos at ~40 second intervals, which are then processed to determine if
@@ -88,7 +78,7 @@ export default function CatTrackerBlog() {
                   </p>
                   <p>It&apos;s a fun way to keep my manager, the Checo, on task!</p>
 
-                  <ArticlePhoto photo={photos[2]} index={2} onOpen={openLightbox} layout="center" />
+                  <ArticlePhoto photos={photos} index={2} layout="center" />
 
                   <p>
                     <Link to="/cat-tracker">See the cat&apos;s current status here</Link>
@@ -100,7 +90,6 @@ export default function CatTrackerBlog() {
         </section>
       </main>
       <Footer />
-      <Lightbox open={open} close={() => setOpen(false)} slides={photos} index={photoIndex} />
     </div>
   );
 }

@@ -1,13 +1,10 @@
-interface ArticlePhotoData {
-  src: string;
-  alt: string;
-  caption?: string;
-}
+import { useState } from 'react';
+import Lightbox, { type LightboxSlide } from '~/components/Lightbox';
 
 interface ArticlePhotoProps {
-  photo: ArticlePhotoData;
+  /** All of the page's photos: the viewer this one opens pages through them. */
+  photos: LightboxSlide[];
   index: number;
-  onOpen: (index: number) => void;
   layout?: 'start' | 'center' | 'narrow';
 }
 
@@ -17,23 +14,27 @@ const FRAME = {
   narrow: 'mx-auto my-5 max-w-[80%] text-center',
 };
 
-export default function ArticlePhoto({ photo, index, onOpen, layout = 'start' }: ArticlePhotoProps) {
+export default function ArticlePhoto({ photos, index, layout = 'start' }: ArticlePhotoProps) {
+  const [open, setOpen] = useState(false);
+  const { src, alt, caption } = photos[index];
+
   return (
     <div className={FRAME[layout]}>
       <button
         type="button"
-        onClick={() => onOpen(index)}
+        onClick={() => setOpen(true)}
         className="inline-block max-w-full cursor-zoom-in border-0 bg-transparent p-0 hover:bg-transparent"
       >
-        <img src={photo.src} alt={photo.alt} className="block h-auto max-w-full" />
+        <img src={src} alt={alt} className="block h-auto max-w-full" />
       </button>
-      {photo.caption && (
+      {caption && (
         <p
           className={layout === 'narrow' ? 'mt-2.5 text-center text-sm text-gray-600' : 'mt-2.5 text-sm text-gray-600'}
         >
-          {photo.caption}
+          {caption}
         </p>
       )}
+      <Lightbox open={open} close={() => setOpen(false)} slides={photos} index={index} />
     </div>
   );
 }

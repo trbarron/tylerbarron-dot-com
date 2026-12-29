@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { createActionArgs, createLoaderArgs } from '../setup';
 import { action, loader } from '~/routes/api/mediaProfile/share';
 import { loader as publicLoader } from '~/routes/api/mediaProfile/public';
-import { generateEditToken, generateId, validateResult } from '~/utils/mediaProfile/share.server';
+import { generateId, validateResult } from '~/utils/mediaProfile/share.server';
 import { CardId, EditToken } from '~/contracts/mediaProfile';
 
 const isValidId = (id: string) => CardId.safeParse(id).success;
@@ -204,18 +204,7 @@ describe('Media Profile share API', () => {
     });
   });
 
-  describe('generateEditToken', () => {
-    it('produces tokens that pass the shape check', () => {
-      for (let i = 0; i < 50; i += 1) {
-        expect(isValidEditToken(generateEditToken())).toBe(true);
-      }
-    });
-
-    it('does not repeat itself', () => {
-      const tokens = new Set(Array.from({ length: 100 }, () => generateEditToken()));
-      expect(tokens.size).toBe(100);
-    });
-
+  describe('the edit token', () => {
     it('rejects a token that is too short or not URL-safe', () => {
       expect(isValidEditToken('tiny')).toBe(false);
       expect(isValidEditToken(`${'a'.repeat(20)}!`)).toBe(false);

@@ -4,6 +4,7 @@ import { move as moveEndpoint } from '~/contracts/multipleChoiceChess';
 import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
 import { getGame, applyMove } from '~/utils/multipleChoiceChess/gameState.server';
 import { parseUci } from '~/utils/chess/moves';
+import { isThreefold, positionsAfter } from '~/utils/multipleChoiceChess/repetition';
 import { pointsForRank } from '~/utils/multipleChoiceChess/scoring';
 
 function incrementRankCounts(rank: number, rank1: number, rank2: number, rank4: number, rank6: number) {
@@ -51,6 +52,9 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     const newFen = chess.fen();
+    // `chess` knows only this position, so it can't see a repetition itself.
+    const positions = positionsAfter(game.positions, game.fen, newFen);
+    const repeated = isThreefold(positions);
     const nextTurn: 'white' | 'black' = game.turn === 'white' ? 'black' : 'white';
 
     const points = pointsForRank(rank);
@@ -83,14 +87,16 @@ export async function action({ request }: ActionFunctionArgs) {
       status = 'complete';
       gameResult = game.turn; // the player who just moved wins
       resultReason = 'checkmate';
-    } else if (chess.isDraw()) {
+    } else if (chess.isDraw() || repeated) {
       status = 'complete';
       gameResult = 'draw';
       resultReason = chess.isStalemate()
         ? 'stalemate'
         : chess.isInsufficientMaterial()
           ? 'insufficient_material'
-          : 'repetition';
+          : repeated
+            ? 'repetition'
+            : 'fifty_moves';
     }
 
     const saved = await applyMove(gameId, game.fen, {
@@ -99,6 +105,7 @@ export async function action({ request }: ActionFunctionArgs) {
       move,
       rank,
       choices,
+      positions,
       whiteScore: newWhiteScore,
       blackScore: newBlackScore,
       whiteMoves: newWhiteMoves,

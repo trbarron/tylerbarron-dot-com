@@ -23,7 +23,7 @@ Each of Ranked's four puzzles gets three tries. If one still fails, the request 
 | `POST` | `/api/chesserGuesser/submit` | `{ username, date, puzzleIndex, guess }` → that puzzle's score; on the fourth, adds the total to the leaderboard |
 | `GET` | `/api/chesserGuesser/leaderboard?date=&limit=&username=` | Top scores (ascending), plus your rank if `username` is given |
 
-The [username](../DESIGN.md#usernames) is shared with the other games; a day begun under one name is finished under it. Rate limits (`rateLimit.server.ts`, a sliding window in Redis sorted sets): submissions 2 s apart per user; 30 leaderboard and 20 puzzle requests a minute per address.
+The [username](../DESIGN.md#usernames) is shared with the other games; a day begun under one name is finished under it. Rate limits, per address: 40 submissions an hour, and 30 leaderboard and 20 puzzle requests a minute.
 
 ## Redis
 

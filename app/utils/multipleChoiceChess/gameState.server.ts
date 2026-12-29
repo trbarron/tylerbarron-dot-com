@@ -23,7 +23,7 @@ export function colorOf(game: GameState, playerId: string | null | undefined): '
 
 export function publicView(game: GameState, playerId: string | null | undefined): PublicGameState {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { white_id, black_id, ...rest } = game;
+  const { white_id, black_id, positions, ...rest } = game;
   return { ...rest, you: colorOf(game, playerId) };
 }
 
@@ -73,6 +73,8 @@ function parseGame(data: Record<string, string>): GameState {
     last_move: data.last_move,
     last_move_rank: Number(data.last_move_rank),
     last_move_choices: data.last_move_choices,
+    // Games started before positions were kept have none.
+    positions: JSON.parse(data.positions ?? '[]') as string[],
     created_at: Number(data.created_at),
     last_updated: Number(data.last_updated),
     white_last_seen: Number(data.white_last_seen ?? 0),
@@ -107,6 +109,7 @@ export async function createGame(gameId: string, playerId: string): Promise<Game
     last_move: '',
     last_move_rank: 0,
     last_move_choices: '[]',
+    positions: [],
     created_at: now,
     last_updated: now,
     white_last_seen: now,
@@ -136,6 +139,7 @@ export async function createGame(gameId: string, playerId: string): Promise<Game
     last_move: '',
     last_move_rank: '0',
     last_move_choices: '[]',
+    positions: '[]',
     created_at: String(now),
     last_updated: String(now),
     white_last_seen: String(now),
@@ -226,6 +230,7 @@ export interface MoveUpdate {
   move: string;
   rank: number;
   choices: string[];
+  positions: string[];
   whiteScore: number;
   blackScore: number;
   whiteMoves: number;
@@ -265,6 +270,7 @@ export async function applyMove(gameId: string, fromFen: string, update: MoveUpd
     last_move: update.move,
     last_move_rank: String(update.rank),
     last_move_choices: JSON.stringify(update.choices),
+    positions: JSON.stringify(update.positions),
     white_score: String(update.whiteScore),
     black_score: String(update.blackScore),
     white_moves: String(update.whiteMoves),

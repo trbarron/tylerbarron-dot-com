@@ -33,8 +33,8 @@ const UNREACHABLE = [
   // Generators and checks that run outside the dev server.
   /^scripts\/og-assets\//,
   /^scripts\/(generate-og-image|generate-pizza-data|generate-opening-frequencies|build-runescape-font)\.py$/,
-  /^scripts\/(check-og-images|check-links|check-design|check-lint-disables|check-live-site|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|protocol-specs|test-redis|bombadil|analyze-bundle)\.mjs$/,
-  /^scripts\/lib\/(apiDocs\.ts|mutation-specs\.mjs|protocol-specs\.mjs)$/,
+  /^scripts\/(check-og-images|check-links|check-design|check-lint-disables|check-live-site|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|test-redis|bombadil|analyze-bundle)\.mjs$/,
+  /^scripts\/lib\/(apiDocs\.ts|mutation-specs\.mjs)$/,
   // Blog-only component and projects with no journey or imports from journey pages.
   /^app\/routes\/(projects|chess)\.tsx$/,
   /^app\/components\/(DirectoryPage|ProjectDirectory)\.tsx$/,
@@ -43,7 +43,7 @@ const UNREACHABLE = [
   /^app\/components\/(PokemonCup|RunescapeRascals)\//,
   /^app\/contracts\/(camelUpCup|catTracker|mediaProfile|pizzaRating|pokemonCup|runescapeRascals|vampireSurvivors)\.ts$/,
   /^app\/(utils|routes\/api)\/(camelUpCup|mediaProfile|pokemonCup|runescapeRascals|vampireSurvivors)\//,
-  /^app\/routes\/(camelUpCup|pokemonCup|runescapeRascals|vampireSurvivors|pizzaRating)\./,
+  /^app\/routes\/(camelUpCup|pokemonCup|runescapeRascals|vampireSurvivors|vampireSurvivorsRl|pizzaRating)\./,
   /^app\/styles\/pokemon-cup\.css$/,
   /^\.github\/workflows\/(nightly|weekly)\.yml$/,
   // Tooling config the dev server never reads.
@@ -159,8 +159,7 @@ const run = (reason, features = 'all') => ({ run: true, reason, features });
 const skip = (reason) => ({ run: false, reason, features: '' });
 
 export function formalByFiles(files) {
-  // The specs are Python, unlike anything else the checks run.
-  const relevant = files.filter((f) => f.startsWith('tests/specs/') || !INFORMAL.some((re) => re.test(f)));
+  const relevant = files.filter((f) => !INFORMAL.some((re) => re.test(f)));
   if (relevant.length === 0) return skip(`None of the ${files.length} changed file(s) can affect a model or property.`);
   return run(`Changed files the models or properties may use: ${relevant.slice(0, 5).join(', ')}.`);
 }
