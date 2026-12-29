@@ -14,6 +14,7 @@ import Button from '~/components/Button';
 import HeadToHeadTable from '~/components/CamelUpCup/HeadToHeadTable';
 import { TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
+import { errorMessage, request } from '~/utils/request';
 
 export function meta() {
   return buildMeta({
@@ -365,19 +366,14 @@ function UploadForm({ onSubmitted }: { onSubmitted: (botName: string) => void })
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch('/api/camelUpCup/submit', {
-        method: 'POST',
+      const { botName } = await request<{ botName: string }>('/api/camelUpCup/submit', {
         body: new FormData(e.currentTarget),
+        failed: 'Your bot was not submitted. Try again.',
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? 'Submission failed.');
-        return;
-      }
       formRef.current?.reset();
-      onSubmitted(data.botName);
-    } catch {
-      setError('Submission failed — check your connection and try again.');
+      onSubmitted(botName);
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }

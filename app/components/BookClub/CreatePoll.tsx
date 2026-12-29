@@ -4,6 +4,7 @@ import Button from '~/components/Button';
 import { Checkbox, TextField } from '~/components/Field';
 import Panel from '~/components/Panel';
 import Notice from '~/components/Notice';
+import { errorMessage } from '~/utils/request';
 import { bookRequest } from './useBookClub';
 
 export default function CreatePoll() {
@@ -24,7 +25,7 @@ export default function CreatePoll() {
           setBusy(true);
           setError('');
           try {
-            const data = await bookRequest({
+            const data = await bookRequest<{ id: string; hostToken: string }>({
               kind: 'create',
               upVotes: Number(upVotes),
               downVotes: Number(downVotes),
@@ -38,7 +39,7 @@ export default function CreatePoll() {
             // The fragment never reaches the server. The host page saves it locally.
             await navigate(`/book-club/${data.id}/host#host=${data.hostToken}`);
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Could not create your vote.');
+            setError(errorMessage(err));
           } finally {
             setBusy(false);
           }

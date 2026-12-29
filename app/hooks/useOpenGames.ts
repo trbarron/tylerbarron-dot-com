@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { request } from '~/utils/request';
 import { usePolling } from './usePolling';
 
 /**
@@ -11,9 +12,7 @@ export function useOpenGames<Game>(endpoint: string) {
 
   usePolling(async (signal) => {
     try {
-      const res = await fetch(endpoint, { signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const { games } = await res.json();
+      const { games } = await request<{ games: Game[] }>(endpoint, { signal });
       if (signal.aborted) return;
       setLobby({ games, fetchedAt: Date.now() });
       setFailed(false);
