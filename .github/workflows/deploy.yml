@@ -231,9 +231,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
 
       - name: 📐 Check the protocol specs and their traces
-        run: |
-          node scripts/generate-cc-traces.mjs --check
-          node scripts/generate-mcc-traces.mjs --check
+        run: npm run check:specs
 
       - name: 🧬 Require every mutation to be caught
         env:

@@ -7,10 +7,8 @@ computation, >20s stall recovery, and game finish. In a two-player game Maia pla
 Black, so Black's turn is due the moment it starts.
 
 Commands:
-  uvx wunderspec lint tests/specs/collaborative_checkmate.py
-  uvx wunderspec check tests/specs/collaborative_checkmate.py --instance fixed_2_workers --property all_safe
-  uvx wunderspec check tests/specs/collaborative_checkmate.py --instance maia_2_workers --property all_safe
-  node scripts/generate-cc-traces.mjs
+  npm run check:specs
+  npm run sync:specs -- tests/specs/collaborative_checkmate.spec.mjs
 """
 
 from wunderspec import (
