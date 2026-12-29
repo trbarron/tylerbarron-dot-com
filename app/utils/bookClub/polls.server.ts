@@ -49,7 +49,7 @@ export async function createPoll(input: NewPoll) {
     voters: {},
   };
   const saved = await getRedisClient().set(key(id), JSON.stringify(poll), 'EX', RETENTION_SECONDS, 'NX');
-  if (saved !== 'OK') throw new PollError('Could not create a vote. Please try again.', 503);
+  if (saved !== 'OK') throw new PollError('Could not create a vote. Try again.', 503);
   return { id, hostToken };
 }
 

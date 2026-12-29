@@ -11,7 +11,7 @@ export function ModeIndicator({ mode }: ModeIndicatorProps) {
         mode === 'daily' ? 'bg-accent border-accent text-white' : 'border-black bg-white text-black'
       } `}
     >
-      {mode === 'daily' ? '🏆 Ranked' : '♾️ Endless Mode'}
+      {mode === 'daily' ? 'Ranked' : 'Endless'}
     </div>
   );
 }

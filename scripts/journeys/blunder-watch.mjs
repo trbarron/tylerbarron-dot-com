@@ -138,7 +138,7 @@ export default {
 
       await step('Reload: already played today, How to play stays dismissed', async () => {
         await open();
-        await expect(page.getByText('You already played today!', { exact: true })).toBeVisible();
+        await expect(page.getByText('You already played today', { exact: true })).toBeVisible();
         await expect(bw.howToPlay).toBeHidden();
         await expect(bw.start).toBeHidden();
       });
@@ -183,7 +183,7 @@ export default {
 
       await step('Reload: already played today', async () => {
         await open();
-        await expect(page.getByText('You already played today!', { exact: true })).toBeVisible();
+        await expect(page.getByText('You already played today', { exact: true })).toBeVisible();
       });
     },
   },

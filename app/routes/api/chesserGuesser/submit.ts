@@ -45,7 +45,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const puzzleCacheKey = `chesserGuesser:dailyPuzzles:${dateString}`;
     const cachedPuzzles = await redis.get(puzzleCacheKey);
     if (!cachedPuzzles) {
-      return reply(submit, 404, { error: 'Daily puzzles not found. Please refresh and try again.' });
+      return reply(submit, 404, { error: 'Daily puzzles not found. Refresh and try again.' });
     }
 
     const dailyPuzzleSet = readStored(DailyPuzzleSet, cachedPuzzles, puzzleCacheKey);

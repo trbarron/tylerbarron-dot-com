@@ -56,7 +56,7 @@ export const loader = async () => {
     if (!raw) {
       return Response.json({
         game: null,
-        error: `No game scheduled for ${today}. Check back soon!`,
+        error: `No game scheduled for ${today}.`,
       });
     }
     const stored = readStored(StoredGame, raw, `blunderWatch:game:${today}`);
@@ -262,7 +262,7 @@ export default function BlunderWatch() {
                     How to play
                   </p>
                   <p className="font-neo pr-8 text-base font-medium text-black">
-                    The game plays out automatically in front of you. Press the button (or{' '}
+                    The game plays by itself. Press the button (or{' '}
                     <kbd className="border-2 border-black bg-black px-2 py-0.5 font-mono text-xs font-bold text-white uppercase">
                       Space
                     </kbd>
@@ -284,7 +284,7 @@ export default function BlunderWatch() {
               {alreadyPlayed && !submitResult && game && (
                 <div className="mb-6 border-4 border-black bg-gray-100 p-6 text-center">
                   <p className="font-neo text-lg font-black tracking-widest text-black uppercase">
-                    You already played today!
+                    You already played today
                   </p>
                 </div>
               )}

@@ -124,7 +124,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
             engine.terminate();
             await engine.init();
             const recovered = await engine.analyze(fen, getThinkTime());
-            if (recovered.length > 0) return offer(recovered, 'Engine was slow, but recovered. Please choose a move.');
+            if (recovered.length > 0) return offer(recovered, 'The engine restarted. Choose a move.');
           } catch {
             // fall through to random moves
           }

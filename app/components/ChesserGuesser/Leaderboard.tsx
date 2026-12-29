@@ -74,11 +74,7 @@ export function Leaderboard({ currentUsername, date, refreshKey }: LeaderboardPr
             ))}
           </div>
         ) : leaderboard.length === 0 ? (
-          <div className="font-neo p-8 text-center font-bold text-black uppercase opacity-50">
-            No scores yet today.
-            <br />
-            Be the first!
-          </div>
+          <div className="font-neo p-8 text-center font-bold text-black uppercase opacity-50">No scores yet today</div>
         ) : (
           <>
             {leaderboard.map((entry, index) => {
@@ -115,7 +111,7 @@ export function Leaderboard({ currentUsername, date, refreshKey }: LeaderboardPr
             })}
 
             <div className="font-neo border-t-2 border-black bg-gray-100 p-3 text-center text-sm font-black uppercase">
-              {totalPlayers} {totalPlayers === 1 ? 'player' : 'players'} competing today
+              {totalPlayers} {totalPlayers === 1 ? 'player' : 'players'} today
             </div>
           </>
         )}

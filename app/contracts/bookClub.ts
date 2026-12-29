@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { ApiError, data, endpoint, epochMs, feature, named } from './define';
 
 export const cleanText = (max: number) => {
-  const length = `Please use between 1 and ${max} characters.`;
+  const length = `Use 1 to ${max} characters.`;
   return z
-    .string({ error: 'Please enter text.' })
+    .string({ error: 'Enter text.' })
     .transform((v) => v.trim().replace(/\s+/g, ' '))
     .pipe(
       z

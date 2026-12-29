@@ -123,7 +123,7 @@ const CamelUpCup = () => {
                     bots, absolutely crushing the other bots.
                   </p>
                   <p>
-                    The bug was correct and we found the two competative bots{' '}
+                    The bug was corrected and we found the two competitive bots{' '}
                     <a href="https://github.com/DingusaurusRex/TimeCamel">TimeCamel [made by Libby and Jack]</a> and{' '}
                     <a href="https://github.com/trbarron/Camel_Up_Cup_2K18">Sir_Humpfree_Bogart [made by myself]</a>{' '}
                     well ahead of trashbot [made by Charles] and randobot [made by Sean]. TimeCamel took the first game
@@ -137,14 +137,14 @@ const CamelUpCup = () => {
                 <h3 className="subarticle-title">The Aftermath</h3>
                 <div className="overflow-hidden bg-white break-words">
                   <p>
-                    The Cup lives on: the tournament now runs itself. Write a bot, upload it on the{' '}
+                    The Cup lives on. Write a bot, upload it on the{' '}
                     <Link to="/camel-up-cup">live leaderboard page</Link> and it'll battle every bot submitted so far.
                   </p>
                   <p>
                     Thanks for reading! It was a quirky experiment that led to a fun day with buddies -- can't ask for
                     much more.{' '}
                     <a href="https://github.com/trbarron/Camel_Up_Cup_2K18">See my github for the game and my bot</a>{' '}
-                    and <a href="https://github.com/DingusaurusRex/TimeCamel">here for TimeBot's code.</a>
+                    and <a href="https://github.com/DingusaurusRex/TimeCamel">here for TimeCamel's code.</a>
                   </p>
                   <p>
                     <a href="https://codegolf.stackexchange.com/questions/167101/camel-up-cup-an-ai-board-game-tournament">

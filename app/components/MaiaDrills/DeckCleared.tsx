@@ -14,7 +14,7 @@ export default function DeckCleared({ cardCount, onReset, onReview, onExit }: De
   return (
     <div className="font-neo space-y-4 border-4 border-black bg-white p-6 text-black" aria-live="polite">
       <p className="text-3xl font-extrabold">Deck cleared</p>
-      <p className="text-sm text-gray-700">All {cardCount} solved: every card has been answered right.</p>
+      <p className="text-sm text-gray-700">All {cardCount} cards solved.</p>
       {confirming ? (
         <div className="space-y-2">
           <p className="text-sm font-bold">Clear progress on all {cardCount} cards, on every device?</p>

@@ -7,7 +7,7 @@ Guess the engine's evaluation of a chess position with a slider. **Endless** ser
 - **Endless guess**: slider, **Submit**, **Last Round** panel (Your Guess, Actual, Difference), a new position after each guess. `endless-guess`.
 - **Streak and counts**: **Current Streak**, **Best Streak**, **Rounds Played**; the last two survive a reload (localStorage). `endless-guess`.
 - **Review**: **View All**, **Older puzzle** / **Newer puzzle**, **Copy FEN**, **Exit Review**. `review` (Copy FEN not covered).
-- **Ranked day**: username dialog, four puzzles, **Progress** panel (Total Score, Last, n/4 Completed), **Daily Results** dialog, **Complete! Nice!** banner, resume after a reload. `ranked-day`.
+- **Ranked day**: username dialog, four puzzles, **Progress** panel (Total Score, Last, n/4 Completed), **Daily Results** dialog, **Daily complete** panel, resume after a reload. `ranked-day`.
 - **Daily Leaderboard** section and the 60-second leaderboard poll. `ranked-day` (after finishing).
 - Endless prompt to try Ranked after several rounds: not covered.
 
@@ -42,8 +42,8 @@ Preconditions: baseline (`features/README.md`); `redis-server` installed; the po
 - **Puzzles 1–2**: each guess → **Total Score** 50 then 75, "Last: +50" / "+25", "n/4 Completed", the result panel titled "Puzzle #n Complete", and `chesserGuesser:submission:<date>:verify_bot:<i>` stored with that guess and score.
 - **Reload, Ranked** → no dialog, "2/4 Completed", **Total Score** 75.
 - **Puzzles 3–4** → 105, then 120; **Daily Results** opens and lists VERIFY_BOT with 120; `chesserGuesser:leaderboard:<date>` scores `verify_bot` 120; the result panel says "Puzzle #4 Complete".
-- **Close** → the page's **Daily Leaderboard** lists VERIFY_BOT, **Complete! Nice!** shows, the button reads "Daily Complete!" and is disabled.
-- **Reload, Ranked** → still "Daily Complete!", disabled.
+- **Close** → the page's **Daily Leaderboard** lists VERIFY_BOT, the **Daily complete** panel shows, the button reads "Daily complete" and is disabled.
+- **Reload, Ranked** → still "Daily complete", disabled.
 
 `ranked-over-midnight` moves the browser's clock past midnight UTC between puzzles 1 and 2. Both are stored under the day the game began; leaving Ranked and coming back starts the new day.
 

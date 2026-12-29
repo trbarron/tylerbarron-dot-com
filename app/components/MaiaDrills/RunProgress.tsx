@@ -89,13 +89,11 @@ export default function RunProgress({ run }: { run: AnalysisRun }) {
           <p className="font-neo text-sm">
             <span className="font-bold">{progress.cards}</span> cards found
           </p>
-          {backend && (
+          {backend && backend !== 'webgpu' && (
             <p className="font-neo text-xs text-gray-600">
-              {backend === 'webgpu'
-                ? 'Maia is running on your GPU.'
-                : isHandheld()
-                  ? 'Phones run Maia on the CPU, so this will take a while. A computer will be much faster.'
-                  : 'Maia is running on your CPU (this browser has no usable WebGPU), so this will take a while.'}
+              {isHandheld()
+                ? 'Phones run Maia on the CPU, so this will take a while. A computer will be much faster.'
+                : 'Maia is running on your CPU (this browser has no usable WebGPU), so this will take a while.'}
             </p>
           )}
         </>

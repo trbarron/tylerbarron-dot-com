@@ -7,7 +7,7 @@ import { createPoll, mutatePoll, PollError, readPoll, validId, validToken } from
 
 const HEADERS = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' };
 
-const UNAVAILABLE = { error: 'Could not reach book club right now. Please try again.' };
+const UNAVAILABLE = { error: 'Could not reach book club right now. Try again.' };
 function failure(error: unknown) {
   if (error instanceof PollError) return reply(act, error.status, { error: error.message }, HEADERS);
   console.error('bookClub request failed', error);
@@ -50,7 +50,7 @@ export async function action({ request }: ActionFunctionArgs) {
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
       body = parsed as Record<string, unknown>;
     } catch {
-      throw new PollError('Please send valid JSON.');
+      throw new PollError('Send valid JSON.');
     }
     const kind = body.kind;
     let mutation: Record<string, unknown> = {};

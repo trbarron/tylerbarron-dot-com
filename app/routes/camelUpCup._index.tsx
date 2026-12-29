@@ -438,11 +438,8 @@ const CamelUpCupLeaderboard = () => {
               <section className="subarticle prose">
                 <div className="overflow-hidden bg-white break-words">
                   <p>
-                    The <Link to="/camel-up-cup/2018">original 2018 bring-your-own-bot tournament</Link> never really
-                    ended.
-                    <br />
-                    Write a Python bot that plays Camel Up, upload it below, and it'll play in the next tournament
-                    against every bot on this board.
+                    Write a Python bot that plays Camel Up and upload it below. It will play in the next tournament
+                    against every bot on this board. The first cup was in <Link to="/camel-up-cup/2018">2018</Link>.
                   </p>
                 </div>
               </section>
@@ -470,7 +467,7 @@ const CamelUpCupLeaderboard = () => {
                       </ul>
                     </div>
                   ) : (
-                    <p>No tournament results yet — be the first to submit a bot.</p>
+                    <p>No tournament results yet.</p>
                   )}
                 </div>
               </section>
@@ -498,8 +495,7 @@ const CamelUpCupLeaderboard = () => {
                   </p>
                   {entered && (
                     <Notice tone="info" title={`${entered} is entered.`} className="mx-4 mt-4 lg:mx-auto lg:w-11/12">
-                      Tyler runs the tournaments by hand and has been emailed. Your bot will be on the board after the
-                      next run, so check back in a few days.
+                      It will be on the board after the next tournament. Check back in a few days.
                     </Notice>
                   )}
                   <UploadForm onSubmitted={handleSubmitted} />

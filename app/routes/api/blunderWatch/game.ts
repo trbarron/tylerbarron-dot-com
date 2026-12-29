@@ -16,7 +16,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   try {
     const raw = await getRedisClient().get(`blunderWatch:game:${date}`);
     if (!raw) {
-      return reply(game, 404, { error: `No game scheduled for ${date}. Check back soon!` });
+      return reply(game, 404, { error: `No game scheduled for ${date}.` });
     }
 
     const stored = readStored(StoredGame, raw, `blunderWatch:game:${date}`);

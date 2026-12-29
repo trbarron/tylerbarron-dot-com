@@ -9,7 +9,7 @@ A daily chess game plays itself out move by move; the player presses **Blunder**
 - **Flagging**: the **Blunder** button and Space, one flag per move, the live score panel. Both journeys.
 - **Submitting**: the username dialog at the end, results (**Game #n Complete**, points, Caught / Missed / False pos., rank), the stored submission and leaderboard entry. `play-and-submit`.
 - **Skip**: results worked out in the browser, nothing sent. `skip-username`.
-- **You already played today!** after a reload. Both journeys.
+- **You already played today** after a reload. Both journeys.
 - **Copy Results**, **Analyze on Lichess**, **View Leaderboard** scroll, the blunder replay thumbnails: not covered.
 
 ## How to get to it (user POV)
@@ -33,12 +33,12 @@ Both journeys seed today's game (UTC date) in the scratch Redis: scholar's mate,
 - → **Enter Your Username** dialog opens.
 - **Username** `verify_bot`, **Submit** → "Game #7 Complete", the live score in points, Caught 1 / Missed 1 / False pos. 1, "You ranked #1 of 1 players today"; `blunderWatch:submission:<date>:verify_bot` stored with the same score and counts.
 - → the **Daily Leaderboard** lists VERIFY_BOT.
-- **Reload** → "You already played today!", no **How to play**, no start button.
+- **Reload** → "You already played today", no **How to play**, no start button.
 
 `skip-username`, after the game:
 
 - **Skip** in the username dialog → the same results with no rank, and no `blunderWatch:submission:*` key in Redis.
-- **Reload** → "You already played today!".
+- **Reload** → "You already played today".
 
 `over-midnight` starts the browser's clock at 23:59:54 UTC, so the day changes during the game. The submission is stored under the day the game began.
 

@@ -184,7 +184,7 @@ export default function Poster({ repo }: PosterProps) {
         className="group block border-t-4 border-black bg-white p-4 text-black no-underline hover:bg-neutral-100 sm:p-5"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 text-lg leading-tight font-extrabold tracking-tight uppercase">Good to know</h2>
+          <h2 className="m-0 text-lg leading-tight font-extrabold tracking-tight uppercase">Key rules</h2>
           <span className="border-2 border-black bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-black uppercase group-hover:bg-black group-hover:text-white">
             Full rules →
           </span>

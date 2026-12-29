@@ -41,7 +41,7 @@ function ui(page) {
     endless: page.getByRole('button', { name: 'Endless', exact: true }),
     ranked: page.getByRole('button', { name: 'Ranked', exact: true }),
     slider: page.getByRole('slider'),
-    submit: page.getByRole('button', { name: /^(Submit|Loading|Daily Complete)/ }),
+    submit: page.getByRole('button', { name: /^(Submit|Loading|Daily complete)/ }),
     // The board is drawn from the side to move. Chessground marks that on its
     // wrapper; it has no accessible name.
     sideOnBoard: async () =>
@@ -288,15 +288,15 @@ export default {
           .first()
           .click();
         await expect(page.getByText(USERNAME.toUpperCase()).first()).toBeVisible();
-        await expect(page.getByText('Complete! Nice!')).toBeVisible();
-        await expect(cg.submit).toHaveText(/^Daily Complete!/);
+        await expect(page.getByRole('heading', { name: 'Daily complete' })).toBeVisible();
+        await expect(cg.submit).toHaveText(/^Daily complete/);
         await expect(cg.submit).toBeDisabled();
       });
 
       await step('Reload, choose Ranked: still complete, no second play', async () => {
         await open();
         await cg.ranked.click();
-        await expect(cg.submit).toHaveText(/^Daily Complete!/);
+        await expect(cg.submit).toHaveText(/^Daily complete/);
         await expect(cg.submit).toBeDisabled();
       });
     },

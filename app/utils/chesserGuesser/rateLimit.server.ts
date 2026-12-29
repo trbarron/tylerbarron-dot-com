@@ -134,7 +134,7 @@ function createRateLimitError(result: RateLimitResult): {
   resetAt: number;
 } {
   return {
-    error: 'Rate limit exceeded. Please try again later.',
+    error: 'Rate limit exceeded. Try again later.',
     retryAfter: result.retryAfter || 0,
     resetAt: result.resetAt,
   };
