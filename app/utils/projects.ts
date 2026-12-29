@@ -27,7 +27,7 @@ export type Project = {
 export const PROJECTS: Project[] = [
   {
     title: 'Chess Tools',
-    description: 'Play with friends, practice openings, or spot mistakes',
+    description: 'Play with friends, review your games, or spot mistakes',
     url: '/chess',
     category: 'tools',
   },
@@ -137,18 +137,6 @@ export const PROJECTS: Project[] = [
   },
 
   // Practice
-  {
-    title: 'Opening Blitz',
-    description: 'Drill your opening repertoire against a shot clock',
-    url: '/opening-blitz',
-    category: 'practice',
-  },
-  {
-    title: 'Beyond the Book',
-    description: 'Play on against Maia where your opening preparation ends',
-    url: '/beyond-the-book',
-    category: 'practice',
-  },
   {
     title: 'Marginal Maia Mentor',
     description: 'Flashcards from the moves a slightly stronger you would have played',

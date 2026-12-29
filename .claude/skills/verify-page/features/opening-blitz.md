@@ -22,7 +22,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 
 ## How to get to it (user POV)
 
-Home page → **Opening Blitz** (or `/opening-blitz`). The import panel is on the page; after the first repertoire, the drill settings sit beside the list.
+`/opening-blitz` (unlisted). The import panel is on the page; after the first repertoire, the drill settings sit beside the list.
 
 ## Driving it with npm run verify
 

@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { expect, it, vi } from 'vitest';
-import { PROJECTS } from '~/utils/projects';
+import { PROJECT_PATHS, PROJECTS } from '~/utils/projects';
 import Home, { loader as homeLoader } from '~/routes/_index';
 import Projects from '~/routes/projects';
 import Chess from '~/routes/chess';
@@ -36,11 +36,17 @@ it('keeps the homepage curated and links through to experiments and individual c
     expect(projects).toContain(dashboard);
   }
   expect(projects).toContain('/chess');
-  for (const tool of ['/opening-blitz', '/multiple-choice-chess', '/blunder-watch']) {
+  for (const tool of ['/marginal-maia-mentor', '/multiple-choice-chess', '/blunder-watch']) {
     expect(home).not.toContain(tool);
     expect(projects).not.toContain(tool);
     expect(chess).toContain(tool);
   }
+});
+
+it('leaves the unlisted opening tools out of the directories and the sitemap', () => {
+  const listed = [...links(Projects), ...links(Chess), ...PROJECT_PATHS];
+  expect(listed).not.toContain('/opening-blitz');
+  expect(listed).not.toContain('/beyond-the-book');
 });
 
 it('includes project write-ups in recent writing and keeps older posts in the archive', async () => {

@@ -6,7 +6,7 @@ import { buildMeta } from '~/utils/seo';
 export function meta() {
   return buildMeta({
     title: 'Chess Tools',
-    description: 'Play chess with friends, practice openings and evaluate positions.',
+    description: 'Play chess with friends, review your games and evaluate positions.',
     path: '/chess',
   });
 }
