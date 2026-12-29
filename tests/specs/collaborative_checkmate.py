@@ -3,11 +3,13 @@ Collaborative Checkmate (app/utils/collaborativeCheckmate/game.server.ts)
 Redis + Lambda turn-coordination protocol written in Wunderspec.
 
 Models setup, alternating White/Black turns, 15s turn deadlines, Stockfish
-computation, >20s stall recovery, and game finish.
+computation, >20s stall recovery, and game finish. In a two-player game Maia plays
+Black, so Black's turn is due the moment it starts.
 
 Commands:
   uvx wunderspec lint tests/specs/collaborative_checkmate.py
   uvx wunderspec check tests/specs/collaborative_checkmate.py --instance fixed_2_workers --property all_safe
+  uvx wunderspec check tests/specs/collaborative_checkmate.py --instance maia_2_workers --property all_safe
   node scripts/generate-cc-traces.mjs
 """
 
@@ -37,6 +39,7 @@ class CCState(MachineStateBase):
     MAX_PLY: Param[int]
     FIX_CAS_SAVED: Param[bool]
     FIX_LOCK_TOKEN: Param[bool]
+    MAIA: Param[bool]  # Maia plays Black
 
     # "setup" | "white_select" | "white_compute" | "black_select" | "black_compute" | "finished"
     phase: StateVar[str]
@@ -156,9 +159,10 @@ def apply_next_turn(c: Context[CCState], w: Expr):
     next_select = Val("black_select").if_(s.phase == "white_compute").else_(
         Val("white_select")
     )
+    maias_turn = c.cache(s.MAIA & (s.phase == "white_compute"))
     s.phase = next_select.if_(did_apply).else_(s.phase)
     s.ply = (s.ply + 1).if_(did_apply).else_(s.ply)
-    s.turn_due = Val(False).if_(did_apply).else_(s.turn_due)
+    s.turn_due = maias_turn.if_(did_apply).else_(s.turn_due)
     s.stuck = Val(False).if_(did_apply).else_(s.stuck)
     s.pc[w] = Val("finishing")
 
@@ -321,6 +325,7 @@ def buggy_2_workers() -> CCState:
         MAX_PLY=Val(2),
         FIX_CAS_SAVED=Val(False),
         FIX_LOCK_TOKEN=Val(False),
+        MAIA=Val(False),
     )
 
 
@@ -331,4 +336,16 @@ def fixed_2_workers() -> CCState:
         MAX_PLY=Val(2),
         FIX_CAS_SAVED=Val(True),
         FIX_LOCK_TOKEN=Val(True),
+        MAIA=Val(False),
+    )
+
+
+@instance
+def maia_2_workers() -> CCState:
+    return CCState(
+        WORKERS=Set("w1", "w2"),
+        MAX_PLY=Val(2),
+        FIX_CAS_SAVED=Val(True),
+        FIX_LOCK_TOKEN=Val(True),
+        MAIA=Val(True),
     )

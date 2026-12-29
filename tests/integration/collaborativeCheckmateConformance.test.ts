@@ -2,6 +2,8 @@
  * Replays Wunderspec traces (`tests/specs/collaborative_checkmate.py`; regenerate with
  * `node scripts/generate-cc-traces.mjs`). Uses Redis DB 1 so global stats keys never race
  * with `collaborativeCheckmateGame.test.ts` (DB 0).
+ *
+ * Traces marked `maia` are replayed with two players against Maia, the rest with four.
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -17,8 +19,9 @@ const url = process.env.TEST_REDIS_URL;
 const isLocal = Boolean(url && /^redis:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\d+)?$/.test(url));
 if (url && !isLocal) throw new Error(`TEST_REDIS_URL must be a local Redis, got ${url}`);
 
-const { evaluateMock, redisRef } = vi.hoisted(() => ({
+const { evaluateMock, maiaMock, redisRef } = vi.hoisted(() => ({
   evaluateMock: vi.fn(),
+  maiaMock: vi.fn(),
   redisRef: { client: null as Redis | null },
 }));
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => redisRef.client }));
@@ -26,6 +29,7 @@ vi.mock('~/utils/chess/stockfish.server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('~/utils/chess/stockfish.server')>()),
   evaluate: (...args: unknown[]) => evaluateMock(...args),
 }));
+vi.mock('~/utils/chess/maia/maia.server', () => ({ maiaMove: () => maiaMock() }));
 
 type WorkerId = 'w1' | 'w2';
 type Pc = 'idle' | 'saw_start' | 'have_lock' | 'choosing' | 'finishing';
@@ -46,6 +50,7 @@ interface SpecState {
 
 interface ItfTraceFile {
   states: Record<string, unknown>[];
+  maia?: true;
 }
 
 const PLAYERS = ['ann', 'bo', 'cy', 'di'] as const;
@@ -120,14 +125,14 @@ interface WorkerSlot {
 const workerCtx = new AsyncLocalStorage<WorkerId>();
 
 const TRACES_PATH = path.resolve(import.meta.dirname, '..', 'specs', 'collaborative_checkmate.itf.ndjson');
-const traces: { index: number; states: SpecState[] }[] = fs
+const traces: { index: number; elo?: number; states: SpecState[] }[] = fs
   .readFileSync(TRACES_PATH, 'utf-8')
   .trim()
   .split('\n')
-  .map((line, index) => ({
-    index,
-    states: (JSON.parse(line) as ItfTraceFile).states.map(parseItfState),
-  }));
+  .map((line, index) => {
+    const { states, maia } = JSON.parse(line) as ItfTraceFile;
+    return { index, elo: maia && 1500, states: states.map(parseItfState) };
+  });
 
 describe.skipIf(!isLocal)('collaborativeCheckmate Wunderspec ITF conformance (real Redis)', () => {
   let rawRedis: Redis;
@@ -238,6 +243,10 @@ describe.skipIf(!isLocal)('collaborativeCheckmate Wunderspec ITF conformance (re
       }
       return { type: 'cp', value: slot.choice === 'mate' ? 50 : -9999 };
     });
+    maiaMock.mockImplementation(async () => {
+      const choice = (await park(workerCtx.getStore()!, 'choosing')) as 'mate' | 'next';
+      return TURN_MOVES[1][choice];
+    });
   });
 
   afterAll(async () => {
@@ -262,14 +271,15 @@ describe.skipIf(!isLocal)('collaborativeCheckmate Wunderspec ITF conformance (re
     await rawRedis.hset(`collaborativeCheckmate:seen:${id}`, ...args);
   }
 
-  async function setupReadyGame(id: string) {
-    for (const p of PLAYERS) await joinGame(id, p, false);
-    for (const p of PLAYERS.slice(0, 3)) await playerAction(id, p, { type: 'ready' });
-    // Put 4th seat ready + 10-ply mutual-mate opening into Redis before any poll runs advance().
+  async function setupReadyGame(id: string, elo?: number) {
+    const players = elo ? PLAYERS.slice(0, 2) : PLAYERS;
+    for (const p of players) await joinGame(id, p, { elo });
+    for (const p of players.slice(0, -1)) await playerAction(id, p, { type: 'ready' });
+    // Put the last seat ready + 10-ply mutual-mate opening into Redis before any poll runs advance().
     const key = `collaborativeCheckmate:game:${id}`;
     const [data, version] = await rawRedis.hmget(key, 'data', 'version');
     const g = JSON.parse(data!) as Game;
-    g.seats.t2p2.ready = true;
+    g.seats[elo ? 't1p2' : 't2p2'].ready = true;
     g.moves = [...BASE_MOVES];
     await rawRedis.hset(key, 'data', JSON.stringify(g), 'version', String(Number(version) + 1));
     await refreshPresence(id);
@@ -326,15 +336,15 @@ describe.skipIf(!isLocal)('collaborativeCheckmate Wunderspec ITF conformance (re
     });
   }
 
-  for (const trace of traces) {
-    it(`replays Wunderspec ITF trace #${trace.index} (${trace.states.length} states)`, async () => {
+  for (const { elo, ...trace } of traces) {
+    it(`replays trace #${trace.index} (${trace.states.length} states) ${elo ? 'against Maia' : 'with four players'}`, async () => {
       const id = `itf-${trace.index}-${Math.random().toString(36).slice(2, 8)}`;
       slots = {};
       tokenOwner = new Map();
 
       now += 60_000;
       vi.setSystemTime(now);
-      await setupReadyGame(id);
+      await setupReadyGame(id, elo);
 
       const baseStarted = Number((await rawRedis.hget('collaborativeCheckmate:stats', 'games_started')) ?? 0);
       const baseFinished = Number((await rawRedis.hget('collaborativeCheckmate:stats', 'games_finished')) ?? 0);

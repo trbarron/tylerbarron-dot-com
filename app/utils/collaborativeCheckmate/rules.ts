@@ -1,6 +1,9 @@
 // Collaborative Checkmate's rules as plain functions on a game record: no
-// Redis, no clock, no engine. game.server.ts loads a record, applies these and
+// Redis, no clock, no engines. game.server.ts loads a record, applies these and
 // saves it. Each returns the same object when nothing changed.
+//
+// A two-player game is a four-player one whose Black seats are always empty:
+// Black's turn is due as soon as it starts, and Maia answers it.
 
 import { Chess } from 'chess.js';
 import { parseUci } from '~/utils/chess/moves';
@@ -9,6 +12,7 @@ import {
   SEAT_TIMEOUT_MS,
   SEATS,
   SELECTION_MS,
+  seatsIn,
   selectionPhase,
   teamOf,
   type GamePhaseType,
@@ -32,6 +36,8 @@ export interface Game {
   id: string;
   createdAt: number;
   isPrivate: boolean;
+  /** Maia's rating when it plays Black; null in a four-player game. */
+  elo: number | null;
   phase: GamePhaseType;
   /** Every move since the start position, in UCI; the position is replayed from these. */
   moves: string[];
@@ -53,11 +59,12 @@ const TEAM_NAME: Record<Team, string> = { 1: 'White', 2: 'Black' };
 
 const emptySeat = (): SeatRecord => ({ player: null, ready: false, selection: null, lockedIn: false });
 
-export function newGame(id: string, isPrivate: boolean, now: number): Game {
+export function newGame(id: string, isPrivate: boolean, elo: number | null, now: number): Game {
   return {
     id,
     createdAt: now,
     isPrivate,
+    elo,
     phase: GamePhase.SETUP,
     moves: [],
     deadline: null,
@@ -101,7 +108,7 @@ function setSeat(game: Game, seat: SeatKey, patch: Partial<SeatRecord>): Game {
 /** Seat a newcomer in the first free seat. Seated players and spectators (game full) are unchanged. */
 export function join(game: Game, player: string, now: number): Game {
   if (seatOf(game, player)) return game;
-  const free = SEATS.find((s) => !game.seats[s].player);
+  const free = seatsIn(game).find((s) => !game.seats[s].player);
   if (!free) return game;
   return withLog(
     setSeat(game, free, { ...emptySeat(), player }),
@@ -116,7 +123,7 @@ export function act(game: Game, player: string, action: PlayerAction, now: numbe
   const seat = seatOf(game, player);
 
   if (action.type === 'take_seat') {
-    if (!SEATS.includes(action.seat)) return { game, error: 'No such seat.' };
+    if (!seatsIn(game).includes(action.seat)) return { game, error: 'No such seat.' };
     if (seat === action.seat) return { game };
     if (seat && game.seats[seat].ready) return { game, error: 'You can’t change seats after readying up.' };
     if (game.seats[action.seat].player) return { game, error: 'That seat is taken.' };
@@ -177,7 +184,7 @@ export function teamReady(game: Game, team: Team): boolean {
 /** What the game is waiting on the server to do, if anything. */
 export function due(game: Game, now: number): 'start' | 'compute' | null {
   if (game.phase === GamePhase.SETUP) {
-    return SEATS.every((s) => game.seats[s].player && game.seats[s].ready) ? 'start' : null;
+    return seatsIn(game).every((s) => game.seats[s].player && game.seats[s].ready) ? 'start' : null;
   }
   const team = activeTeam(game.phase);
   if (!team) return null;
@@ -209,8 +216,8 @@ export function beginCompute(game: Game, now: number): Game {
 
 interface MoveChoice {
   uci: string;
-  how: 'unanimous' | 'engine' | 'single' | 'random';
-  /** Whose move it was (empty for a random move). */
+  how: 'unanimous' | 'engine' | 'single' | 'random' | 'maia';
+  /** Whose move it was (empty for Maia's or a random move). */
   by: string[];
   /** For an engine choice, the move it passed over and whose that was. */
   over?: { uci: string; by: string };
@@ -218,6 +225,17 @@ interface MoveChoice {
 
 /** Score of the position after a move, from the moving team's side; higher is better. */
 export type MoveJudge = (fenAfterMove: string) => Promise<number>;
+/** The move (UCI) a player of this rating would make. */
+export type MaiaPlayer = (fen: string, elo: number) => Promise<string>;
+
+export const isMaiasTurn = (game: Game) => Boolean(game.elo) && activeTeam(game.phase) === 2;
+
+const legalMoves = (chess: Chess) => chess.moves({ verbose: true }).map((m) => m.lan);
+
+function randomMove(chess: Chess, random: () => number): MoveChoice {
+  const moves = legalMoves(chess);
+  return { uci: moves[Math.floor(random() * moves.length)], how: 'random', by: [] };
+}
 
 /** Pick the team's move from its selections, asking the engine when teammates disagree. */
 export async function chooseMove(
@@ -227,7 +245,7 @@ export async function chooseMove(
 ): Promise<MoveChoice> {
   const team = activeTeam(game.phase);
   const chess = position(game.moves);
-  const legal = new Set(chess.moves({ verbose: true }).map((m) => m.lan));
+  const legal = new Set(legalMoves(chess));
   const picks = (team ? teamSeats(team) : [])
     .map((s) => game.seats[s])
     .filter((s): s is SeatRecord & { player: string; selection: string } =>
@@ -254,9 +272,21 @@ export async function chooseMove(
     }
   }
   if (picks.length === 1) return { uci: picks[0].selection, how: 'single', by: [picks[0].player] };
+  return randomMove(chess, random);
+}
 
-  const moves = [...legal];
-  return { uci: moves[Math.floor(random() * moves.length)], how: 'random', by: [] };
+/** Maia's reply. If it fails twice, a random legal move keeps the game going. */
+export async function chooseMaiaMove(
+  game: Game,
+  maia: MaiaPlayer,
+  random: () => number = Math.random,
+): Promise<MoveChoice> {
+  const chess = position(game.moves);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const uci = await maia(chess.fen(), game.elo!).catch(() => null);
+    if (uci && legalMoves(chess).includes(uci)) return { uci, how: 'maia', by: [] };
+  }
+  return randomMove(chess, random);
 }
 
 function san(moves: string[], uci: string): string {
@@ -268,7 +298,8 @@ function san(moves: string[], uci: string): string {
 export function applyMove(game: Game, choice: MoveChoice, now: number): Game {
   const team = activeTeam(game.phase);
   if (!team) return game;
-  const name = TEAM_NAME[team];
+  const byMaia = isMaiasTurn(game);
+  const name = byMaia ? 'Maia' : TEAM_NAME[team];
   const moveSan = san(game.moves, choice.uci);
   const message =
     choice.how === 'unanimous'
@@ -277,7 +308,11 @@ export function applyMove(game: Game, choice: MoveChoice, now: number): Game {
         ? `Engine chose ${choice.by[0]}’s ${moveSan} over ${choice.over!.by}’s ${san(game.moves, choice.over!.uci)}`
         : choice.how === 'single'
           ? `${name} plays ${choice.by[0]}’s ${moveSan}`
-          : `No move from ${name} in time, so a random ${moveSan}`;
+          : choice.how === 'maia'
+            ? `Maia: ${moveSan}`
+            : byMaia
+              ? `Maia didn’t answer, so a random ${moveSan}`
+              : `No move from ${name} in time, so a random ${moveSan}`;
 
   const moves = [...game.moves, choice.uci];
   const key = team === 1 ? 't1' : 't2';
@@ -305,15 +340,19 @@ export function applyMove(game: Game, choice: MoveChoice, now: number): Game {
   if (result) {
     const headline =
       result.reason === 'checkmate' ? `Checkmate! ${name} wins` : result.reason === 'stalemate' ? 'Stalemate' : 'Draw';
+    const agreed = game.elo
+      ? `Teammates agreed on ${next.sameMoves.t1} of ${Math.ceil(moves.length / 2)} moves.`
+      : `Teammates agreed on ${next.sameMoves.t1} White and ${next.sameMoves.t2} Black moves of ${moves.length}.`;
     return withLog(
       { ...next, phase: GamePhase.COOLDOWN, deadline: null, result },
       now,
       'game_over',
-      `${headline}. Teammates agreed on ${next.sameMoves.t1} White and ${next.sameMoves.t2} Black moves of ${moves.length}.`,
+      `${headline}. ${agreed}`,
     );
   }
   const other: Team = team === 1 ? 2 : 1;
-  return { ...next, phase: selectionPhase(other), deadline: now + SELECTION_MS };
+  next = { ...next, phase: selectionPhase(other) };
+  return { ...next, deadline: isMaiasTurn(next) ? null : now + SELECTION_MS };
 }
 
 /** The game as `viewer` may see it: teammates' moves stay hidden until the turn is decided. */
@@ -321,6 +360,7 @@ export function publicView(game: Game, viewer: string | null, now: number): Publ
   const yourSeat = viewer ? seatOf(game, viewer) : null;
   return {
     id: game.id,
+    elo: game.elo,
     phase: game.phase,
     fen: position(game.moves).fen(),
     lastMove: game.moves.at(-1) ?? null,
@@ -349,6 +389,6 @@ export function isOpen(game: Game, now: number, maxAgeMs: number): boolean {
     !game.isPrivate &&
     game.phase === GamePhase.SETUP &&
     now - game.createdAt < maxAgeMs &&
-    SEATS.some((s) => !game.seats[s].player)
+    seatsIn(game).some((s) => !game.seats[s].player)
   );
 }

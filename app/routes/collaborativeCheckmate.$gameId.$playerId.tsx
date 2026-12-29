@@ -5,12 +5,12 @@ import type { DrawShape } from 'chessground/draw';
 import { Link, useLoaderData, useLocation, type LinksFunction } from 'react-router';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
-import ChessBoard from '~/components/CollaborativeCheckmate/ChessBoard';
+import Board from '~/components/Board';
 import GameControls from '~/components/CollaborativeCheckmate/GameControls';
 import PlayerSeats from '~/components/CollaborativeCheckmate/PlayerSeats';
 import GameLog, { type GameLogEntry } from '~/components/CollaborativeCheckmate/GameLog';
-import { useCollaborativeCheckmate } from '~/hooks/useCollaborativeCheckmate';
-import { SEATS, teamOf, type SeatKey } from '~/utils/collaborativeCheckmate/types';
+import { useCollaborativeCheckmate, type NewGameOptions } from '~/hooks/useCollaborativeCheckmate';
+import { selectionPhase, teamOf } from '~/utils/collaborativeCheckmate/types';
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
@@ -35,27 +35,15 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 export default function CollaborativeCheckmate() {
   const { gameId, playerId } = useLoaderData<typeof loader>();
-  const isPrivate = (useLocation().state as { isPrivate?: boolean } | null)?.isPrivate === true;
-  const { game, connected, notFound, errors, clockOffset, send } = useCollaborativeCheckmate(
-    gameId,
-    playerId,
-    isPrivate,
-  );
+  const options = (useLocation().state as NewGameOptions | null) ?? {};
+  const { game, connected, notFound, errors, clockOffset, send } = useCollaborativeCheckmate(gameId, playerId, options);
   // Bumped after each move you try, so the board puts the piece back and shows your choice as an arrow.
   const [tries, setTries] = useState(0);
 
   const fen = game?.fen ?? START_FEN;
-  const yourSeat = game?.yourSeat ?? null;
-  const playerTeam = yourSeat ? teamOf(yourSeat) : null;
-  const lockedIn = yourSeat ? (game?.seats[yourSeat].lockedIn ?? false) : false;
-
-  const players = useMemo(
-    () =>
-      Object.fromEntries(
-        SEATS.map((s) => [s, { id: game?.seats[s].player ?? null, ready: game?.seats[s].ready ?? false }]),
-      ) as Record<SeatKey, { id: string | null; ready: boolean }>,
-    [game],
-  );
+  const seat = game?.yourSeat ?? null;
+  const team = seat && teamOf(seat);
+  const canMove = !!game && !!seat && !!team && game.phase === selectionPhase(team) && !game.seats[seat].lockedIn;
 
   const shapes = useMemo(() => {
     const list: DrawShape[] = [];
@@ -89,9 +77,6 @@ export default function CollaborativeCheckmate() {
     [game?.log, errors, clockOffset],
   );
 
-  // As of the latest response; the Timer counts down from there and resyncs on the next poll.
-  const timeRemaining = game?.deadline ? Math.max(0, (game.deadline - game.serverNow) / 1000) : 0;
-
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
       <Navbar />
@@ -110,36 +95,33 @@ export default function CollaborativeCheckmate() {
               ) : (
                 <div className="mx-auto grid grid-cols-1 gap-6 pb-6 md:grid-cols-3">
                   <div className="md:col-span-2">
-                    <ChessBoard
-                      fen={fen}
-                      resetKey={`${fen}-${tries}`}
-                      autoShapes={shapes}
-                      orientation={playerTeam === 2 ? 'black' : 'white'}
-                      gamePhase={game?.phase ?? 'setup'}
-                      playerTeam={playerTeam}
-                      lockedIn={lockedIn}
-                      chessboardEvents={chessboardEvents}
-                      chessboardDrawable={chessboardDrawable}
-                    />
+                    <div className="mb-4">
+                      <Board
+                        initialFen={fen}
+                        resetKey={`${fen}-${tries}`}
+                        autoShapes={shapes}
+                        orientation={team === 2 ? 'black' : 'white'}
+                        viewOnly={!canMove}
+                        movable={canMove}
+                        events={chessboardEvents}
+                        drawable={chessboardDrawable}
+                      />
+                    </div>
 
                     <GameControls
-                      gamePhase={game?.phase ?? 'setup'}
-                      timeRemaining={timeRemaining}
-                      timeRemainingKey={String(game?.deadline ?? 'none')}
+                      game={game}
                       connected={connected}
-                      selectedMove={Boolean(game?.yourSelection)}
-                      lockedIn={lockedIn}
                       onLockInMove={() => void send({ type: 'lock_in' })}
                     />
 
-                    <PlayerSeats
-                      players={players}
-                      playerId={playerId}
-                      connected={connected}
-                      onTakeSeat={(seat) => void send({ type: 'take_seat', seat })}
-                      onReadyUp={() => void send({ type: 'ready' })}
-                      getCurrentPlayerSeat={() => yourSeat}
-                    />
+                    {game && (
+                      <PlayerSeats
+                        game={game}
+                        connected={connected}
+                        onTakeSeat={(s) => void send({ type: 'take_seat', seat: s })}
+                        onReadyUp={() => void send({ type: 'ready' })}
+                      />
+                    )}
                   </div>
 
                   <div className="md:col-span-1">

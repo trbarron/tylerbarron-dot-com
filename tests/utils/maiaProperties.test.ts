@@ -8,6 +8,7 @@ import {
   decodePolicy,
   mirrorSquare,
   mirrorUci,
+  sample,
   vocabIndex,
   vocabMove,
   writeTokens,
@@ -350,6 +351,50 @@ describe('Maia Drills drill.ts properties', () => {
         expect(ucis).not.toContain(SAMPLE_CARD.played.uci);
         expect(new Set(ucis).size).toBe(ucis.length);
       }),
+    );
+  });
+});
+
+describe('sample', () => {
+  it('samples Maia’s moves by probability, deterministically for a fixed source', () => {
+    const preds = [
+      { uci: 'a', prob: 0.5 },
+      { uci: 'b', prob: 0.3 },
+      { uci: 'c', prob: 0.2 },
+    ];
+    expect(sample(preds, () => 0)).toBe('a');
+    expect(sample(preds, () => 0.6)).toBe('b');
+    expect(sample(preds, () => 0.99)).toBe('c');
+    expect(sample([], () => 0.5)).toBeNull();
+  });
+
+  it('sample() always selects an existing move (or null iff empty) and never picks zero-probability moves when positive ones exist', () => {
+    expect(sample([], () => 0.5)).toBeNull();
+
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.oneof(
+            { weight: 1, arbitrary: fc.constant(0) },
+            { weight: 2, arbitrary: fc.double({ min: 0, max: 1, noNaN: true }) },
+          ),
+          { minLength: 1, maxLength: 12 },
+        ),
+        fc.oneof(
+          { weight: 1, arbitrary: fc.constant(0) },
+          { weight: 3, arbitrary: fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }) },
+        ),
+        (probs, r) => {
+          const predictions = probs.map((prob, i) => ({ uci: `m${i}`, prob }));
+          const chosen = sample(predictions, () => r);
+          expect(chosen).not.toBeNull();
+          const entry = predictions.find((p) => p.uci === chosen);
+          expect(entry).toBeDefined();
+          if (probs.some((p) => p > 0)) {
+            expect(entry!.prob).toBeGreaterThan(0);
+          }
+        },
+      ),
     );
   });
 });

@@ -17,6 +17,10 @@ export const SEATS = ['t1p1', 't1p2', 't2p1', 't2p2'] as const;
 export type SeatKey = (typeof SEATS)[number];
 export type Team = 1 | 2;
 
+/** The seats people can take. Against Maia, Black's stay empty. */
+export const seatsIn = (game: { elo: number | null }): readonly SeatKey[] =>
+  game.elo ? SEATS.filter((s) => teamOf(s) === 1) : SEATS;
+
 export const SELECTION_MS = 15_000;
 export const POLL_MS = 500;
 /** A seated player who hasn't polled for this long gives up their seat. */

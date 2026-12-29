@@ -14,7 +14,7 @@ export default {
     ],
   },
   reviewed: {
-    'app/utils/collaborativeCheckmate/game.server.ts': 'bc19e0ddcaee',
+    'app/utils/collaborativeCheckmate/game.server.ts': '4a5526aa8dae',
   },
   mutations: [
     {
@@ -58,6 +58,18 @@ export default {
       promise: 'a player is recorded as present before being seated',
       from: '  await touch(id, player, {}, Date.now(), true);\n  let created = false;',
       to: '  let created = false;',
+    },
+    {
+      name: 'rating-changed-by-joiner',
+      promise: 'only the player who creates the game sets its options',
+      from: 'return g ? join(g, player, Date.now())',
+      to: 'return g ? join({ ...g, elo: elo ?? null }, player, Date.now())',
+    },
+    {
+      name: 'maia-not-asked',
+      promise: 'Maia answers for Black in a two-player game',
+      from: 'isMaiasTurn(computing) ? await chooseMaiaMove(computing, maia) : await',
+      to: 'await',
     },
   ],
 };

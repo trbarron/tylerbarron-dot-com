@@ -78,11 +78,11 @@ Guess the engine eval of a position. Journeys: `npm run verify -- --journey ches
 
 ## /collaborative-checkmate
 
-Lobby: **Username** (remembered, and shared with the other games), **Game Code**, **Private game**, create or join, **Open Games**. Journeys: `npm run verify -- --journey collaborative-checkmate`. Data: Redis; lists open games by polling.
+Lobby: **Username** (remembered, and shared with the other games), **Game Code**, **Players** (2 vs Maia, with **Maia rating**, or 2 vs 2), **Private game**, create or join, **Open Games**. Journeys: `npm run verify -- --journey collaborative-checkmate`. Data: Redis; lists open games by polling.
 
 ## /collaborative-checkmate/:gameId/:playerId
 
-A 2v2 game: four seats (two per side), ready up, each teammate submits and locks in a move; the engine settles disagreements. Board, seats, timer, game log, **Start or join another**. Data: Redis; create a game from the lobby to get a URL. Rules: `docs/collaborative-checkmate.md`.
+Two against two, or two against Maia: seats, ready up, each teammate submits and locks in a move; the engine settles disagreements. Board, status and timer, seats, game log, **Start or join another**. Data: Redis; create a game from the lobby to get a URL. Rules: `docs/collaborative-checkmate.md`.
 
 ## /generative-art
 

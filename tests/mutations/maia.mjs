@@ -9,6 +9,7 @@ export default {
       'vocabIndex',
       'vocabMove',
       'decodePolicy',
+      'sample',
       'initialQueue',
       'advanceQueue',
       'afterTry',
@@ -18,7 +19,7 @@ export default {
     notCovered: ['formatEval', 'analysisUrl', 'withSearchEvals'],
   },
   reviewed: {
-    'app/utils/chess/maia/maiaEncoding.ts': '1b90e443bb71',
+    'app/utils/chess/maia/maiaEncoding.ts': '52aaf24106b9',
     'app/utils/maiaDrills/drill.ts': 'f3cdad51a138',
   },
   mutations: [
@@ -91,6 +92,13 @@ export default {
       file: 'app/utils/maiaDrills/drill.ts',
       from: '    if (seen.has(g.uci)) return false;\n    seen.add(g.uci);',
       to: '    if (seen.has(g.uci)) return false;',
+    },
+    {
+      name: 'sample-picks-zero',
+      promise: 'sample() never picks a zero-probability move when positive probabilities exist',
+      file: 'app/utils/chess/maia/maiaEncoding.ts',
+      from: '    if (r < 0) return p.uci;',
+      to: '    if (r <= 0) return p.uci;',
     },
   ],
 };

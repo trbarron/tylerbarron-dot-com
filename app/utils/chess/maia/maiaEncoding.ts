@@ -115,3 +115,17 @@ export function decodePolicy(
 
   return scored.map((m, i) => ({ uci: m.uci, prob: exps[i] / total })).sort((a, b) => b.prob - a.prob);
 }
+
+/** Sample a move from Maia's probabilities. */
+export function sample(predictions: { uci: string; prob: number }[], rng: () => number): string | null {
+  const total = predictions.reduce((s, p) => s + Math.max(0, p.prob), 0);
+  if (!predictions.length || total <= 0) return predictions[0]?.uci ?? null;
+  let r = rng() * total;
+  let lastPositive = predictions[0].uci;
+  for (const p of predictions) {
+    if (p.prob > 0) lastPositive = p.uci;
+    r -= Math.max(0, p.prob);
+    if (r < 0) return p.uci;
+  }
+  return lastPositive;
+}

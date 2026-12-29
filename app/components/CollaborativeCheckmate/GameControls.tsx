@@ -1,81 +1,57 @@
 import Timer from '~/components/Timer';
-import { GamePhase, type GamePhaseType } from '~/utils/collaborativeCheckmate/types';
+import type { PublicGame } from '~/contracts/collaborativeCheckmate';
 import Button from '~/components/Button';
+import { seatsIn, selectionPhase, teamOf } from '~/utils/collaborativeCheckmate/types';
 
 interface GameControlsProps {
-  gamePhase: GamePhaseType;
-  timeRemaining: number;
-  timeRemainingKey: string | null;
+  game: PublicGame | null;
   connected: boolean;
-  selectedMove: boolean;
-  lockedIn: boolean;
   onLockInMove: () => void;
 }
 
-export default function GameControls({
-  gamePhase,
-  timeRemaining,
-  timeRemainingKey,
-  connected,
-  selectedMove,
-  lockedIn,
-  onLockInMove,
-}: GameControlsProps) {
+function statusText(game: PublicGame): string {
+  const { phase, result, yourSeat, seats } = game;
+  if (phase === 'setup') {
+    return seatsIn(game).every((s) => seats[s].player) ? 'Ready up to start' : 'Waiting for players';
+  }
+  const black = game.elo ? 'Maia' : 'Black';
+  if (result) {
+    if (result.reason === 'checkmate') return `Checkmate. ${result.winner === 'white' ? 'White' : black} wins`;
+    return result.reason === 'stalemate' ? 'Stalemate' : 'Draw';
+  }
+  const team = phase.startsWith('team1') ? 1 : 2;
+  if (team === 2 && game.elo) return 'Maia is thinking…';
+  const name = team === 1 ? 'White' : black;
+  if (phase !== selectionPhase(team)) return `Choosing ${name}’s move…`;
+  if (!yourSeat || teamOf(yourSeat) !== team) return `${name} to move`;
+  return seats[yourSeat].lockedIn ? 'Move locked in' : 'Your move';
+}
+
+export default function GameControls({ game, connected, onLockInMove }: GameControlsProps) {
+  const you = game?.yourSeat && game.phase !== 'setup' && game.phase !== 'cooldown' ? game.seats[game.yourSeat] : null;
   return (
     <>
-      <div className="mb-2 border-2 border-black bg-white p-4">
-        <Timer timeRemaining={timeRemaining} key={timeRemainingKey} />
-        <div className="relative flex h-12 items-center">
-          <div className="absolute h-2 w-full rounded-full bg-gray-200"></div>
-
-          <div
-            className={`relative z-10 h-6 w-6 rounded-full border-2 border-black ${
-              gamePhase === GamePhase.TEAM1_SELECTION ? 'bg-accent' : 'bg-gray-300'
-            } ml-0 flex items-center justify-center text-xs font-bold text-white`}
-          >
-            •
-          </div>
-          <div className="h-2 flex-grow"></div>
-
-          <div
-            className={`relative z-10 h-6 w-6 rounded-full border-2 border-black ${
-              gamePhase === GamePhase.TEAM1_COMPUTING ? 'bg-accent' : 'bg-gray-300'
-            } flex items-center justify-center text-xs font-bold text-white`}
-          >
-            •
-          </div>
-          <div className="h-2 flex-grow"></div>
-
-          <div
-            className={`relative z-10 h-6 w-6 rounded-full border-2 border-black ${
-              gamePhase === GamePhase.TEAM2_COMPUTING ? 'bg-accent' : 'bg-gray-300'
-            } mr-0 flex items-center justify-center text-xs font-bold text-white`}
-          >
-            •
-          </div>
-          <div className="h-2 flex-grow"></div>
-
-          <div
-            className={`relative z-10 h-6 w-6 rounded-full border-2 border-black ${
-              gamePhase === GamePhase.TEAM2_SELECTION ? 'bg-accent' : 'bg-gray-300'
-            } flex items-center justify-center text-xs font-bold text-white`}
-          >
-            •
-          </div>
+      <div className="font-neo mb-2 border-2 border-black bg-white p-4 text-center font-bold text-black">
+        <div role="status" aria-label="Game status">
+          {game ? statusText(game) : 'Joining…'}
         </div>
-        <div className="font-neo mt-1 flex justify-between text-xs font-bold">
-          <span className="border border-black bg-white px-2 py-1 text-black uppercase">Select</span>
-          <span className="border border-black bg-white px-2 py-1 text-black uppercase">Compute</span>
-          <span className="border border-black bg-black px-2 py-1 text-white uppercase">Compute</span>
-          <span className="border border-black bg-black px-2 py-1 text-white uppercase">Select</span>
-        </div>
+        {game?.deadline && (
+          // As of the latest response; the Timer counts down from there and resyncs on the next poll.
+          <Timer key={game.deadline} timeRemaining={Math.max(0, (game.deadline - game.serverNow) / 1000)} />
+        )}
       </div>
 
-      <div className="mb-12 grid grid-cols-1 gap-2">
-        <Button variant="primary" onClick={onLockInMove} disabled={!connected || !selectedMove || lockedIn}>
-          Lock In Move
-        </Button>
-      </div>
+      {you && (
+        <div className="mb-4 grid">
+          <Button
+            variant="primary"
+            onClick={onLockInMove}
+            disabled={!connected || !game?.yourSelection || you.lockedIn}
+          >
+            Lock In Move
+          </Button>
+        </div>
+      )}
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GAME_ID_RE, GamePhase, PLAYER_ID_RE, SEATS } from '~/utils/collaborativeCheckmate/types';
+import { MAIA_ELO_RANGE } from '~/utils/chess/maia/build';
 import { data, endpoint, epochMs, failure, feature, named, tooMany } from './define';
 
 /** Game codes are typed by players; they're matched case-insensitively. */
@@ -17,7 +18,14 @@ export const playerName = (error = 'Bad username.') =>
     .pipe(z.string().regex(PLAYER_ID_RE, { error }))
     .describe(`The username: up to 24 letters, digits, ., - or _. ${PLAYER_ID_RE}`);
 
-const Seat = named('CcSeatKey', z.enum(SEATS), 'Team 1 plays white: t1p1, t1p2. Team 2 plays black: t2p1, t2p2.');
+const Seat = named(
+  'CcSeatKey',
+  z.enum(SEATS),
+  'Team 1 plays white: t1p1, t1p2. Team 2 plays black: t2p1, t2p2; those stay empty in a game against Maia.',
+);
+
+const Elo = z.number().int().min(MAIA_ELO_RANGE.min).max(MAIA_ELO_RANGE.max);
+const GameElo = Elo.nullable().describe('Maia’s rating when it plays Black; null in a four-player game.');
 
 const Uci = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
 
@@ -53,6 +61,7 @@ export const PublicGame = named(
   'CcPublicGame',
   z.object({
     id: z.string(),
+    elo: GameElo,
     phase: z.enum(GamePhase),
     fen: z.string(),
     lastMove: z.string().nullable().describe('UCI.'),
@@ -83,6 +92,7 @@ export const join = endpoint({
   body: z.object({
     ...SeatedPlayer,
     isPrivate: z.unknown().optional().describe('Exactly `true` keeps a new game out of the lobby.'),
+    elo: Elo.optional().describe('Makes a new game two players against Maia at this rating; four players without it.'),
   }),
   rateLimits: [{ max: 60, windowSeconds: 3600 }],
   cache: 'no-store',
@@ -140,6 +150,7 @@ const LobbyGame = z.object({
   game_id: z.string(),
   created_time: epochMs(),
   occupied_seats: z.number().int().min(0).max(4),
+  elo: GameElo,
 });
 export type LobbyGame = z.infer<typeof LobbyGame>;
 
@@ -201,7 +212,7 @@ export const collaborativeCheckmate = feature({
       store: 'redis',
       location: 'collaborativeCheckmate:stats',
       format:
-        'hash of counters: games_started, games_finished, white_wins, black_wins, draws, moves, same_moves, judged_moves',
+        'hash of counters: games_started, games_finished, white_wins, black_wins, maia_wins, maia_losses, draws, moves, same_moves, judged_moves',
       producer: 'The API routes, when a game starts and when it ends.',
       consumers: 'Nothing on the site yet.',
     }),
@@ -215,6 +226,7 @@ export const collaborativeCheckmate = feature({
       consumers: 'Nothing on the site yet.',
       schema: z.object({
         id: z.string(),
+        elo: GameElo,
         endedAt: epochMs(),
         startedAt: epochMs(),
         result: GameResult,

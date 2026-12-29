@@ -4,6 +4,13 @@ import { POLL_MS, type PlayerAction, type PublicGame } from '~/utils/collaborati
 
 const API = '/api/collaborativeCheckmate';
 
+/** Chosen in the lobby. They apply only when the game code is new. */
+export interface NewGameOptions {
+  isPrivate?: boolean;
+  /** Two players against Maia at this rating; four players without it. */
+  elo?: number;
+}
+
 interface LocalError {
   at: number;
   message: string;
@@ -13,7 +20,7 @@ interface LocalError {
  * Polls while hidden so the seat stays held, and ignores out-of-order responses
  * by only applying the highest sequence number.
  */
-export function useCollaborativeCheckmate(gameId: string, playerId: string, isPrivate: boolean) {
+export function useCollaborativeCheckmate(gameId: string, playerId: string, { isPrivate, elo }: NewGameOptions) {
   const [game, setGame] = useState<PublicGame | null>(null);
   const [connected, setConnected] = useState(false);
   const [notFound, setNotFound] = useState(false);
@@ -50,7 +57,7 @@ export function useCollaborativeCheckmate(gameId: string, playerId: string, isPr
   const [joined, setJoined] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    post('join', { gameId, playerId, isPrivate })
+    post('join', { gameId, playerId, isPrivate, elo })
       .then((r) => {
         if (cancelled) return;
         if (r.game) setJoined(true);
@@ -60,7 +67,7 @@ export function useCollaborativeCheckmate(gameId: string, playerId: string, isPr
     return () => {
       cancelled = true;
     };
-  }, [gameId, playerId, isPrivate, post, addError]);
+  }, [gameId, playerId, isPrivate, elo, post, addError]);
 
   usePolling(
     async () => {

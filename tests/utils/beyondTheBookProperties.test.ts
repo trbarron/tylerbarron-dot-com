@@ -15,7 +15,6 @@ import {
   replay,
   resign,
   review,
-  sample,
   type SavedGame,
   type Scores,
 } from '~/utils/beyondTheBook/game';
@@ -63,36 +62,6 @@ describe('Beyond the Book game.ts properties', () => {
         },
       ),
       { numRuns: 20 },
-    );
-  });
-
-  it('sample() always selects an existing move (or null iff empty) and never picks zero-probability moves when positive ones exist', () => {
-    expect(sample([], () => 0.5)).toBeNull();
-
-    fc.assert(
-      fc.property(
-        fc.array(
-          fc.oneof(
-            { weight: 1, arbitrary: fc.constant(0) },
-            { weight: 2, arbitrary: fc.double({ min: 0, max: 1, noNaN: true }) },
-          ),
-          { minLength: 1, maxLength: 12 },
-        ),
-        fc.oneof(
-          { weight: 1, arbitrary: fc.constant(0) },
-          { weight: 3, arbitrary: fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }) },
-        ),
-        (probs, r) => {
-          const predictions = probs.map((prob, i) => ({ uci: `m${i}`, prob }));
-          const chosen = sample(predictions, () => r);
-          expect(chosen).not.toBeNull();
-          const entry = predictions.find((p) => p.uci === chosen);
-          expect(entry).toBeDefined();
-          if (probs.some((p) => p > 0)) {
-            expect(entry!.prob).toBeGreaterThan(0);
-          }
-        },
-      ),
     );
   });
 

@@ -3,6 +3,7 @@ import {
   act,
   applyMove,
   beginCompute,
+  chooseMaiaMove,
   chooseMove,
   due,
   isOpen,
@@ -20,7 +21,7 @@ const T = 1_000_000;
 
 /** Four players seated in order: t1p1=ann, t1p2=bo, t2p1=cy, t2p2=di. */
 function startedGame(): Game {
-  let g = newGame('g1', false, T);
+  let g = newGame('g1', false, null, T);
   for (const p of ['ann', 'bo', 'cy', 'di']) g = join(g, p, T);
   for (const p of ['ann', 'bo', 'cy', 'di']) g = act(g, p, { type: 'ready' }, T).game;
   return start(g, T);
@@ -34,7 +35,7 @@ function submit(g: Game, player: string, move: string, now = T + 1000): Game {
 
 describe('seats', () => {
   it('seats newcomers in order and lets a fifth player watch', () => {
-    let g = newGame('g1', false, T);
+    let g = newGame('g1', false, null, T);
     for (const p of ['ann', 'bo', 'cy', 'di', 'ed']) g = join(g, p, T);
     expect([g.seats.t1p1.player, g.seats.t1p2.player, g.seats.t2p1.player, g.seats.t2p2.player]).toEqual([
       'ann',
@@ -46,7 +47,7 @@ describe('seats', () => {
   });
 
   it('moves a player to a free seat, but not a taken one or after readying', () => {
-    let g = join(join(newGame('g1', false, T), 'ann', T), 'bo', T);
+    let g = join(join(newGame('g1', false, null, T), 'ann', T), 'bo', T);
     g = act(g, 'ann', { type: 'take_seat', seat: 't2p2' }, T).game;
     expect(g.seats.t1p1.player).toBeNull();
     expect(g.seats.t2p2.player).toBe('ann');
@@ -56,7 +57,7 @@ describe('seats', () => {
   });
 
   it('starts once all four are seated and ready, and then can’t be un-readied', () => {
-    let g = newGame('g1', false, T);
+    let g = newGame('g1', false, null, T);
     for (const p of ['ann', 'bo', 'cy', 'di']) g = join(g, p, T);
     for (const p of ['ann', 'bo', 'cy']) g = act(g, p, { type: 'ready' }, T).game;
     expect(due(g, T)).toBeNull();
@@ -197,9 +198,9 @@ describe('what players see', () => {
   });
 
   it('lists only public games in setup with a free seat, for 20 minutes', () => {
-    const g = join(newGame('g1', false, T), 'ann', T);
+    const g = join(newGame('g1', false, null, T), 'ann', T);
     expect(isOpen(g, T, 20 * 60_000)).toBe(true);
-    expect(isOpen(newGame('g2', true, T), T, 20 * 60_000)).toBe(false);
+    expect(isOpen(newGame('g2', true, null, T), T, 20 * 60_000)).toBe(false);
     expect(isOpen(g, T + 20 * 60_000, 20 * 60_000)).toBe(false);
     expect(isOpen(startedGame(), T, 20 * 60_000)).toBe(false);
   });
@@ -244,5 +245,80 @@ describe('edge cases', () => {
     expect(act(computing, 'ann', { type: 'lock_in' }, T).error).toMatch(/turn/);
     expect(act(startedGame(), 'zed', { type: 'submit_move', move: 'e2e4' }, T).error).toMatch(/seat/);
     expect(act(startedGame(), 'zed', { type: 'ready' }, T).error).toMatch(/seat/);
+  });
+});
+
+describe('two players against Maia', () => {
+  /** ann and bo play White; Maia, rated 1900, plays Black. */
+  function maiaGame(): Game {
+    let g = join(join(newGame('g1', false, 1900, T), 'ann', T), 'bo', T);
+    for (const p of ['ann', 'bo']) g = act(g, p, { type: 'ready' }, T).game;
+    return start(g, T);
+  }
+  const afterE4 = () => applyMove(beginCompute(maiaGame(), T), { uci: 'e2e4', how: 'single', by: ['ann'] }, T);
+  const play = (moves: string[]) =>
+    moves.reduce((g, uci) => applyMove(beginCompute(g, T), { uci, how: 'single', by: ['x'] }, T), maiaGame());
+
+  it('seats two, starts when both are ready, and keeps Black’s seats empty', () => {
+    let g = join(newGame('g1', false, 1900, T), 'ann', T);
+    expect(isOpen(g, T, 20 * 60_000)).toBe(true);
+    expect(act(g, 'ann', { type: 'take_seat', seat: 't2p1' }, T).error).toMatch(/No such seat/);
+    g = act(g, 'ann', { type: 'ready' }, T).game;
+    expect(due(g, T)).toBeNull();
+    g = join(g, 'bo', T);
+    expect(isOpen(g, T, 20 * 60_000)).toBe(false);
+    expect(join(g, 'cy', T)).toBe(g);
+    g = act(g, 'bo', { type: 'ready' }, T).game;
+    expect(due(g, T)).toBe('start');
+    expect(publicView(g, 'cy', T)).toMatchObject({ elo: 1900, yourSeat: null });
+  });
+
+  it('gives Maia the turn at once and without a clock, then the team a fresh one', async () => {
+    const maias = afterE4();
+    expect(maias).toMatchObject({ phase: GamePhase.TEAM2_SELECTION, deadline: null });
+    expect(due(maias, T)).toBe('compute');
+    const thinking = beginCompute(maias, T);
+    expect(due(thinking, T + 5000)).toBeNull();
+    expect(due(thinking, T + 21_000)).toBe('compute');
+
+    const asked: [string, number][] = [];
+    const choice = await chooseMaiaMove(thinking, async (fen, elo) => {
+      asked.push([fen, elo]);
+      return 'c7c5';
+    });
+    expect(asked).toEqual([['rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', 1900]]);
+    const after = applyMove(thinking, choice, T + 1000);
+    expect(after).toMatchObject({ phase: GamePhase.TEAM1_SELECTION, deadline: T + 1000 + SELECTION_MS });
+    expect(after.log.at(-1)?.message).toBe('Maia: c5');
+  });
+
+  it('retries Maia once, then plays a random legal move and says so', async () => {
+    const g = beginCompute(afterE4(), T);
+    let calls = 0;
+    const flaky = async () => {
+      if (++calls === 1) throw new Error('download failed');
+      return 'e7e5';
+    };
+    expect(await chooseMaiaMove(g, flaky)).toEqual({ uci: 'e7e5', how: 'maia', by: [] });
+
+    for (const broken of [() => Promise.reject(new Error('down')), async () => 'e2e4']) {
+      const choice = await chooseMaiaMove(g, broken, () => 0);
+      expect(choice.how).toBe('random');
+      expect(applyMove(g, choice, T).log.at(-1)?.message).toMatch(/^Maia didn’t answer, so a random /);
+    }
+  });
+
+  it.each([
+    // Fool's mate, and 1. e4 g5 2. d4 f6 3. Qh5#
+    { moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], winner: 'black', says: 'Maia wins. Teammates agreed on 0 of 2 moves.' },
+    {
+      moves: ['e2e4', 'g7g5', 'd2d4', 'f7f6', 'd1h5'],
+      winner: 'white',
+      says: 'White wins. Teammates agreed on 0 of 3 moves.',
+    },
+  ])('ends on checkmate: $says', ({ moves, winner, says }) => {
+    const g = play(moves);
+    expect(g).toMatchObject({ phase: GamePhase.COOLDOWN, result: { winner, reason: 'checkmate' }, deadline: null });
+    expect(g.log.at(-1)?.message).toBe(`Checkmate! ${says}`);
   });
 });
