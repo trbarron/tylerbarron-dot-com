@@ -35,6 +35,7 @@ export function meta() {
     description:
       'Play five moves against Maia from where your opening preparation ends, then see which moves held up under Stockfish.',
     path: '/beyond-the-book',
+    noIndex: true,
   });
 }
 

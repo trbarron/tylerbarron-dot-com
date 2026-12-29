@@ -17,7 +17,7 @@ Five moves against Maia from where opening preparation ends, then a Stockfish re
 
 ## How to get to it (user POV)
 
-Home page → **Beyond the Book** (or `/beyond-the-book`). The setup is the first screen.
+`/beyond-the-book` (unlisted). The setup is the first screen.
 
 ## Driving it with npm run verify
 

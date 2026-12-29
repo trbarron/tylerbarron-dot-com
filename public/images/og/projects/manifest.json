@@ -1,18 +1,4 @@
 {
-  "beyond-the-book": {
-    "arrows": [
-      [
-        "c5",
-        "c3",
-        "green"
-      ]
-    ],
-    "fen": "r1bqk2r/ppppn2p/2n3p1/2Q5/4P3/2p2N2/PP3PPP/RNB1K2R w KQ - 1 10",
-    "path": "/beyond-the-book",
-    "tagline": "Play on against Maia where your preparation ends",
-    "theme": "chess",
-    "title": "Beyond the Book"
-  },
   "blunder-watch": {
     "arrows": [
       [
@@ -120,20 +106,6 @@
     "tagline": "Pick the best move from four engine-generated options",
     "theme": "chess",
     "title": "Multiple Choice Chess"
-  },
-  "opening-blitz": {
-    "arrows": [
-      [
-        "c4",
-        "f7",
-        "green"
-      ]
-    ],
-    "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/2B1P3/2p2N2/PP3PPP/RNBQK2R w KQkq - 0 6",
-    "path": "/opening-blitz",
-    "tagline": "Drill your opening repertoire against a shot clock",
-    "theme": "chess",
-    "title": "Opening Blitz"
   },
   "pokemon-cup": {
     "cardArt": "/images/PokemonCup/pool.png",

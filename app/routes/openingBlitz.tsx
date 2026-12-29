@@ -35,6 +35,7 @@ export function meta() {
     description:
       'Drill your opening repertoire against a five-second clock. Practice replies as often as players at your rating play them in Lichess blitz.',
     path: '/opening-blitz',
+    noIndex: true,
   });
 }
 
