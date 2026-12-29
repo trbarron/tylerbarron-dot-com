@@ -34,7 +34,6 @@ export default function RunSummary({
 }: RunSummaryProps) {
   const acc = accuracy(result.correct, result.attempts);
   const med = median(result.moveTimes);
-  const practicable = result.misses.filter((m) => m.inBook);
 
   return (
     <div className="space-y-4">
@@ -78,11 +77,9 @@ export default function RunSummary({
         <Panel
           title="Missed positions"
           aside={
-            practicable.length > 0 && (
-              <Button size="sm" onClick={onPracticeMisses}>
-                Practice misses
-              </Button>
-            )
+            <Button size="sm" onClick={onPracticeMisses}>
+              Practice misses
+            </Button>
           }
         >
           <ul className="divide-y-2 divide-black">
@@ -90,7 +87,7 @@ export default function RunSummary({
               <li key={i} className="font-neo space-y-1 p-4 text-sm">
                 <p className="font-mono break-words">{m.line || 'Start'}</p>
                 <p>
-                  You: <strong className="font-mono">{m.played}</strong> · {m.inBook ? 'Book' : 'Stockfish'}:{' '}
+                  You: <strong className="font-mono">{m.played}</strong> · Book:{' '}
                   <strong className="font-mono">{m.book.join(', ') || '–'}</strong>
                 </p>
                 {m.comment && <p className="text-gray-700">{m.comment}</p>}

@@ -1,6 +1,7 @@
 /** Covered by tests/mutations/beyondTheBook.mjs (`npm run test:mutations`). */
 
 import * as fc from 'fast-check';
+import { winDrop } from '~/utils/chess/winChance';
 import { describe, expect, it } from 'vitest';
 import {
   KEEP,
@@ -98,6 +99,15 @@ describe('Beyond the Book game.ts properties', () => {
           expect(rev.grades.length).toBe(game.moves.length);
           expect(rev.acceptable).toBeLessThanOrEqual(rev.graded);
           expect(rev.graded).toBeLessThanOrEqual(playerMoves(game));
+
+          // Each graded move is compared with a top-scoring move from the same position
+          rev.grades.forEach((g, i) => {
+            const mine = scores[i]?.get(game.moves[i].uci);
+            if (mine === undefined) return expect(g).toBeNull();
+            const top = Math.max(...scores[i]!.values());
+            expect(scores[i]!.get(g!.best)).toBe(top);
+            expect(g!.loss).toBeCloseTo(winDrop(top, mine));
+          });
 
           // Every gift must be an unacceptable opponent move
           for (const g of rev.gifts) {

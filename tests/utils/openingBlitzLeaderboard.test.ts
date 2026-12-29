@@ -4,11 +4,11 @@ import { validToken } from '~/features/openingBlitz/server/leaderboard.server';
 import { maxScore, multiplier } from '~/features/openingBlitz/lib/scoring';
 
 describe('maxScore', () => {
-  it('is every answer an Out of book call (2) at the multiplier its streak reached', () => {
-    const slow = (n: number) => Array.from({ length: n }, (_, i) => 2 * multiplier(i)).reduce((a, b) => a + b, 0);
+  it('is every answer at the multiplier its streak reached', () => {
+    const slow = (n: number) => Array.from({ length: n }, (_, i) => multiplier(i)).reduce((a, b) => a + b, 0);
     for (const n of [0, 1, 5, 6, 19, 20, 21, 300]) expect(maxScore(n)).toBe(slow(n));
-    expect(maxScore(5)).toBe(10);
-    expect(maxScore(10)).toBe(30);
+    expect(maxScore(5)).toBe(5);
+    expect(maxScore(10)).toBe(15);
   });
 });
 
@@ -27,7 +27,7 @@ describe('RunPost', () => {
     ['bad run id', { score: 1, correct: 1, attempts: 1, runId: 'bad' }],
     ['no answers', { score: 0, correct: 0, attempts: 0 }],
     ['more right than asked', { score: 3, correct: 3, attempts: 2 }],
-    ['more points than the multiplier allows', { score: 11, correct: 5, attempts: 5 }],
+    ['more points than the multiplier allows', { score: 6, correct: 5, attempts: 5 }],
     ['a fraction', { score: 1.5, correct: 2, attempts: 2 }],
     ['a negative', { score: -1, correct: 2, attempts: 2 }],
     ['a string', { score: '4', correct: 2, attempts: 2 }],

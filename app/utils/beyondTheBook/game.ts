@@ -3,14 +3,14 @@
 // Everything here is pure; the engines live in ./engines (client only).
 
 import { Chess, DEFAULT_POSITION } from 'chess.js';
-import { gradeOffBook, OFF_BOOK_MAX_LOSS } from '~/features/openingBlitz/lib/deviation';
+import { winDrop } from '~/utils/chess/winChance';
 import { positionKey } from '~/features/openingBlitz/lib/pgnTree';
 import type { Side } from '~/features/openingBlitz/lib/types';
 
 /** Player moves per game. */
 export const MOVES = 5;
 /** A move this close to the best (win-chance points, inclusive) is acceptable. */
-export const MAX_LOSS = OFF_BOOK_MAX_LOSS;
+export const MAX_LOSS = 5;
 /** Stockfish depth for every position in a review, so moves are compared on the same budget. */
 export const DEPTH = 12;
 
@@ -233,6 +233,21 @@ function whiteEval(fen: string, scores: Scores | null | undefined): number | nul
   return fen.split(' ')[1] === 'w' ? top : -top;
 }
 
+/** The best move, and the win chance `played` gives up against it (0–100). Null if it has no score. */
+export function gradeMove(scores: Scores, played: string): { best: string; loss: number } | null {
+  const mine = scores.get(played);
+  if (mine === undefined) return null;
+  let best = played;
+  let bestCp = mine;
+  for (const [uci, cp] of scores) {
+    if (cp > bestCp) {
+      best = uci;
+      bestCp = cp;
+    }
+  }
+  return { best, loss: Math.max(0, winDrop(bestCp, mine)) };
+}
+
 /**
  * Grade each move from its position's scores (`scores[i]` for game.moves[i]'s
  * position; `final` for the board after the last move). Missing scores are
@@ -241,7 +256,7 @@ function whiteEval(fen: string, scores: Scores | null | undefined): number | nul
 export function review(game: Game, scores: (Scores | null)[], final: Scores | null): Review {
   const grades = game.moves.map((m, index): Grade | null => {
     const s = scores[index];
-    const g = s ? gradeOffBook(s, m.uci, MAX_LOSS) : null;
+    const g = s ? gradeMove(s, m.uci) : null;
     if (!g) return null;
     return { index, by: m.by, best: g.best, bestSan: sanOf(m.fen, g.best), loss: g.loss, ok: g.loss <= MAX_LOSS };
   });

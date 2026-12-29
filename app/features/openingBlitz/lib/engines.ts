@@ -2,73 +2,39 @@
 
 import { Chess } from 'chess.js';
 import { MaiaEngine, type DownloadProgress } from '~/utils/chess/maia/maiaEngine';
-import { StockfishPool } from '~/utils/chess/stockfishPool';
-import type { MovePrediction } from './deviation';
-
-const GRADE_DEPTH = 10;
 
 function legalMoves(fen: string): string[] {
   return new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''));
 }
 
-export class BlitzEngines {
-  private maia: MaiaEngine | null = null;
-  private stockfish: StockfishPool | null = null;
-  private predictions = new Map<string, Promise<MovePrediction[]>>();
+export class BlitzEngine {
+  private maia: MaiaEngine;
+  private cache = new Map<string, Promise<Record<string, number>>>();
 
-  constructor({
-    maia,
-    stockfish,
-    onProgress,
-  }: {
-    maia: boolean;
-    stockfish: boolean;
-    onProgress?: (p: DownloadProgress) => void;
-  }) {
-    if (maia) this.maia = new MaiaEngine({ onProgress });
-    if (stockfish) this.stockfish = new StockfishPool(1);
+  constructor(onProgress: (p: DownloadProgress) => void) {
+    this.maia = new MaiaEngine({ onProgress });
   }
 
-  async ready(): Promise<void> {
-    await Promise.all([this.maia?.ready, this.stockfish?.ready()]);
+  get ready() {
+    return this.maia.ready;
   }
 
-  /** Most likely first; cached per position and rating. */
-  predict(fen: string, elo: number): Promise<MovePrediction[]> {
-    const maia = this.maia;
-    if (!maia) return Promise.resolve([]);
+  /** Maia's probability of each move, for weighting book replies. Cached per position and rating. */
+  probabilities(fen: string, elo: number): Promise<Record<string, number>> {
     const cacheKey = `${fen.split(' ').slice(0, 4).join(' ')}|${elo}`;
-    let cached = this.predictions.get(cacheKey);
+    let cached = this.cache.get(cacheKey);
     if (!cached) {
-      cached = maia
+      cached = this.maia
         .predict([{ fen, legal: legalMoves(fen), eloSelf: elo, eloOppo: elo }])
-        .then(([moves]) => moves ?? []);
+        .then(([moves]) => Object.fromEntries((moves ?? []).map((m) => [m.uci, m.prob])));
       // A failure isn't cached, so the next turn tries again.
-      cached.catch(() => this.predictions.delete(cacheKey));
-      this.predictions.set(cacheKey, cached);
+      cached.catch(() => this.cache.delete(cacheKey));
+      this.cache.set(cacheKey, cached);
     }
     return cached;
   }
 
-  /** Maia's probability of each move, for weighting book replies. */
-  async probabilities(fen: string, elo: number): Promise<Record<string, number>> {
-    const out: Record<string, number> = {};
-    for (const p of await this.predict(fen, elo)) out[p.uci] = p.prob;
-    return out;
-  }
-
-  /** Stockfish's score for every legal move (centipawns, mover's side); null if it fails. */
-  async scores(fen: string): Promise<Map<string, number> | null> {
-    if (!this.stockfish) return null;
-    try {
-      return await this.stockfish.score(fen, legalMoves(fen), GRADE_DEPTH);
-    } catch {
-      return null;
-    }
-  }
-
   terminate() {
-    this.maia?.terminate();
-    this.stockfish?.terminate();
+    this.maia.terminate();
   }
 }

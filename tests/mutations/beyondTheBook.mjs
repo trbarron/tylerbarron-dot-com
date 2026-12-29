@@ -2,11 +2,11 @@ export default {
   check: 'tests/utils/beyondTheBookProperties.test.ts',
   covers: {
     file: 'app/utils/beyondTheBook/game.ts',
-    functions: ['newGame', 'next', 'addMove', 'resign', 'review', 'parseGames', 'addSaved'],
+    functions: ['newGame', 'next', 'addMove', 'resign', 'gradeMove', 'review', 'parseGames', 'addSaved'],
     notCovered: ['knownReply', 'resultText', 'toPgn'],
   },
   reviewed: {
-    'app/utils/beyondTheBook/game.ts': '555ee4376715',
+    'app/utils/beyondTheBook/game.ts': 'dd6d3f34d891',
   },
   mutations: [
     {
@@ -26,6 +26,12 @@ export default {
       promise: 'next() returns over once a game has a result',
       from: "  if (game.result) return 'over';\n",
       to: '',
+    },
+    {
+      name: 'grade-against-worst',
+      promise: 'a move is graded against the best move from its position',
+      from: 'if (cp > bestCp) {',
+      to: 'if (cp < bestCp) {',
     },
     {
       name: 'review-gifts-includes-player',

@@ -6249,7 +6249,7 @@
                       "offBook",
                       "recognition"
                     ],
-                    "description": "`recognition` is only in logs from before that mode was removed."
+                    "description": "`offBook` and `recognition` are only in logs from before those modes were removed."
                   },
                   "outcome": {
                     "type": "string",

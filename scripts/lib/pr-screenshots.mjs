@@ -91,16 +91,40 @@ export async function openControl(locator) {
 export async function captureScenarios(name, route) {
   if (!name) return [{ route }];
   if (name === 'opening-blitz') {
-    const { startPromotion } = await import('../journeys/opening-blitz.mjs');
+    const { importLine, startPromotion } = await import('../journeys/opening-blitz.mjs');
+    const base = {
+      route: '/opening-blitz',
+      readySelector: '[role="tab"]',
+      responses: { '/api/openingBlitz/leaderboard': { total: 0, runs: 0, players: 0, top: [], you: null } },
+    };
     return [
       {
+        ...base,
         name: 'promotion',
         title: 'Promotion choices',
-        route: '/opening-blitz',
-        readySelector: '[role="tab"]',
         setup: startPromotion,
         finalReady: 'cg-board',
-        responses: { '/api/openingBlitz/leaderboard': { total: 0, runs: 0, players: 0, top: [], you: null } },
+        maskSelectors: ['[aria-label="Shot clock"]'],
+      },
+      {
+        ...base,
+        name: 'opponent',
+        title: 'Opponent settings',
+        setup: async (page) => {
+          await importLine(page);
+          await page.getByText('Opponent · Lichess blitz', { exact: true }).click();
+        },
+        finalReady: 'details[open]',
+      },
+      {
+        ...base,
+        name: 'progress',
+        title: 'Progress',
+        setup: async (page) => {
+          await importLine(page);
+          await page.getByRole('button', { name: 'Progress' }).click();
+        },
+        finalReady: 'text=Practised',
       },
     ];
   }

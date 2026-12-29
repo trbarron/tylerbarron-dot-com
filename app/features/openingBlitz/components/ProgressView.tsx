@@ -15,7 +15,6 @@ import {
   type Grade,
   type Totals,
 } from '../lib/progress';
-import { downloadLog } from '../lib/exportLog';
 import { RECENT_ANSWERS } from '../lib/stats';
 import type { RepertoireStore } from '../lib/storage';
 import type { PositionKey, Repertoire } from '../lib/types';
@@ -80,13 +79,6 @@ export default function ProgressView({ rep, store, onPractice, onBack }: Progres
             </div>
           )}
           {progress && !progress.practised && <p className="mt-3 text-sm">No practice yet in timed drills.</p>}
-          {progress && (
-            <div className="mt-3">
-              <Button size="sm" onClick={() => void downloadLog(store, rep).catch(() => {})}>
-                Download data
-              </Button>
-            </div>
-          )}
         </div>
       </Panel>
 

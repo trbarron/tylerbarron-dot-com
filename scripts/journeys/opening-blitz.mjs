@@ -22,6 +22,14 @@ export async function startPromotion(page) {
   await page.locator('cg-board').waitFor();
 }
 
+/** For the pr-screenshots scenario: a small repertoire, its settings showing. */
+export async function importLine(page) {
+  await page.getByRole('tab', { name: 'Import PGN' }).click();
+  await page.getByLabel('Or paste PGN').fill(PGN);
+  await page.getByRole('button', { name: 'Import PGN' }).click();
+  await page.getByRole('button', { name: 'Start drill' }).waitFor();
+}
+
 export default {
   route: '/opening-blitz',
   redis: true,
@@ -442,12 +450,19 @@ export default {
         await expect(weakest).toContainText('Book: Nf3 · 1 of last 2 right');
       });
 
-      await step('Download data: every run and answer', async () => {
-        const [download] = await Promise.all([
-          page.waitForEvent('download'),
-          page.getByRole('button', { name: 'Download data' }).click(),
-        ]);
-        const data = JSON.parse(await readFile(await download.path(), 'utf8'));
+      await step('The log keeps every run and answer', async () => {
+        const data = await page.evaluate(async () => {
+          const done = (request) =>
+            new Promise((resolve, reject) => {
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            });
+          const db = await done(indexedDB.open('opening-blitz-db'));
+          const all = (store) => done(db.transaction(store).objectStore(store).getAll());
+          const [runs, answers] = await Promise.all([all('runs'), all('answers')]);
+          db.close();
+          return { runs: runs.sort((a, b) => a.startedAt - b.startedAt), answers };
+        });
         // The timed run (e4, Nf3, Bb5, then e4 and d4 for Nf3) and Practice misses (Nf3, untimed).
         // The log keeps every answer, the forced 1.e4 included.
         expect(data.runs.map((r) => [r.timed, r.result?.correct, r.result?.attempts])).toEqual([

@@ -12,7 +12,6 @@ import { useFlash } from '~/hooks/useFlash';
 import { useNow } from '~/hooks/useNow';
 import { useOpeningBlitz } from '../hooks/useOpeningBlitz';
 import { useOpeningNames } from '../hooks/useOpeningNames';
-import { useWindowEvent } from '~/hooks/useWindowEvent';
 import { uciArrow } from '~/utils/chess/moves';
 import { multiplier } from '../lib/scoring';
 import { accuracy, median, type Feedback, type PlayedMove, type RunState } from '../lib/run';
@@ -42,7 +41,7 @@ const NO_EVENTS = {};
 const NO_SELECTABLE = {};
 const NO_DRAWABLE = {};
 const NO_SHAPES: DrawShape[] = [];
-const MOVABLE = new Set<RunState['status']>(['player', 'revealed', 'deviation']);
+const MOVABLE = new Set<RunState['status']>(['player', 'revealed']);
 
 /** Stable ref callback so it scrolls once on mount. */
 const scrollIntoView = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'start' });
@@ -166,33 +165,19 @@ function FeedbackText({ feedback }: { feedback: Feedback }) {
 }
 
 export default function DrillArena({ rep, config, store, review, onFinish }: DrillArenaProps) {
-  const { state, opts, engineStatus, missingData, download, move, playMove, callOutOfBook, stop, outOfBookEnabled } =
-    useOpeningBlitz({
-      rep,
-      config,
-      store,
-      review,
-      onFinish,
-    });
+  const { state, opts, engineStatus, missingData, download, move, playMove, stop } = useOpeningBlitz({
+    rep,
+    config,
+    store,
+    review,
+    onFinish,
+  });
   const ticking = state?.deadline != null;
   const now = useNow(ticking ? 100 : null);
-  const canCall = outOfBookEnabled && (state?.status === 'player' || state?.status === 'deviation');
   // A miss flashes the board's frame.
   const flash = useFlash(state?.misses.length || null, 600);
 
   const typing = config.inputMode === 'type';
-  // Space calls "Out of book". While typing a move it's just a space, unless the box is empty.
-  useWindowEvent(
-    'keydown',
-    (e) => {
-      if (e.code !== 'Space' || e.repeat) return;
-      const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement ? e.target : null;
-      if (field?.value) return;
-      e.preventDefault();
-      callOutOfBook();
-    },
-    { enabled: canCall },
-  );
 
   const names = useOpeningNames(rep);
 
@@ -227,14 +212,7 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
   const med = median(state.moveTimes);
   // A line finished without a miss (after one, the answer stays readable on the board).
   const lineDone = state.status === 'between' && state.feedback?.tone !== 'bad';
-  const prompt =
-    state.status === 'player' || state.status === 'deviation'
-      ? 'Your move'
-      : state.status === 'grading'
-        ? 'Checking with Stockfish…'
-        : lineDone && !state.struckOut
-          ? 'Line complete'
-          : null;
+  const prompt = state.status === 'player' ? 'Your move' : lineDone && !state.struckOut ? 'Line complete' : null;
 
   return (
     <div
@@ -331,18 +309,6 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
               </p>
             )}
           </div>
-
-          {outOfBookEnabled && (
-            <Button
-              className="w-full"
-              disabled={!canCall}
-              onClick={callOutOfBook}
-              // Typing: keep the focus in the move box.
-              onMouseDown={(e) => typing && e.preventDefault()}
-            >
-              Out of book (Space)
-            </Button>
-          )}
 
           <div className="grid grid-cols-3 gap-2 border-t-2 border-black pt-3">
             <Stat label="Accuracy" value={acc === null ? '–' : `${acc}%`} />

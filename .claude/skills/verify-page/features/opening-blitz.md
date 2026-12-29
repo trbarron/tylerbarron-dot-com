@@ -1,23 +1,23 @@
 # Opening Blitz
 
-A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or a built-in starter), then play your repertoire's moves against a 5 s shot clock with three strikes and a streak multiplier, on the board or by typing SAN. Repertoires stay in the browser; finished runs post their points to a shared leaderboard (Redis), with a username chosen once. Timed drills default to Lichess blitz frequencies. Maia-3 handles missing counts and optional adaptive weighting. Out-of-book deviations add Stockfish. Journeys: `scripts/journeys/opening-blitz.mjs`.
+A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or a built-in starter), then play your repertoire's moves against a 5 s shot clock with three strikes and a streak multiplier, on the board or by typing SAN. Repertoires stay in the browser; finished runs post their points to a shared leaderboard (Redis), with a username chosen once. Timed drills default to Lichess blitz frequencies. Maia-3 handles missing counts and optional adaptive weighting. Journeys: `scripts/journeys/opening-blitz.mjs`.
 
 ## Sub-features
 
 - **Starters** tab: load a built-in repertoire; it is saved (IndexedDB) and selected, and survives a reload. `starter-load`.
 - **Import PGN** (paste, color toggle, name) and the **Repertoires** list. `paste-and-drill`, `type-notation`.
-- **Drill** settings: input (Board / Type notation), **Openings** filter, **Opponent** (Lichess blitz or Adaptive, Elo, deviations); the fixed rules line (5 s, 3 strikes, ×5). Filter listing: `starter-load`; default opponent: `lichess-replies`; the rest: `paste-and-drill`, `type-notation`.
+- **Drill** settings: input (Board / Type notation), **Openings** filter, **Opponent** (Lichess blitz or Adaptive, Elo); the fixed rules line (5 s, 3 strikes, ×5). Filter listing: `starter-load`; default opponent: `lichess-replies`; the rest: `paste-and-drill`, `type-notation`.
 - Promotion choices and waiting for score credit before claiming a username. `promotion`.
 - The drill on the board: book moves score, the panel's title bar names the opening (Lichess's opening names, by position), a wrong move costs a strike and shows the book move, playing it goes on. `paste-and-drill`.
 - The drill typed: a typo ("Nff3") is **Illegal move** with no strike, a legal non-book move costs a strike, lowercase piece letters work. The third strike still shows the book move; typing it opens the summary. `type-notation`.
 - Run summary, missed positions and **Practice misses**. `paste-and-drill`.
-- **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions**, **Practice these** and **Download data** (the run and answer log as JSON). `paste-and-drill`.
+- **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions** and **Practice these**. `paste-and-drill`.
 - `leaderboard-refresh` checks that a late anonymous response cannot replace standings after choosing a username.
 - **Leaderboard**: the all-players total, top totals, and **Username** (no rename; right after a run it credits that run; another browser can enter the same name, in any case, and shares its total). `paste-and-drill`.
 - **Study** (start at a move, try again, **Show move**, **Review line**, **Retry position**) and **Due review** the next day (a faked clock): `study`. Scheduling rules, starting moves in the starter books, transpositions and time zones: `tests/utils/openingBlitzStudy.test.ts`.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
 - Lichess Study import, rename, replace PGN, delete of an imported PGN: not covered. Migration from the previous database and deleting and reloading a starter are covered by `upgrade-progress`.
-- **Maia** (fallback probabilities, adaptive Elo weighting, out-of-book deviations, Stockfish grading) is only covered through settings because it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
+- **Maia** (fallback probabilities, adaptive Elo weighting) is only covered through settings because it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
 
 ## How to get to it (user POV)
 
@@ -50,7 +50,7 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - **End run** → **Run over**, **Personal best**, **Missed positions** with "You: d4".
 - The leaderboard shows "All players: …" and the hint "Adds this run to your total. Use the same name on other devices." (the run has posted). Save a fresh username → "Playing as …", its row shows 4, the field is gone, and Redis has `openingBlitz:totals` 4 for it.
 - **Practice misses** → "Untimed"; play Nf3 → **Practice done**, "1 / 1".
-- **Progress** → "2/2" positions practised (the forced 1.e4 isn't counted); Weakest positions shows "Book: Nf3 · 1 of last 2 right". **Download data** → a JSON file with both runs and all 6 answers (the timed run's five, 1.e4 included, then the practice Nf3 with no time). **Practice these** → "Untimed".
+- **Progress** → "2/2" positions practised (the forced 1.e4 isn't counted); Weakest positions shows "Book: Nf3 · 1 of last 2 right". IndexedDB's log holds both runs and all 6 answers (the timed run's five, 1.e4 included, then the practice Nf3 with no time). **Practice these** → "Untimed".
 - Forget the saved player and reload (a second device), enter the same username in capitals → "Playing as" the original spelling, and its row still shows 4.
 
 `type-notation` (same PGN):
