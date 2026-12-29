@@ -6,6 +6,7 @@ import { Chess, DEFAULT_POSITION } from 'chess.js';
 import { winDrop } from '~/utils/chess/winChance';
 import { positionKey } from '~/features/openingBlitz/lib/pgnTree';
 import type { Side } from '~/features/openingBlitz/lib/types';
+import { parseJson } from '~/utils/browserStorage';
 
 /** Player moves per game. */
 export const MOVES = 5;
@@ -336,12 +337,8 @@ export interface SavedGame {
 }
 
 export function parseGames(raw: string | null): SavedGame[] {
-  try {
-    const v = raw ? JSON.parse(raw) : [];
-    return Array.isArray(v) ? v.filter((g) => g && typeof g === 'object' && g.game?.id) : [];
-  } catch {
-    return [];
-  }
+  const v = parseJson(raw);
+  return Array.isArray(v) ? v.filter((g) => g && typeof g === 'object' && g.game?.id) : [];
 }
 
 export function addSaved(list: SavedGame[], entry: SavedGame): SavedGame[] {

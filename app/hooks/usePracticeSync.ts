@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { storageChanged, useStoredValue } from './useStoredValue';
+import { readStorage, writeStorage } from '~/utils/browserStorage';
+import { useStoredValue } from './useStoredValue';
 import { GAMES_KEY, parseGames } from '~/utils/beyondTheBook/game';
 import { parsePlayer, PLAYER_KEY } from '~/features/openingBlitz/lib/leaderboard';
 import { newId } from '~/features/openingBlitz/lib/pgnTree';
@@ -81,8 +82,8 @@ export function usePracticeSync() {
           connection = undefined;
           throw new Error('No persistent storage');
         }
-        const device = localStorage.getItem(DEVICE) ?? newId();
-        localStorage.setItem(DEVICE, device);
+        const device = readStorage(DEVICE) ?? newId();
+        if (!writeStorage(DEVICE, device)) throw new Error('No persistent storage');
         do {
           pending = false;
           const { events, cursor, more } = await store.changes(username, saved);
@@ -132,15 +133,9 @@ export function usePracticeSync() {
     exporting,
     toggle: () => {
       if (!username) return;
-      try {
-        if (enabled) localStorage.removeItem(OWNER);
-        else localStorage.setItem(OWNER, username);
-        setStatus('pending');
-        setError('');
-        storageChanged();
-      } catch {
-        setError('Can’t save sync settings.');
-      }
+      if (!writeStorage(OWNER, enabled ? null : username)) return setError('Can’t save sync settings.');
+      setStatus('pending');
+      setError('');
     },
     retry: () => setRetry((n) => n + 1),
     download: async () => {

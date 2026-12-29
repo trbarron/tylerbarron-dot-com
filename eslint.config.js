@@ -209,6 +209,21 @@ export default tseslint.config(
     },
   },
 
+  // Storage can be blocked or full. session.ts has to tell blocked from empty.
+  {
+    files: ['app/**/*.{ts,tsx}'],
+    ignores: ['app/utils/browserStorage.ts', 'app/utils/bookClub/session.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'localStorage',
+          message: 'Use useStoredValue, readStorage or writeStorage (app/utils/browserStorage.ts).',
+        },
+      ],
+    },
+  },
+
   // Browser globals too: Playwright scripts reference them inside page.evaluate().
   {
     files: ['scripts/**/*.{js,mjs,cjs}', '*.config.{js,ts,cjs,mjs}', 'eslint.config.js'],

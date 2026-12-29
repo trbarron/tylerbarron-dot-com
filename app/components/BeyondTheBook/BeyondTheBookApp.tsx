@@ -1,6 +1,6 @@
 import { usePracticeSync } from '~/hooks/usePracticeSync';
 import { useRef, useState } from 'react';
-import { storageChanged } from '~/hooks/useStoredValue';
+import { readStorage, writeJson } from '~/utils/browserStorage';
 import { useGameEngines } from '~/hooks/useGameEngines';
 import {
   GAMES_KEY,
@@ -33,17 +33,8 @@ export interface Analysis {
 }
 
 function save(game: Game, review: Review | null, versions: { maia: string; stockfish: string; depth: number }) {
-  try {
-    const list = addSaved(parseGames(localStorage.getItem(GAMES_KEY)), {
-      game,
-      engine: versions,
-      grades: review ? review.grades : null,
-    });
-    localStorage.setItem(GAMES_KEY, JSON.stringify(list));
-    storageChanged();
-  } catch {
-    // Blocked storage: the game is still shown, just not kept.
-  }
+  const entry = { game, engine: versions, grades: review ? review.grades : null };
+  writeJson(GAMES_KEY, addSaved(parseGames(readStorage(GAMES_KEY)), entry));
 }
 
 export default function BeyondTheBookApp() {

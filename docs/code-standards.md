@@ -312,17 +312,15 @@ function Parent() {
 
 ### Persistent State
 
-Read localStorage with `useStoredValue` instead of copying it into state in an effect. It returns `null` on the server, then the stored string. After writing, call `storageChanged()` so readers re-render:
+Read localStorage with `useStoredValue` instead of copying it into state in an effect. It returns `null` on the server, then the stored string. Write with `writeStorage` or `writeJson` (`app/utils/browserStorage.ts`), which re-render readers and return `false` when storage is blocked or full; lint rejects `localStorage` elsewhere:
 
 ```typescript
-import { storageChanged, useStoredValue } from '~/hooks/useStoredValue';
+import { useStoredValue } from '~/hooks/useStoredValue';
+import { writeStorage } from '~/utils/browserStorage';
 
 function Component() {
   const username = useStoredValue('app:username');
-  const save = (name: string) => {
-    localStorage.setItem('app:username', name);
-    storageChanged();
-  };
+  const save = (name: string) => writeStorage('app:username', name);
 }
 ```
 
