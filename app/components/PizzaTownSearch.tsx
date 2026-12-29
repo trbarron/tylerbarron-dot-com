@@ -1,10 +1,9 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import Button from '~/components/Button';
 import { TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
-import { useCopy } from '~/hooks/useCopy';
+import CopyButton from '~/components/CopyButton';
 import {
   MIN_STORES,
   RADIUS_KM,
@@ -49,7 +48,6 @@ export default function PizzaTownSearch({ town, onTown }: Props) {
   const [hint, setHint] = useState<string | null>(null);
   const latest = useRef('');
   const listId = useId();
-  const { state: copyState, copy } = useCopy();
 
   // A shared link: open its town once, on arrival.
   const linked = searchParams.get('town');
@@ -190,9 +188,9 @@ export default function PizzaTownSearch({ town, onTown }: Props) {
           dark
           title={town.label}
           aside={
-            <Button size="sm" onClick={() => void copy(link)}>
-              {copyState === 'copied' ? 'Copied' : 'Copy link'}
-            </Button>
+            <CopyButton size="sm" text={link}>
+              Copy link
+            </CopyButton>
           }
         >
           <div className="font-neo space-y-3 p-4 text-black md:p-6">

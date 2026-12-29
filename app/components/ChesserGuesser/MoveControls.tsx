@@ -23,7 +23,7 @@ export default function MoveControls({
   submitLabel,
 }: MoveControlsProps) {
   const getSubmitText = () => {
-    if (isSubmitting) return 'Loading...';
+    if (isSubmitting) return 'Loading…';
     if (submitLabel) return submitLabel;
     return 'Submit';
   };

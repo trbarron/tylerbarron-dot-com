@@ -7,7 +7,7 @@ import { fetchStudyPgn, parseStudyId, studyName } from '../lib/lichessStudy';
 import { MAX_PGN_BYTES, PgnError, buildRepertoire, detectSide } from '../lib/pgnTree';
 import { STARTERS, type Starter } from '../lib/starters';
 import type { Repertoire, RepertoireSource, Side } from '../lib/types';
-import Segmented from './Segmented';
+import Segmented from '~/components/Segmented';
 
 type ImportTab = 'pgn' | 'lichess' | 'starters';
 type ColorChoice = 'auto' | Side;

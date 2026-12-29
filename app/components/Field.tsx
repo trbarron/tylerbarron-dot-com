@@ -6,7 +6,8 @@ import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttri
 // the <input>: a utility there would override the design, which is how inputs
 // drifted to accent rings and rounded grey borders.
 
-const LABEL = 'font-neo mb-1 block text-xs font-bold tracking-wide text-black uppercase';
+/** For a control these don't cover, such as <Segmented>. */
+export const LABEL = 'font-neo mb-1 block text-xs font-bold tracking-wide text-black uppercase';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {
   label: ReactNode;

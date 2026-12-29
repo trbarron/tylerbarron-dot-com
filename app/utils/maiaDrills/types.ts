@@ -11,6 +11,11 @@ import type {
   Speed,
 } from '~/contracts/maiaDrills';
 
+export const SOURCE_NAMES: Record<GameSource, string> = {
+  lichess: 'Lichess',
+  chesscom: 'Chess.com',
+};
+
 export type { AnalysisSettings, CardMove, Deck, DeckStats, DeckSummary, DrillCard, GameSource, Speed };
 
 export interface SourceGame {

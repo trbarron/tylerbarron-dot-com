@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
-import Segmented from '~/features/openingBlitz/components/Segmented';
+import Segmented from '~/components/Segmented';
 import { POOL } from '~/utils/pokemonCup/pool';
 import type { FightSettings } from '../hooks/useFight';
 import {

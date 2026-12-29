@@ -44,7 +44,7 @@ const cg = extract((state) => {
   const sliderVisible = shown(slider);
   const sliderValue = sliderVisible ? Number((slider as HTMLInputElement).value) : null;
   const submitBtn = Array.from(doc.querySelectorAll('main button')).find((b) =>
-    /^(Submit|Loading\.\.\.|Daily complete)/.test(text(b) ?? ''),
+    /^(Submit|Loading…|Daily complete)/.test(text(b) ?? ''),
   );
   // Locked while a guess is being sent, and on screen in review mode too, unlike the submit button.
   const modeSwitch = Array.from(doc.querySelectorAll('main button')).filter((b) =>

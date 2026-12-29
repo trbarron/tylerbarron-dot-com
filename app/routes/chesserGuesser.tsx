@@ -14,7 +14,7 @@ export function meta() {
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
 
-import { ModeSwitcher } from '~/components/ChesserGuesser/ModeSwitcher';
+import Segmented from '~/components/Segmented';
 import { Loading } from '~/components/Spinner';
 import { saveUsername, useUsername } from '~/hooks/useUsername';
 import UsernameDialog from '~/components/UsernameDialog';
@@ -70,6 +70,11 @@ export const loader = async () => {
     });
   }
 };
+
+const MODES: { value: GameMode; label: string }[] = [
+  { value: 'endless', label: 'Endless' },
+  { value: 'daily', label: 'Ranked' },
+];
 
 function getCurrentPlayer(fen: string) {
   return fen.split(' ')[1] === 'w' ? 'White' : 'Black';
@@ -373,7 +378,16 @@ export default function ChesserGuesserUnlimited() {
             </header>
             <div className="prose">
               {/* Mode Switcher */}
-              <ModeSwitcher currentMode={gameMode} onModeChange={handleModeChange} disabled={isSubmitting} />
+              <div className="mb-4">
+                <Segmented
+                  kind="tabs"
+                  label="Mode"
+                  options={MODES}
+                  value={gameMode}
+                  onChange={handleModeChange}
+                  disabled={isSubmitting}
+                />
+              </div>
 
               {/* Daily Loading State */}
               {gameMode === 'daily' && isDailyLoading && (

@@ -11,15 +11,16 @@ import { buildMeta } from '~/utils/seo';
 import { loadEditToken, loadPending, saveEditToken } from '~/utils/maiaDrills/localStorage';
 import { sendCompleted, withPending } from '~/utils/maiaDrills/progress';
 import { trackDrillStart, trackFavorite } from '~/utils/maiaDrills/tracking';
-import { DEFAULT_SETTINGS, type Deck, type DeckSummary, type GameSource } from '~/utils/maiaDrills/types';
+import { DEFAULT_SETTINGS, SOURCE_NAMES, type Deck, type DeckSummary } from '~/utils/maiaDrills/types';
 
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
-import { useCopy } from '~/hooks/useCopy';
+import CopyButton from '~/components/CopyButton';
 import Notice from '~/components/Notice';
+import { Loading } from '~/components/Spinner';
 
 // This page's document carries a looser Content-Security-Policy than the rest
 // of the site: the Maia engine's WebGPU build needs eval (~/utils/csp.server).
@@ -60,11 +61,6 @@ export function meta() {
     path: '/marginal-maia-mentor',
   });
 }
-
-const SOURCE_NAMES: Record<GameSource, string> = {
-  lichess: 'Lichess',
-  chesscom: 'Chess.com',
-};
 
 /** The deck's error threshold: win chance, or cp on decks built before win chance. */
 function describeThreshold(settings: Deck['settings']): string {
@@ -119,7 +115,7 @@ function FavoritesList() {
   const { decks, error } = useFavoriteDecks();
 
   if (error) return <Notice>{error}</Notice>;
-  if (!decks) return <p className="font-neo text-sm text-gray-600">Loading…</p>;
+  if (!decks) return <Loading className="p-8" />;
   if (decks.length === 0) {
     return <p className="font-neo text-sm text-gray-600">No favorite decks yet.</p>;
   }
@@ -178,7 +174,6 @@ function DeckView({
   const [token] = useState(() => loadEditToken(deckId));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const { state: copyState, copy } = useCopy();
 
   const toggleFavorite = async () => {
     if (!token) return;
@@ -245,7 +240,7 @@ function DeckView({
           deck.favorite && <span className="self-center px-2 font-bold">★ Favorite</span>
         )}
         {/* If the clipboard is blocked, the URL bar has the link anyway. */}
-        <Button onClick={() => copy(window.location.href)}>{copyState === 'copied' ? 'Copied' : 'Copy link'}</Button>
+        <CopyButton text={() => window.location.href}>Copy link</CopyButton>
       </div>
       {token && !deck.favorite && (
         <p className="text-xs text-gray-600">
@@ -358,7 +353,7 @@ export default function MaiaDrills() {
             </Panel>
           ) : !deck ? (
             <Panel padded className="w-full">
-              <p className="font-neo text-sm text-gray-600">Loading…</p>
+              <Loading className="p-8" />
             </Panel>
           ) : drilling ? (
             <Drill

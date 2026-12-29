@@ -6,10 +6,9 @@ import { PAGE, type PracticeEvent } from './practiceLog';
 import { matches, schedule, type ReviewCard } from './reviews';
 import { isForcedAnswer, updateStat } from './stats';
 import { storageChanged } from '~/hooks/useStoredValue';
+import { MAIA_ELO_RANGE } from '~/utils/chess/maia/build';
 import {
   DEFAULT_CONFIG,
-  ELO_MAX,
-  ELO_MIN,
   type AnswerLog,
   type DrillConfig,
   type PositionStat,
@@ -417,7 +416,7 @@ export function parsePrefs(raw: string | null): Prefs {
   const v = isObject(value) ? value : {};
   const c = isObject(v.config) ? v.config : {};
   const elo =
-    typeof c.elo === 'number' && c.elo >= ELO_MIN && c.elo <= ELO_MAX
+    typeof c.elo === 'number' && c.elo >= MAIA_ELO_RANGE.min && c.elo <= MAIA_ELO_RANGE.max
       ? Math.round(c.elo / 100) * 100
       : DEFAULT_CONFIG.elo;
   return {
