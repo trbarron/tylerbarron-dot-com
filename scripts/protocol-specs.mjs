@@ -6,7 +6,7 @@
  *
  *   npm run check:specs                                                  # check all specs, traces, and drift
  *   npm run sync:specs                                                   # regenerate traces, run conformance, stamp reviewed
- *   npm run sync:specs -- tests/specs/collaborative_checkmate.spec.mjs   # sync one spec
+ *   npm run sync:specs -- tests/specs/multiple_choice_chess.spec.mjs   # sync one spec
  *
  * Requires `uv` on PATH (`uvx wunderspec`). `--sync` also runs each spec's conformance
  * suite (which needs `TEST_REDIS_URL`; `npm run sync:specs` starts a throwaway Redis).

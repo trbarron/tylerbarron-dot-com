@@ -78,11 +78,32 @@ interface World {
   seen: Record<string, number>;
 }
 
+/** What chess.js says about a position. Most steps don't play a move, so this is kept per game so far. */
+function describePosition(moves: string[]) {
+  const key = moves.join(' ');
+  let known = positions.get(key);
+  if (!known) {
+    const chess = position(moves);
+    known = {
+      turn: chess.turn(),
+      legal: chess.moves({ verbose: true }).map(({ lan, san }) => ({ lan, san })),
+      over: chess.isGameOver(),
+      checkmate: chess.isCheckmate(),
+    };
+    positions.set(key, known);
+  }
+  return known;
+}
+const positions = new Map<
+  string,
+  { turn: 'w' | 'b'; legal: { lan: string; san: string }[]; over: boolean; checkmate: boolean }
+>();
+
 function toAction(world: World, kind: Extract<Step, { kind: 'act' }>): PlayerAction {
   if (kind.action === 'take_seat') return { type: 'take_seat', seat: SEATS[kind.pick % SEATS.length] };
   if (kind.action === 'submit_move') {
     // Mostly legal moves, sometimes an illegal one to exercise the rejection.
-    const legal = position(world.game.moves).moves({ verbose: true });
+    const { legal } = describePosition(world.game.moves);
     if (!legal.length || kind.pick % 10 === 0) return { type: 'submit_move', move: 'a1a1' };
     // Sometimes a mating move when there is one, so games reach their end.
     const mate = kind.pick % 10 === 1 ? legal.find((m) => m.san.endsWith('#')) : undefined;
@@ -162,18 +183,17 @@ function checkInvariants(game: Game) {
   if (game.elo) for (const s of ['t2p1', 't2p2'] as const) expect(game.seats[s].player).toBeNull();
   if (game.elo && game.phase === GamePhase.TEAM2_SELECTION) expect(game.deadline).toBeNull();
 
-  const chess = position(game.moves);
+  const { turn, legal, over, checkmate } = describePosition(game.moves);
   if (game.phase === GamePhase.TEAM1_SELECTION || game.phase === GamePhase.TEAM1_COMPUTING) {
-    expect(chess.turn()).toBe('w');
+    expect(turn).toBe('w');
   }
   if (game.phase === GamePhase.TEAM2_SELECTION || game.phase === GamePhase.TEAM2_COMPUTING) {
-    expect(chess.turn()).toBe('b');
+    expect(turn).toBe('b');
   }
 
-  const legal = new Set(chess.moves({ verbose: true }).map((m) => m.lan));
   for (const s of SEATS) {
     const sel = game.seats[s].selection;
-    if (sel) expect(legal.has(sel)).toBe(true);
+    if (sel) expect(legal.some((m) => m.lan === sel)).toBe(true);
   }
 
   const moving =
@@ -193,8 +213,8 @@ function checkInvariants(game: Game) {
     expect(game.deadline).not.toBeNull();
   }
   if (game.phase === GamePhase.COOLDOWN) {
-    expect(chess.isGameOver()).toBe(true);
-    expect(game.result!.winner).toBe(chess.isCheckmate() ? (chess.turn() === 'b' ? 'white' : 'black') : null);
+    expect(over).toBe(true);
+    expect(game.result!.winner).toBe(checkmate ? (turn === 'b' ? 'white' : 'black') : null);
     expect(game.deadline).toBeNull();
   }
   expect(game.sameMoves.t1 + game.sameMoves.t2 + game.judgedMoves).toBeLessThanOrEqual(game.moves.length);

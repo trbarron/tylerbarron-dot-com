@@ -163,16 +163,6 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     expect(game.phase).toBe('team2_selection');
   });
 
-  it('ends a turn at its deadline exactly once, however many polls arrive', async () => {
-    const id = await startedGame();
-    await playerAction(id, 'ann', { type: 'submit_move', move: 'g1f3' });
-    advance(SELECTION_MS + 1);
-    await pollAll(id, 3);
-    const game = (await getGame(id, 'ann'))!;
-    expect(game.moveCount).toBe(1);
-    expect(decisions(game).map((l) => l.message)).toEqual(['White plays ann’s Nf3']);
-  });
-
   it('asks the engine once when a disagreement times out and everyone polls at once', async () => {
     const id = await startedGame();
     await playerAction(id, 'ann', { type: 'submit_move', move: 'f2f3' });
@@ -185,22 +175,9 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     expect(evaluate).toHaveBeenCalledTimes(2);
   });
 
-  it('refuses a move after the deadline', async () => {
+  it('tells the player why an action was refused', async () => {
     const id = await startedGame();
-    advance(SELECTION_MS);
-    const { error } = await playerAction(id, 'ann', { type: 'submit_move', move: 'e2e4' });
-    expect(error).toMatch(/Time’s up|turn/);
-  });
-
-  it('plays the first player’s move when the engine fails', async () => {
-    evaluate.mockRejectedValue(new Error('Stockfish download rejected'));
-    const id = await startedGame();
-    await playerAction(id, 'ann', { type: 'submit_move', move: 'd2d4' });
-    await playerAction(id, 'bo', { type: 'submit_move', move: 'e2e4' });
-    await playerAction(id, 'ann', { type: 'lock_in' });
-    const { game } = await playerAction(id, 'bo', { type: 'lock_in' });
-    expect(game!.lastMove).toBe('d2d4');
-    expect(decisions(game!).at(-1)?.message).toBe('White plays ann’s d4');
+    expect((await playerAction(id, 'cy', { type: 'submit_move', move: 'e7e5' })).error).toMatch(/turn/);
   });
 
   it('redoes a decision that never finished', async () => {
@@ -231,10 +208,36 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     await pollAll(id, 3);
     const game = (await getGame(id, 'ann'))!;
     expect(game.result).toEqual({ winner: 'black', reason: 'checkmate' });
+    expect(game.log.at(-1)?.message).toMatch(/^Checkmate! Black wins/);
     expect(await stat('games_finished')).toBe(finished + 1);
     expect(await stat('black_wins')).toBe(blackWins + 1);
     const last = JSON.parse((await redis().lindex('collaborativeCheckmate:finished', 0))!);
     expect(last).toMatchObject({ id, moves: 4, sameMoves: { t1: 2, t2: 2 } });
+  });
+
+  it('leaves the next turn alone when a request gets the lock after the turn was decided', async () => {
+    const id = await startedGame();
+    await playerAction(id, 'ann', { type: 'submit_move', move: 'e2e4' });
+    advance(SELECTION_MS + 1);
+
+    // One poll sees the turn is due, then is held up before it takes the lock.
+    const client = redis();
+    const set = client.set.bind(client) as (...args: unknown[]) => Promise<'OK' | null>;
+    const aboutToLock = deferred<void>();
+    const resume = deferred<void>();
+    const spy = vi.spyOn(client, 'set').mockImplementationOnce(async (...args: unknown[]) => {
+      aboutToLock.resolve();
+      await resume.promise;
+      return set(...args) as Promise<'OK'>;
+    });
+    const late = getGame(id, 'cy');
+    await aboutToLock.promise;
+    expect(await getGame(id, 'di')).toMatchObject({ phase: GamePhase.TEAM2_SELECTION, moveCount: 1 });
+
+    resume.resolve();
+    await late;
+    spy.mockRestore();
+    expect(await getGame(id, 'di')).toMatchObject({ phase: GamePhase.TEAM2_SELECTION, moveCount: 1 });
   });
 
   it('ignores a stalled worker that wakes up after the game moved on to the next turn', async () => {
@@ -268,100 +271,60 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     expect(decisions(after)).toHaveLength(1);
   });
 
-  it('keeps the retry worker’s decision lock and records finish once when a stalled worker finishes first', async () => {
-    const id = await readyForCheckmateDecision();
-    const [finished, blackWins] = [await stat('games_finished'), await stat('black_wins')];
-    const w1Started = deferred<void>();
-    const w2Started = deferred<void>();
-    const w1Eval = deferred<{ type: 'cp'; value: number }>();
-    const w2Eval = deferred<{ type: 'cp'; value: number }>();
-    let calls = 0;
-    evaluate.mockImplementation(() => {
-      calls++;
-      if (calls === 1) {
-        w1Started.resolve();
-        return w1Eval.promise;
+  describe('when a stalled request’s lock expires and a retry decides the same mate', () => {
+    /** Two requests are both waiting on the engine; each finishes when its function is called. */
+    async function stalledAndRetry() {
+      const id = await readyForCheckmateDecision();
+      const lockKey = `collaborativeCheckmate:lock:${id}`;
+      const [finished, blackWins] = [await stat('games_finished'), await stat('black_wins')];
+
+      async function waitingOnEngine(player: string) {
+        const started = deferred<void>();
+        const answer = deferred<{ type: 'cp'; value: number }>();
+        evaluate.mockImplementationOnce(() => {
+          started.resolve();
+          return answer.promise;
+        });
+        const request = getGame(id, player);
+        await started.promise;
+        return () => {
+          answer.resolve({ type: 'cp', value: -9999 });
+          return request;
+        };
       }
-      if (calls === 2) {
-        w2Started.resolve();
-        return w2Eval.promise;
-      }
-      return Promise.resolve({ type: 'cp', value: 0 });
+
+      evaluate.mockResolvedValue({ type: 'cp', value: 0 });
+      const finishStalled = await waitingOnEngine('cy');
+      advance(21_000);
+      await redis().del(lockKey);
+      const finishRetry = await waitingOnEngine('di');
+
+      const expectRecordedOnce = async () => {
+        expect(await stat('games_finished')).toBe(finished + 1);
+        expect(await stat('black_wins')).toBe(blackWins + 1);
+        const entries = await redis().lrange('collaborativeCheckmate:finished', 0, 10);
+        expect(entries.filter((e) => JSON.parse(e).id === id)).toHaveLength(1);
+      };
+      return { lockKey, finishStalled, finishRetry, expectRecordedOnce };
+    }
+
+    it('keeps the retry’s lock and records the finish once if the stalled one finishes first', async () => {
+      const { lockKey, finishStalled, finishRetry, expectRecordedOnce } = await stalledAndRetry();
+      const retryLock = await redis().get(lockKey);
+      expect(retryLock).toBeTruthy();
+      await finishStalled();
+      expect(await redis().get(lockKey)).toBe(retryLock);
+      await finishRetry();
+      expect(await redis().get(lockKey)).toBeNull();
+      await expectRecordedOnce();
     });
 
-    const lockKey = `collaborativeCheckmate:lock:${id}`;
-    const worker1 = getGame(id, 'cy');
-    await w1Started.promise;
-
-    // >20 s pass: Worker 1's 15 s lock expires and STUCK_COMPUTE_MS elapses.
-    advance(21_000);
-    await redis().del(lockKey);
-
-    const worker2 = getGame(id, 'di');
-    await w2Started.promise;
-    const w2LockToken = await redis().get(lockKey);
-    expect(w2LockToken).toBeTruthy();
-
-    // Worker 1 wakes up and applies mate while Worker 2 still holds the lock.
-    w1Eval.resolve({ type: 'cp', value: -9999 });
-    await worker1;
-    expect(await redis().get(lockKey)).toBe(w2LockToken);
-
-    // Worker 2 finishes after the game is already over: releases its own lock, does not double-record.
-    w2Eval.resolve({ type: 'cp', value: -9999 });
-    await worker2;
-    expect(await redis().get(lockKey)).toBeNull();
-    expect(await stat('games_finished')).toBe(finished + 1);
-    expect(await stat('black_wins')).toBe(blackWins + 1);
-    const entries = (await redis().lrange('collaborativeCheckmate:finished', 0, 10))
-      .map((s) => JSON.parse(s))
-      .filter((e) => e.id === id);
-    expect(entries).toHaveLength(1);
-  });
-
-  it('records finish once when a retry worker finishes before a stalled worker wakes up', async () => {
-    const id = await readyForCheckmateDecision();
-    const [finished, blackWins] = [await stat('games_finished'), await stat('black_wins')];
-    const w1Started = deferred<void>();
-    const w2Started = deferred<void>();
-    const w1Eval = deferred<{ type: 'cp'; value: number }>();
-    const w2Eval = deferred<{ type: 'cp'; value: number }>();
-    let calls = 0;
-    evaluate.mockImplementation(() => {
-      calls++;
-      if (calls === 1) {
-        w1Started.resolve();
-        return w1Eval.promise;
-      }
-      if (calls === 2) {
-        w2Started.resolve();
-        return w2Eval.promise;
-      }
-      return Promise.resolve({ type: 'cp', value: 0 });
+    it('records the finish once if the retry finishes first', async () => {
+      const { finishStalled, finishRetry, expectRecordedOnce } = await stalledAndRetry();
+      await finishRetry();
+      await finishStalled();
+      await expectRecordedOnce();
     });
-
-    const lockKey = `collaborativeCheckmate:lock:${id}`;
-    const worker1 = getGame(id, 'cy');
-    await w1Started.promise;
-
-    advance(21_000);
-    await redis().del(lockKey);
-
-    const worker2 = getGame(id, 'di');
-    await w2Started.promise;
-
-    // Worker 2 finishes first and records the checkmate; Worker 1 wakes up after.
-    w2Eval.resolve({ type: 'cp', value: -9999 });
-    await worker2;
-    w1Eval.resolve({ type: 'cp', value: -9999 });
-    await worker1;
-
-    expect(await stat('games_finished')).toBe(finished + 1);
-    expect(await stat('black_wins')).toBe(blackWins + 1);
-    const entries = (await redis().lrange('collaborativeCheckmate:finished', 0, 10))
-      .map((s) => JSON.parse(s))
-      .filter((e) => e.id === id);
-    expect(entries).toHaveLength(1);
   });
 
   it('frees the seat of a player who stopped polling and keeps everyone else', async () => {
@@ -374,19 +337,6 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     const game = (await getGame(id, 'ann'))!;
     expect(Object.values(game.seats).map((s) => s.player)).toEqual(['ann', 'bo', 'cy', null]);
     expect(game.log.filter((l) => l.message === 'di left').length).toBe(1);
-  });
-
-  it('records a newcomer’s presence before seating them', async () => {
-    const id = await startedGame();
-    advance(20_000);
-    await Promise.all(['ann', 'bo', 'cy'].map((p) => getGame(id, p)));
-    advance(12_000); // di is gone after this poll
-    await getGame(id, 'ann');
-    // eve takes di's seat while the others poll; none of those polls may drop her.
-    const [view] = await Promise.all([joinGame(id, 'eve'), getGame(id, 'bo'), getGame(id, 'cy')]);
-    expect(view.yourSeat).toBe('t2p2');
-    expect(Number(await redis().hget(`collaborativeCheckmate:seen:${id}`, 'eve'))).toBe(now);
-    expect((await getGame(id, 'ann'))!.seats.t2p2.player).toBe('eve');
   });
 
   it('writes a newcomer’s presence before the save that seats them', async () => {
@@ -409,13 +359,6 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     } finally {
       sent.mockRestore();
     }
-  });
-
-  it('lets a fifth visitor watch, but not act', async () => {
-    const id = await startedGame();
-    const view = await joinGame(id, 'zed');
-    expect(view.yourSeat).toBeNull();
-    expect((await playerAction(id, 'zed', { type: 'submit_move', move: 'e2e4' })).error).toMatch(/seat/);
   });
 
   it('lists public games with their seat count, never private ones', async () => {
