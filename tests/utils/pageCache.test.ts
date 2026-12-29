@@ -44,6 +44,7 @@ describe('cached pages', () => {
       'projects.tsx',
       'set.tsx',
       'theRiddler.tsx',
+      'vampireSurvivorsRl.tsx',
       'writing.tsx',
     ]);
   });

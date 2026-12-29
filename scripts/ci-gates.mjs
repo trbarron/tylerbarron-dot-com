@@ -43,7 +43,7 @@ const UNREACHABLE = [
   /^app\/components\/(PokemonCup|RunescapeRascals)\//,
   /^app\/contracts\/(camelUpCup|catTracker|mediaProfile|pizzaRating|pokemonCup|runescapeRascals|vampireSurvivors)\.ts$/,
   /^app\/(utils|routes\/api)\/(camelUpCup|mediaProfile|pokemonCup|runescapeRascals|vampireSurvivors)\//,
-  /^app\/routes\/(camelUpCup|pokemonCup|runescapeRascals|vampireSurvivors|pizzaRating)\./,
+  /^app\/routes\/(camelUpCup|pokemonCup|runescapeRascals|vampireSurvivors|vampireSurvivorsRl|pizzaRating)\./,
   /^app\/styles\/pokemon-cup\.css$/,
   /^\.github\/workflows\/(nightly|weekly)\.yml$/,
   // Tooling config the dev server never reads.
