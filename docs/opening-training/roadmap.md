@@ -1,6 +1,6 @@
 # Opening training · 2027 roadmap
 
-**December 2026.** The first releases of the first three deliverables below are built; repertoire analytics is not. Each spec's **Status** line says what is left. [Opening Blitz](../opening-blitz.md) describes the drill as built.
+**December 2026.** The first releases of the first three deliverables below were built; repertoire analytics was not. Recognition was removed the same month because it went unused. Each spec's **Status** line says what is left. [Opening Blitz](../opening-blitz.md) describes the drill as built.
 
 ## What should improve?
 
@@ -17,7 +17,7 @@ Use this example throughout development. Can the player recall the recapture aft
 | Order | Deliverable | Player action | Evidence to collect |
 |---|---|---|---|
 | 1 | [Opening Blitz study and review](study.md) | Start on move five, study a mistake, come back when due | First unassisted answer after a delay |
-| 2 | [Recognition in Opening Blitz](recognition.md) | Compare similar positions and name the decisive difference | Opportunities taken and unsound sacrifices avoided |
+| 2 | Recognition in Opening Blitz (removed) | Compare similar positions and name the decisive difference | Opportunities taken and unsound sacrifices avoided |
 | 3 | [Beyond the Book](beyond-the-book.md) | Play five more moves against Maia | Where the player lost an advantage or missed a defense |
 | 4 | [Repertoire analytics](analytics.md) | Compare practice with real games and choose the next lesson | Repeated gaps, clock use and quality after leaving theory |
 

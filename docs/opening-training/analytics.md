@@ -1,6 +1,6 @@
 # Repertoire analytics · From games to the next lesson
 
-[Roadmap](roadmap.md) · [Study](study.md) · [Recognition](recognition.md) · [Beyond the Book](beyond-the-book.md)
+[Roadmap](roadmap.md) · [Study](study.md) · [Beyond the Book](beyond-the-book.md)
 
 **First release.** Open **Game review** from Opening Blitz Progress. Choose one saved repertoire, your player name and a date range. Import a game PGN with optional clocks. Show where games first diverged, how often, and which position to practice next. This first pass needs neither engine. Add direct Lichess import, engine analysis and recommendations in subsequent releases.
 
@@ -9,7 +9,7 @@
 - A sample summary with included and excluded games, date range, side, time control, source book and revision.
 - A distribution of the last covered player decision, split by who left the repertoire first. Show the counts behind each percentage.
 - A table of recurring positions with the actual move, prescribed choices, games reaching the board, first departures, time used when available and a link to replay. Select a row to see the board and original move order.
-- A separate practice panel for delayed recall, recognition and continuation sessions. Include manual enjoyment and plan notes when available.
+- A separate practice panel for delayed recall and continuation sessions. Include manual enjoyment and plan notes when available.
 - Up to two suggested changes per review. Each shows the evidence, an example game, the alternative plan and an action such as **Study position**, **Play continuation** or **Export branch**.
 
 ## Count each game consistently
@@ -38,7 +38,7 @@ Separate player losses from opponent mistakes with per-move analysis. When compa
 
 ## How to choose a recommendation
 
-1. A known board with poor recall belongs in Study. A correct answer followed by the wrong idea belongs in Recognition. A good opening followed by a costly move belongs in Beyond the Book.
+1. A known board with poor recall belongs in Study. A good opening followed by a costly move belongs in Beyond the Book.
 2. For an uncovered reply, search the full repertoire by position first. If covered, suggest that lesson or a short-book addition. If already known via transposition, reuse the response.
 3. Consider a new line after two independent games or one verified forcing miss. Prioritize repeated costly decisions, then clock cost and whether a cue recurs elsewhere. Use Maia probability as a tie-breaker. Show observed counts and model estimates separately.
 4. Before export, replay the line, test a sensible refusal, compare the proposed move and a quieter candidate with the same Stockfish settings, and check for conflicts across transpositions. Flag an evaluation below −0.80 pawns for the player or a drop of at least half a pawn for manual review. These are review thresholds, not guarantees. Require explicit acceptance and export a separate PGN. Never overwrite the existing book.

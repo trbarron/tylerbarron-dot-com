@@ -23,6 +23,8 @@ describe('reply settings', () => {
   const prefs = (config: object) => parsePrefs(JSON.stringify({ config })).config;
   it('defaults to Lichess, including previously enabled Elo weighting', () => {
     expect(parsePrefs(null).config).toEqual(DEFAULT_CONFIG);
+    // A mode removed in December 2026, still saved in some browsers.
+    expect(prefs({ mode: 'recognition' }).mode).toBe('timed');
     expect(DEFAULT_CONFIG.replyMode).toBe('lichess');
     expect(prefs({ maiaWeighting: true, elo: 1800 })).toMatchObject({ replyMode: 'lichess', elo: 1800 });
     expect(prefs({ maiaWeighting: false }).replyMode).toBe('adaptive');

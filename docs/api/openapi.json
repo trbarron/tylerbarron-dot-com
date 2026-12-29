@@ -6214,7 +6214,8 @@
                       "book",
                       "offBook",
                       "recognition"
-                    ]
+                    ],
+                    "description": "`recognition` is only in logs from before that mode was removed."
                   },
                   "outcome": {
                     "type": "string",

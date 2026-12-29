@@ -1,6 +1,6 @@
 # Beyond the Book · Continuation game
 
-[Roadmap](roadmap.md) · [Recognition](recognition.md) · [Analytics](analytics.md)
+[Roadmap](roadmap.md) · [Analytics](analytics.md)
 
 **Status.** The first playable version is built at `/beyond-the-book`: both launch fixtures, Transition from the end of any saved repertoire line, Retry position, Play another defense, PGN export and the last 50 games in `localStorage`. Not yet: deep links from Opening Blitz review or saved practice positions, **Offer ten moves later**, a smoke test with the real engines, the later scenarios, and a separate log of assisted replays (a game records only whether it was a retry).
 

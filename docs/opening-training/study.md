@@ -1,6 +1,6 @@
 # Opening Blitz · Study and scheduled review
 
-[Roadmap](roadmap.md) · [Next feature](recognition.md)
+[Roadmap](roadmap.md)
 
 **Status.** Releases 1A and 1B are built (`docs/opening-blitz.md`, *Study and due reviews*).
 

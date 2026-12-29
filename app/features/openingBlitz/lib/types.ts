@@ -49,7 +49,7 @@ export interface Repertoire {
 export type InputMode = 'board' | 'type';
 
 export interface DrillConfig {
-  mode: 'timed' | 'study' | 'recognition';
+  mode: 'timed' | 'study';
   inputMode: InputMode;
   /** Opening branches to drill (Branch ids); null drills everything. */
   branches: string[] | null;
@@ -100,9 +100,8 @@ export interface AnswerLog {
   key: PositionKey;
   /** The moves to it, in SAN from the starting position. */
   moves: string[];
+  /** 'recognition': only in logs from before that mode was removed in December 2026. */
   kind: 'book' | 'offBook' | 'recognition';
-  /** Never changes stats or the review schedule. */
-  recognition?: import('./recognition').RoundResult;
   /** 'unchecked': an off-book reply Stockfish couldn't grade. */
   outcome: 'right' | 'wrong' | 'time' | 'unchecked';
   /** What was played: a move in SAN, "Time" or "Out of book". */
@@ -118,7 +117,7 @@ export interface AnswerLog {
 
 export interface RunLog {
   bookSnapshot?: Pick<Repertoire, 'name' | 'side' | 'revision'>;
-  study?: 'line' | 'due' | 'recognition';
+  study?: 'line' | 'due';
   id: string;
   repertoireId: string;
   startedAt: number;
