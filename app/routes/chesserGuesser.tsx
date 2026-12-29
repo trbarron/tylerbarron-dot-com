@@ -319,7 +319,7 @@ export default function ChesserGuesserUnlimited() {
         setHeldPuzzle(null);
         setShowLeaderboardModal(true);
       } else {
-        // Stay past the server's 2 s submission cooldown so the next guess isn't rate-limited.
+        // Leave the answer up for a moment before the next puzzle.
         setTimeout(() => {
           setHeldPuzzle(null);
           setSliderValue(0);

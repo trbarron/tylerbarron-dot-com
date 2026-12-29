@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   zadd: vi.fn(),
   expire: vi.fn(),
   joinGame: vi.fn(),
-  cooldown: vi.fn(),
 }));
 vi.mock('~/utils/redis.server', () => ({
   getRedisClient: () => ({
@@ -22,7 +21,6 @@ vi.mock('~/utils/redis.server', () => ({
   }),
 }));
 vi.mock('~/utils/collaborativeCheckmate/game.server', () => ({ joinGame: mocks.joinGame }));
-vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({ rateLimitMiddleware: mocks.cooldown }));
 
 import { action as blunderSubmit } from '~/routes/api/blunderWatch/submit';
 import { action as chesserSubmit } from '~/routes/api/chesserGuesser/submit';
@@ -43,7 +41,6 @@ beforeEach(() => {
   vi.setSystemTime(new Date(Date.UTC(2024, 0, 15, 12)));
   mocks.get.mockResolvedValue(null);
   mocks.joinGame.mockResolvedValue(publicGame());
-  mocks.cooldown.mockResolvedValue(null);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -58,7 +55,6 @@ describe('per-address writer limits', () => {
     }
     mocks.get.mockClear();
     mocks.joinGame.mockClear();
-    mocks.cooldown.mockClear();
     const response = await action(post({ ...body, username: 'another', playerId: 'another' }));
     expect(response.status).toBe(429);
     expect(response.headers.get('Retry-After')).toBe('3600');
@@ -67,7 +63,6 @@ describe('per-address writer limits', () => {
     expect(mocks.setex).not.toHaveBeenCalled();
     expect(mocks.zadd).not.toHaveBeenCalled();
     expect(mocks.joinGame).not.toHaveBeenCalled();
-    expect(mocks.cooldown).not.toHaveBeenCalled();
     expect((await action(post({ ...body, username: 'another', playerId: 'another' }, '203.0.113.8'))).status).toBe(
       status,
     );
@@ -84,7 +79,6 @@ describe.each([
       expect((await action(post({ ...body, date }))).status).toBe(400);
       expect(mocks.counts.size).toBe(0);
       expect(mocks.get).not.toHaveBeenCalled();
-      expect(mocks.cooldown).not.toHaveBeenCalled();
     },
   );
 

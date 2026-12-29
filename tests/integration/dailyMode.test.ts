@@ -27,10 +27,6 @@ vi.mock('~/utils/rateLimit.server', () => ({
   checkRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfter: 0 }),
 }));
 
-vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({
-  rateLimitMiddleware: vi.fn().mockResolvedValue(null),
-}));
-
 describe('Daily Mode Integration Tests', () => {
   const testDate = '2024-01-15';
   const testUsername = 'integrationtest';
