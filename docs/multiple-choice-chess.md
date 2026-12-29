@@ -72,6 +72,7 @@ All game state lives in a single hash per game, with a 24-hour TTL to clean up a
 ```
 multipleChoiceChess:game:{gameId}   Hash, 24 h: position, turn, both player ids, scores, moves and rank
                                     counts per side, status, result, last move with its rank and choices,
+                                    positions since the last capture or pawn move (for repetition),
                                     white_last_seen / black_last_seen, created_at, last_updated
 multipleChoiceChess:available       Sorted set of waiting game ids, by created_at
 ```
@@ -164,7 +165,7 @@ Loop:
     - The move and its rank appear in the history
     - Run engine for own turn
 
-Until: checkmate / stalemate / resignation → status set to "complete"
+Until: checkmate / draw / resignation → status set to "complete"
 ```
 
 ---

@@ -46,6 +46,7 @@ const active: GameState = {
   last_move: '',
   last_move_rank: 0,
   last_move_choices: '[]',
+  positions: [],
   created_at: now,
   last_updated: now,
   white_last_seen: now,
