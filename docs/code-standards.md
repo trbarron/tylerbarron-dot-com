@@ -217,7 +217,8 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 9. **Spinner / Loading** - The only loading animation (see `DESIGN.md`)
 10. **Leaderboard / DailyLeaderboard** - Ranked players, and a day's standings fetched and refreshed
 11. **UsernameField / UsernameDialog** - With `useUsername()`, one username for every game
-12. **Page layout primitives** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
+12. **Segmented / RatingField / CopyButton** - A row of options, Maia's rating slider, and a copy button with feedback
+13. **Page layout primitives** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
 
 **Usage Pattern**:
 ```typescript
@@ -444,5 +445,5 @@ function process(data: unknown) {
 
 ## Shared Primitives
 
-- `app/components/Button.tsx`, `Dialog.tsx`, `Lightbox.tsx`, `ArticlePhoto.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`, `Board.tsx`, `Spinner.tsx`, `Leaderboard.tsx`, `UsernameField.tsx`
+- `app/components/Button.tsx`, `Dialog.tsx`, `Lightbox.tsx`, `ArticlePhoto.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`, `Board.tsx`, `Spinner.tsx`, `Leaderboard.tsx`, `UsernameField.tsx`, `Segmented.tsx`, `RatingField.tsx`, `CopyButton.tsx`
 - `.article` / `.subarticle` and `.prose` rules in `app/styles/index.css`

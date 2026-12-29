@@ -1,14 +1,15 @@
 import { useId, useState } from 'react';
 import Button from '~/components/Button';
-import { TextField } from '~/components/Field';
+import { LABEL, TextField } from '~/components/Field';
 import Panel from '~/components/Panel';
-import Segmented from '~/features/openingBlitz/components/Segmented';
+import RatingField from '~/components/RatingField';
+import Segmented from '~/components/Segmented';
 import { useBookRepertoires } from '~/hooks/useBookRepertoires';
 import { useStoredValue } from '~/hooks/useStoredValue';
 import { GAMES_KEY, MOVES, SCENARIOS, parseGames, resultText, type Scenario } from '~/utils/beyondTheBook/game';
 import { buildIndex, pathTo } from '~/features/openingBlitz/lib/scheduler';
 import { lineEnd } from '~/utils/beyondTheBook/game';
-import { ELO_MAX, ELO_MIN, type Repertoire } from '~/features/openingBlitz/lib/types';
+import type { Repertoire } from '~/features/openingBlitz/lib/types';
 
 export interface StartOptions {
   scenario: Scenario;
@@ -16,8 +17,6 @@ export interface StartOptions {
   plan: string;
   scripted: boolean;
 }
-
-const LABEL = 'font-neo mb-1 block text-xs font-bold tracking-wide uppercase';
 
 function randomLineEnd(rep: Repertoire): Scenario | null {
   const index = buildIndex(rep, null);
@@ -40,7 +39,6 @@ export default function GameSetup({ onStart }: { onStart: (o: StartOptions) => v
   const [elo, setElo] = useState(1500);
   const [plan, setPlan] = useState('');
   const [scripted, setScripted] = useState(true);
-  const eloId = useId();
   const name = useId();
   const scenario = SCENARIOS.find((s) => s.id === choice);
   const rep = reps?.find((r) => `rep:${r.id}` === choice);
@@ -98,21 +96,7 @@ export default function GameSetup({ onStart }: { onStart: (o: StartOptions) => v
             </div>
           )}
 
-          <div>
-            <label htmlFor={eloId} className={LABEL}>
-              Maia rating · <span className="font-mono">{elo}</span>
-            </label>
-            <input
-              id={eloId}
-              type="range"
-              className="w-full"
-              min={ELO_MIN}
-              max={ELO_MAX}
-              step={100}
-              value={elo}
-              onChange={(e) => setElo(Number(e.target.value))}
-            />
-          </div>
+          <RatingField value={elo} onChange={setElo} />
 
           <TextField
             label="Plan (optional)"

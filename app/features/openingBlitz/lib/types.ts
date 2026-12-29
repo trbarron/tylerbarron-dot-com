@@ -73,8 +73,6 @@ export const STRIKES = 3;
 export const MULTIPLIER_EVERY = 5;
 export const MAX_MULTIPLIER = 5;
 
-export const ELO_MIN = 600;
-export const ELO_MAX = 2600;
 export const OPPONENT_ANIMATION_MS = 180;
 export const RESET_ANIMATION_MS = 400;
 

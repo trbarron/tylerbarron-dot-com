@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Button from '~/components/Button';
 import { TextAreaField, TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
-import { useCopy } from '~/hooks/useCopy';
+import CopyButton from '~/components/CopyButton';
 import { getImageUrl } from '~/utils/cdn';
 import { RULES } from '~/utils/pokemonCup/rules';
 import { errorMessage, request } from '~/utils/request';
@@ -99,7 +99,6 @@ function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
 export default function EnterCard({ open, onSubmitted }: EnterCardProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [entered, setEntered] = useState<Entered | null>(null);
-  const { state: copyState, copy } = useCopy();
 
   return (
     <section className="border-4 border-black bg-white">
@@ -173,9 +172,9 @@ export default function EnterCard({ open, onSubmitted }: EnterCardProps) {
             tone="info"
             title={`${entered.botName} is ${entered.replaced ? 'replaced' : 'entered'}.`}
             action={
-              <Button size="sm" onClick={() => void copy(entered.code)}>
-                {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy code'}
-              </Button>
+              <CopyButton size="sm" text={entered.code}>
+                Copy code
+              </CopyButton>
             }
             className="mt-4"
           >

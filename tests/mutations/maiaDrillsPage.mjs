@@ -15,9 +15,9 @@ export default {
     {
       name: 'both-sources-selected',
       promise: 'one game source is selected at a time',
-      file: 'app/components/MaiaDrills/BuildForm.tsx',
-      from: 'aria-selected={source === s}',
-      to: 'aria-selected',
+      file: 'app/components/Segmented.tsx',
+      from: "aria-selected={kind === 'tabs' ? selected : undefined}",
+      to: "aria-selected={kind === 'tabs' ? true : undefined}",
     },
     {
       name: 'right-answers-not-attempts',

@@ -111,8 +111,16 @@ function affected(file) {
     /^app\/features\/openingBlitz\/components\/Promotions\.tsx$/.test(file)
   )
     return ['beyond-the-book', 'opening-blitz'];
-  if (file === 'app/features/openingBlitz/components/Segmented.tsx')
-    return ['beyond-the-book', 'collaborative-checkmate', 'opening-blitz', 'pokemon-fight'];
+  if (file === 'app/components/Segmented.tsx')
+    return [
+      'beyond-the-book',
+      'chesser-guesser',
+      'collaborative-checkmate',
+      'maia-drills',
+      'opening-blitz',
+      'pokemon-fight',
+    ];
+  if (file === 'app/components/RatingField.tsx') return ['beyond-the-book', 'collaborative-checkmate', 'opening-blitz'];
   if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
   if (file === 'app/hooks/useCollaborativeCheckmate.ts') return ['collaborative-checkmate'];
   if (file === 'app/hooks/useMultipleChoiceChessGame.ts') return ['multiple-choice-chess'];

@@ -38,8 +38,8 @@ function ui(page) {
   return {
     stat,
     result,
-    endless: page.getByRole('button', { name: 'Endless', exact: true }),
-    ranked: page.getByRole('button', { name: 'Ranked', exact: true }),
+    endless: page.getByRole('tab', { name: 'Endless', exact: true }),
+    ranked: page.getByRole('tab', { name: 'Ranked', exact: true }),
     slider: page.getByRole('slider'),
     submit: page.getByRole('button', { name: /^(Submit|Loading|Daily complete)/ }),
     // The board is drawn from the side to move. Chessground marks that on its

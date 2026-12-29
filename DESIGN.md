@@ -71,9 +71,10 @@ All buttons: sharp corners, Inter 700, uppercase, `letter-spacing: 0.05em`, colo
 
 - **Disabled:** `#E5E5E5` background, `#404040` text, `#D4D4D4` border; no hover or press change.
 - **Tap targets:** nothing under 44px tall.
+- **Copying:** `<CopyButton text={link}>Copy link</CopyButton>` reads "Copied" for two seconds, or "Copy failed".
 - **Not buttons, so not `<Button>`:** controls that happen to be clickable but have their own shape. They follow the same rules (black/white, sharp, invert on hover/press, 44px tap target).
   - Game pieces and list rows: Multiple Choice Chess's move tiles and history chips, a lobby's open-game rows, lightbox thumbnails.
-  - Segmented controls, where the selected option is filled black: Chesser Guesser's Endless/Ranked, Marginal Maia Mentor's Lichess/Chess.com.
+  - `<Segmented>` (`app/components/Segmented.tsx`): two or three options in a row, the selected one filled black. `kind="tabs"` when it switches what's below (Chesser Guesser's Endless/Ranked), otherwise a setting.
   - A game's own input, with states a form button doesn't have: Blunder Watch's flag button (feedback flashes, timer bar).
 
 ### Dialogs
