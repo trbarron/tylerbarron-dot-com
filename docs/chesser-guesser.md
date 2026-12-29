@@ -13,7 +13,7 @@ Evals display with two decimals through the shared `formatEval` (`app/utils/ches
 
 Not from this site: both modes fetch a random `{ fen, eval }` from a separate API Gateway endpoint, `https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser` (its own Lambda, deployed outside this repo). Endless calls it from the route loader on every page load. Ranked calls it four times the first time a date is requested, then caches the set in Redis so everyone gets the same four.
 
-**Known issue:** if that endpoint fails three times for a puzzle, the puzzle falls back to the starting position with eval 0, and for Ranked that fallback is cached with the rest of the day's set, so the whole day can be stuck with it. A failed fetch should fail the request instead of caching a placeholder.
+Each of Ranked's four puzzles gets three tries. If one still fails, the request answers 500 and nothing is cached, so the next request tries again; the page says **Couldn’t load today’s puzzles.** with **Retry**. If two requests fetch a new day at once, the first set stored wins and both get it. Endless falls back to the starting position with eval 0.
 
 ## API
 

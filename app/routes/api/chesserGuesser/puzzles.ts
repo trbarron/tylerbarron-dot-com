@@ -10,29 +10,20 @@ import { fetchPosition } from '~/utils/chesserGuesser/puzzleSource.server';
 const REDIS_KEY_PREFIX = 'chesserGuesser:dailyPuzzles:';
 const TTL_7_DAYS = 7 * 24 * 60 * 60;
 
-async function fetchSinglePuzzle(index: number): Promise<ChessPuzzle> {
-  let retries = 3;
-  while (retries > 0) {
-    try {
-      return await fetchPosition(AbortSignal.timeout(10000));
-    } catch (error) {
-      retries--;
-      console.error(`Error fetching puzzle ${index} (${3 - retries}/3):`, error);
+const TRIES = 3;
 
-      if (retries === 0) {
-        console.error(`Failed to fetch puzzle ${index} after 3 retries, using fallback`);
-        return {
-          fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-          eval: 0,
-        };
-      }
-      // Wait a bit before retrying
+/** Throws after the last try: a placeholder would be scored, and kept as the day's puzzle. */
+async function fetchSinglePuzzle(index: number): Promise<ChessPuzzle> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // Three of these and their waits fit in the Lambda's 30 s.
+      return await fetchPosition(AbortSignal.timeout(8000));
+    } catch (error) {
+      console.error(`Error fetching puzzle ${index} (${attempt}/${TRIES}):`, error);
+      if (attempt === TRIES) throw error;
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
   }
-
-  // Unreachable, but satisfies TypeScript
-  return { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', eval: 0 };
 }
 
 async function fetchDailyPuzzles(): Promise<ChessPuzzle[]> {
@@ -48,15 +39,17 @@ async function getDailyPuzzles(dateString: string): Promise<DailyPuzzleSet> {
   try {
     const redis = getRedisClient();
     const redisKey = `${REDIS_KEY_PREFIX}${dateString}`;
-
-    // Check if puzzles are cached in Redis
-    const cached = await redis.get(redisKey);
-    if (cached) {
+    const readCached = async () => {
+      const cached = await redis.get(redisKey);
+      if (!cached) return null;
       // A set that doesn't fit is an error, not a reason to deal everyone new puzzles mid-day.
       const set = readStored(DailyPuzzleSet, cached, redisKey);
       if (!set) throw new Error(`${redisKey} doesn't fit its contract`);
       return set;
-    }
+    };
+
+    const cached = await readCached();
+    if (cached) return cached;
 
     const puzzles = await fetchDailyPuzzles();
 
@@ -66,9 +59,9 @@ async function getDailyPuzzles(dateString: string): Promise<DailyPuzzleSet> {
       seed: parseInt(dateString.replace(/-/g, ''), 10),
     };
 
-    await redis.setex(redisKey, TTL_7_DAYS, JSON.stringify(dailySet));
-
-    return dailySet;
+    // Guesses are scored against the stored set, so if another request stored one first, deal that.
+    const stored = await redis.set(redisKey, JSON.stringify(dailySet), 'EX', TTL_7_DAYS, 'NX');
+    return stored ? dailySet : ((await readCached()) ?? dailySet);
   } catch (error) {
     console.error('Error getting daily puzzles:', error);
     throw error;

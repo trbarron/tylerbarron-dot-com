@@ -320,11 +320,9 @@ describe('Daily Mode Integration Tests', () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')));
 
       const puzzlesResponse = await puzzlesLoader(createLoaderArgs(`/api/chesserGuesser/puzzles?date=${testDate}`));
-      // Should succeed with fallback puzzles instead of returning error
-      expect(puzzlesResponse.status).toBe(200);
-
-      const data = await puzzlesResponse.json();
-      expect(data.puzzles).toHaveLength(4);
+      // No stand-in puzzles: they would be scored.
+      expect(puzzlesResponse.status).toBe(500);
+      expect(mockRedis.set).not.toHaveBeenCalled();
 
       // Restore global fetch
       vi.unstubAllGlobals();

@@ -61,7 +61,7 @@ A day’s four puzzles. The first request for a day fetches them from the puzzle
 
 - **Rate limit:** 20 per minute per IP address (sliding window)
 - **Cache-Control:** `public, max-age=3600`
-- A puzzle the service fails to give after three tries is the start position, with eval 0.
+- If the service fails three times for a puzzle, the request fails and nothing is kept.
 
 **Query**
 
@@ -78,7 +78,7 @@ A day’s four puzzles. The first request for a day fetches them from the puzzle
 | 200 | The puzzles. | `CgDailyPuzzleSet` |
 | 400 | A bad date. | `ApiError` |
 | 429 | Over the rate limit. Header: `Retry-After`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`. | below |
-| 500 | Redis failed. | `ApiError` |
+| 500 | Redis or the puzzle service failed. | `ApiError` |
 
 `429`
 
