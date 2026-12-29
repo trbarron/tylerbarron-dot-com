@@ -1,7 +1,7 @@
 /** Model check of Collaborative Checkmate's rules. Covered by tests/mutations/collaborativeCheckmate.mjs (`npm run test:mutations`). */
 
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   act,
   applyMove,

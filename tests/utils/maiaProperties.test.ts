@@ -1,6 +1,6 @@
 /** Covered by tests/mutations/maia.mjs (`npm run test:mutations`). */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   MAIA_MOVE_VOCAB,

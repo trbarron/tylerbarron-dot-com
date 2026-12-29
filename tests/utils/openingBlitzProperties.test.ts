@@ -1,6 +1,6 @@
 /** Covered by tests/mutations/openingBlitzReviews.mjs (`npm run test:mutations`). */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildRepertoire, parsePgn } from '~/features/openingBlitz/lib/pgnTree';
 import { dueKeys, enroll, localDay, schedule, signature, type ReviewCard } from '~/features/openingBlitz/lib/reviews';

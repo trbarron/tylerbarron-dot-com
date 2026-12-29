@@ -1,6 +1,6 @@
 /** Covered by tests/mutations/features.mjs (`npm run test:mutations`). */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { PlaceRow } from '~/contracts/pizzaRating';
 import { ALLOWED_IMPORTS, MAX_BOT_FILE_BYTES, validateBotCode } from '~/utils/camelUpCup/validation.server';
