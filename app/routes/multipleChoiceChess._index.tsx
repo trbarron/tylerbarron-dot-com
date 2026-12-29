@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
 import Button from '~/components/Button';
-import { usePolling } from '~/hooks/usePolling';
+import { useOpenGames } from '~/hooks/useOpenGames';
+import type { AvailableGame } from '~/contracts/multipleChoiceChess';
 import { buildMeta } from '~/utils/seo';
-import Panel from '~/components/Panel';
 import Notice from '~/components/Notice';
-import Spinner from '~/components/Spinner';
+import OpenGames from '~/components/OpenGames';
 
 export function meta() {
   return buildMeta({
@@ -15,11 +15,6 @@ export function meta() {
     description: 'Chess where every turn is a multiple-choice question — pick the best of a few candidate moves.',
     path: '/multiple-choice-chess',
   });
-}
-
-interface AvailableGame {
-  game_id: string;
-  created_at: number;
 }
 
 /**
@@ -40,25 +35,9 @@ function useJoinFromLink(join: (code: string) => void) {
 
 export default function MultipleChoiceChessLobby() {
   const navigate = useNavigate();
-  const [availableGames, setAvailableGames] = useState<AvailableGame[]>([]);
-  /** When the list was fetched: ages are shown as of then, and update with each poll. */
-  const [fetchedAt, setFetchedAt] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
+  const { games, fetchedAt, failed } = useOpenGames<AvailableGame>('/api/multipleChoiceChess/available');
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  usePolling(async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch('/api/multipleChoiceChess/available');
-      if (res.ok) {
-        setAvailableGames((await res.json()).games ?? []);
-        setFetchedAt(Date.now());
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, 5000);
 
   const createGame = async () => {
     setIsJoining(true);
@@ -101,12 +80,6 @@ export default function MultipleChoiceChessLobby() {
   );
 
   useJoinFromLink((code) => void joinByCode(code));
-
-  const formatTimeSince = (ts: number) => {
-    const diff = Math.max(0, Math.floor((fetchedAt - ts) / 1000));
-    if (diff < 60) return `${diff}s ago`;
-    return `${Math.floor(diff / 60)}m ago`;
-  };
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col">
@@ -161,43 +134,13 @@ export default function MultipleChoiceChessLobby() {
           </div>
         </div>
 
-        {/* Available games */}
-        <Panel
-          title="Open Games"
-          className="w-full max-w-xl"
-          aside={
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500">{availableGames.length} waiting</span>
-              {isLoading && <Spinner className="size-4" />}
-            </div>
-          }
-        >
-          <div className="p-4">
-            {availableGames.length === 0 && (
-              <p className="font-neo py-8 text-center text-sm text-gray-500">No open games yet</p>
-            )}
-
-            <div className="space-y-2">
-              {availableGames.map((game) => (
-                <button
-                  type="button"
-                  key={game.game_id}
-                  onClick={() => joinByCode(game.game_id)}
-                  disabled={isJoining}
-                  className="group flex w-full items-center justify-between border-2 border-black p-3 text-left hover:bg-black hover:text-white disabled:opacity-50"
-                >
-                  <div className="font-neo">
-                    <span className="font-bold tracking-wide uppercase">{game.game_id}</span>
-                    <span className="ml-2 text-sm text-gray-500 group-hover:text-white/60">
-                      {formatTimeSince(game.created_at)}
-                    </span>
-                  </div>
-                  <span className="font-neo text-sm font-extrabold tracking-wide uppercase">Join →</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </Panel>
+        <OpenGames
+          games={games?.map((game) => ({ id: game.game_id, openedAt: game.created_at }))}
+          fetchedAt={fetchedAt}
+          failed={failed}
+          disabled={isJoining}
+          onJoin={(id) => void joinByCode(id)}
+        />
       </main>
       <Footer />
     </div>

@@ -11,6 +11,8 @@ const LABEL = 'font-neo mb-1 block text-xs font-bold tracking-wide text-black up
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {
   label: ReactNode;
   hint?: ReactNode;
+  /** Shown in place of the hint. */
+  error?: ReactNode;
   /** Classes for the wrapper (grid spans, margins), not the input. */
   className?: string;
 }
@@ -22,7 +24,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  * @example
  * <TextField label="Username" value={name} onChange={(e) => setName(e.target.value)} />
  */
-export function TextField({ label, hint, className = '', id, ...input }: TextFieldProps) {
+export function TextField({ label, hint, error, className = '', id, ...input }: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   return (
@@ -30,8 +32,12 @@ export function TextField({ label, hint, className = '', id, ...input }: TextFie
       <label htmlFor={inputId} className={LABEL}>
         {label}
       </label>
-      <input id={inputId} className="w-full" {...input} />
-      {hint && <span className="font-neo mt-1 block text-xs text-gray-600">{hint}</span>}
+      <input id={inputId} className="w-full" aria-invalid={!!error} {...input} />
+      {(error || hint) && (
+        <span className="font-neo mt-1 block text-xs text-gray-600">
+          {error ? <strong role="alert">{error}</strong> : hint}
+        </span>
+      )}
     </div>
   );
 }

@@ -91,7 +91,11 @@ function affected(file) {
       'opening-blitz',
     ];
   if (file === cupPool || file === 'app/styles/pokemon-fight.css') return ['pokemon-fight'];
-  if (file.startsWith('app/utils/multiplayer/')) return ['collaborative-checkmate', 'multiple-choice-chess'];
+  if (
+    file.startsWith('app/utils/multiplayer/') ||
+    ['app/components/OpenGames.tsx', 'app/hooks/useOpenGames.ts', 'app/utils/timeAgo.ts'].includes(file)
+  )
+    return ['collaborative-checkmate', 'multiple-choice-chess'];
   // Beyond the Book reads Opening Blitz's repertoires and reuses its move pickers.
   if (
     file === practiceTest ||

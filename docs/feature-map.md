@@ -78,7 +78,7 @@ Guess the engine eval of a position. Journeys: `npm run verify -- --journey ches
 
 ## /collaborative-checkmate
 
-Lobby: **Username** (remembered, and shared with the other games), **Game Code**, **Private game**, create or join, **Available Games**. Journeys: `npm run verify -- --journey collaborative-checkmate`. Data: Redis; lists open games by polling.
+Lobby: **Username** (remembered, and shared with the other games), **Game Code**, **Private game**, create or join, **Open Games**. Journeys: `npm run verify -- --journey collaborative-checkmate`. Data: Redis; lists open games by polling.
 
 ## /collaborative-checkmate/:gameId/:playerId
 
@@ -130,7 +130,7 @@ Super Smash Bros. Melee hardware and software mods, custom GameCube controllers.
 
 ## /multiple-choice-chess
 
-Lobby: create a game or **Join →** one of the **Open Games**. Journeys: `npm run verify -- --journey multiple-choice-chess`. Data: Redis; polls open games.
+Lobby: create a game or join one of the **Open Games**. Journeys: `npm run verify -- --journey multiple-choice-chess`. Data: Redis; polls open games.
 
 ## /multiple-choice-chess/:gameId/:playerId
 

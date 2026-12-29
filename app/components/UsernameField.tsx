@@ -6,7 +6,6 @@ interface UsernameFieldProps {
   value: string;
   onChange: (username: string) => void;
   hint?: ReactNode;
-  /** Shown in place of the hint. */
   error?: ReactNode;
   autoFocus?: boolean;
 }
@@ -23,8 +22,8 @@ export default function UsernameField({ value, onChange, hint, error, autoFocus 
       autoCapitalize="none"
       spellCheck={false}
       autoFocus={autoFocus}
-      aria-invalid={!!error}
-      hint={error ? <strong role="alert">{error}</strong> : hint}
+      hint={hint}
+      error={error}
     />
   );
 }

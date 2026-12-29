@@ -112,6 +112,8 @@ describe('journey selection', () => {
     ['app/utils/collaborativeCheckmate/game.server.ts', 'collaborative-checkmate'],
     ['app/hooks/useMultipleChoiceChessGame.ts', 'multiple-choice-chess'],
     ['app/utils/multiplayer/openGames.server.ts', 'collaborative-checkmate multiple-choice-chess'],
+    ['app/components/OpenGames.tsx', 'collaborative-checkmate multiple-choice-chess'],
+    ['app/hooks/useOpenGames.ts', 'collaborative-checkmate multiple-choice-chess'],
     ['app/routes/api/vampireSurvivors/scores.ts', ''],
     ['app/routes/bookClub.$pollId.tsx', 'book-club'],
     ['app/features/openingBlitz/components/DrillArena.tsx', 'opening-blitz'],

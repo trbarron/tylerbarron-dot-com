@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import Footer from '~/components/Footer';
 import { Navbar } from '~/components/Navbar';
-import { usePolling } from '~/hooks/usePolling';
+import { useOpenGames } from '~/hooks/useOpenGames';
 import { saveUsername, useUsername } from '~/hooks/useUsername';
 import { USERNAME_RE, USERNAME_RULE } from '~/utils/username';
+import type { LobbyGame } from '~/contracts/collaborativeCheckmate';
 import { GAME_ID_RE } from '~/utils/collaborativeCheckmate/types';
 import { buildMeta } from '~/utils/seo';
 import Button from '~/components/Button';
 import { Checkbox, TextField } from '~/components/Field';
-import Notice from '~/components/Notice';
-import Spinner from '~/components/Spinner';
+import OpenGames from '~/components/OpenGames';
 import UsernameField from '~/components/UsernameField';
 
 export function meta() {
@@ -21,55 +21,16 @@ export function meta() {
   });
 }
 
-interface Game {
-  game_id: string;
-  occupied_seats: number;
-  created_time: number;
-}
-
 export default function CollaborativeCheckmate() {
   const [gameCode, setGameCode] = useState('');
+  const [gameCodeError, setGameCodeError] = useState<string>();
   const savedUsername = useUsername();
   const [typedUsername, setTypedUsername] = useState<string>();
   const [usernameError, setUsernameError] = useState<string>();
   const username = (typedUsername ?? savedUsername).trim();
   const [isPrivate, setIsPrivate] = useState(false);
-  const [availableGames, setAvailableGames] = useState<Game[]>([]);
-  /** When the list was fetched: ages are shown as of then, and update with each poll. */
-  const [fetchedAt, setFetchedAt] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { games, fetchedAt, failed } = useOpenGames<LobbyGame>('/api/collaborativeCheckmate/available');
   const navigate = useNavigate();
-
-  usePolling(async () => {
-    try {
-      setIsLoading(true);
-      const response = await fetch('/api/collaborativeCheckmate/available');
-      if (!response.ok) throw new Error(`Server responded with ${response.status}`);
-      const data = await response.json();
-      setAvailableGames(data.games || []);
-      setFetchedAt(Date.now());
-      setError(null);
-    } catch (err) {
-      console.error('Failed to fetch available games:', err);
-      setError('Could not load available games. Try again later.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, 5000);
-
-  // Format the time difference
-  const formatTimeSince = (timestampMs: number) => {
-    const diffSeconds = Math.max(0, Math.floor((fetchedAt - timestampMs) / 1000));
-
-    if (diffSeconds < 60) {
-      return `${diffSeconds} seconds ago`;
-    } else if (diffSeconds < 3600) {
-      return `${Math.floor(diffSeconds / 60)} minutes ago`;
-    } else {
-      return `${Math.floor(diffSeconds / 3600)} hours ago`;
-    }
-  };
 
   const openGame = (gameId: string, state?: { isPrivate: boolean }) => {
     if (!USERNAME_RE.test(username)) {
@@ -85,7 +46,7 @@ export default function CollaborativeCheckmate() {
 
     const code = gameCode.trim().toLowerCase();
     if (!GAME_ID_RE.test(code)) {
-      setError('Use a game code of up to 32 letters, numbers, - or _.');
+      setGameCodeError('Use a game code of up to 32 letters, numbers, - or _.');
       return;
     }
     openGame(code, { isPrivate });
@@ -113,7 +74,11 @@ export default function CollaborativeCheckmate() {
               label="Game Code"
               id="gameCode"
               value={gameCode}
-              onChange={(e) => setGameCode(e.target.value)}
+              onChange={(e) => {
+                setGameCode(e.target.value);
+                setGameCodeError(undefined);
+              }}
+              error={gameCodeError}
               placeholder="Enter an existing code to join, or create a new one"
             />
 
@@ -125,49 +90,16 @@ export default function CollaborativeCheckmate() {
           </form>
         </div>
 
-        {/* Available Games Section */}
-        <div className="w-full max-w-xl border-4 border-black bg-white p-8">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-neo text-center text-xl font-bold text-black uppercase">Available Games</h2>
-            {isLoading && <Spinner className="size-4" />}
-          </div>
-
-          {error && <Notice className="mb-4">{error}</Notice>}
-
-          {availableGames.length === 0 && !isLoading && (
-            <div className="font-neo py-8 text-center text-gray-500">No open games yet</div>
-          )}
-
-          {availableGames.length > 0 && (
-            <div className="space-y-3">
-              {availableGames.map((game) => (
-                <div
-                  key={game.game_id}
-                  className="cursor-pointer border-2 border-black p-4 transition-colors hover:bg-gray-100"
-                  onClick={() => openGame(game.game_id)}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-neo font-medium text-black">Game: {game.game_id}</h3>
-                      <p className="font-neo text-sm text-gray-600">
-                        Players: {game.occupied_seats}/4 • Created: {formatTimeSince(game.created_time)}
-                      </p>
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openGame(game.game_id);
-                      }}
-                    >
-                      Join
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <OpenGames
+          games={games?.map((game) => ({
+            id: game.game_id,
+            openedAt: game.created_time,
+            detail: `${game.occupied_seats}/4 players`,
+          }))}
+          fetchedAt={fetchedAt}
+          failed={failed}
+          onJoin={openGame}
+        />
 
         {/* Game Description Section */}
         <div className="mt-8 w-full max-w-xl border-4 border-black bg-white p-8">
