@@ -11,8 +11,8 @@ import { insideMap, partyViewport, pathInView, type Point } from '~/utils/runesc
 describe('Pizza Rating towns.ts properties', () => {
   const states = ['CA', 'CO', 'CT', 'IL', 'MA', 'NY', 'TX', 'WA'] as const;
 
-  it('placeSlug() always produces clean URL slugs and strips accents', () => {
-    fc.assert(
+  it('placeSlug() always produces clean URL slugs and strips accents', async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 1, maxLength: 30 }).filter((s) => /[a-zA-Z0-9]/.test(s)),
         fc.constantFrom(...states),
@@ -26,7 +26,7 @@ describe('Pizza Rating towns.ts properties', () => {
     expect(placeSlug('San José', 'CA')).toBe(placeSlug('San Jose', 'CA'));
   });
 
-  it('searchPlaces() respects limit, avoids duplicates, and enforces comma-separated state filters', () => {
+  it('searchPlaces() respects limit, avoids duplicates, and enforces comma-separated state filters', async () => {
     const placeNameArb = fc.constantFrom(
       'Springfield',
       'New Haven',
@@ -42,7 +42,7 @@ describe('Pizza Rating towns.ts properties', () => {
       .array(fc.tuple(placeNameArb, fc.constantFrom(...states)), { minLength: 1, maxLength: 30 })
       .map((pairs): PlaceRow[] => pairs.map(([name, st], i) => [name, st, 40, -100, (i % 50) / 10, 5]));
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         placesArb,
         fc.constantFrom('spr', 'new', 'st louis', 'ventura', 'boulder', 'portland'),
@@ -79,8 +79,8 @@ describe('Pizza Rating towns.ts properties', () => {
     );
   });
 
-  it('percentile() stays in [0, 100] and is monotonic over [0, 5]', () => {
-    fc.assert(
+  it('percentile() stays in [0, 100] and is monotonic over [0, 5]', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 5, noNaN: true }), fc.double({ min: 0, max: 5, noNaN: true }), (a, b) => {
         const lo = Math.min(a, b);
         const hi = Math.max(a, b);
@@ -97,8 +97,8 @@ describe('Pizza Rating towns.ts properties', () => {
 // ── Chesser Guesser (daily.ts) ────────────────────────────────────
 
 describe('Chesser Guesser daily.ts properties', () => {
-  it('calculatePuzzleScore() is a symmetric distance metric', () => {
-    fc.assert(
+  it('calculatePuzzleScore() is a symmetric distance metric', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -5000, max: 5000 }), fc.integer({ min: -5000, max: 5000 }), (a, b) => {
         const d = calculatePuzzleScore(a, b);
         expect(d).toBeGreaterThanOrEqual(0);
@@ -127,8 +127,8 @@ describe('Camel Up Cup validateBotCode properties', () => {
     'vars',
   ];
 
-  it('never throws on arbitrary strings and rejects empty or oversized inputs', () => {
-    fc.assert(
+  it('never throws on arbitrary strings and rejects empty or oversized inputs', async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 100 }), (code) => {
         expect(Array.isArray(validateBotCode(code))).toBe(true);
       }),
@@ -139,8 +139,8 @@ describe('Camel Up Cup validateBotCode properties', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('accepts generated valid bots using subsets of ALLOWED_IMPORTS', () => {
-    fc.assert(
+  it('accepts generated valid bots using subsets of ALLOWED_IMPORTS', async () => {
+    await fc.assert(
       fc.property(
         fc.subarray(allowedList, { maxLength: 5 }),
         fc.stringMatching(/^[A-Z][a-zA-Z0-9]{1,15}$/),
@@ -153,9 +153,9 @@ describe('Camel Up Cup validateBotCode properties', () => {
     );
   });
 
-  it('uses the import list and size limit another cup passes', () => {
+  it('uses the import list and size limit another cup passes', async () => {
     const bot = (head: string) => `${head}\nclass Bot:\n    def move(self, p, g):\n        return None\n`;
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...bannedModules), fc.constantFrom(...allowedList), (theirs, ours) => {
         const imports = new Set([theirs]);
         expect(validateBotCode(bot(`import ${theirs}`), { imports })).toEqual([]);
@@ -167,8 +167,8 @@ describe('Camel Up Cup validateBotCode properties', () => {
     expect(validateBotCode(large, { maxBytes: MAX_BOT_FILE_BYTES * 2 })).toEqual([]);
   });
 
-  it('always rejects disallowed imports, banned calls, dunder attributes, and missing move() method', () => {
-    fc.assert(
+  it('always rejects disallowed imports, banned calls, dunder attributes, and missing move() method', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...bannedModules), fc.boolean(), (mod, useFrom) => {
         const imp = useFrom ? `from ${mod} import something` : `import ${mod}`;
         const code = `${imp}\nclass Bot:\n    def move(self, p, g):\n        return None\n`;
@@ -176,14 +176,14 @@ describe('Camel Up Cup validateBotCode properties', () => {
       }),
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...bannedCalls), (fn) => {
         const code = `class Bot:\n    def move(self, p, g):\n        return ${fn}("x")\n`;
         expect(validateBotCode(code).length).toBeGreaterThan(0);
       }),
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom('__globals__', '__class__', '__subclasses__', '__builtins__'), (attr) => {
         const code = `class Bot:\n    def move(self, p, g):\n        return p.${attr}\n`;
         expect(validateBotCode(code).length).toBeGreaterThan(0);
@@ -202,13 +202,13 @@ describe('Runescape Rascals mapViewport.ts properties', () => {
     z: fc.integer({ min: 100, max: 4000 }),
   });
 
-  it('partyViewport() frames every positive bot position and trail point in a 4:5 box of height >= 200', () => {
+  it('partyViewport() frames every positive bot position and trail point in a 4:5 box of height >= 200', async () => {
     const botArb = fc.record({
       pos: fc.option(pointArb, { nil: null }),
       trail: fc.array(pointArb, { maxLength: 8 }),
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(botArb, { minLength: 1, maxLength: 6 }), (bots) => {
         const bounds = partyViewport(bots);
         const width = bounds.x1 - bounds.x0;

@@ -74,8 +74,8 @@ const boardArb = fc.array(
 );
 
 describe('Maia-3 encoding properties', () => {
-  it('mirrorSquare and mirrorUci are involutions that preserve file and promotion piece', () => {
-    fc.assert(
+  it('mirrorSquare and mirrorUci are involutions that preserve file and promotion piece', async () => {
+    await fc.assert(
       fc.property(squareArb, (sq) => {
         const m = mirrorSquare(sq);
         expect(m[0]).toBe(sq[0]);
@@ -84,7 +84,7 @@ describe('Maia-3 encoding properties', () => {
       }),
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(modelUciArb, (uci) => {
         const m = mirrorUci(uci);
         expect(m.slice(4)).toBe(uci.slice(4));
@@ -93,8 +93,8 @@ describe('Maia-3 encoding properties', () => {
     );
   });
 
-  it('vocabIndex and vocabMove form a bijection over all 4,352 policy indices', () => {
-    fc.assert(
+  it('vocabIndex and vocabMove form a bijection over all 4,352 policy indices', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: MAIA_MOVE_VOCAB - 1 }), (idx) => {
         const uci = vocabMove(idx);
         expect(vocabIndex(uci)).toBe(idx);
@@ -102,7 +102,7 @@ describe('Maia-3 encoding properties', () => {
       { numRuns: 400 },
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(modelUciArb, (uci) => {
         const idx = vocabIndex(uci);
         expect(idx).toBeGreaterThanOrEqual(0);
@@ -113,8 +113,8 @@ describe('Maia-3 encoding properties', () => {
     );
   });
 
-  it('writeTokens writes exact one-hot piece counts and is invariant under color-flipping white↔black FENs', () => {
-    fc.assert(
+  it('writeTokens writes exact one-hot piece counts and is invariant under color-flipping white↔black FENs', async () => {
+    await fc.assert(
       fc.property(boardArb, fc.integer({ min: 0, max: 3 }), (cells, slot) => {
         const whitePlacement = boardToPlacement(cells);
         const blackPlacement = whitePlacement
@@ -163,10 +163,10 @@ describe('Maia-3 encoding properties', () => {
     );
   });
 
-  it('decodePolicy produces a sorted, shift-invariant probability distribution with white↔black symmetry', () => {
+  it('decodePolicy produces a sorted, shift-invariant probability distribution with white↔black symmetry', async () => {
     const uniqueMovesArb = fc.uniqueArray(normalUciArb, { minLength: 1, maxLength: 15 });
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         uniqueMovesArb,
         fc.array(fc.double({ min: -50, max: 50, noNaN: true }), { minLength: 15, maxLength: 15 }),
@@ -225,8 +225,8 @@ const SAMPLE_CARD: DrillCard = {
 };
 
 describe('Maia Drills drill.ts properties', () => {
-  it('initialQueue is a permutation of all indices with every due card before every completed card', () => {
-    fc.assert(
+  it('initialQueue is a permutation of all indices with every due card before every completed card', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 30 }),
         fc.array(fc.boolean(), { minLength: 30, maxLength: 30 }),
@@ -255,8 +255,8 @@ describe('Maia Drills drill.ts properties', () => {
     );
   });
 
-  it('advanceQueue pops one element at a time and calls refill only when the queue becomes empty', () => {
-    fc.assert(
+  it('advanceQueue pops one element at a time and calls refill only when the queue becomes empty', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 0, max: 20 }), { minLength: 1, maxLength: 15 }),
         fc.array(fc.integer({ min: 0, max: 20 }), { minLength: 1, maxLength: 5 }),
@@ -278,11 +278,11 @@ describe('Maia Drills drill.ts properties', () => {
     );
   });
 
-  it('afterTry enforces MAX_TRIES=2, records guesses in order, and sets firstTry accurately', () => {
+  it('afterTry enforces MAX_TRIES=2, records guesses in order, and sets firstTry accurately', async () => {
     const verdictArb = fc.constantFrom<Verdict>('correct', 'also-good', 'wrong');
     const guessArb = fc.integer({ min: 1, max: 99 }).map((n): Guess => ({ uci: `a1b${(n % 8) + 1}`, san: `M${n}` }));
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.tuple(verdictArb, guessArb), { minLength: MAX_TRIES, maxLength: MAX_TRIES }), (steps) => {
         let misses: Guess[] = [];
         for (let i = 0; i < steps.length; i++) {
@@ -309,12 +309,12 @@ describe('Maia Drills drill.ts properties', () => {
     );
   });
 
-  it('gradeKnown and gradeByScores are consistent and monotonic in the guessed move eval', () => {
+  it('gradeKnown and gradeByScores are consistent and monotonic in the guessed move eval', async () => {
     expect(gradeKnown(SAMPLE_CARD, SAMPLE_CARD.target)?.verdict).toBe('correct');
     expect(gradeKnown(SAMPLE_CARD, SAMPLE_CARD.played)?.verdict).toBe('wrong');
     expect(gradeByScores({ uci: 'g1f3', san: 'Nf3' }, null).verdict).toBe('wrong');
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: -1000, max: 1000 }),
         fc.integer({ min: -1000, max: 1000 }),
@@ -335,7 +335,7 @@ describe('Maia Drills drill.ts properties', () => {
     );
   });
 
-  it('extraGuesses excludes target/played moves and deduplicates repeated tries', () => {
+  it('extraGuesses excludes target/played moves and deduplicates repeated tries', async () => {
     const movePool = [
       SAMPLE_CARD.target,
       SAMPLE_CARD.played,
@@ -343,7 +343,7 @@ describe('Maia Drills drill.ts properties', () => {
       { uci: 'c2c4', san: 'c4' },
       { uci: 'b1c3', san: 'Nc3' },
     ];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...movePool), { maxLength: 10 }), (guesses) => {
         const extra = extraGuesses(SAMPLE_CARD, { verdict: 'wrong', guesses, firstTry: false });
         const ucis = extra.map((g) => g.uci);
@@ -368,10 +368,10 @@ describe('sample', () => {
     expect(sample([], () => 0.5)).toBeNull();
   });
 
-  it('sample() always selects an existing move (or null iff empty) and never picks zero-probability moves when positive ones exist', () => {
+  it('sample() always selects an existing move (or null iff empty) and never picks zero-probability moves when positive ones exist', async () => {
     expect(sample([], () => 0.5)).toBeNull();
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(
           fc.oneof(

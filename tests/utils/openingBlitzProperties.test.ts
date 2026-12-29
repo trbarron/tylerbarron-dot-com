@@ -42,9 +42,9 @@ function makeAnswer(overrides: Partial<AnswerLog> = {}): AnswerLog {
 }
 
 describe('Opening Blitz reviews.ts properties', () => {
-  it('signature() is invariant under permutation of book moves', () => {
+  it('signature() is invariant under permutation of book moves', async () => {
     const moveArb = fc.constantFrom('e4', 'd4', 'c4', 'Nf3', 'Nc3', 'Bb5', 'O-O', 'exd5');
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(moveArb, { minLength: 1, maxLength: 6 }),
         fc.integer({ min: 0, max: 100 }),
@@ -62,7 +62,7 @@ describe('Opening Blitz reviews.ts properties', () => {
     );
   });
 
-  it('schedule() state machine obeys early-hit no-op, miss reset, interval caps, recall emission, and book-change reset', () => {
+  it('schedule() state machine obeys early-hit no-op, miss reset, interval caps, recall emission, and book-change reset', async () => {
     const stepArb = fc.record({
       dayDelta: fc.integer({ min: 0, max: 40 }),
       outcome: fc.constantFrom<AnswerLog['outcome']>('right', 'wrong', 'time'),
@@ -72,7 +72,7 @@ describe('Opening Blitz reviews.ts properties', () => {
 
     const baseMs = Date.UTC(2026, 0, 1, 12, 0, 0);
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(stepArb, { minLength: 1, maxLength: 25 }), (steps) => {
         let card: ReviewCard | undefined = undefined;
         let currentDayOffset = 0;
@@ -121,7 +121,7 @@ describe('Opening Blitz reviews.ts properties', () => {
     );
   });
 
-  it('dueKeys() returns only due cards, ordered by due ascending, then missed first, then positionWeight descending', () => {
+  it('dueKeys() returns only due cards, ordered by due ascending, then missed first, then positionWeight descending', async () => {
     const cardArb = fc.integer({ min: 1, max: 30 }).chain((n) =>
       fc.record({
         repertoireId: fc.constant('rep'),
@@ -134,7 +134,7 @@ describe('Opening Blitz reviews.ts properties', () => {
       }),
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.uniqueArray(cardArb, { minLength: 1, maxLength: 20, selector: (c) => c.key }),
         fc.integer({ min: 100, max: 130 }),
@@ -187,11 +187,11 @@ describe('Opening Blitz reviews.ts properties', () => {
 // ── scheduler.ts ────────────────────────────────────────────────────────────
 
 describe('Opening Blitz scheduler.ts properties', () => {
-  it('positionWeight() returns 3 for unseen positions, stays in [1, 10], and increases with miss rate and slowness', () => {
+  it('positionWeight() returns 3 for unseen positions, stays in [1, 10], and increases with miss rate and slowness', async () => {
     const unseenState: ScheduleState = { stats: {}, seenThisRun: new Set(), clockMs: 10_000 };
     expect(positionWeight('unseen', unseenState)).toBe(3);
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 50 }),
         fc.integer({ min: 0, max: 50 }),
@@ -226,8 +226,8 @@ describe('Opening Blitz scheduler.ts properties', () => {
     );
   });
 
-  it('pickWeighted() always returns an item from the list and never picks zero-weight items when positive weights exist', () => {
-    fc.assert(
+  it('pickWeighted() always returns an item from the list and never picks zero-weight items when positive weights exist', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.double({ min: 0, max: 100, noNaN: true }), { minLength: 1, maxLength: 12 }),
         fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }),
@@ -243,9 +243,9 @@ describe('Opening Blitz scheduler.ts properties', () => {
     );
   });
 
-  it('maiaFactor() is floored at MAIA_FLOOR and passes through larger probabilities', () => {
+  it('maiaFactor() is floored at MAIA_FLOOR and passes through larger probabilities', async () => {
     expect(maiaFactor(undefined)).toBe(MAIA_FLOOR);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (p) => {
         const f = maiaFactor(p);
         expect(f).toBeGreaterThanOrEqual(MAIA_FLOOR);
@@ -254,7 +254,7 @@ describe('Opening Blitz scheduler.ts properties', () => {
     );
   });
 
-  it('buildIndex() and pathTo() reach valid paths for every allowed position in a multi-branch repertoire', () => {
+  it('buildIndex() and pathTo() reach valid paths for every allowed position in a multi-branch repertoire', async () => {
     const pgn = [
       '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *',
       '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 *',
@@ -265,7 +265,7 @@ describe('Opening Blitz scheduler.ts properties', () => {
     const branches = openingBranches(rep);
     expect(branches.length).toBeGreaterThan(1);
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.subarray(branches.map((b) => b.id)), (chosen) => {
         const index = buildIndex(rep, chosen.length ? chosen : null);
         for (const d of index.decisions) {
@@ -292,9 +292,9 @@ describe('Opening Blitz scheduler.ts properties', () => {
 // ── stats.ts ────────────────────────────────────────────────────────────────
 
 describe('Opening Blitz stats.ts properties', () => {
-  it('updateStat() and recentOf() track exact lifetime totals and a sliding RECENT_ANSWERS window', () => {
+  it('updateStat() and recentOf() track exact lifetime totals and a sliding RECENT_ANSWERS window', async () => {
     const answerArb = fc.option(fc.integer({ min: 50, max: 15_000 }), { nil: null });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(answerArb, { minLength: 1, maxLength: 20 }), (answers) => {
         let stat: PositionStat | undefined;
         for (const ms of answers) stat = updateStat(stat, ms);

@@ -186,8 +186,8 @@ const expected = ({ status, turn, you }: PublicGame) =>
         : ['opp_turn'];
 
 describe('a Multiple Choice Chess page', () => {
-  it('is right after one fresh answer, whatever was lost before it', () => {
-    fc.assert(
+  it('is right after one fresh answer, whatever was lost before it', async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<Color>('white', 'black'),
         fc.array(event, { minLength: 5, maxLength: 60 }),
@@ -207,7 +207,7 @@ describe('a Multiple Choice Chess page', () => {
     );
   });
 
-  it('writes down every move once and in order, when no two moves pass between answers', () => {
+  it('writes down every move once and in order, when no two moves pass between answers', async () => {
     const reliable = event.map((e): Event[] =>
       e.type === 'pick'
         ? [{ ...e, reply: null }, { type: 'poll' }]
@@ -215,7 +215,7 @@ describe('a Multiple Choice Chess page', () => {
           ? [e]
           : [e, { type: 'poll' }, { type: 'choices', stale: false }],
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom<Color>('white', 'black'),
         fc.array(reliable, { minLength: 5, maxLength: 60 }),
