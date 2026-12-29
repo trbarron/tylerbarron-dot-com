@@ -6,7 +6,7 @@ export default {
     notCovered: ['knownReply', 'resultText', 'toPgn'],
   },
   reviewed: {
-    'app/utils/beyondTheBook/game.ts': 'dd6d3f34d891',
+    'app/utils/beyondTheBook/game.ts': '7bcd4d67f9b7',
   },
   mutations: [
     {

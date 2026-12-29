@@ -1,4 +1,4 @@
-import { storageChanged } from '~/hooks/useStoredValue';
+import { parseJson, writeJson, writeStorage } from '~/utils/browserStorage';
 
 export const KEYS = {
   LAST_RESULT: 'blunderWatch:lastResult',
@@ -14,30 +14,11 @@ interface StoredResult {
   gameNumber: number;
 }
 
-export function saveResult(result: StoredResult): void {
-  try {
-    localStorage.setItem(KEYS.LAST_RESULT, JSON.stringify(result));
-    storageChanged();
-  } catch {
-    // ignore
-  }
-}
+export const saveResult = (result: StoredResult) => writeJson(KEYS.LAST_RESULT, result);
 
 export function parseResult(raw: string | null, date: string): StoredResult | null {
-  if (!raw) return null;
-  try {
-    const stored: StoredResult = JSON.parse(raw);
-    return stored.date === date ? stored : null;
-  } catch {
-    return null;
-  }
+  const stored = parseJson(raw) as StoredResult | null;
+  return stored?.date === date ? stored : null;
 }
 
-export function dismissHowToPlay(): void {
-  try {
-    localStorage.setItem(KEYS.HOW_TO_PLAY_DISMISSED, '1');
-    storageChanged();
-  } catch {
-    // ignore
-  }
-}
+export const dismissHowToPlay = () => writeStorage(KEYS.HOW_TO_PLAY_DISMISSED, '1');

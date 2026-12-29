@@ -1,4 +1,4 @@
-import { storageChanged } from '~/hooks/useStoredValue';
+import { parseJson, writeStorage } from '~/utils/browserStorage';
 import { saveUsername } from '~/hooks/useUsername';
 import { request, RequestError } from '~/utils/request';
 import type { Player, RunResult, Standings } from './types';
@@ -6,25 +6,13 @@ import type { Player, RunResult, Standings } from './types';
 export const PLAYER_KEY = 'openingBlitz:player';
 
 export function parsePlayer(raw: string | null): Player | null {
-  try {
-    const v = raw ? JSON.parse(raw) : null;
-    return v && typeof v.username === 'string' && typeof v.token === 'string'
-      ? { username: v.username, token: v.token }
-      : null;
-  } catch {
-    return null;
-  }
+  const v = parseJson(raw) as Partial<Player> | null;
+  return typeof v?.username === 'string' && typeof v.token === 'string'
+    ? { username: v.username, token: v.token }
+    : null;
 }
 
-function savePlayer(player: Player | null) {
-  try {
-    if (player) localStorage.setItem(PLAYER_KEY, JSON.stringify(player));
-    else localStorage.removeItem(PLAYER_KEY);
-  } catch {
-    // Blocked storage: the name holds for this page only.
-  }
-  storageChanged();
-}
+const savePlayer = (player: Player | null) => writeStorage(PLAYER_KEY, player && JSON.stringify(player));
 
 export async function fetchStandings(username: string | null, signal: AbortSignal): Promise<Standings> {
   const query = username ? `?${new URLSearchParams({ username })}` : '';

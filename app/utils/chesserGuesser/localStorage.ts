@@ -1,5 +1,5 @@
 import type { DailyGameState } from './types';
-import { storageChanged } from '~/hooks/useStoredValue';
+import { parseJson, readStorage, writeJson, writeStorage } from '~/utils/browserStorage';
 
 export const STORAGE_KEYS = {
   DAILY_STATE: 'chesserGuesser:dailyState',
@@ -7,41 +7,17 @@ export const STORAGE_KEYS = {
   MAX_STREAK: 'chesserGuesser:maxStreak',
 } as const;
 
-export function saveDailyState(state: DailyGameState): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.DAILY_STATE, JSON.stringify(state));
-    storageChanged();
-  } catch (e) {
-    console.warn('Failed to save daily state:', e);
-  }
-}
+export const saveDailyState = (state: DailyGameState) => writeJson(STORAGE_KEYS.DAILY_STATE, state);
 
 /** Leaves stale days in storage; the first guess of the new day replaces them. */
 export function parseDailyState(stored: string | null, today: string): DailyGameState | null {
-  if (!stored) return null;
-  try {
-    const state: DailyGameState = JSON.parse(stored);
-    return state.date === today ? state : null;
-  } catch {
-    return null;
-  }
+  const state = parseJson(stored) as DailyGameState | null;
+  return state?.date === today ? state : null;
 }
 
 export function incrementEndlessCount(): void {
-  try {
-    const current = parseInt(localStorage.getItem(STORAGE_KEYS.ENDLESS_COUNT) || '0', 10);
-    localStorage.setItem(STORAGE_KEYS.ENDLESS_COUNT, (current + 1).toString());
-    storageChanged();
-  } catch (e) {
-    console.warn('Failed to increment endless count:', e);
-  }
+  const current = parseInt(readStorage(STORAGE_KEYS.ENDLESS_COUNT) || '0', 10);
+  writeStorage(STORAGE_KEYS.ENDLESS_COUNT, String(current + 1));
 }
 
-export function saveMaxStreak(streak: number): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.MAX_STREAK, streak.toString());
-    storageChanged();
-  } catch (e) {
-    console.warn('Failed to save max streak:', e);
-  }
-}
+export const saveMaxStreak = (streak: number) => writeStorage(STORAGE_KEYS.MAX_STREAK, String(streak));

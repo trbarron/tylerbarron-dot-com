@@ -4,6 +4,7 @@
 // every device shares it. All of this is optional — every read tolerates
 // missing or blocked storage.
 
+import { parseJson, readStorage, writeJson, writeStorage } from '~/utils/browserStorage';
 import type { AnalysisSettings, GameSource } from './types';
 
 const TOKENS_KEY = 'maiaDrills:editTokens';
@@ -13,28 +14,7 @@ const PENDING_PREFIX = 'maiaDrills:pending:';
 const LEGACY_PROGRESS_PREFIX = 'maiaDrills:progress:';
 
 function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function write(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Private mode or quota: the feature works without it.
-  }
-}
-
-function remove(key: string) {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    // ignore
-  }
+  return (parseJson(readStorage(key)) as T | null) ?? fallback;
 }
 
 export function loadEditToken(deckId: string): string | null {
@@ -42,7 +22,7 @@ export function loadEditToken(deckId: string): string | null {
 }
 
 export function saveEditToken(deckId: string, token: string) {
-  write(TOKENS_KEY, { ...read<Record<string, string>>(TOKENS_KEY, {}), [deckId]: token });
+  writeJson(TOKENS_KEY, { ...read<Record<string, string>>(TOKENS_KEY, {}), [deckId]: token });
 }
 
 interface SavedForm {
@@ -58,7 +38,7 @@ export function loadForm(): Partial<SavedForm> {
 }
 
 export function saveForm(form: SavedForm) {
-  write(FORM_KEY, form);
+  writeJson(FORM_KEY, form);
 }
 
 /**
@@ -75,7 +55,7 @@ export function loadPending(deckId: string): string[] {
 
 /** Replaces the queue and clears any legacy local progress (now stored on the server). */
 export function savePending(deckId: string, ids: string[]) {
-  remove(LEGACY_PROGRESS_PREFIX + deckId);
-  if (ids.length) write(PENDING_PREFIX + deckId, ids);
-  else remove(PENDING_PREFIX + deckId);
+  writeStorage(LEGACY_PROGRESS_PREFIX + deckId, null);
+  if (ids.length) writeJson(PENDING_PREFIX + deckId, ids);
+  else writeStorage(PENDING_PREFIX + deckId, null);
 }

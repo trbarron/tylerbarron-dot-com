@@ -3,7 +3,7 @@
  * Fails when a comment switches off a rule that can't be switched off.
  *
  * Some lint rules encode a lesson: the React Compiler rules, the project's own
- * `local/*` rules, and the restricted imports and syntax in eslint.config.js.
+ * `local/*` rules, and the restricted globals, imports and syntax in eslint.config.js.
  * Making one pass with `// eslint-disable-next-line …` hides the problem the
  * rule exists to catch. This runs outside ESLint on purpose: an ESLint rule
  * could itself be switched off by the comment it polices.
@@ -23,7 +23,7 @@ const root = path.resolve(import.meta.dirname, '..');
 export const LOCKED = [
   /^local\//,
   /^react-hooks\/(?!exhaustive-deps$)/,
-  /^(@typescript-eslint\/)?no-restricted-(imports|syntax)$/,
+  /^(@typescript-eslint\/)?no-restricted-(globals|imports|syntax)$/,
 ];
 
 const DIRECTIVE = /(?:\/\/|\/\*)\s*eslint-disable(?:-next-line|-line)?(?=[\s*]|$)([^\n]*)/g;

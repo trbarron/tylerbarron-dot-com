@@ -5,7 +5,7 @@ import type { SavedGame } from '~/utils/beyondTheBook/game';
 import { PAGE, type PracticeEvent } from './practiceLog';
 import { matches, schedule, type ReviewCard } from './reviews';
 import { isForcedAnswer, updateStat } from './stats';
-import { storageChanged } from '~/hooks/useStoredValue';
+import { parseJson, readStorage, writeJson } from '~/utils/browserStorage';
 import { MAIA_ELO_RANGE } from '~/utils/chess/maia/build';
 import {
   DEFAULT_CONFIG,
@@ -384,35 +384,12 @@ interface History {
 
 const MAX_RUNS = 50;
 
-function readJson(key: string): unknown {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeJson(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage full or blocked: settings just won't be remembered.
-  }
-  storageChanged();
-}
-
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null;
 }
 
 export function parsePrefs(raw: string | null): Prefs {
-  let value: unknown = null;
-  try {
-    value = raw ? JSON.parse(raw) : null;
-  } catch {
-    value = null;
-  }
+  const value = parseJson(raw);
   const v = isObject(value) ? value : {};
   const c = isObject(v.config) ? v.config : {};
   const elo =
@@ -442,12 +419,7 @@ export function savePrefs(prefs: Prefs) {
 }
 
 export function parseHistory(raw: string | null): History {
-  let value: unknown = null;
-  try {
-    value = raw ? JSON.parse(raw) : null;
-  } catch {
-    value = null;
-  }
+  const value = parseJson(raw);
   const v = isObject(value) ? value : {};
   const best: Record<string, number> = {};
   if (isObject(v.best)) {
@@ -464,7 +436,7 @@ export function parseHistory(raw: string | null): History {
 
 /** Returns whether this score beat the repertoire's best. */
 export function recordRun(repertoireId: string, score: number): boolean {
-  const history = parseHistory(JSON.stringify(readJson(HISTORY_KEY)));
+  const history = parseHistory(readStorage(HISTORY_KEY));
   const previous = history.best[repertoireId];
   const isBest = score > 0 && (previous === undefined || score > previous);
   writeJson(HISTORY_KEY, {
@@ -475,7 +447,7 @@ export function recordRun(repertoireId: string, score: number): boolean {
 }
 
 export function forgetBest(repertoireId: string) {
-  const history = parseHistory(JSON.stringify(readJson(HISTORY_KEY)));
+  const history = parseHistory(readStorage(HISTORY_KEY));
   if (!(repertoireId in history.best)) return;
   const best = { ...history.best };
   delete best[repertoireId];
