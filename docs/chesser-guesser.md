@@ -4,16 +4,16 @@ At `/chesser-guesser`, estimate how Stockfish rates a real chess position. The s
 
 ## Modes
 
-- **Endless** (default): one random position per page load. A guess counts when it picks the right side: the eval is over +0.2 and you guessed above 0, under −0.2 and you guessed below 0, or within ±0.2 and you guessed within ±0.2. Right answers build a streak; the best streak, games played and the "try the daily" prompt are kept in localStorage (`chesserGuesser:maxStreak`, `:endlessCount`, `:endlessPrompt`).
-- **Daily**: the same four positions for everyone, per day. Each guess scores the gap to the eval in centipawns (`|guess − eval|`, `calculatePuzzleScore`), so **lower is better**. After all four, your total goes on the day's leaderboard. One submission per puzzle per user; progress resumes from localStorage (`chesserGuesser:dailyState`). A "day" is in `CHESSER_GUESSER_TIMEZONE`, default UTC (`timezone.server.ts`).
+- **Endless** (default): one random position per page load. A guess counts when it picks the right side: the eval is over +0.2 and you guessed above 0, under −0.2 and you guessed below 0, or within ±0.2 and you guessed within ±0.2. Right answers build a streak; the best streak, games played and whether the prompt to try Ranked has been shown are kept in localStorage (`chesserGuesser:maxStreak`, `:endlessCount`, `:endlessPrompt`).
+- **Ranked** (daily): the same four positions for everyone, per day. Each guess scores the gap to the eval in centipawns (`|guess − eval|`, `calculatePuzzleScore`), so **lower is better**. After all four, your total goes on the day's leaderboard. One submission per puzzle per user; progress resumes from localStorage (`chesserGuesser:dailyState`). Days are UTC (`daily.ts`).
 
-Evals display with two decimals through the shared `formatEval` (`app/utils/chess/evaluation.ts`), because the daily score is in hundredths of a pawn.
+Evals display with two decimals through the shared `formatEval` (`app/utils/chess/evaluation.ts`), because the ranked score is in hundredths of a pawn.
 
 ## Where positions come from
 
-Not from this site: both modes fetch a random `{ fen, eval }` from a separate API Gateway endpoint, `https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser` (its own Lambda, deployed outside this repo). Endless calls it from the route loader on every page load. Daily calls it four times the first time a date is requested, then caches the set in Redis so everyone gets the same four.
+Not from this site: both modes fetch a random `{ fen, eval }` from a separate API Gateway endpoint, `https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser` (its own Lambda, deployed outside this repo). Endless calls it from the route loader on every page load. Ranked calls it four times the first time a date is requested, then caches the set in Redis so everyone gets the same four.
 
-**Known issue:** if that endpoint fails three times for a puzzle, the puzzle falls back to the starting position with eval 0, and for daily mode that fallback is cached with the rest of the day's set, so the whole day can be stuck with it. A failed fetch should fail the request instead of caching a placeholder.
+**Known issue:** if that endpoint fails three times for a puzzle, the puzzle falls back to the starting position with eval 0, and for Ranked that fallback is cached with the rest of the day's set, so the whole day can be stuck with it. A failed fetch should fail the request instead of caching a placeholder.
 
 ## API
 

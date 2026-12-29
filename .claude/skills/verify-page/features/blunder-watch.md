@@ -5,11 +5,11 @@ A daily chess game plays itself out move by move; the player presses **Blunder**
 ## Sub-features
 
 - **How to play** panel for first visits, **Dismiss** remembered (localStorage). `play-and-submit`.
-- **Playback**: the board, "White/Black to move", the "n / 7" move counter, fast-forward after the last blunder, the checkmate banner. Both journeys.
-- **Flagging**: the **Blunder** button and Space, one flag per move, the live score panel. Both journeys.
+- **Playback**: the board, "White/Black to move", the "n / 7" move counter, fast-forward after the last blunder, the checkmate banner. Every journey.
+- **Flagging**: the **Blunder** button and Space, one flag per move, the live score panel. Every journey.
 - **Submitting**: the username dialog at the end, results (**Game #n Complete**, points, Caught / Missed / False pos., rank), the stored submission and leaderboard entry. `play-and-submit`.
 - **Skip**: results worked out in the browser, nothing sent. `skip-username`.
-- **You already played today** after a reload. Both journeys.
+- **You already played today** after a reload. `play-and-submit`, `skip-username`.
 - **Copy Results**, **Analyze on Lichess**, **View Leaderboard** scroll, the blunder replay thumbnails: not covered.
 
 ## How to get to it (user POV)
@@ -18,9 +18,9 @@ Home page → **Blunder Watch** (or `/blunder-watch`). The game starts with **St
 
 ## Driving it with npm run verify
 
-Preconditions: baseline (`features/README.md`); `redis-server` installed. Run `npm run verify -- --journey blunder-watch`, or one journey with `/play-and-submit` or `/skip-username`. For exploratory property-based testing over the same seeded setup, run `npm run bombadil -- blunder-watch` (add `--headed --no-scroll` to watch without random scroll actions; mutations live in `tests/mutations/blunderWatch.mjs`).
+Preconditions: baseline (`features/README.md`); `redis-server` installed. Run `npm run verify -- --journey blunder-watch`, or one journey with `/play-and-submit`, `/skip-username` or `/over-midnight`. For exploratory property-based testing over the same seeded setup, run `npm run bombadil -- blunder-watch` (add `--headed --no-scroll` to watch without random scroll actions; mutations live in `tests/mutations/blunderWatch.mjs`).
 
-Both journeys seed today's game (UTC date) in the scratch Redis: scholar's mate, `e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#`, with plies 2 (Qh5) and 4 (Bc4) marked as blunders. They then play it the same way:
+All three journeys seed today's game (UTC date) in the scratch Redis: scholar's mate, `e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#`, with plies 2 (Qh5) and 4 (Bc4) marked as blunders. They then play it the same way:
 
 - **Start the game** → "White to move", "0 / 7".
 - **At "1 / 7", click Blunder** on 1.e4 (not a blunder) → live score −30, the button disabled for that move.
@@ -44,7 +44,7 @@ Both journeys seed today's game (UTC date) in the scratch Redis: scholar's mate,
 
 ## Gotchas
 
-- The day's game is keyed by the **UTC** date (Chesser Guesser uses local time).
+- The day's game is keyed by the **UTC** date.
 - Desktop and phone each render their own copy of the main button and score panel and hide the other with CSS; select with `:visible`.
 - Space flags only when no button has focus (a focused button would click instead, which is also a flag), so the journey blurs first.
 - Labels such as "White TO MOVE" are upper-cased by CSS; match text case-insensitively.

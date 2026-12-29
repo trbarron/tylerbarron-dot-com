@@ -21,7 +21,7 @@ The audit counted about 118 images, including 68 PNGs, 47 JPEGs, and 2 WebP file
 
 **2. Hand-written pages.** `grep -rn "<img" app` lists the rest. Add `loading="lazy" decoding="async"` to images that are clearly below the fold (galleries on `/SSBM`, `/set`, `/the-riddler`, `/generative-art`, `/camel-up-cup/2018`). Leave hero images and anything in the first screen alone.
 
-Do not add format conversion, responsive variants or a new image pipeline. Unused image helpers can be removed during task 13; they do not need a separate cleanup project.
+Do not add format conversion, responsive variants or a new image pipeline.
 
 ## Verify
 
@@ -29,7 +29,7 @@ Do not add format conversion, responsive variants or a new image pipeline. Unuse
 - The rendered HTML of a post with several images (for example `/blog/planomancer`) has `loading="lazy"` on all but the first.
 - This changes what pages do while loading, not what they look like; scroll one long post in a browser with the network tab open and confirm images load as they approach the viewport.
 
-Commits: `perf(blog): …`, `perf(site): …`, `refactor: …` for the dead code.
+Commits: `perf(blog): …`, `perf(site): …`.
 
 ## Done when
 

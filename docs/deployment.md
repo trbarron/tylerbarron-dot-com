@@ -136,9 +136,9 @@ an `Age` header, showing CloudFront's separate short error cache still applies. 
 policy does not promise zero caching of error responses; review error TTL separately
 if immediate recovery of a missing URL is needed.
 
-Rollback snapshot for this change: `/private/tmp/site-audit-20261112/distribution-before.json`
-on the executing machine. Restore its `DistributionConfig` using a fresh distribution
-ETag. That file is a local operational backup, not committed infrastructure state.
+The snapshot taken before this change was in `/private/tmp`, which macOS clears, and no
+longer exists (checked 28 December 2026). Save the current configuration somewhere durable
+before the next change.
 
 ## Whose address a rate limit sees
 
@@ -164,14 +164,11 @@ was published. The distribution reached `Deployed` with only the API origin cust
 header changed. Its secret matches both the SecureString parameter
 `/tb-website-remix/production/ORIGIN_VERIFY` and the live Lambda setting. The current
 handler was updated with a revision guard while preserving all other variables;
-`app.arc` now declares the parameter for subsequent deployments. The existing handler
-remains permissive until the enforcing PR is merged. Site and direct-origin health
-both returned `200 OK` during preparation; direct-origin 403 and live rate-limit
-verification remain in audit task 06 until the new handler deploys.
-
-Private pre-change function, distribution and Lambda snapshots are in
-`/private/tmp/site-origin-guard-20261113` on the executing machine. They contain
-secrets and must never be committed.
+`app.arc` declares the parameter for later deployments. Enforcement is live: on
+28 December 2026 a direct request to the API origin returned 403 with
+`Cache-Control: no-store`, with and without a forged `x-origin-verify` header. The live
+rate-limit check is still open in [audit task 06](audit/tasks/06-trustworthy-client-ip.md).
+The pre-change snapshots were in `/private/tmp` and no longer exist.
 
 To rotate, use the comma-separated list `isTrustedOrigin` accepts:
 
@@ -253,10 +250,9 @@ was empty afterwards. No submitted code was executed.
   and obsolete environment setting were removed with owner approval on 13 November.
   The live site configuration retains the notification setting. Email permission,
   the leaderboard object and all five live bot health checks passed afterwards.
-- Private configuration/policy backups and the hash-verified code archive are kept
-  outside the repository in `/private/tmp/camel-retirement-20261112` and
-  `/private/tmp/camel-retirement-20261113`. These may contain secrets; do not commit
-  them. The separate local tournament runner remains audit task 27.
+- The configuration and policy backups and the code archive were in `/private/tmp` and no
+  longer exist (checked 28 December 2026), so the old infrastructure can't be restored
+  from them.
 
 ## Pokémon Cup: stored and emailed, never run here
 
@@ -281,12 +277,13 @@ sends a test message. The address is kept only in AWS.
 [pokemon-cup-2k27](https://github.com/trbarron/pokemon-cup-2k27) repository, and
 `-- remove <bot name>` removes one.
 
-## Content-Security-Policy: eval on the Maia page only
+## Content-Security-Policy: eval on the Maia pages only
 
 `app/utils/csp.server.ts` builds the policy per document. Every page gets
-`'wasm-unsafe-eval'`; only `/marginal-maia-mentor` gets `'unsafe-eval'`, because
+`'wasm-unsafe-eval'`; only the pages that run Maia (`EVAL_PAGES`: `/beyond-the-book`,
+`/marginal-maia-mentor` and `/opening-blitz`) get `'unsafe-eval'`, because
 onnxruntime-web's WebGPU build uses `new Function`. A policy is fixed when a document
-loads, so that page must never be entered by client-side navigation: its route's
+loads, so these pages must never be entered by client-side navigation: each route's
 `clientLoader` turns any such navigation into a full page load, its empty `loader` keeps
 that from running on first load (which would loop), and `shouldRevalidate` keeps `?deck=`
 changes from reloading. A new page that needs eval goes in `EVAL_PAGES` and needs the same
@@ -339,8 +336,9 @@ bare npm imports. esbuild resolves those imports when it packages the Lambda and
 checks its output for unexpected external modules. The Lambda has no separate npm
 install. `arc deploy --no-hydrate` preserves the checked artifact.
 
-`@aws-sdk/client-sns` and `@aws-sdk/client-sesv2` are provided by Lambda’s Node runtime.
-Camel Up Cup and Pokémon Cup import them only when announcing a submission. The 3D viewer also remains external,
+`@aws-sdk/client-sns`, `@aws-sdk/client-sesv2` and `@aws-sdk/client-dynamodb` are provided
+by Lambda’s Node runtime. Camel Up Cup and Pokémon Cup import the first two only when
+announcing a submission; the practice log imports the third. The 3D viewer also remains external,
 with a dynamic import that only runs in the browser.
 
 `npm run test:deploy` builds the Lambda and invokes the packaged handler with
@@ -411,7 +409,7 @@ GITHUB_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci
 ```
 
 Commit messages are enforced locally: a **Husky** `commit-msg` hook (`.husky/commit-msg`)
-runs **commitlint** (`commitlint` in `package.json`, extends `@commitlint/config-conventional`) and
+runs **commitlint** (`commitlint.config.js`, extends `@commitlint/config-conventional`) and
 rejects non-conventional messages. The hook installs via the `prepare` script on
 `npm install`; CI sets `HUSKY=0` so it never runs against semantic-release's own release
 commit.
@@ -508,9 +506,8 @@ are published in `us-east-1`, so its notification topic is regional too. Recipie
 addresses belong only in SNS, never in this repository.
 
 Definitions and resource IDs are in `infra/monitoring/`. Before editing existing
-alarms or topic policies, save their current configurations. The pre-setup snapshots
-(empty site alarm sets and default topic policies) are in
-`/private/tmp/site-runtime-alarms-20261113` on the executing machine.
+alarms or topic policies, save their current configurations. Before setup there
+were no site alarms and the topics had their default policies.
 
 ## Project images deploy automatically
 

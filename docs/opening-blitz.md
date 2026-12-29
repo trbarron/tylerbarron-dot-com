@@ -2,10 +2,10 @@
 
 **Status:** Built. Section 9 lists where the build differs from this spec.  
 **Route:** `/opening-blitz`  
-**Category:** `chess`  
+**Category:** `practice`  
 **Commitlint scope:** `opening-blitz`
 
-See the [2027 opening training roadmap](opening-training/roadmap.md) for proposed study, recognition, continuation play and game review.
+See the [2027 opening training roadmap](opening-training/roadmap.md) for how study, recognition and continuation play came about, and for game review, which isn't built.
 
 ## 1. Overview
 
@@ -18,7 +18,7 @@ In timed drills the opponent samples book replies by their frequency in rated Li
 ### Design principles
 
 - **Standard chess only:** no fairy pieces, no custom rules.
-- **100% browser-only (zero server required):** parsing, repertoire storage (`IndexedDB` + `localStorage`), drill scheduling, Stockfish, and optional Maia-3 all run locally in the browser. No Redis keys or backend API routes are needed for v1.
+- **Browser-first:** parsing, repertoire storage (`IndexedDB` + `localStorage`), drill scheduling, Stockfish, and optional Maia-3 all run locally in the browser. Only the leaderboard and the opt-in practice sync use the server.
 - **Cold start** — Lichess blitz loads one local table for the selected rating band. Maia-3 downloads once if a position needs fallback, adaptive Elo weighting is on, or deviations are enabled. Stockfish loads only for deviations.
 - **Plain, functional copy:** follow `AGENTS.md` product copy rules — literal controls ("Import PGN", "Start drill", "Out of book", "White", "Black"), no filler paragraphs or storage explanations.
 
@@ -79,7 +79,6 @@ export interface Repertoire {
   stats: {
     positionCount: number;      // player decision nodes
     lineCount: number;          // unique root-to-leaf lines
-    maxDepthPlies: number;
   };
   createdAt: number;
 }
@@ -233,16 +232,11 @@ MyChessLab omits counts below five. If any eligible reply lacks a count, use Mai
 
 ## 6. Architecture & Shared Chess Plumbing
 
-### Shared Maia-3 refactor (important!)
+### Shared Maia-3 engine
 
-Right now `MaiaEngine`, `maiaEncoding`, and `device` live under `app/utils/maiaDrills/`. To avoid duplicating 500+ lines of ONNX worker code across projects:
-
-1. Move `maiaEngine.ts`, `maiaEncoding.ts`, and `device.ts` to `app/utils/chess/maia/` (or keep them canonical there and re-export from `app/utils/maiaDrills/` so Marginal Maia Mentor needs zero behavior changes).
-2. **Preserve `MODEL_CACHE = 'maia-drills-models-v1'`** and the pinned `MAIA_MODEL_REVISION` (`923df9a2e9396b168bb858ebbd5e5b76bc`). Any visitor who already downloaded Maia-3 on `/marginal-maia-mentor` will get instant cache hits on `/opening-blitz`.
-3. **CSP & full-page-load rule (load-bearing!):**
-   - Add `'/opening-blitz'` to `EVAL_PAGES` in `app/utils/csp.server.ts` so `onnxruntime-web`'s WebGPU build has `'unsafe-eval'`.
-   - Copy the exact `loader` + `clientLoader` + `shouldRevalidate` pattern from `app/routes/maiaDrills.tsx` into `app/routes/openingBlitz.tsx` so client-side navigation into `/opening-blitz` forces a real document load with the right CSP header.
-   - Never import `MaiaEngine` or `Stockfish` at module scope of an SSR file — dynamically import them inside client hooks/handlers so `npm run test:deploy` (Googlebot SSR check) stays clean.
+- `maiaEngine.ts`, `maiaEncoding.ts` and `device.ts` are in `app/utils/chess/maia/`, shared with Marginal Maia Mentor and Beyond the Book. Keep `MODEL_CACHE = 'maia-drills-models-v1'` and the pinned `MAIA_MODEL_REVISION`, so a model downloaded by one is reused by the others.
+- `/opening-blitz` is in `EVAL_PAGES` (`app/utils/csp.server.ts`), so its route needs the `loader` + `clientLoader` + `shouldRevalidate` pattern that forces a full page load; see [deployment](deployment.md#content-security-policy-eval-on-the-maia-pages-only).
+- Never import `MaiaEngine` or Stockfish at module scope of an SSR file. Import them dynamically inside client hooks or handlers, so `npm run test:deploy` stays clean.
 
 ### Reusable modules already in the repo
 
@@ -251,7 +245,7 @@ Right now `MaiaEngine`, `maiaEncoding`, and `device` live under `app/utils/maiaD
 - Shared UI: `Navbar`, `Footer`, `Button`, `Panel`, `Notice`, `Field`, `Dialog`, `Timer`
 - Shared hooks: `useNow`, `useStoredValue`, `useWindowEvent`
 
-### New files to create
+### Files
 
 ```text
 app/
@@ -287,7 +281,7 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
 
 - [x] Add `route('opening-blitz', 'routes/openingBlitz.tsx')` to `app/routes.ts`.
 - [x] Add `'/opening-blitz'` to `EVAL_PAGES` in `app/utils/csp.server.ts` and implement the `loader` + `clientLoader` + `shouldRevalidate` pattern in `app/routes/openingBlitz.tsx`.
-- [x] Add project entry to `app/utils/projects.ts` (`category: 'chess'`).
+- [x] Add project entry to `app/utils/projects.ts` (`category: 'practice'`).
 - [x] Add `'opening-blitz'` scope to `commitlint.config.js`.
 - [x] Add share card entry in `app/utils/projectCards.json` (`theme: "chess"`, opening FEN + arrows) and run `python3 scripts/generate-og-image.py`, committing the generated PNG in `public/images/og/`.
 - [x] Add a `## /opening-blitz` section to `docs/feature-map.md`.
@@ -299,7 +293,7 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
   - `tests/utils/openingBlitzSanInput.test.ts`: exact SAN, stripped `+`/`#`, castling `0-0`/`o-o`, lowercase piece letters (`nf3`), ambiguous `b` (`b4` pawn vs `bc4` bishop), illegal moves rejected without throwing.
   - `tests/utils/openingBlitzDeviation.test.ts`: off-book move selection (excludes repertoire moves, respects probability floor) and win-chance grading threshold.
   - Existing `maiaDrills` unit tests still pass after extracting shared Maia utilities.
-- [x] Add a runnable verification journey under `.claude/skills/verify-page/features/opening-blitz/` covering starter repertoire load, PGN paste import, completing a shot-clock drill in both **Board** and **Type Notation** modes (correct move + wrong move feedback + summary), and mobile layout.
+- [x] Add a runnable verification journey in `scripts/journeys/opening-blitz.mjs` covering starter repertoire load, PGN paste import, completing a shot-clock drill in both **Board** and **Type Notation** modes (correct move + wrong move feedback + summary), and mobile layout.
 - [x] Run and pass: `npm run typecheck`, `npm run lint`, `npm test`, `npm run check:og`, `npm run test:deploy`, `npm run verify -- --route /opening-blitz`, and `npm run verify -- --journey opening-blitz`.
 
 ---
@@ -308,7 +302,7 @@ Every item below is enforced by CI or repo conventions (`AGENTS.md`, `docs/code-
 
 - **Shared engines:** `maiaEngine.ts`, `maiaEncoding.ts` and `device.ts` moved to `app/utils/chess/maia/` (no re-exports; every import was updated), and `stockfishPool.ts` moved to `app/utils/chess/` since both tools use it now. `MODEL_CACHE` and the model revision are unchanged, so a model cached by Marginal Maia Mentor is reused.
 - **Starters:** The four 2027 PGNs load on demand through the import worker. Each has its own saved copy, progress and best score. Give new editions fresh IDs so older saved copies, including any replaced PGNs, stay available. Update the line counts in `starters.ts` and check the parser tests and `starter-load` journey when updating a book.
-- **Journeys** live in `scripts/journeys/opening-blitz.mjs` (where the runner looks), with the feature notes in `.claude/skills/verify-page/features/opening-blitz.md`: `starter-load`, `paste-and-drill` (Board) and `type-notation`.
+- **Journeys** live in `scripts/journeys/opening-blitz.mjs` (where the runner looks), with the feature notes in `.claude/skills/verify-page/features/opening-blitz.md`.
 - **Deviations:** on a deviation line (15%), the opponent tries to leave the book from its 1st, 2nd or 3rd move of the line (chosen at random), and keeps trying at later moves if Maia has no off-book move at ≥ 8%. A blunder against a deviation, and running out of time after one, cost a strike; the line then ends. Off-book misses are listed in the summary but not in Practice misses, since they aren't repertoire positions.
 - **Practice misses** records misses without strikes, so its summary shows "right first time".
 - **Large PGNs** are parsed in a Web Worker (`pgn.worker.ts`, falling back to the main thread), so the page never freezes. chess.js costs ~50 µs a move, and moves already seen from the same position come from a cache, so multi-game files that repeat openings (Lichess studies) parse quickly.
