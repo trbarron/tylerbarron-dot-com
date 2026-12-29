@@ -5,7 +5,7 @@
  */
 
 import { Chess } from 'chess.js';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { PublicGame } from '~/contracts/multipleChoiceChess';
 import {

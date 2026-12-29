@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { formatEval, formatPawns } from '~/utils/chess/evaluation';
 import { parseScore, scoreValue, type EngineScore } from '~/utils/chess/stockfish';
 import { winDrop, winPercent } from '~/utils/chess/winChance';
