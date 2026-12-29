@@ -4,11 +4,11 @@
 // unpkg, checks them against pinned hashes, and keeps them in /tmp. In dev and
 // tests they come from the stockfish devDependency. See docs/deployment.md.
 
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { downloadPinned } from './download.server';
 import {
   parseScore,
   STOCKFISH_BUILD as ENGINE_NAME,
@@ -43,18 +43,6 @@ function localCopy(): { js: string; wasm: string } | null {
   }
 }
 
-async function download(file: string, sha256: string, dest: string): Promise<void> {
-  if (fs.existsSync(dest)) return;
-  const res = await fetch(`${CDN}/${file}`);
-  if (!res.ok) throw new Error(`Stockfish download failed: ${file} ${res.status}`);
-  const bytes = Buffer.from(await res.arrayBuffer());
-  const got = createHash('sha256').update(bytes).digest('hex');
-  if (got !== sha256) throw new Error(`Stockfish download rejected: ${file} has hash ${got}`);
-  const tmp = `${dest}.${process.pid}.part`;
-  fs.writeFileSync(tmp, bytes);
-  fs.renameSync(tmp, dest);
-}
-
 /** Paths to the engine script and WASM, downloading them into /tmp the first time. */
 async function engineFiles(): Promise<{ js: string; wasm: string }> {
   const local = localCopy();
@@ -64,7 +52,10 @@ async function engineFiles(): Promise<{ js: string; wasm: string }> {
   // .cjs: the Lambda's package.json is "type": "module", and the engine script is CommonJS.
   const js = path.join(dir, `${ENGINE_NAME}.cjs`);
   const wasm = path.join(dir, `${ENGINE_NAME}.wasm`);
-  await Promise.all([download(`${ENGINE_NAME}.js`, SHA256.js, js), download(`${ENGINE_NAME}.wasm`, SHA256.wasm, wasm)]);
+  await Promise.all([
+    downloadPinned(`${CDN}/${ENGINE_NAME}.js`, SHA256.js, js),
+    downloadPinned(`${CDN}/${ENGINE_NAME}.wasm`, SHA256.wasm, wasm),
+  ]);
   return { js, wasm };
 }
 

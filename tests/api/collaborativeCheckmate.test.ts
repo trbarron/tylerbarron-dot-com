@@ -115,9 +115,22 @@ describe('POST /api/collaborativeCheckmate/join', () => {
   it('makes a game private only when asked with true', async () => {
     game.joinGame.mockResolvedValue(g1);
     await joinAction(post('/api/collaborativeCheckmate/join', { gameId: 'g1', playerId: 'ann', isPrivate: true }));
-    expect(game.joinGame).toHaveBeenLastCalledWith('g1', 'ann', true);
+    expect(game.joinGame).toHaveBeenLastCalledWith('g1', 'ann', { isPrivate: true });
     await joinAction(post('/api/collaborativeCheckmate/join', { gameId: 'g1', playerId: 'ann', isPrivate: 'yes' }));
-    expect(game.joinGame).toHaveBeenLastCalledWith('g1', 'ann', false);
+    expect(game.joinGame).toHaveBeenLastCalledWith('g1', 'ann', { isPrivate: false });
+  });
+
+  it('passes on Maia’s rating, and refuses one out of range', async () => {
+    game.joinGame.mockResolvedValue({ ...g1, elo: 600 });
+    const join = (elo: unknown) =>
+      joinAction(post('/api/collaborativeCheckmate/join', { gameId: 'g1', playerId: 'ann', elo }));
+    for (const elo of [600, 2600]) {
+      expect((await join(elo)).status).toBe(200);
+      expect(game.joinGame).toHaveBeenLastCalledWith('g1', 'ann', { isPrivate: false, elo });
+    }
+    game.joinGame.mockClear();
+    for (const elo of [599, 2601, 1500.5, '1500', null]) expect((await join(elo)).status).toBe(400);
+    expect(game.joinGame).not.toHaveBeenCalled();
   });
 });
 
@@ -147,9 +160,9 @@ describe('POST /api/collaborativeCheckmate/action', () => {
 
 describe('GET /api/collaborativeCheckmate/available', () => {
   it('lists open games, and 500s when Redis fails', async () => {
-    game.listOpenGames.mockResolvedValue([{ game_id: 'g1', created_time: 1, occupied_seats: 2 }]);
+    game.listOpenGames.mockResolvedValue([{ game_id: 'g1', created_time: 1, occupied_seats: 2, elo: null }]);
     expect(await (await availableLoader()).json()).toEqual({
-      games: [{ game_id: 'g1', created_time: 1, occupied_seats: 2 }],
+      games: [{ game_id: 'g1', created_time: 1, occupied_seats: 2, elo: null }],
     });
     game.listOpenGames.mockRejectedValue(new Error('down'));
     expect((await availableLoader()).status).toBe(500);

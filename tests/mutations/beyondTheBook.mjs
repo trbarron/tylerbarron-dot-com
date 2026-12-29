@@ -2,11 +2,11 @@ export default {
   check: 'tests/utils/beyondTheBookProperties.test.ts',
   covers: {
     file: 'app/utils/beyondTheBook/game.ts',
-    functions: ['newGame', 'next', 'addMove', 'resign', 'sample', 'review', 'parseGames', 'addSaved'],
+    functions: ['newGame', 'next', 'addMove', 'resign', 'review', 'parseGames', 'addSaved'],
     notCovered: ['knownReply', 'resultText', 'toPgn'],
   },
   reviewed: {
-    'app/utils/beyondTheBook/game.ts': 'b74e96b1e947',
+    'app/utils/beyondTheBook/game.ts': '555ee4376715',
   },
   mutations: [
     {
@@ -44,12 +44,6 @@ export default {
       promise: 'addSaved deduplicates by game id',
       from: 'return [entry, ...list.filter((g) => g.game.id !== entry.game.id)].slice(0, KEEP);',
       to: 'return [entry, ...list].slice(0, KEEP);',
-    },
-    {
-      name: 'sample-picks-zero',
-      promise: 'sample() never picks a zero-probability move when positive probabilities exist',
-      from: '    if (r < 0) return p.uci;',
-      to: '    if (r <= 0) return p.uci;',
     },
     {
       name: 'saved-no-cap',

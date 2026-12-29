@@ -1141,6 +1141,7 @@ Open a game, creating it if the code is new, and take the first free seat. A ful
   gameId: string // Up to 32 letters, digits, - or _; case is ignored. /^[a-z0-9_-]{1,32}$/
   playerId: string // The username: up to 24 letters, digits, ., - or _. /^[A-Za-z0-9_.-]{1,24}$/
   isPrivate?: unknown // Exactly `true` keeps a new game out of the lobby.
+  elo?: integer // Makes a new game two players against Maia at this rating; four players without it. · 600–2600
 }
 ```
 
@@ -1233,6 +1234,7 @@ Public games still open to join, newest first.
     game_id: string
     created_time: integer // ms since the epoch
     occupied_seats: integer // 0–4
+    elo: integer | null // Maia’s rating when it plays Black; null in a four-player game.
   }>
 }
 ```
@@ -1274,7 +1276,7 @@ Public games still open to join, newest first.
 | | |
 | --- | --- |
 | Where | Redis: `collaborativeCheckmate:stats` |
-| Format | hash of counters: games_started, games_finished, white_wins, black_wins, draws, moves, same_moves, judged_moves |
+| Format | hash of counters: games_started, games_finished, white_wins, black_wins, maia_wins, maia_losses, draws, moves, same_moves, judged_moves |
 | Written by | The API routes, when a game starts and when it ends. |
 | Read by | Nothing on the site yet. |
 
@@ -1292,6 +1294,7 @@ Value:
 ```ts
 {
   id: string
+  elo: integer | null // Maia’s rating when it plays Black; null in a four-player game.
   endedAt: integer // ms since the epoch
   startedAt: integer // ms since the epoch
   result: {
@@ -1342,6 +1345,7 @@ Everything a player may see of a game.
 ```ts
 {
   id: string
+  elo: integer | null // Maia’s rating when it plays Black; null in a four-player game.
   phase: "setup" | "team1_selection" | "team1_computing" | "team2_selection" | "team2_computing" | "cooldown"
   fen: string
   lastMove: string | null // UCI.
@@ -1378,7 +1382,7 @@ Everything a player may see of a game.
 
 #### CcSeatKey
 
-Team 1 plays white: t1p1, t1p2. Team 2 plays black: t2p1, t2p2.
+Team 1 plays white: t1p1, t1p2. Team 2 plays black: t2p1, t2p2; those stay empty in a game against Maia.
 
 ```ts
 "t1p1" | "t1p2" | "t2p1" | "t2p2"

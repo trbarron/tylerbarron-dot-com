@@ -1,6 +1,6 @@
 /**
  * Needs a live local Redis because fake Redis can't run the Lua CAS/lock scripts
- * (run with `npm run test:redis`). Stockfish is stubbed and only `Date` is faked.
+ * (run with `npm run test:redis`). Stockfish and Maia are stubbed and only `Date` is faked.
  */
 
 import Redis from 'ioredis';
@@ -12,12 +12,17 @@ const url = process.env.TEST_REDIS_URL;
 const isLocal = Boolean(url && /^redis:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\d+)?$/.test(url));
 if (url && !isLocal) throw new Error(`TEST_REDIS_URL must be a local Redis, got ${url}`);
 
-const { evaluate, redisRef } = vi.hoisted(() => ({ evaluate: vi.fn(), redisRef: { client: null as Redis | null } }));
+const { evaluate, maia, redisRef } = vi.hoisted(() => ({
+  evaluate: vi.fn(),
+  maia: vi.fn(),
+  redisRef: { client: null as Redis | null },
+}));
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => redisRef.client }));
 vi.mock('~/utils/chess/stockfish.server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('~/utils/chess/stockfish.server')>()),
   evaluate: (...args: unknown[]) => evaluate(...args),
 }));
+vi.mock('~/utils/chess/maia/maia.server', () => ({ maiaMove: (...args: unknown[]) => maia(...args) }));
 
 const PLAYERS = ['ann', 'bo', 'cy', 'di'];
 const T0 = new Date('2026-10-18T12:00:00Z').getTime();
@@ -60,7 +65,7 @@ async function readyForCheckmateDecision(): Promise<string> {
 
 async function startedGame(): Promise<string> {
   const id = newId();
-  for (const p of PLAYERS) await joinGame(id, p, false);
+  for (const p of PLAYERS) await joinGame(id, p);
   for (const p of PLAYERS) await playerAction(id, p, { type: 'ready' });
   return id;
 }
@@ -78,6 +83,8 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
   beforeEach(() => {
     advance(60_000);
     evaluate.mockReset();
+    maia.mockReset();
+    maia.mockResolvedValue('e7e5');
     // White's e4 is better for White than anything else: the position after it scores -50 for Black to move.
     evaluate.mockImplementation(async (fen: string) => ({ type: 'cp', value: fen.includes('4P3') ? -50 : 50 }));
   });
@@ -101,7 +108,7 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
 
   it('seats four players who join at the same moment, each exactly once', async () => {
     const id = newId();
-    await Promise.all(PLAYERS.map((p) => joinGame(id, p, false)));
+    await Promise.all(PLAYERS.map((p) => joinGame(id, p)));
     const game = (await getGame(id, 'ann'))!;
     expect(
       Object.values(game.seats)
@@ -112,7 +119,7 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
 
   it('starts once when everyone readies at the same moment, and leaves the lobby', async () => {
     const id = newId();
-    for (const p of PLAYERS) await joinGame(id, p, false);
+    for (const p of PLAYERS) await joinGame(id, p);
     expect((await listOpenGames()).some((g) => g.game_id === id)).toBe(false); // full
     const started = await stat('games_started');
     await Promise.all(PLAYERS.map((p) => playerAction(id, p, { type: 'ready' })));
@@ -125,7 +132,7 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
 
   it('counts games_started once when concurrent polls both load the ready setup state', async () => {
     const id = newId();
-    for (const p of PLAYERS) await joinGame(id, p, false);
+    for (const p of PLAYERS) await joinGame(id, p);
     for (const p of PLAYERS.slice(0, 3)) await playerAction(id, p, { type: 'ready' });
     // Put the fourth seat ready without running advance(), so every poll loads SETUP with all four ready.
     const key = `collaborativeCheckmate:game:${id}`;
@@ -376,7 +383,7 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     advance(12_000); // di is gone after this poll
     await getGame(id, 'ann');
     // eve takes di's seat while the others poll; none of those polls may drop her.
-    const [view] = await Promise.all([joinGame(id, 'eve', false), getGame(id, 'bo'), getGame(id, 'cy')]);
+    const [view] = await Promise.all([joinGame(id, 'eve'), getGame(id, 'bo'), getGame(id, 'cy')]);
     expect(view.yourSeat).toBe('t2p2');
     expect(Number(await redis().hget(`collaborativeCheckmate:seen:${id}`, 'eve'))).toBe(now);
     expect((await getGame(id, 'ann'))!.seats.t2p2.player).toBe('eve');
@@ -390,7 +397,7 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     // handshake; a fixed sleep also doesn't guarantee all observations arrived.
     const sent = vi.spyOn(redis(), 'sendCommand');
     try {
-      await joinGame(id, 'eve', false);
+      await joinGame(id, 'eve');
       const commands = sent.mock.calls.map(([command]) => [command.name, ...command.args.map(String)]);
       const presence = commands.findIndex((c) => c[0] === 'hset' && c[1].endsWith(`seen:${id}`));
       const presenceCommit = commands.findIndex((c, i) => i > presence && c[0] === 'exec');
@@ -406,7 +413,7 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
 
   it('lets a fifth visitor watch, but not act', async () => {
     const id = await startedGame();
-    const view = await joinGame(id, 'zed', false);
+    const view = await joinGame(id, 'zed');
     expect(view.yourSeat).toBeNull();
     expect((await playerAction(id, 'zed', { type: 'submit_move', move: 'e2e4' })).error).toMatch(/seat/);
   });
@@ -414,11 +421,96 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
   it('lists public games with their seat count, never private ones', async () => {
     const pub = newId();
     const priv = newId();
-    await joinGame(pub, 'ann', false);
-    await joinGame(pub, 'bo', false);
-    await joinGame(priv, 'cy', true);
+    await joinGame(pub, 'ann');
+    await joinGame(pub, 'bo');
+    await joinGame(priv, 'cy', { isPrivate: true });
     const open = await listOpenGames();
     expect(open.find((g) => g.game_id === pub)?.occupied_seats).toBe(2);
     expect(open.some((g) => g.game_id === priv)).toBe(false);
+  });
+
+  describe('two players against Maia', () => {
+    const PAIR = ['ann', 'bo'];
+
+    async function maiaGame(): Promise<string> {
+      const id = newId();
+      await joinGame(id, 'ann', { elo: 1900 });
+      await joinGame(id, 'bo', { elo: 700 }); // the code isn't new, so this is ignored
+      for (const p of PAIR) await playerAction(id, p, { type: 'ready' });
+      return id;
+    }
+
+    async function lockInBoth(id: string, move: string) {
+      for (const p of PAIR) await playerAction(id, p, { type: 'submit_move', move });
+      await playerAction(id, 'ann', { type: 'lock_in' });
+      return (await playerAction(id, 'bo', { type: 'lock_in' })).game!;
+    }
+
+    it('starts with two, and has Maia reply once however many polls arrive', async () => {
+      const id = await maiaGame();
+      expect(await lockInBoth(id, 'e2e4')).toMatchObject({ phase: GamePhase.TEAM2_SELECTION, deadline: null });
+      await pollAll(id, 3);
+      expect(await getGame(id, 'ann')).toMatchObject({
+        phase: GamePhase.TEAM1_SELECTION,
+        moveCount: 2,
+        lastMove: 'e7e5',
+        elo: 1900,
+      });
+      expect(maia.mock.calls).toEqual([['rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', 1900]]);
+    });
+
+    it('shows Maia deciding to other polls meanwhile', async () => {
+      const id = await maiaGame();
+      await lockInBoth(id, 'e2e4');
+      const asked = deferred<void>();
+      const reply = deferred<string>();
+      maia.mockImplementationOnce(() => {
+        asked.resolve();
+        return reply.promise;
+      });
+      const thinking = getGame(id, 'ann');
+      await asked.promise;
+      expect(await getGame(id, 'bo')).toMatchObject({ phase: GamePhase.TEAM2_COMPUTING, moveCount: 1 });
+      reply.resolve('c7c5');
+      expect(await thinking).toMatchObject({ phase: GamePhase.TEAM1_SELECTION, lastMove: 'c7c5' });
+    });
+
+    it('keeps the game going when Maia fails', async () => {
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      maia.mockRejectedValue(new Error('Download failed'));
+      const id = await maiaGame();
+      await lockInBoth(id, 'e2e4');
+      const game = (await getGame(id, 'ann'))!;
+      expect(game).toMatchObject({ phase: GamePhase.TEAM1_SELECTION, moveCount: 2 });
+      expect(decisions(game).at(-1)?.message).toMatch(/^Maia didn’t answer, so a random /);
+      expect(logged).toHaveBeenCalledTimes(2);
+      logged.mockRestore();
+    });
+
+    it('counts Maia’s wins apart from Black’s, once', async () => {
+      const [maiaWins, blackWins] = [await stat('maia_wins'), await stat('black_wins')];
+      const id = await maiaGame();
+      for (const [move, reply] of [
+        ['f2f3', 'e7e5'],
+        ['g2g4', 'd8h4'],
+      ]) {
+        maia.mockResolvedValue(reply);
+        await lockInBoth(id, move);
+        await pollAll(id);
+      }
+      expect((await getGame(id, 'ann'))!.result).toEqual({ winner: 'black', reason: 'checkmate' });
+      expect([await stat('maia_wins'), await stat('black_wins')]).toEqual([maiaWins + 1, blackWins]);
+      const last = JSON.parse((await redis().lindex('collaborativeCheckmate:finished', 0))!);
+      expect(last).toMatchObject({ id, elo: 1900, moves: 4, sameMoves: { t1: 2, t2: 0 } });
+    });
+
+    it('is listed with Maia’s rating until the second player joins', async () => {
+      const id = newId();
+      await joinGame(id, 'ann', { elo: 1200 });
+      const listed = async () => (await listOpenGames()).find((g) => g.game_id === id);
+      expect(await listed()).toMatchObject({ occupied_seats: 1, elo: 1200 });
+      await joinGame(id, 'bo');
+      expect(await listed()).toBeUndefined();
+    });
   });
 });

@@ -56,6 +56,3 @@ export const LIMITS = {
   games: { min: 1, max: 500 },
   cardsPerDeck: 1000,
 } as const;
-
-/** Maia's training data thins out beyond this range. */
-export const MAIA_ELO_RANGE = { min: 600, max: 2600 } as const;

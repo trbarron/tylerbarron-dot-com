@@ -1,20 +1,24 @@
 // Collaborative Checkmate's state in Redis. There's no game server: every
 // request loads the game, applies the rules (rules.ts) and saves it, and the
 // state polls double as the clock. Whichever poll arrives after a turn's
-// deadline decides the move, running Stockfish here when teammates disagree.
+// deadline decides the move, running Stockfish here when teammates disagree and
+// Maia when it plays Black.
 // Layout and concurrency: docs/collaborative-checkmate.md.
 
 import { randomUUID } from 'node:crypto';
 import { openGames } from '~/utils/multiplayer/openGames.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { scoreValue } from '~/utils/chess/stockfish';
+import { maiaMove } from '~/utils/chess/maia/maia.server';
 import { evaluate } from '~/utils/chess/stockfish.server';
 import {
   act,
   applyMove,
   beginCompute,
+  chooseMaiaMove,
   chooseMove,
   due,
+  isMaiasTurn,
   isOpen,
   join,
   newGame,
@@ -23,6 +27,7 @@ import {
   start,
   vacateStale,
   type Game,
+  type MaiaPlayer,
   type MoveJudge,
 } from './rules';
 import type { PlayerAction, PublicGame } from './types';
@@ -41,6 +46,9 @@ const seenKey = (id: string) => `${PREFIX}:seen:${id}`;
 const lockKey = (id: string) => `${PREFIX}:lock:${id}`;
 const STATS_KEY = `${PREFIX}:stats`;
 const FINISHED_KEY = `${PREFIX}:finished`;
+
+/** Dev only: replies a journey scripted for Maia, keyed by the position without its move clocks. */
+const SCRIPTED_KEY = `${PREFIX}:scriptedMaia`;
 
 const lobby = openGames(`${PREFIX}:open`, LOBBY_MS);
 
@@ -113,6 +121,26 @@ async function touch(
 /** Black's score is the negation of the position's score for the side to move. */
 const judge: MoveJudge = async (fenAfterMove) => -scoreValue(await evaluate(fenAfterMove));
 
+const maia: MaiaPlayer = async (fen, elo) => {
+  if (import.meta.env.DEV) {
+    const scripted = await getRedisClient().hget(SCRIPTED_KEY, fen.split(' ').slice(0, 4).join(' '));
+    if (scripted) return scripted;
+  }
+  try {
+    return await maiaMove(fen, elo);
+  } catch (err) {
+    console.error('Collaborative Checkmate: Maia failed:', err);
+    throw err;
+  }
+};
+
+/** Games against Maia are counted apart, so black_wins stays people's. */
+function resultStat({ elo, result }: Game): string {
+  if (!result?.winner) return 'draws';
+  if (!elo) return `${result.winner}_wins`;
+  return result.winner === 'white' ? 'maia_losses' : 'maia_wins';
+}
+
 async function recordFinish(game: Game, now: number): Promise<void> {
   const { result } = game;
   if (!result) return;
@@ -120,7 +148,7 @@ async function recordFinish(game: Game, now: number): Promise<void> {
   await getRedisClient()
     .multi()
     .hincrby(STATS_KEY, 'games_finished', 1)
-    .hincrby(STATS_KEY, result.winner ? `${result.winner}_wins` : 'draws', 1)
+    .hincrby(STATS_KEY, resultStat(game), 1)
     .hincrby(STATS_KEY, 'moves', game.moves.length)
     .hincrby(STATS_KEY, 'same_moves', game.sameMoves.t1 + game.sameMoves.t2)
     .hincrby(STATS_KEY, 'judged_moves', game.judgedMoves)
@@ -128,6 +156,7 @@ async function recordFinish(game: Game, now: number): Promise<void> {
       FINISHED_KEY,
       JSON.stringify({
         id: game.id,
+        elo: game.elo,
         endedAt: now,
         startedAt: game.createdAt,
         result,
@@ -177,7 +206,7 @@ async function advance(id: string, loaded: Loaded): Promise<Game | null> {
     if (!computing || !began) return computing;
     const ply = computing.moves.length;
     const phase = computing.phase;
-    const choice = await chooseMove(computing, judge);
+    const choice = isMaiasTurn(computing) ? await chooseMaiaMove(computing, maia) : await chooseMove(computing, judge);
     const { game: after, saved: applied } = await update(id, (g) =>
       g && g.phase === phase && g.moves.length === ply ? applyMove(g, choice, Date.now()) : g,
     );
@@ -188,14 +217,27 @@ async function advance(id: string, loaded: Loaded): Promise<Game | null> {
   }
 }
 
-/** Open (or create) a game and seat the player if a seat is free; a full game just watches. */
-export async function joinGame(id: string, player: string, isPrivate: boolean): Promise<PublicGame> {
+interface NewGameOptions {
+  isPrivate?: boolean;
+  /** Maia's rating, for two players against it; left out, the game is for four. */
+  elo?: number;
+}
+
+/**
+ * Open a game and seat the player if a seat is free; a full game just watches.
+ * The options apply only when the code is new.
+ */
+export async function joinGame(
+  id: string,
+  player: string,
+  { isPrivate = false, elo }: NewGameOptions = {},
+): Promise<PublicGame> {
   // Present before seated, so no concurrent poll sees a seated player with no presence.
   await touch(id, player, {}, Date.now(), true);
   let created = false;
   const { saved } = await update(id, (g) => {
     created = !g;
-    return g ? join(g, player, Date.now()) : join(newGame(id, isPrivate, Date.now()), player, Date.now());
+    return g ? join(g, player, Date.now()) : join(newGame(id, isPrivate, elo ?? null, Date.now()), player, Date.now());
   });
   if (saved && created && !isPrivate) await lobby.add(id);
   const loaded = await load(id);
@@ -235,6 +277,7 @@ interface LobbyGame {
   game_id: string;
   created_time: number;
   occupied_seats: number;
+  elo: number | null;
 }
 
 export async function listOpenGames(): Promise<LobbyGame[]> {
@@ -245,6 +288,7 @@ export async function listOpenGames(): Promise<LobbyGame[]> {
       game_id: id,
       created_time: game.createdAt,
       occupied_seats: Object.values(game.seats).filter((s) => s.player).length,
+      elo: game.elo,
     };
   });
 }

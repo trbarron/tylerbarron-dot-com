@@ -27,6 +27,9 @@ const RUNS = [
   { property: 'cross_turn_stale', findings: 5, seed: 303 },
 ];
 
+// Four players, and two against Maia. Traces of the latter are marked `maia`.
+const INSTANCES = ['fixed_2_workers', 'maia_2_workers'];
+
 // Pin Wunderspec so deterministic ITF trace generation stays stable across CI runs.
 const WUNDERSPEC = 'wunderspec==0.141.1';
 const env = { ...process.env, PYTHONHASHSEED: '0', PYTHONDONTWRITEBYTECODE: '1' };
@@ -62,15 +65,18 @@ function canonicalize(value) {
 console.log('1/3 Linting Wunderspec module...');
 uvx(['lint', spec]);
 
-console.log('\n2/3 Exhaustively checking fixed_2_workers against all_safe...');
-uvx(['check', spec, '--instance', 'fixed_2_workers', '--property', 'all_safe', '--no-progress', '--no-color']);
+for (const instance of INSTANCES) {
+  console.log(`\n2/3 Exhaustively checking ${instance} against all_safe...`);
+  uvx(['check', spec, '--instance', instance, '--property', 'all_safe', '--no-progress', '--no-color']);
+}
 
 console.log('\n3/3 Generating deterministic ITF conformance traces...');
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-itf-'));
 try {
   const chunks = [];
-  for (const { property, findings, seed } of RUNS) {
-    const tmpFile = path.join(tmpDir, `${property}.ndjson`);
+  const runs = INSTANCES.flatMap((instance) => RUNS.map((run) => ({ instance, ...run })));
+  for (const { instance, property, findings, seed } of runs) {
+    const tmpFile = path.join(tmpDir, `${instance}-${property}.ndjson`);
     const res = spawnSync(
       'uvx',
       [
@@ -80,7 +86,7 @@ try {
         'run',
         spec,
         '--instance',
-        'fixed_2_workers',
+        instance,
         '--property',
         property,
         '--max-findings',
@@ -109,6 +115,7 @@ try {
     for (const line of lines) {
       const parsed = JSON.parse(line);
       delete parsed['#meta'];
+      if (instance === 'maia_2_workers') parsed.maia = true;
       chunks.push(JSON.stringify(canonicalize(parsed)));
     }
   }

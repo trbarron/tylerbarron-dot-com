@@ -2,20 +2,24 @@
 
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
+import { Chess } from 'chess.js';
 import {
   act,
   applyMove,
   beginCompute,
+  chooseMaiaMove,
   chooseMove,
   due,
+  isMaiasTurn,
   join,
   newGame,
   position,
   start,
   vacateStale,
   type Game,
+  type MaiaPlayer,
 } from '~/utils/collaborativeCheckmate/rules';
-import { GamePhase, SEATS, type PlayerAction } from '~/utils/collaborativeCheckmate/types';
+import { GamePhase, SEATS, seatsIn, type PlayerAction } from '~/utils/collaborativeCheckmate/types';
 
 const PLAYERS = ['ann', 'bo', 'cy', 'di', 'ed', 'flo'] as const;
 const T0 = 1_000_000;
@@ -87,6 +91,16 @@ function toAction(world: World, kind: Extract<Step, { kind: 'act' }>): PlayerAct
   return { type: kind.action };
 }
 
+/** Plays any legal move, but often fails or answers with an illegal one. */
+function fakeMaia({ judge, random }: Extract<Step, { kind: 'server' }>): MaiaPlayer {
+  return async (fen) => {
+    if (judge % 5 === 0) throw new Error('Maia is down');
+    if (Math.abs(judge) % 5 === 1) return 'a1a1';
+    const legal = new Chess(fen).moves({ verbose: true });
+    return legal[Math.floor(random * legal.length)].lan;
+  };
+}
+
 /** One step. Mirrors what game.server.ts does around each request. */
 async function run(world: World, s: Step): Promise<World> {
   const { now } = world;
@@ -123,11 +137,10 @@ async function run(world: World, s: Step): Promise<World> {
       if (next === 'start') game = start(game, now);
       if (next === 'compute') {
         game = beginCompute(game, now);
-        const choice = await chooseMove(
-          game,
-          async (fen) => (s.judge + fen.length) % 7,
-          () => s.random,
-        );
+        const random = () => s.random;
+        const choice = isMaiasTurn(game)
+          ? await chooseMaiaMove(game, fakeMaia(s), random)
+          : await chooseMove(game, async (fen) => (s.judge + fen.length) % 7, random);
         game = applyMove(game, choice, now);
       }
       return { ...world, game };
@@ -144,6 +157,10 @@ function checkInvariants(game: Game) {
     if (!seat.player) expect(seat).toEqual({ player: null, ready: false, selection: null, lockedIn: false });
     if (seat.lockedIn) expect(seat.selection).not.toBeNull();
   }
+
+  // Against Maia, nobody sits with Black, and its turn has no clock.
+  if (game.elo) for (const s of ['t2p1', 't2p2'] as const) expect(game.seats[s].player).toBeNull();
+  if (game.elo && game.phase === GamePhase.TEAM2_SELECTION) expect(game.deadline).toBeNull();
 
   const chess = position(game.moves);
   if (game.phase === GamePhase.TEAM1_SELECTION || game.phase === GamePhase.TEAM1_COMPUTING) {
@@ -172,11 +189,12 @@ function checkInvariants(game: Game) {
   // Phase bookkeeping.
   expect(game.result !== null).toBe(game.phase === GamePhase.COOLDOWN);
   if (game.phase === GamePhase.SETUP) expect(game.moves).toHaveLength(0);
-  if (game.phase === GamePhase.TEAM1_SELECTION || game.phase === GamePhase.TEAM2_SELECTION) {
+  if (game.phase === GamePhase.TEAM1_SELECTION || (game.phase === GamePhase.TEAM2_SELECTION && !game.elo)) {
     expect(game.deadline).not.toBeNull();
   }
   if (game.phase === GamePhase.COOLDOWN) {
     expect(chess.isGameOver()).toBe(true);
+    expect(game.result!.winner).toBe(chess.isCheckmate() ? (chess.turn() === 'b' ? 'white' : 'black') : null);
     expect(game.deadline).toBeNull();
   }
   expect(game.sameMoves.t1 + game.sameMoves.t2 + game.judgedMoves).toBeLessThanOrEqual(game.moves.length);
@@ -187,10 +205,12 @@ function checkInvariants(game: Game) {
 function checkTransition(before: World, after: World, s: Step) {
   const [prev, next] = [before.game, after.game];
 
-  // Play starts only with all four seats filled and ready.
+  expect(next.elo).toBe(prev.elo);
+
+  // Play starts only with every seat filled and ready.
   if (prev.phase === GamePhase.SETUP && next.phase !== GamePhase.SETUP) {
-    for (const seat of SEATS) expect(next.seats[seat], `${seat} at the start`).toMatchObject({ ready: true });
-    for (const seat of SEATS) expect(next.seats[seat].player, `${seat} at the start`).not.toBeNull();
+    for (const seat of seatsIn(next)) expect(next.seats[seat], `${seat} at the start`).toMatchObject({ ready: true });
+    for (const seat of seatsIn(next)) expect(next.seats[seat].player, `${seat} at the start`).not.toBeNull();
   }
 
   // Once started, a player who is ready stays ready (until they leave).
@@ -225,20 +245,27 @@ function checkTransition(before: World, after: World, s: Step) {
 type Opening = 'setup' | 'started' | 'mate-in-one';
 
 /**
- * Runs start from an empty table, a game four players have started (so play
- * states get explored), or Black to move with mate in one (so games end).
+ * Runs start from an empty table, a started game (so play states get
+ * explored), or mate in one (so games end), for four players or two against Maia.
  */
-async function opening(kind: Opening): Promise<World> {
-  let world: World = { game: newGame('g', false, T0), now: T0, seen: {} };
+async function opening(kind: Opening, elo: number | null): Promise<World> {
+  let world: World = { game: newGame('g', false, elo, T0), now: T0, seen: {} };
+  const players = elo ? [0, 1] : [0, 1, 2, 3];
   if (kind === 'setup') return world;
-  for (const player of [0, 1, 2, 3]) world = await run(world, { kind: 'join', player });
-  for (const player of [0, 1, 2, 3]) world = await run(world, { kind: 'act', player, action: 'ready', pick: 0 });
+  for (const player of players) world = await run(world, { kind: 'join', player });
+  for (const player of players) world = await run(world, { kind: 'act', player, action: 'ready', pick: 0 });
   world = await run(world, { kind: 'server', judge: 0, random: 0 });
   if (kind === 'started') return world;
   // 1. f3 e5 2. g4, and both Black players have locked in Qh4#: the next
   // server step ends the game, unless the steps before it get in the way.
-  const mating = { selection: 'd8h4', lockedIn: true };
+  const mating = { selection: elo ? 'd1h5' : 'd8h4', lockedIn: true };
   const { seats } = world.game;
+  if (elo) {
+    // 1. e4 g5 2. d4 f6, and the team has locked in Qh5#.
+    const moves = ['e2e4', 'g7g5', 'd2d4', 'f7f6'];
+    const mates = { t1p1: { ...seats.t1p1, ...mating }, t1p2: { ...seats.t1p2, ...mating } };
+    return { ...world, game: { ...world.game, moves, seats: { ...seats, ...mates } } };
+  }
   return {
     ...world,
     game: {
@@ -254,6 +281,7 @@ describe('Collaborative Checkmate model', () => {
   it('keeps its invariants under any sequence of player and server steps', async () => {
     const reached = new Set<string>();
     let mostMoves = 0;
+    let maiaMoves = 0;
     await fc.assert(
       fc.asyncProperty(
         // Most runs start mid-game: that is where moves, turns and clocks interact.
@@ -262,9 +290,10 @@ describe('Collaborative Checkmate model', () => {
           { weight: 3, arbitrary: fc.constant<Opening>('started') },
           { weight: 1, arbitrary: fc.constant<Opening>('mate-in-one') },
         ),
+        fc.constantFrom(null, null, 1500),
         fc.array(step, { minLength: 1, maxLength: 100, size: 'max' }),
-        async (start, steps) => {
-          let world = await opening(start);
+        async (start, elo, steps) => {
+          let world = await opening(start, elo);
           checkInvariants(world.game);
           for (const s of steps) {
             const before = world;
@@ -272,12 +301,13 @@ describe('Collaborative Checkmate model', () => {
             checkInvariants(world.game);
             checkTransition(before, world, s);
             reached.add(world.game.phase);
+            if (isMaiasTurn(before.game) && world.game.moves.length > before.game.moves.length) maiaMoves++;
           }
           mostMoves = Math.max(mostMoves, world.game.moves.length);
         },
       ),
       // Each step replays the game with chess.js, so runs are kept few enough for `npm test`.
-      { numRuns: 100 },
+      { numRuns: 200 },
     );
     // Guard against a generator that never leaves setup or never finishes a game,
     // which would pass vacuously.
@@ -285,12 +315,13 @@ describe('Collaborative Checkmate model', () => {
     expect(reached).toContain(GamePhase.TEAM2_SELECTION);
     expect(reached).toContain(GamePhase.COOLDOWN);
     expect(mostMoves).toBeGreaterThanOrEqual(6);
-  }, 30_000);
+    expect(maiaMoves).toBeGreaterThan(0);
+  }, 60_000);
 
   it('reaches play from setup once four seated players ready up', async () => {
     await fc.assert(
       fc.asyncProperty(fc.shuffledSubarray([...PLAYERS], { minLength: 4, maxLength: 4 }), async (four) => {
-        let world: World = { game: newGame('g', false, T0), now: T0, seen: {} };
+        let world: World = { game: newGame('g', false, null, T0), now: T0, seen: {} };
         for (const p of four) world = await run(world, { kind: 'join', player: PLAYERS.indexOf(p) });
         for (const p of four)
           world = await run(world, { kind: 'act', player: PLAYERS.indexOf(p), action: 'ready', pick: 0 });

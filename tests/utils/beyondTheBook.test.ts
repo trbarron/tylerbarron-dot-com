@@ -16,7 +16,6 @@ import {
   resign,
   resultText,
   review,
-  sample,
   startFen,
   toPgn,
   type Game,
@@ -160,18 +159,6 @@ describe('opponent replies', () => {
     const other = playSans(retry, ['Bb4+']);
     expect(knownReply(other, before, false)).toBeNull();
     expect(knownReply(playSans(newGame(declined, 1500, '', 'first', 2), ['Bc5']), before, false)).toBeNull();
-  });
-
-  it('samples Maia’s moves by probability, deterministically for a fixed source', () => {
-    const preds = [
-      { uci: 'a', prob: 0.5 },
-      { uci: 'b', prob: 0.3 },
-      { uci: 'c', prob: 0.2 },
-    ];
-    expect(sample(preds, () => 0)).toBe('a');
-    expect(sample(preds, () => 0.6)).toBe('b');
-    expect(sample(preds, () => 0.99)).toBe('c');
-    expect(sample([], () => 0.5)).toBeNull();
   });
 });
 

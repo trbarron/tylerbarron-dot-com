@@ -349,7 +349,7 @@ Googlebot requests. It copies the artifact outside the repository so runtime imp
 cannot fall back to the root install. Set `TEST_REDIS_URL` to a disposable local
 Redis server to also check the Redis health check and chess lobby.
 
-## Stockfish in the Lambda: downloaded on first use, not shipped
+## Stockfish and Maia in the Lambda: downloaded on first use, not shipped
 
 Collaborative Checkmate decides disagreements with Stockfish on the server
 (`app/utils/chess/stockfish.server.ts`), but the engine isn't in the Lambda zip. The first
@@ -360,6 +360,12 @@ a second on a cold container's first disagreement and nothing after. A failed or
 mismatched download is refused, and that turn falls back to the first player's move.
 Bumping the version means new hashes (the command is in the file). In dev and tests the
 files come from the `stockfish` devDependency, which never ships (it's 251 MB).
+
+Maia, the opponent in its two-player games, works the same way (`app/utils/chess/maia/maia.server.ts`): onnxruntime-web
+from jsDelivr and the model from Hugging Face, ~60 MB together, pinned by version or commit and
+by SHA-256. A session needs ~750 MB of memory, which is why the function can't shrink much below
+its 2,048 MB. If Maia can't load, the game plays a random legal move and logs the error. In dev and
+tests it downloads to the system temp folder the first time it's used.
 
 ## Versioning (automated semver in the footer)
 

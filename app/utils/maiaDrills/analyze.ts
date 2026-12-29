@@ -9,12 +9,12 @@
 
 import { Chess } from 'chess.js';
 import { parseUci } from '~/utils/chess/moves';
+import { MAIA_ELO_RANGE } from '~/utils/chess/maia/build';
 import type { MaiaEngine, MaiaQuery } from '~/utils/chess/maia/maiaEngine';
 import type { StockfishPool } from '~/utils/chess/stockfishPool';
 import {
   DEFAULT_SETTINGS,
   LOST_CP,
-  MAIA_ELO_RANGE,
   type AnalysisSettings,
   type DeckStats,
   type DrillCard,

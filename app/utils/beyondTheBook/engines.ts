@@ -3,11 +3,12 @@
 // loads the first time it's asked for.
 
 import { Chess } from 'chess.js';
+import { sample } from '~/utils/chess/maia/maiaEncoding';
 import { MaiaEngine, type DownloadProgress } from '~/utils/chess/maia/maiaEngine';
 import { STOCKFISH_VERSION } from '~/utils/chess/stockfish';
 import { StockfishPool } from '~/utils/chess/stockfishPool';
 import { positionKey } from '~/features/openingBlitz/lib/pgnTree';
-import { DEPTH, sample, type Scores } from './game';
+import { DEPTH, type Scores } from './game';
 
 export interface GameEngines {
   /** Maia's move (UCI) for the side to move, sampled at `elo`. Throws if Maia can't load. */

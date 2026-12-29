@@ -2,12 +2,23 @@ export default {
   check: 'tests/utils/collaborativeCheckmateModel.test.ts',
   covers: {
     file: 'app/utils/collaborativeCheckmate/rules.ts',
-    functions: ['join', 'act', 'vacateStale', 'teamReady', 'due', 'start', 'beginCompute', 'chooseMove', 'applyMove'],
+    functions: [
+      'join',
+      'act',
+      'vacateStale',
+      'teamReady',
+      'due',
+      'start',
+      'beginCompute',
+      'chooseMove',
+      'chooseMaiaMove',
+      'applyMove',
+    ],
     // Read paths, covered by collaborativeCheckmateRules.test.ts instead.
     notCovered: ['publicView', 'isOpen'],
   },
   reviewed: {
-    'app/utils/collaborativeCheckmate/rules.ts': 'c241ec72a7d6',
+    'app/utils/collaborativeCheckmate/rules.ts': '44025a230ac3',
   },
   mutations: [
     {
@@ -54,9 +65,9 @@ export default {
     },
     {
       name: 'start-short-handed',
-      promise: 'the game starts only when all four seats are filled and ready',
-      from: 'return SEATS.every((s) => game.seats[s].player && game.seats[s].ready) ? ',
-      to: 'return SEATS.some((s) => game.seats[s].player && game.seats[s].ready) ? ',
+      promise: 'the game starts only when every seat is filled and ready',
+      from: 'return seatsIn(game).every((s) => game.seats[s].player && game.seats[s].ready) ? ',
+      to: 'return seatsIn(game).some((s) => game.seats[s].player && game.seats[s].ready) ? ',
     },
     {
       name: 'stale-selection',
@@ -69,6 +80,42 @@ export default {
       promise: 'a finished game has no running clock',
       from: '{ ...next, phase: GamePhase.COOLDOWN, deadline: null, result }',
       to: '{ ...next, phase: GamePhase.COOLDOWN, result }',
+    },
+    {
+      name: 'join-maias-side',
+      promise: 'nobody sits with Black against Maia',
+      from: 'const free = seatsIn(game).find(',
+      to: 'const free = SEATS.find(',
+    },
+    {
+      name: 'switch-to-maias-side',
+      promise: 'nobody moves to a Black seat against Maia',
+      from: "if (!seatsIn(game).includes(action.seat)) return { game, error: 'No such seat.' };",
+      to: "if (!SEATS.includes(action.seat)) return { game, error: 'No such seat.' };",
+    },
+    {
+      name: 'clock-on-maias-turn',
+      promise: 'Maia’s turn has no clock',
+      from: 'deadline: isMaiasTurn(next) ? null : now + SELECTION_MS',
+      to: 'deadline: now + SELECTION_MS',
+    },
+    {
+      name: 'maia-illegal-move',
+      promise: 'an illegal answer from Maia is never played',
+      from: 'if (uci && legalMoves(chess).includes(uci)) return',
+      to: 'if (uci) return',
+    },
+    {
+      name: 'maia-failure-stops-game',
+      promise: 'a failing Maia doesn’t stop the game',
+      from: '.catch(() => null);',
+      to: ';',
+    },
+    {
+      name: 'wrong-winner',
+      promise: 'checkmate is won by the side that moved',
+      from: "winner: team === 1 ? 'white' : 'black'",
+      to: "winner: team === 1 ? 'black' : 'white'",
     },
   ],
 };

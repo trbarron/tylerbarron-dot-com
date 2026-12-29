@@ -2052,6 +2052,12 @@
                   },
                   "isPrivate": {
                     "description": "Exactly `true` keeps a new game out of the lobby."
+                  },
+                  "elo": {
+                    "description": "Makes a new game two players against Maia at this rating; four players without it.",
+                    "type": "integer",
+                    "minimum": 600,
+                    "maximum": 2600
                   }
                 },
                 "required": [
@@ -2331,12 +2337,26 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 4
+                          },
+                          "elo": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 600,
+                                "maximum": 2600
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Maia’s rating when it plays Black; null in a four-player game."
                           }
                         },
                         "required": [
                           "game_id",
                           "created_time",
-                          "occupied_seats"
+                          "occupied_seats",
+                          "elo"
                         ],
                         "additionalProperties": false
                       }
@@ -5317,6 +5337,19 @@
           "id": {
             "type": "string"
           },
+          "elo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 600,
+                "maximum": 2600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maia’s rating when it plays Black; null in a four-player game."
+          },
           "phase": {
             "type": "string",
             "enum": [
@@ -5468,6 +5501,7 @@
         },
         "required": [
           "id",
+          "elo",
           "phase",
           "fen",
           "lastMove",
@@ -5519,7 +5553,7 @@
           "t2p1",
           "t2p2"
         ],
-        "description": "Team 1 plays white: t1p1, t1p2. Team 2 plays black: t2p1, t2p2."
+        "description": "Team 1 plays white: t1p1, t1p2. Team 2 plays black: t2p1, t2p2; those stay empty in a game against Maia."
       },
       "CgDailyPuzzleSet": {
         "type": "object",

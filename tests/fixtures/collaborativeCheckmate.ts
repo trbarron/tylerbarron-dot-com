@@ -3,6 +3,7 @@ import type { PublicGame } from '~/utils/collaborativeCheckmate/types';
 /** A whole game as the routes send it: API responses are checked against the contract. */
 export const publicGame = (id = 'g1'): PublicGame => ({
   id,
+  elo: null,
   phase: 'setup',
   fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
   lastMove: null,

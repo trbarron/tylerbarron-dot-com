@@ -13,18 +13,10 @@
 // SSR-rendered file.
 
 import { Chess } from 'chess.js';
+import { MAIA_MODEL_URL, ORT_BASE } from './build';
 import { isHandheld } from './device';
 import { MAIA_MOVE_VOCAB, MAIA_TOKENS_PER_POSITION, decodePolicy, writeTokens } from './maiaEncoding';
 
-// 1.30 or later: 1.22's WebGPU backend computes this graph wrong (its top move
-// matched the CPU's on 4 of 48 positions; 1.30 matches on all of them).
-const ORT_VERSION = '1.30.0';
-const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
-// Pinned to a commit, not `main`: the repo is a third party's, and a new upload
-// there shouldn't silently change what Maia predicts (or break it). The cache is
-// keyed by this URL, so changing the pin re-downloads once.
-const MAIA_MODEL_REVISION = '923df9a2e9396b54a09b168bb858ebbd5e5b76bc';
-export const MAIA_MODEL_URL = `https://huggingface.co/bqrio/maia3-onnx/resolve/${MAIA_MODEL_REVISION}/maia3-23m.fp16.onnx`;
 const MODEL_CACHE = 'maia-drills-models-v1';
 
 /**

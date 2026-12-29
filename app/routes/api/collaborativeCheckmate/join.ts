@@ -8,7 +8,7 @@ export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();
   const body = parse(join.body, await request.json().catch(() => null));
   if (!body.ok) return reply(join, 400, { error: body.error });
-  const { gameId, playerId, isPrivate } = body.data;
+  const { gameId, playerId, isPrivate, elo } = body.data;
   try {
     const limit = await checkRateLimit(request, 'collaborativeCheckmate', 'join', join.rateLimits[0]);
     if (!limit.allowed) {
@@ -19,7 +19,7 @@ export async function action({ request }: ActionFunctionArgs) {
         { 'Retry-After': String(limit.retryAfter) },
       );
     }
-    const game = await joinGame(gameId, playerId, isPrivate === true);
+    const game = await joinGame(gameId, playerId, { isPrivate: isPrivate === true, elo });
     return reply(join, 200, game, { 'Cache-Control': 'no-store' });
   } catch (err) {
     console.error('Collaborative Checkmate join error:', err);
