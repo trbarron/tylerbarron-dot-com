@@ -124,7 +124,9 @@ export const PracticeEvent = named(
           eventId: id.describe('`<runId>-…`'),
           repertoireId: id,
           at: time,
-          kind: z.enum(['book', 'offBook', 'recognition']),
+          kind: z
+            .enum(['book', 'offBook', 'recognition'])
+            .describe('`recognition` is only in logs from before that mode was removed.'),
           outcome: z.enum(['right', 'wrong', 'time', 'unchecked']),
           key: z.string(),
           played: z.string(),

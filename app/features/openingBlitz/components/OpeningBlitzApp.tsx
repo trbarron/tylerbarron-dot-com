@@ -10,8 +10,6 @@ import type { Starter } from '../lib/starters';
 import { recordRun } from '../lib/storage';
 import type { DrillConfig, Repertoire, PositionKey, RunResult } from '../lib/types';
 import type { StudyPlan } from '../lib/study';
-import type { RecognitionCard } from '../lib/recognition';
-import RecognitionArena from './RecognitionArena';
 import StudyArena from './StudyArena';
 import DrillArena from './DrillArena';
 import DrillSettings from './DrillSettings';
@@ -29,7 +27,6 @@ type View =
   | (Session &
       (
         | { kind: 'study'; plan: StudyPlan }
-        | { kind: 'recognition'; cards: RecognitionCard[] }
         | { kind: 'drill'; review?: PositionKey[] }
         | { kind: 'summary'; result: RunResult; review: boolean; personalBest: boolean }
         | { kind: 'progress' }
@@ -114,18 +111,6 @@ export default function OpeningBlitzApp() {
       );
     }
 
-    if (view.kind === 'recognition') {
-      return (
-        <RecognitionArena
-          rep={view.rep}
-          cards={view.cards}
-          config={view.config}
-          store={store}
-          onExit={() => setView({ kind: 'setup' })}
-        />
-      );
-    }
-
     if (view.kind === 'study') {
       return (
         <StudyArena plan={view.plan} config={view.config} store={store} onExit={() => setView({ kind: 'setup' })} />
@@ -202,7 +187,6 @@ export default function OpeningBlitzApp() {
                 key={current.id}
                 store={store}
                 onStudy={(plan) => setView({ kind: 'study', plan, rep: current, config, run: 0 })}
-                onRecognition={(cards) => setView({ kind: 'recognition', cards, rep: current, config, run: 0 })}
                 rep={current}
                 config={config}
                 onChange={setConfig}

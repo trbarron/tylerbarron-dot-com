@@ -423,7 +423,7 @@ export function parsePrefs(raw: string | null): Prefs {
   return {
     activeId: typeof v.activeId === 'string' ? v.activeId : null,
     config: {
-      mode: c.mode === 'study' || c.mode === 'recognition' ? c.mode : 'timed',
+      mode: c.mode === 'study' ? 'study' : 'timed',
       inputMode: c.inputMode === 'type' ? 'type' : 'board',
       branches:
         Array.isArray(c.branches) && c.branches.every((b) => typeof b === 'string') ? (c.branches as string[]) : null,
