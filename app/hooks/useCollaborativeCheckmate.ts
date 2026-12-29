@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePolling } from '~/hooks/usePolling';
+import { errorMessage, request, RequestError } from '~/utils/request';
 import { POLL_MS, type PlayerAction, type PublicGame } from '~/utils/collaborativeCheckmate/types';
 
 const API = '/api/collaborativeCheckmate';
@@ -32,51 +33,42 @@ export function useCollaborativeCheckmate(gameId: string, playerId: string, { is
 
   const addError = useCallback((message: string) => setErrors((e) => [...e, { at: Date.now(), message }]), []);
 
-  const request = useCallback(
-    async (path: string, init?: RequestInit): Promise<{ game?: PublicGame; error?: string; status: number }> => {
-      const seq = ++sent.current;
-      const res = await fetch(`${API}/${path}`, init);
-      const body = await res.json().catch(() => ({}));
-      const state: PublicGame | undefined = path.startsWith('action') ? body.game : res.ok ? body : undefined;
-      if (state && seq > applied.current) {
-        applied.current = seq;
-        setGame(state);
-        setClockOffset(Date.now() - state.serverNow);
-      }
-      return { game: state, error: body.error, status: res.status };
-    },
-    [],
-  );
-
-  const post = useCallback(
-    (path: string, body: object) =>
-      request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-    [request],
-  );
+  /** Send a request that answers with the game, and show it unless a later request's answer already is. */
+  const update = useCallback(async (answer: () => Promise<PublicGame>) => {
+    const seq = ++sent.current;
+    const state = await answer();
+    if (seq < applied.current) return;
+    applied.current = seq;
+    setGame(state);
+    setClockOffset(Date.now() - state.serverNow);
+  }, []);
 
   const [joined, setJoined] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    post('join', { gameId, playerId, isPrivate, elo })
-      .then((r) => {
-        if (cancelled) return;
-        if (r.game) setJoined(true);
-        else addError(r.error ?? 'Could not join the game.');
-      })
-      .catch(() => !cancelled && addError('Could not reach the server.'));
+    update(() =>
+      request<PublicGame>(`${API}/join`, {
+        body: { gameId, playerId, isPrivate, elo },
+        failed: 'Could not join the game.',
+      }),
+    )
+      .then(() => !cancelled && setJoined(true))
+      .catch((err) => !cancelled && addError(errorMessage(err)));
     return () => {
       cancelled = true;
     };
-  }, [gameId, playerId, isPrivate, elo, post, addError]);
+  }, [gameId, playerId, isPrivate, elo, update, addError]);
 
   usePolling(
     async () => {
       try {
-        const r = await request(`state?gameId=${encodeURIComponent(gameId)}&playerId=${encodeURIComponent(playerId)}`);
-        setConnected(r.status === 200);
-        setNotFound(r.status === 404);
-      } catch {
+        const query = new URLSearchParams({ gameId, playerId });
+        await update(() => request<PublicGame>(`${API}/state?${query}`));
+        setConnected(true);
+        setNotFound(false);
+      } catch (err) {
         setConnected(false);
+        if (err instanceof RequestError && err.status > 0) setNotFound(err.status === 404);
       }
     },
     joined ? POLL_MS : null,
@@ -86,13 +78,19 @@ export function useCollaborativeCheckmate(gameId: string, playerId: string, { is
   const send = useCallback(
     async (action: PlayerAction) => {
       try {
-        const r = await post('action', { gameId, playerId, action });
-        if (r.error) addError(r.error);
-      } catch {
-        addError('Could not reach the server.');
+        await update(async () => {
+          // A refused action still answers with the game, and says why.
+          const { game: state, error } = await request<{ game: PublicGame; error?: string }>(`${API}/action`, {
+            body: { gameId, playerId, action },
+          });
+          if (error) addError(error);
+          return state;
+        });
+      } catch (err) {
+        addError(errorMessage(err));
       }
     },
-    [gameId, playerId, post, addError],
+    [gameId, playerId, update, addError],
   );
 
   return { game, connected, notFound, errors, clockOffset, send };

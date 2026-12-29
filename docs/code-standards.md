@@ -61,6 +61,10 @@ The shared hooks cover the common cases: `useStoredValue` (localStorage), `usePo
 
 What's left keeps something outside React in sync, such as a chessground board or a request. Put it in a hook named for what it syncs (`useChessground`, `useDeck`), in the same file when only one component uses it, in the project’s `hooks/` directory when several project components use it, or in `app/hooks/` when multiple projects share it.
 
+### API Requests
+
+Call the site's own endpoints with `request<T>(url, options)` from `app/utils/request.ts`. It sends and reads JSON, and throws a `RequestError` with a `message` that can be shown as is (`errorMessage(err)`), the `status`, and the `body`. Pass `failed` for the message to use when the server gives no reason.
+
 ### Edit Secrets
 
 There are no accounts. A feature that lets the maker of something change it later hands out a secret and stores only its digest: `newSecret()`, `digest()` and `secretMatches()` in `app/utils/secret.server.ts`.
@@ -343,6 +347,7 @@ function Component() {
 - **No inline styles:** `react/forbid-dom-props` forbids `style` props (use Tailwind utility classes)
 - **Explicit button types:** `react/button-has-type` requires `type="button"` / `"submit"` / `"reset"` on `<button>` elements
 - **Internal navigation:** `no-restricted-syntax` flags `<a href="/...">` (without `download` or `target="_blank"`) in favor of React Router `<Link to="...">`
+- **API calls:** `no-restricted-syntax` flags `fetch('/api/…')` in favor of `request` (`app/utils/request.ts`)
 - **TypeScript strictness:** `@typescript-eslint/no-explicit-any`, `@typescript-eslint/no-unused-vars` (leading `_` ignored), `@typescript-eslint/consistent-type-imports` (`import type`), and type-checked `@typescript-eslint/no-floating-promises` in `app/` and `server.ts`
 - **React Hooks:** `react-hooks/rules-of-hooks` (`error`), `react-hooks/exhaustive-deps` (`warn`), React Compiler rules, and `local/effects-in-hooks`
 - **No debug logs:** `no-console` (`error`, allowing `warn` and `error`; relaxed in `scripts/` and `tests/`)

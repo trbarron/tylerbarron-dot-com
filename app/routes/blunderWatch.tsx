@@ -36,6 +36,7 @@ import type { BlunderWatchGame, Flag, SubmitResponse } from '~/utils/blunderWatc
 import { KEYS, parseResult, saveResult, dismissHowToPlay } from '~/utils/blunderWatch/localStorage';
 import { useStoredValue } from '~/hooks/useStoredValue';
 import { useIsClient } from '~/hooks/useNow';
+import { request, RequestError } from '~/utils/request';
 
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
@@ -128,23 +129,9 @@ export default function BlunderWatch() {
     setSubmitError(null);
 
     try {
-      const res = await fetch('/api/blunderWatch/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: submittingAs, date: day, flags }),
+      const result = await request<SubmitResponse>('/api/blunderWatch/submit', {
+        body: { username: submittingAs, date: day, flags },
       });
-
-      if (!res.ok) {
-        // This name already has a score today: show this play's results anyway.
-        if (res.status === 409) {
-          setSubmitError('duplicate');
-          showLocalResults(flags);
-          return;
-        }
-        throw new Error(`Submitting answered ${res.status}`);
-      }
-
-      const result: SubmitResponse = await res.json();
       setSubmitResult(result);
 
       // Persist result locally so "already played" state survives page refresh
@@ -157,8 +144,10 @@ export default function BlunderWatch() {
         gameNumber: game.gameNumber,
       });
     } catch (err) {
-      console.warn('Submission failed, showing local results:', err);
-      setSubmitError('failed');
+      // 409: this name already has a score today. Show this play's results anyway.
+      const duplicate = err instanceof RequestError && err.status === 409;
+      if (!duplicate) console.warn('Submission failed, showing local results:', err);
+      setSubmitError(duplicate ? 'duplicate' : 'failed');
       showLocalResults(flags);
     } finally {
       setIsSubmitting(false);

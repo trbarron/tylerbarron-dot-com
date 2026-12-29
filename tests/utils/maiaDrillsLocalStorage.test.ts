@@ -48,8 +48,7 @@ describe('the pending queue', () => {
 });
 
 describe('sendCompleted', () => {
-  const respond = (status: number, body: unknown) =>
-    vi.fn().mockResolvedValue({ ok: status < 400, status, json: async () => body });
+  const respond = (status: number, body: unknown) => vi.fn().mockResolvedValue(Response.json(body, { status }));
 
   it('sends the card with anything queued, then clears the queue', async () => {
     legacy('deck1', { old: { last: 'correct' } });
@@ -86,7 +85,7 @@ describe('sendCompleted', () => {
     const first = sendCompleted('deck1', ['a']);
     // Answered meanwhile, and its own send hasn't happened yet.
     savePending('deck1', [...loadPending('deck1'), 'b']);
-    finish({ ok: true, status: 200, json: async () => ({ completed: ['a'] }) });
+    finish(Response.json({ completed: ['a'] }));
     await first;
     expect(loadPending('deck1')).toEqual(['b']);
   });
