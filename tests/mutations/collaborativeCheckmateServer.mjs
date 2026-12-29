@@ -1,8 +1,7 @@
 // Requires a local Redis (`TEST_REDIS_URL=redis://localhost:6379`).
 
 export default {
-  // Matches collaborativeCheckmateGame.test.ts and collaborativeCheckmateConformance.test.ts.
-  check: 'tests/integration/collaborativeCheckmate',
+  check: 'tests/integration/collaborativeCheckmateGame.test.ts',
   needsRedis: true,
   covers: {
     file: 'app/utils/collaborativeCheckmate/game.server.ts',

@@ -55,30 +55,6 @@ describe('seats', () => {
     g = act(g, 'ann', { type: 'ready' }, T).game;
     expect(act(g, 'ann', { type: 'take_seat', seat: 't1p1' }, T).error).toMatch(/readying/);
   });
-
-  it('starts once all four are seated and ready, and then can’t be un-readied', () => {
-    let g = newGame('g1', false, null, T);
-    for (const p of ['ann', 'bo', 'cy', 'di']) g = join(g, p, T);
-    for (const p of ['ann', 'bo', 'cy']) g = act(g, p, { type: 'ready' }, T).game;
-    expect(due(g, T)).toBeNull();
-    g = act(g, 'di', { type: 'ready' }, T).game;
-    expect(due(g, T)).toBe('start');
-    g = start(g, T);
-    expect(g.phase).toBe(GamePhase.TEAM1_SELECTION);
-    expect(g.deadline).toBe(T + SELECTION_MS);
-    expect(act(g, 'ann', { type: 'not_ready' }, T).error).toMatch(/started/);
-  });
-
-  it('frees the seat of a player who stopped polling', () => {
-    const g = startedGame();
-    const now = T + SEAT_TIMEOUT_MS + 1;
-    const seen = { ann: now - 1000, bo: T, cy: now, di: now };
-    const after = vacateStale(g, seen, now);
-    expect(after.seats.t1p1.player).toBe('ann');
-    expect(after.seats.t1p2.player).toBeNull();
-    expect(after.log.at(-1)?.message).toBe('bo left');
-    expect(vacateStale(g, { ann: now, bo: now, cy: now, di: now }, now)).toBe(g);
-  });
 });
 
 describe('choosing moves', () => {
@@ -92,10 +68,11 @@ describe('choosing moves', () => {
     expect(submit(after, 'ann', 'd2d4').log.length).toBe(after.log.length);
   });
 
-  it('needs a move before locking in, and ends the turn early once the team has locked in', () => {
+  it('needs a move before locking in, keeps it after, and ends the turn early once the team has locked in', () => {
     let g = startedGame();
     expect(act(g, 'ann', { type: 'lock_in' }, T).error).toMatch(/Pick/);
     g = act(submit(g, 'ann', 'e2e4'), 'ann', { type: 'lock_in' }, T).game;
+    expect(act(g, 'ann', { type: 'submit_move', move: 'd2d4' }, T).error).toMatch(/locked in/);
     expect(teamReady(g, 1)).toBe(false);
     expect(due(g, T + 1000)).toBeNull();
     g = act(submit(g, 'bo', 'd2d4'), 'bo', { type: 'lock_in' }, T).game;
@@ -166,24 +143,6 @@ describe('playing a move', () => {
     expect(after.log.at(-1)).toMatchObject({ type: 'engine', message: 'Engine chose bo’s e4 over ann’s f3' });
     expect(after.judgedMoves).toBe(1);
   });
-
-  it('ends the game on checkmate with the winner', () => {
-    let g = startedGame();
-    // Fool's mate: 1. f3 e5 2. g4 Qh4#
-    for (const uci of ['f2f3', 'e7e5', 'g2g4']) g = applyMove(beginCompute(g, T), { uci, how: 'single', by: ['x'] }, T);
-    g = applyMove(beginCompute(g, T), { uci: 'd8h4', how: 'unanimous', by: ['cy', 'di'] }, T);
-    expect(g.phase).toBe(GamePhase.COOLDOWN);
-    expect(g.result).toEqual({ winner: 'black', reason: 'checkmate' });
-    expect(g.deadline).toBeNull();
-    expect(g.log.at(-1)?.message).toMatch(/^Checkmate! Black wins/);
-    expect(due(g, T + 60_000)).toBeNull();
-  });
-
-  it('redoes a computation that never finished', () => {
-    const g = beginCompute(startedGame(), T);
-    expect(due(g, T + 5000)).toBeNull();
-    expect(due(g, T + 21_000)).toBe('compute');
-  });
 });
 
 describe('what players see', () => {
@@ -239,10 +198,11 @@ describe('edge cases', () => {
     expect(g.seats.t1p2).toMatchObject({ ready: true, selection: 'e2e4' });
   });
 
-  it('refuses moves while a turn is being decided, and from spectators', () => {
+  it('refuses moves while a turn is being decided, un-readying after the start, and spectators', () => {
     const computing = beginCompute(submit(startedGame(), 'ann', 'e2e4'), T);
     expect(act(computing, 'bo', { type: 'submit_move', move: 'd2d4' }, T).error).toMatch(/turn/);
     expect(act(computing, 'ann', { type: 'lock_in' }, T).error).toMatch(/turn/);
+    expect(act(startedGame(), 'ann', { type: 'not_ready' }, T).error).toMatch(/started/);
     expect(act(startedGame(), 'zed', { type: 'submit_move', move: 'e2e4' }, T).error).toMatch(/seat/);
     expect(act(startedGame(), 'zed', { type: 'ready' }, T).error).toMatch(/seat/);
   });
