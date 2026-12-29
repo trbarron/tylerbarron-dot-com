@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from 'react';
+import { useState, lazy } from 'react';
 import { useWindowEvent } from '~/hooks/useWindowEvent';
 import { useLoaderData, ScrollRestoration, type LinksFunction } from 'react-router';
 import { getRedisClient } from '~/utils/redis.server';
@@ -17,7 +17,8 @@ import { computePacing } from '~/utils/blunderWatch/pacing';
 import { calculateScore } from '~/utils/blunderWatch/scoring';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
-import { UsernameModal } from '~/components/ChesserGuesser/UsernameModal';
+import { saveUsername, useUsername } from '~/hooks/useUsername';
+import UsernameDialog from '~/components/UsernameDialog';
 
 const GameBoard = lazy(() =>
   import('~/components/BlunderWatch/GameBoard').then((m) => ({
@@ -32,7 +33,7 @@ import { Leaderboard } from '~/components/BlunderWatch/Leaderboard';
 
 import { usePlayback } from '~/hooks/usePlayback';
 import type { BlunderWatchGame, Flag, SubmitResponse } from '~/utils/blunderWatch/types';
-import { KEYS, saveUsername, parseResult, saveResult, dismissHowToPlay } from '~/utils/blunderWatch/localStorage';
+import { KEYS, parseResult, saveResult, dismissHowToPlay } from '~/utils/blunderWatch/localStorage';
 import { useStoredValue } from '~/hooks/useStoredValue';
 import { useIsClient } from '~/hooks/useNow';
 
@@ -101,7 +102,7 @@ export default function BlunderWatch() {
 
   // Kept in localStorage; read as render input (null until hydrated).
   const isClient = useIsClient();
-  const username = useStoredValue(KEYS.USERNAME) ?? '';
+  const username = useUsername('blunderWatch');
   const storedResult = parseResult(useStoredValue(KEYS.LAST_RESULT), day);
   const howToPlayDismissed = useStoredValue(KEYS.HOW_TO_PLAY_DISMISSED) !== null;
   // Only once hydrated: the server can't know, and a returning player shouldn't see it flash.
@@ -382,16 +383,14 @@ export default function BlunderWatch() {
                           </span>
                         </div>
 
-                        <Suspense fallback={<div className="aspect-square w-full bg-gray-100" />}>
-                          <GameBoard
-                            initialFen={initialFen}
-                            moves={game.moves}
-                            currentMoveIndex={playback.currentMoveIndex}
-                            orientation={orientation}
-                            isFastForward={playback.phase === 'playing' && playback.isFastForward}
-                            missedBlunderAt={playback.missedBlunderAt}
-                          />
-                        </Suspense>
+                        <GameBoard
+                          initialFen={initialFen}
+                          moves={game.moves}
+                          currentMoveIndex={playback.currentMoveIndex}
+                          orientation={orientation}
+                          isFastForward={playback.phase === 'playing' && playback.isFastForward}
+                          missedBlunderAt={playback.missedBlunderAt}
+                        />
 
                         <BlunderButton
                           onFlag={playback.phase === 'pregame' ? handleStartGame : playback.flagCurrentMove}
@@ -426,16 +425,14 @@ export default function BlunderWatch() {
                         </span>
                       </div>
 
-                      <Suspense fallback={<div className="aspect-square w-full bg-gray-100" />}>
-                        <GameBoard
-                          initialFen={initialFen}
-                          moves={game.moves}
-                          currentMoveIndex={playback.currentMoveIndex}
-                          orientation={orientation}
-                          isFastForward={playback.isFastForward}
-                          missedBlunderAt={playback.missedBlunderAt}
-                        />
-                      </Suspense>
+                      <GameBoard
+                        initialFen={initialFen}
+                        moves={game.moves}
+                        currentMoveIndex={playback.currentMoveIndex}
+                        orientation={orientation}
+                        isFastForward={playback.isFastForward}
+                        missedBlunderAt={playback.missedBlunderAt}
+                      />
 
                       <ResultsScreen
                         gameNumber={game.gameNumber}
@@ -475,7 +472,7 @@ export default function BlunderWatch() {
                 <h1 className="article-title">Daily Leaderboard</h1>
               </header>
               <div className="prose">
-                <Leaderboard currentUsername={username} date={day} />
+                <Leaderboard username={username} date={day} />
               </div>
             </article>
           </section>
@@ -519,13 +516,9 @@ export default function BlunderWatch() {
       </main>
       <Footer />
 
-      <UsernameModal
-        isOpen={showUsernameModal}
-        initialUsername={username}
-        onSubmit={handleUsernameSubmit}
-        onCancel={handleGuestScore}
-        cancelLabel="Skip"
-      />
+      {showUsernameModal && (
+        <UsernameDialog onSubmit={handleUsernameSubmit} onCancel={handleGuestScore} cancelLabel="Skip" />
+      )}
     </div>
   );
 }

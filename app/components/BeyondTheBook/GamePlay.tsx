@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import { DEFAULT_POSITION } from 'chess.js';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
@@ -6,7 +5,7 @@ import Promotions from '~/features/openingBlitz/components/Promotions';
 import type { DownloadProgress } from '~/utils/chess/maia/maiaEngine';
 import { MOVES, next, playerMoves, replay, type Game } from '~/utils/beyondTheBook/game';
 import { formatLine } from '~/features/openingBlitz/lib/pgnTree';
-import { Chessboard } from './board';
+import Board from '~/components/Board';
 
 const scrollToBoard = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'start' });
 
@@ -45,19 +44,17 @@ export default function GamePlay({ game, thinking, download, maiaFailed, onMove,
           </Button>
         </div>
         <div className="mx-auto w-full max-w-[calc(100dvh-12rem)] border-4 border-black bg-white p-1 sm:p-2">
-          <Suspense fallback={<div className="aspect-square" />}>
-            <Chessboard
-              initialFen={fen}
-              orientation={side}
-              playableColor={side}
-              movable={yours}
-              lastMove={last ? [last.uci.slice(0, 2), last.uci.slice(2, 4)] : undefined}
-              onMove={(from, to) => {
-                const m = replay(game).move({ from, to, promotion: 'q' });
-                onMove(from + to + (m.promotion ?? ''));
-              }}
-            />
-          </Suspense>
+          <Board
+            initialFen={fen}
+            orientation={side}
+            playableColor={side}
+            movable={yours}
+            lastMove={last ? [last.uci.slice(0, 2), last.uci.slice(2, 4)] : undefined}
+            onMove={(from, to) => {
+              const m = replay(game).move({ from, to, promotion: 'q' });
+              onMove(from + to + (m.promotion ?? ''));
+            }}
+          />
         </div>
         {yours && <Promotions fen={fen} play={(uci) => onMove(uci)} />}
       </div>

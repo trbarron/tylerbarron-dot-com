@@ -102,7 +102,7 @@ Submit a guess for one of the day’s puzzles, once per puzzle per name.
 
 ```ts
 {
-  username: string // /^[a-zA-Z0-9_]{1,20}$/
+  username: string // /^[A-Za-z0-9_]{1,20}$/
   date?: string // Defaults to today; only today or yesterday. · /^\d{4}-\d{2}-\d{2}$/
   puzzleIndex: integer // 0–3
   guess: number // Centipawns, White-positive.
@@ -318,7 +318,7 @@ Use a username in this browser, claiming it if it’s new. Each browser gets its
 
 ```ts
 {
-  username: string // Case-insensitive: the first spelling used is kept. · /^[A-Za-z0-9_]{2,20}$/
+  username: string // Case-insensitive: the first spelling used is kept. · /^[A-Za-z0-9_]{1,20}$/
   unclaimed?: string // The `unclaimed` id from a run posted just before: its points move to this name. · /^[A-Za-z0-9_-]{16}$/
 }
 ```
@@ -438,7 +438,7 @@ The all-players total, the top 20 players, and the asking player’s row.
 
 ```ts
 {
-  username?: string // Adds `you`. A malformed name is ignored. · /^[A-Za-z0-9_]{2,20}$/
+  username?: string // Adds `you`. A malformed name is ignored. · /^[A-Za-z0-9_]{1,20}$/
 }
 ```
 
@@ -621,7 +621,7 @@ Submit the day’s flags, once per name. The server scores them against the stor
 
 ```ts
 {
-  username: string // /^[a-zA-Z0-9_]{1,20}$/
+  username: string // /^[A-Za-z0-9_]{1,20}$/
   date?: string // Defaults to today (UTC); only today or yesterday. · /^\d{4}-\d{2}-\d{2}$/
   flags: unknown[] // `Flag`s. Ones out of range are dropped; a flag per ply counts once.
 }

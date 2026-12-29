@@ -240,7 +240,7 @@ MyChessLab omits counts below five. If any eligible reply lacks a count, use Mai
 
 ### Reusable modules already in the repo
 
-- Board: `app/components/Chessboard.tsx`
+- Board: `app/components/Board.tsx`
 - Chess helpers: `app/utils/chess/moves.ts` (`parseUci`, `uciArrow`), `app/utils/chess/stockfish.ts`, `app/utils/chess/winChance.ts`, `app/utils/chess/evaluation.ts`
 - Shared UI: `Navbar`, `Footer`, `Button`, `Panel`, `Notice`, `Field`, `Dialog`, `Timer`
 - Shared hooks: `useNow`, `useStoredValue`, `useWindowEvent`

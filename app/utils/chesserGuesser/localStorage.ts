@@ -3,7 +3,6 @@ import { storageChanged } from '~/hooks/useStoredValue';
 
 export const STORAGE_KEYS = {
   DAILY_STATE: 'chesserGuesser:dailyState',
-  USERNAME: 'chesserGuesser:username',
   ENDLESS_PROMPT: 'chesserGuesser:endlessPrompt',
   ENDLESS_COUNT: 'chesserGuesser:endlessCount',
   MAX_STREAK: 'chesserGuesser:maxStreak',
@@ -26,15 +25,6 @@ export function parseDailyState(stored: string | null, today: string): DailyGame
     return state.date === today ? state : null;
   } catch {
     return null;
-  }
-}
-
-export function saveUsername(username: string): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.USERNAME, username);
-    storageChanged();
-  } catch (e) {
-    console.warn('Failed to save username:', e);
   }
 }
 

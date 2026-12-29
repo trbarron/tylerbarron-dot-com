@@ -1,19 +1,9 @@
 import { storageChanged } from '~/hooks/useStoredValue';
 
 export const KEYS = {
-  USERNAME: 'blunderWatch:username',
   LAST_RESULT: 'blunderWatch:lastResult',
   HOW_TO_PLAY_DISMISSED: 'blunderWatch:howToPlayDismissed',
 } as const;
-
-export function saveUsername(username: string): void {
-  try {
-    localStorage.setItem(KEYS.USERNAME, username);
-    storageChanged();
-  } catch {
-    // ignore
-  }
-}
 
 interface StoredResult {
   date: string;

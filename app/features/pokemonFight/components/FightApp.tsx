@@ -1,3 +1,4 @@
+import { Loading } from '~/components/Spinner';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import Button, { buttonClass } from '~/components/Button';
@@ -110,7 +111,7 @@ export default function FightApp() {
     return (
       <Narrow>
         <FightHeader />
-        <Notice tone="info">Loading…</Notice>
+        <Loading className="p-8" />
       </Narrow>
     );
   if (stage === 'pick')

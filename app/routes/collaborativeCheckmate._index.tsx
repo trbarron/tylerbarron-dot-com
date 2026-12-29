@@ -3,11 +3,15 @@ import { useNavigate } from 'react-router';
 import Footer from '~/components/Footer';
 import { Navbar } from '~/components/Navbar';
 import { usePolling } from '~/hooks/usePolling';
-import { GAME_ID_RE, PLAYER_ID_RE } from '~/utils/collaborativeCheckmate/types';
+import { saveUsername, useUsername } from '~/hooks/useUsername';
+import { USERNAME_RE, USERNAME_RULE } from '~/utils/username';
+import { GAME_ID_RE } from '~/utils/collaborativeCheckmate/types';
 import { buildMeta } from '~/utils/seo';
 import Button from '~/components/Button';
 import { Checkbox, TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
+import Spinner from '~/components/Spinner';
+import UsernameField from '~/components/UsernameField';
 
 export function meta() {
   return buildMeta({
@@ -25,7 +29,10 @@ interface Game {
 
 export default function CollaborativeCheckmate() {
   const [gameCode, setGameCode] = useState('');
-  const [playerId, setPlayerId] = useState('');
+  const savedUsername = useUsername();
+  const [typedUsername, setTypedUsername] = useState<string>();
+  const [usernameError, setUsernameError] = useState<string>();
+  const username = (typedUsername ?? savedUsername).trim();
   const [isPrivate, setIsPrivate] = useState(false);
   const [availableGames, setAvailableGames] = useState<Game[]>([]);
   /** When the list was fetched: ages are shown as of then, and update with each poll. */
@@ -64,25 +71,24 @@ export default function CollaborativeCheckmate() {
     }
   };
 
+  const openGame = (gameId: string, state?: { isPrivate: boolean }) => {
+    if (!USERNAME_RE.test(username)) {
+      setUsernameError(USERNAME_RULE);
+      return;
+    }
+    saveUsername(username);
+    void navigate(`/collaborative-checkmate/${gameId}/${username}`, { state });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     const code = gameCode.trim().toLowerCase();
-    if (!GAME_ID_RE.test(code) || !PLAYER_ID_RE.test(playerId.trim())) {
-      setError('Use a game code and username of letters, numbers, - or _ (usernames up to 24 characters).');
+    if (!GAME_ID_RE.test(code)) {
+      setError('Use a game code of up to 32 letters, numbers, - or _.');
       return;
     }
-
-    void navigate(`/collaborative-checkmate/${code}/${playerId.trim()}`, { state: { isPrivate } });
-  };
-
-  const joinGame = (gameId: string) => {
-    if (!PLAYER_ID_RE.test(playerId.trim())) {
-      setError('Enter a username first: letters, numbers, - or _, up to 24 characters.');
-      return;
-    }
-
-    void navigate(`/collaborative-checkmate/${gameId}/${playerId.trim()}`);
+    openGame(code, { isPrivate });
   };
 
   return (
@@ -93,12 +99,13 @@ export default function CollaborativeCheckmate() {
           <h1 className="font-neo mb-6 text-center text-2xl font-bold text-black uppercase">Collaborative Checkmate</h1>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <TextField
-              label="Username"
-              id="playerId"
-              value={playerId}
-              onChange={(e) => setPlayerId(e.target.value)}
-              placeholder="Enter your username"
+            <UsernameField
+              value={typedUsername ?? savedUsername}
+              onChange={(value) => {
+                setTypedUsername(value);
+                setUsernameError(undefined);
+              }}
+              error={usernameError}
               autoFocus
             />
 
@@ -122,12 +129,7 @@ export default function CollaborativeCheckmate() {
         <div className="w-full max-w-xl border-4 border-black bg-white p-8">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-neo text-center text-xl font-bold text-black uppercase">Available Games</h2>
-            {isLoading && (
-              <div className="inline-flex items-center">
-                <div className="border-accent mr-2 h-5 w-5 animate-spin rounded-full border-b-2"></div>
-                <span className="font-neo text-sm text-black">Refreshing...</span>
-              </div>
-            )}
+            {isLoading && <Spinner className="size-4" />}
           </div>
 
           {error && <Notice className="mb-4">{error}</Notice>}
@@ -142,7 +144,7 @@ export default function CollaborativeCheckmate() {
                 <div
                   key={game.game_id}
                   className="cursor-pointer border-2 border-black p-4 transition-colors hover:bg-gray-100"
-                  onClick={() => joinGame(game.game_id)}
+                  onClick={() => openGame(game.game_id)}
                 >
                   <div className="flex items-center justify-between">
                     <div>
@@ -155,7 +157,7 @@ export default function CollaborativeCheckmate() {
                       size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
-                        joinGame(game.game_id);
+                        openGame(game.game_id);
                       }}
                     >
                       Join

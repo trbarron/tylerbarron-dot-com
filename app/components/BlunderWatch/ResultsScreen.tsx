@@ -1,5 +1,6 @@
 import type { SubmitResponse } from '~/utils/blunderWatch/types';
 import { buildShareText } from '~/utils/blunderWatch/resultEmoji';
+import { Loading } from '~/components/Spinner';
 import Button, { buttonClass } from '~/components/Button';
 import { useCopy } from '~/hooks/useCopy';
 
@@ -35,11 +36,7 @@ export function ResultsScreen({
   };
 
   if (isSubmitting) {
-    return (
-      <div className="mt-4 border-4 border-black bg-white p-8 text-center">
-        <p className="font-neo animate-pulse font-bold tracking-widest text-black uppercase">Submitting score…</p>
-      </div>
-    );
+    return <Loading className="mt-4 border-4 border-black bg-white p-8">Submitting score…</Loading>;
   }
 
   if (submitError) {

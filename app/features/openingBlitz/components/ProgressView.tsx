@@ -1,3 +1,4 @@
+import { Loading } from '~/components/Spinner';
 import { useMemo } from 'react';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
@@ -70,7 +71,7 @@ export default function ProgressView({ rep, store, onPractice, onBack }: Progres
       >
         <div className="font-neo p-4 text-black">
           {!progress ? (
-            <p className="text-sm text-gray-600">Loading…</p>
+            <Loading />
           ) : (
             <div className="grid grid-cols-3 gap-2">
               <Stat label="Practised" value={`${progress.practised}/${progress.positions}`} />

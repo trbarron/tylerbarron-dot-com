@@ -1,11 +1,9 @@
+import Board from '~/components/Board';
 import { formatEval, formatPawns } from '~/utils/chess/evaluation';
-import { Suspense, lazy } from 'react';
 import { Chess } from 'chess.js';
 import type { Key } from 'chessground/types';
 import type { BlunderResult } from '~/utils/blunderWatch/types';
 import Panel from '~/components/Panel';
-
-const Chessboard = lazy(() => import('~/components/Chessboard'));
 
 interface BlunderReplayProps {
   moves: string[];
@@ -68,19 +66,17 @@ export function BlunderReplay({ moves, initialFen, blunderResults }: BlunderRepl
           return (
             <div key={i} className="grid grid-cols-3 items-start gap-4 p-4">
               <div className="col-span-1">
-                <Suspense fallback={<div className="aspect-square w-full bg-gray-100" />}>
-                  <Chessboard
-                    key={fen}
-                    initialFen={fen}
-                    lastMove={lastMove}
-                    autoShapes={autoShapes}
-                    movable={false}
-                    viewOnly
-                    allowDrawing={false}
-                    orientation={orientation}
-                    animated={false}
-                  />
-                </Suspense>
+                <Board
+                  key={fen}
+                  initialFen={fen}
+                  lastMove={lastMove}
+                  autoShapes={autoShapes}
+                  movable={false}
+                  viewOnly
+                  allowDrawing={false}
+                  orientation={orientation}
+                  animated={false}
+                />
               </div>
 
               <div className="col-span-2">

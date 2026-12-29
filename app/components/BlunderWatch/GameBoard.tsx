@@ -3,11 +3,10 @@
 // design-allow-file: color — the board's border flashes red on a missed blunder and
 // turns yellow while fast-forwarding: game feedback, not UI chrome.
 
-import { Suspense, lazy, useMemo } from 'react';
+import Board from '~/components/Board';
+import { useMemo } from 'react';
 import { useFlash } from '~/hooks/useFlash';
 import { Chess } from 'chess.js';
-
-const Chessboard = lazy(() => import('~/components/Chessboard'));
 
 interface GameBoardProps {
   initialFen: string;
@@ -50,17 +49,15 @@ export function GameBoard({
           isFlashingRed ? 'border-red-500' : isFastForward ? 'border-yellow-400' : 'border-black'
         }`}
       >
-        <Suspense fallback={<div className="aspect-square min-h-[300px] w-full bg-gray-100" />}>
-          <Chessboard
-            initialFen={fen}
-            lastMove={lastMove}
-            orientation={orientation}
-            viewOnly
-            movable={false}
-            draggable={false}
-            allowDrawing={false}
-          />
-        </Suspense>
+        <Board
+          initialFen={fen}
+          lastMove={lastMove}
+          orientation={orientation}
+          viewOnly
+          movable={false}
+          draggable={false}
+          allowDrawing={false}
+        />
       </div>
     </div>
   );

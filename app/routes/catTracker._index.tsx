@@ -1,3 +1,4 @@
+import { Loading } from '~/components/Spinner';
 import { useState, Suspense, lazy } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 
@@ -231,7 +232,7 @@ export default function ChecoLiveTracker() {
                     <Button onClick={toggleDetails}>{showDetails ? 'Hide Details' : 'Show Details'}</Button>
 
                     {showDetails && (
-                      <Suspense fallback={<div className="mt-8">Loading detailed stats...</div>}>
+                      <Suspense fallback={<Loading className="mt-8" />}>
                         <DetailedStats data={detailedData} isLoading={isDetailedLoading} />
                       </Suspense>
                     )}

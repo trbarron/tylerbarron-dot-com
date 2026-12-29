@@ -180,7 +180,7 @@
                 "properties": {
                   "username": {
                     "type": "string",
-                    "pattern": "^[a-zA-Z0-9_]{1,20}$"
+                    "pattern": "^[A-Za-z0-9_]{1,20}$"
                   },
                   "date": {
                     "description": "Defaults to today; only today or yesterday.",
@@ -528,7 +528,7 @@
                 "properties": {
                   "username": {
                     "type": "string",
-                    "pattern": "^[A-Za-z0-9_]{2,20}$",
+                    "pattern": "^[A-Za-z0-9_]{1,20}$",
                     "description": "Case-insensitive: the first spelling used is kept."
                   },
                   "unclaimed": {
@@ -919,7 +919,7 @@
             "description": "Adds `you`. A malformed name is ignored.",
             "schema": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9_]{2,20}$"
+              "pattern": "^[A-Za-z0-9_]{1,20}$"
             }
           }
         ],
@@ -1041,7 +1041,7 @@
                 "properties": {
                   "username": {
                     "type": "string",
-                    "pattern": "^[a-zA-Z0-9_]{1,20}$"
+                    "pattern": "^[A-Za-z0-9_]{1,20}$"
                   },
                   "date": {
                     "description": "Defaults to today (UTC); only today or yesterday.",

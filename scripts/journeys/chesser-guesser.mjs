@@ -275,7 +275,7 @@ export default {
         await play(3);
         const results = page.getByRole('dialog', { name: 'Daily Results' });
         await expect(results).toBeVisible();
-        await expect(results.getByText(USERNAME.toUpperCase())).toBeVisible();
+        await expect(results.getByText(`${USERNAME} (you)`)).toBeVisible();
         await expect(results.getByText(String(totalAfter(4)), { exact: true }).first()).toBeVisible();
         expect(await redis.zscore(`chesserGuesser:leaderboard:${date}`, USERNAME)).toBe(String(totalAfter(4)));
         await numbered(3);
@@ -287,7 +287,7 @@ export default {
           .getByRole('button', { name: /close/i })
           .first()
           .click();
-        await expect(page.getByText(USERNAME.toUpperCase()).first()).toBeVisible();
+        await expect(page.getByText(`${USERNAME} (you)`).first()).toBeVisible();
         await expect(page.getByRole('heading', { name: 'Daily complete' })).toBeVisible();
         await expect(cg.submit).toHaveText(/^Daily complete/);
         await expect(cg.submit).toBeDisabled();

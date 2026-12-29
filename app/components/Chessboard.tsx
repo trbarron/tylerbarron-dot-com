@@ -208,6 +208,8 @@ function useChessground(
 
     return () => {
       if (cgRef.current) {
+        // A redraw already queued would draw its arrows on a removed board, which has no size.
+        cgRef.current.setAutoShapes([]);
         cgRef.current.destroy();
         cgRef.current = undefined;
       }

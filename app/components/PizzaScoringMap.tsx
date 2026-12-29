@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { geoAlbersUsa, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import MapControls from './MapControls.js';
+import { Loading } from '~/components/Spinner';
 import Notice from '~/components/Notice';
 import PizzaTownSearch from './PizzaTownSearch';
 import type { Town } from '~/utils/pizza/towns';
@@ -386,11 +387,7 @@ export default function PizzaLocationMap() {
   };
 
   if (loading) {
-    return (
-      <div className="mt-4 w-full border-4 border-black bg-white p-8 text-center">
-        <p className="font-neo animate-pulse font-bold tracking-widest text-black uppercase">Loading location data…</p>
-      </div>
-    );
+    return <Loading className="mt-4 w-full border-4 border-black bg-white p-8">Loading map…</Loading>;
   }
 
   if (error) {

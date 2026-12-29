@@ -2,15 +2,13 @@ import { z } from 'zod';
 import { PAGE } from '~/features/openingBlitz/lib/practiceLog';
 import { maxScore } from '~/features/openingBlitz/lib/scoring';
 import { ApiError, data, endpoint, failure, feature, named, tooMany } from './define';
+import { Username as SharedUsername } from './username';
+import { USERNAME_RULE } from '~/utils/username';
 
 /** More answers than any run can give at 5 s a move inside an hour-long session. */
 export const MAX_ATTEMPTS = 5000;
 
-const USERNAME_MESSAGE = 'Use 2–20 letters, numbers or underscores.';
-export const Username = z
-  .string({ error: USERNAME_MESSAGE })
-  .regex(/^[A-Za-z0-9_]{2,20}$/, { error: USERNAME_MESSAGE })
-  .describe('Case-insensitive: the first spelling used is kept.');
+export const Username = SharedUsername.describe('Case-insensitive: the first spelling used is kept.');
 
 /** A browser's secret for its username; the body carries it because CloudFront drops Authorization headers. */
 export const Token = z.string().regex(/^[A-Za-z0-9_-]{32}$/);
@@ -64,7 +62,7 @@ export const player = endpoint({
         .catch(undefined)
         .describe('The `unclaimed` id from a run posted just before: its points move to this name.'),
     },
-    { error: USERNAME_MESSAGE },
+    { error: USERNAME_RULE },
   ),
   rateLimits: [{ max: 10, windowSeconds: 3600 }],
   responses: {

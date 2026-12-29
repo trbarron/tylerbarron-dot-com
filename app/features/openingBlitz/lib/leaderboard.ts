@@ -1,4 +1,5 @@
 import { storageChanged } from '~/hooks/useStoredValue';
+import { saveUsername } from '~/hooks/useUsername';
 import type { Player, RunResult, Standings } from './types';
 
 export const PLAYER_KEY = 'openingBlitz:player';
@@ -62,5 +63,6 @@ export async function postRun(
 export async function claimUsername(username: string, unclaimed?: string): Promise<Player> {
   const player = await json<Player>(await post('/api/openingBlitz/player', { username, unclaimed }));
   savePlayer(player);
+  saveUsername(player.username);
   return player;
 }

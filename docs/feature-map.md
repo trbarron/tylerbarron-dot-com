@@ -78,7 +78,7 @@ Guess the engine eval of a position. Journeys: `npm run verify -- --journey ches
 
 ## /collaborative-checkmate
 
-Lobby: **Username**, **Game Code**, **Private game**, create or join, **Available Games**. Journeys: `npm run verify -- --journey collaborative-checkmate`. Data: Redis; lists open games by polling.
+Lobby: **Username** (remembered, and shared with the other games), **Game Code**, **Private game**, create or join, **Available Games**. Journeys: `npm run verify -- --journey collaborative-checkmate`. Data: Redis; lists open games by polling.
 
 ## /collaborative-checkmate/:gameId/:playerId
 

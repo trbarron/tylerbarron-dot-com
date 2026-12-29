@@ -1,3 +1,4 @@
+import { Loading } from '~/components/Spinner';
 import { Link, useParams } from 'react-router';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
@@ -31,7 +32,7 @@ function ExistingPoll({ id, host }: { id: string; host: boolean }) {
   return (
     <div className="space-y-6">
       {error && <Notice>{error}</Notice>}
-      {!poll && !error && <p role="status">Loading…</p>}
+      {!poll && !error && <Loading className="p-8" />}
       {poll && (
         <>
           <div className="space-y-2">

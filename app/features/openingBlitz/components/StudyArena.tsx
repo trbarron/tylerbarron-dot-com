@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import Board from '~/components/Board';
+import { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
@@ -24,7 +25,6 @@ import { CLOCK_SECONDS, type AnswerLog, type DrillConfig } from '../lib/types';
 import MoveInput from './MoveInput';
 import Promotions from './Promotions';
 
-const Chessboard = lazy(() => import('~/components/Chessboard'));
 const scrollToBoard = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'start' });
 
 interface Props {
@@ -135,21 +135,19 @@ export default function StudyArena({ plan, config, store, onExit }: Props) {
           </Button>
         </div>
         <div className="mx-auto w-full max-w-[calc(100dvh-12rem)] border-4 border-black bg-white p-1 sm:p-2">
-          <Suspense fallback={<div className="aspect-square" />}>
-            <Chessboard
-              initialFen={node.fen}
-              orientation={rep.side}
-              playableColor={rep.side}
-              movable={accepting && !typing}
-              resetKey={answers.length}
-              lastMove={last ? [last.uci.slice(0, 2), last.uci.slice(2, 4)] : undefined}
-              autoShapes={arrows}
-              onMove={(from, to) => {
-                const m = new Chess(node.fen).move({ from, to, promotion: 'q' });
-                play(from + to + (m.promotion ?? ''), m.san);
-              }}
-            />
-          </Suspense>
+          <Board
+            initialFen={node.fen}
+            orientation={rep.side}
+            playableColor={rep.side}
+            movable={accepting && !typing}
+            resetKey={answers.length}
+            lastMove={last ? [last.uci.slice(0, 2), last.uci.slice(2, 4)] : undefined}
+            autoShapes={arrows}
+            onMove={(from, to) => {
+              const m = new Chess(node.fen).move({ from, to, promotion: 'q' });
+              play(from + to + (m.promotion ?? ''), m.san);
+            }}
+          />
         </div>
         {accepting &&
           (typing ? (

@@ -41,7 +41,7 @@ export function DailyProgressTracker({
                   isCompleted
                     ? 'bg-accent border-accent text-white'
                     : isCurrent
-                      ? 'animate-pulse border-black bg-white text-black'
+                      ? 'border-black bg-white text-black'
                       : 'border-gray-300 bg-gray-100 text-gray-400'
                 } `}
               >

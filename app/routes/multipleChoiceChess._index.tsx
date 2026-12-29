@@ -7,6 +7,7 @@ import { usePolling } from '~/hooks/usePolling';
 import { buildMeta } from '~/utils/seo';
 import Panel from '~/components/Panel';
 import Notice from '~/components/Notice';
+import Spinner from '~/components/Spinner';
 
 export function meta() {
   return buildMeta({
@@ -167,9 +168,7 @@ export default function MultipleChoiceChessLobby() {
           aside={
             <div className="flex items-center gap-2">
               <span className="text-xs text-gray-500">{availableGames.length} waiting</span>
-              {isLoading && (
-                <div className="h-3 w-3 animate-spin rounded-full border-b-2 border-black" aria-label="Refreshing" />
-              )}
+              {isLoading && <Spinner className="size-4" />}
             </div>
           }
         >

@@ -1,4 +1,6 @@
-import { Suspense, lazy, useCallback, useMemo } from 'react';
+import { Loading } from '~/components/Spinner';
+import Board from '~/components/Board';
+import { useCallback, useMemo } from 'react';
 import Promotions from './Promotions';
 import type { DrawShape } from 'chessground/draw';
 import Button from '~/components/Button';
@@ -25,8 +27,6 @@ import {
   type Repertoire,
   type RunResult,
 } from '../lib/types';
-
-const Chessboard = lazy(() => import('~/components/Chessboard'));
 
 interface DrillArenaProps {
   rep: Repertoire;
@@ -210,9 +210,9 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
               max={Math.round(download.total / 1e6)}
             />
           ) : (
-            <p className="font-neo text-sm text-gray-700">
+            <Loading>
               {engineStatus === 'loading' && config.replyMode === 'adaptive' ? 'Starting Maia…' : 'Loading…'}
-            </p>
+            </Loading>
           )}
         </Panel>
       </div>
@@ -284,25 +284,23 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
           // design-allow: color — the miss flash is the drill's own signal, like Blunder Watch's red flash.
           className={`mx-auto w-full max-w-[calc(100dvh-9rem)] border-4 p-1 sm:p-2 ${flash ? 'border-red-600' : 'border-black'} bg-white`}
         >
-          <Suspense fallback={<div className="aspect-square w-full bg-gray-100" />}>
-            {/* A finished line dims, then its pieces slide back for the next one. */}
-            <div className={`motion-safe:transition-opacity motion-safe:duration-300 ${lineDone ? 'opacity-60' : ''}`}>
-              <Chessboard
-                initialFen={state.line.fen}
-                lastMove={state.line.lastMove}
-                resetKey={state.resetKey}
-                orientation={rep.side}
-                playableColor={rep.side}
-                movable={!typing && MOVABLE.has(state.status)}
-                animationDuration={state.status === 'between' ? RESET_ANIMATION_MS : OPPONENT_ANIMATION_MS}
-                onMove={move}
-                autoShapes={shapes}
-                events={NO_EVENTS}
-                selectable={NO_SELECTABLE}
-                drawable={NO_DRAWABLE}
-              />
-            </div>
-          </Suspense>
+          {/* A finished line dims, then its pieces slide back for the next one. */}
+          <div className={`motion-safe:transition-opacity motion-safe:duration-300 ${lineDone ? 'opacity-60' : ''}`}>
+            <Board
+              initialFen={state.line.fen}
+              lastMove={state.line.lastMove}
+              resetKey={state.resetKey}
+              orientation={rep.side}
+              playableColor={rep.side}
+              movable={!typing && MOVABLE.has(state.status)}
+              animationDuration={state.status === 'between' ? RESET_ANIMATION_MS : OPPONENT_ANIMATION_MS}
+              onMove={move}
+              autoShapes={shapes}
+              events={NO_EVENTS}
+              selectable={NO_SELECTABLE}
+              drawable={NO_DRAWABLE}
+            />
+          </div>
         </div>
 
         {!typing && MOVABLE.has(state.status) && <Promotions fen={state.line.fen} play={playMove} />}

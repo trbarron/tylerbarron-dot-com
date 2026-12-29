@@ -41,8 +41,8 @@ Preconditions: baseline (`features/README.md`); `redis-server` installed; the po
 - **Username** `verify_bot`, **Submit** → dialog closes, "0/4 Completed", **Total Score** 0.
 - **Puzzles 1–2**: each guess → **Total Score** 50 then 75, "Last: +50" / "+25", "n/4 Completed", the result panel titled "Puzzle #n Complete", and `chesserGuesser:submission:<date>:verify_bot:<i>` stored with that guess and score.
 - **Reload, Ranked** → no dialog, "2/4 Completed", **Total Score** 75.
-- **Puzzles 3–4** → 105, then 120; **Daily Results** opens and lists VERIFY_BOT with 120; `chesserGuesser:leaderboard:<date>` scores `verify_bot` 120; the result panel says "Puzzle #4 Complete".
-- **Close** → the page's **Daily Leaderboard** lists VERIFY_BOT, the **Daily complete** panel shows, the button reads "Daily complete" and is disabled.
+- **Puzzles 3–4** → 105, then 120; **Daily Results** opens and lists verify_bot (you) with 120; `chesserGuesser:leaderboard:<date>` scores `verify_bot` 120; the result panel says "Puzzle #4 Complete".
+- **Close** → the page's **Daily Leaderboard** lists verify_bot (you), the **Daily complete** panel shows, the button reads "Daily complete" and is disabled.
 - **Reload, Ranked** → still "Daily complete", disabled.
 
 `ranked-over-midnight` moves the browser's clock past midnight UTC between puzzles 1 and 2. Both are stored under the day the game began; leaving Ranked and coming back starts the new day.

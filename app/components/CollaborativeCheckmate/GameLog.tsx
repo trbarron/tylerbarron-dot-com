@@ -1,6 +1,8 @@
 // design-allow-file: color — log rows are tinted by event type (move, engine, error…),
 // so a glance down the log reads as a game timeline.
 
+import Spinner from '~/components/Spinner';
+
 export type GameLogEntry = {
   at?: number;
   type: 'system' | 'move' | 'engine' | 'phase' | 'error' | 'game_over' | 'reconnecting';
@@ -21,8 +23,8 @@ export default function GameLog({ gameLog, connected, reconnecting }: GameLogPro
         <span>Game Log</span>
         {reconnecting && (
           <span className="flex items-center text-xs font-normal text-gray-600">
-            <div className="mr-1 h-3 w-3 animate-spin rounded-full border-b-2 border-black"></div>
-            Reconnecting...
+            <Spinner className="mr-1 size-4" />
+            Reconnecting…
           </span>
         )}
         {!connected && !reconnecting && <span className="text-xs font-bold text-black">Disconnected</span>}

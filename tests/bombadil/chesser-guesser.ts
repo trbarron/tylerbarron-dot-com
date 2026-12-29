@@ -68,9 +68,7 @@ const cg = extract((state) => {
   const completedEl = divs.find((el) => el.children.length === 0 && /^\d+\/4 Completed$/.test(text(el) ?? ''));
   const completedMatch = text(completedEl)?.match(/^(\d+)\/4 Completed$/);
 
-  const usernameDialogOpen = !!doc.querySelector(
-    'dialog[open] input[placeholder*="username" i], [role="dialog"] input[placeholder*="username" i]',
-  );
+  const usernameDialogOpen = !!doc.querySelector('dialog[open] input[autocomplete="nickname"]');
   const dailyComplete = submitLabel === 'Daily complete';
 
   return {
