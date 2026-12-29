@@ -134,7 +134,13 @@ describe('POST /api/pokemonCup/submit', () => {
   it.each([
     ['a banned import', {}, BOT.replace('import pokemoncup', 'import os, pokemoncup'), "'os'"],
     ['time, which Camel Up allows', {}, `import time\n${BOT}`, "'time'"],
-    ['a bot for old rules', {}, `RULES_VERSION = 1\n${BOT}`, 'for rules version 1. The current version is 2.'],
+    [
+      'a bot for old rules',
+      {},
+      `RULES_VERSION = 1\n${BOT}`,
+      `for rules version 1. The current version is ${RULES.version}.`,
+    ],
+    ['a bot that uses re', {}, `import re\n${BOT}`, "'re'"],
     ['a large bot', {}, BOT + '#'.repeat(512 * 1024), '512 KB'],
     ['five Pokémon', { squad: SQUAD.split('\n\n').slice(1).join('\n\n') }, BOT, 'This one has 5'],
     ['a species outside the pool', { squad: SQUAD.replace('Pinsir', 'Mewtwo') }, BOT, 'Mewtwo is not in the pool'],
@@ -158,8 +164,15 @@ describe('POST /api/pokemonCup/submit', () => {
     }
   });
 
-  it('accepts json, re and the current rules version', async () => {
-    expect((await send({}, `import json, re\n${BOT}\nRULES_VERSION = ${RULES.version}\n`)).status).toBe(200);
+  it('accepts numpy, json and the current rules version', async () => {
+    expect(
+      (
+        await send(
+          {},
+          `import json, base64, zlib, struct\nimport numpy as np\nfrom numpy.linalg import solve\n${BOT}\nRULES_VERSION = ${RULES.version}\n`,
+        )
+      ).status,
+    ).toBe(200);
     expect(JSON.parse(redis.eval.mock.calls[0][5])).toMatchObject({ rules: RULES.version });
   });
 

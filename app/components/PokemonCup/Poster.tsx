@@ -60,8 +60,7 @@ export default function Poster({ repo }: PosterProps) {
         <p className="m-0 mt-2.5 text-sm font-bold">
           <a href={`${RULES_URL}#versions`} className="text-white underline underline-offset-2 hover:no-underline">
             Rules version {RULES.version}
-          </a>{' '}
-          · {RULES.date}
+          </a>
         </p>
       </header>
 
