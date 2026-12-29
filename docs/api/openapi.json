@@ -5734,7 +5734,7 @@
           },
           "result_reason": {
             "type": "string",
-            "description": "checkmate, stalemate, insufficient_material, repetition, resignation, abandonment, or empty."
+            "description": "checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty."
           },
           "last_move": {
             "type": "string",
@@ -5813,7 +5813,7 @@
           "you"
         ],
         "additionalProperties": false,
-        "description": "What a client may see of a game: the player ids never leave the server."
+        "description": "What a client may see of a game: the player ids never leave the server, and it has no use for past positions."
       },
       "MdAnalysisSettings": {
         "type": "object",

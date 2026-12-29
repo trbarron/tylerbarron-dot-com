@@ -1078,10 +1078,11 @@ A game as stored. Hash fields are strings in Redis; getGame() turns the numbers 
   black_rank_6: integer
   status: "waiting" | "active" | "complete"
   result: "white" | "black" | "draw" | ""
-  result_reason: string // checkmate, stalemate, insufficient_material, repetition, resignation, abandonment, or empty.
+  result_reason: string // checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.
   last_move: string // UCI, empty before the first move.
   last_move_rank: integer
   last_move_choices: string // JSON array of the UCI moves that were offered.
+  positions: string[] // Positions since the last capture or pawn move, to spot a repetition. A JSON array in Redis.
   created_at: integer // ms since the epoch
   last_updated: integer // ms since the epoch
   white_last_seen: integer // ms since the epoch; 0 = never.
@@ -1091,7 +1092,7 @@ A game as stored. Hash fields are strings in Redis; getGame() turns the numbers 
 
 #### McPublicGame
 
-What a client may see of a game: the player ids never leave the server.
+What a client may see of a game: the player ids never leave the server, and it has no use for past positions.
 
 ```ts
 {
@@ -1111,7 +1112,7 @@ What a client may see of a game: the player ids never leave the server.
   black_rank_6: integer
   status: "waiting" | "active" | "complete"
   result: "white" | "black" | "draw" | ""
-  result_reason: string // checkmate, stalemate, insufficient_material, repetition, resignation, abandonment, or empty.
+  result_reason: string // checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.
   last_move: string // UCI, empty before the first move.
   last_move_rank: integer
   last_move_choices: string // JSON array of the UCI moves that were offered.

@@ -60,6 +60,7 @@ const e4: MoveUpdate = {
   move: 'e2e4',
   rank: 1,
   choices: ['e2e4', 'd2d4', 'c2c4', 'g1f3'],
+  positions: [],
   whiteScore: 4,
   blackScore: 0,
   whiteMoves: 1,
@@ -330,6 +331,30 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
     });
     expect(await getGame(id)).toMatchObject({ turn: 'white', status: 'active', ...side('white'), ...side('black') });
     expect((await getGame(id))!.white_last_seen).toBeGreaterThan(Date.now() - 10_000);
+  });
+
+  it('ends the game when a position comes up a third time', async () => {
+    const id = await activeGame();
+    expect((await play(id, 'white', 'e2e4', 1)).status).toBe(200);
+    expect((await play(id, 'black', 'e7e5', 1)).status).toBe(200);
+    const shuffle = [
+      ['white', 'g1f3'],
+      ['black', 'g8f6'],
+      ['white', 'f3g1'],
+      ['black', 'f6g8'],
+    ] as const;
+    const statuses = [];
+    for (const [color, move] of [...shuffle, ...shuffle]) {
+      statuses.push(((await (await play(id, color, move, 1)).json()) as { status: string }).status);
+    }
+    expect(statuses).toEqual([...Array(7).fill('active'), 'complete']);
+    expect(await getGame(id)).toMatchObject({ result: 'draw', result_reason: 'repetition' });
+  });
+
+  it('calls a fifty-move draw that, not a repetition', async () => {
+    const id = await activeGame({ fen: '7k/8/8/8/8/8/R7/K7 w - - 99 80' });
+    expect((await play(id, 'white', 'a2b2', 1)).status).toBe(200);
+    expect(await getGame(id)).toMatchObject({ status: 'complete', result: 'draw', result_reason: 'fifty_moves' });
   });
 
   it('ends the game as a draw on stalemate', async () => {

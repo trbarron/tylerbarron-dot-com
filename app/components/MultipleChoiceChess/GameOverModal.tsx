@@ -29,6 +29,7 @@ const REASON_LABELS: Record<string, string> = {
   abandonment: 'Opponent left',
   insufficient_material: 'Insufficient material',
   repetition: 'Threefold repetition',
+  fifty_moves: 'Fifty-move rule',
 };
 
 function StatRow({ rank, count }: { rank: number; count: number }) {
