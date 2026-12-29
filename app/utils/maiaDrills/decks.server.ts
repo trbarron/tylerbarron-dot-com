@@ -9,7 +9,7 @@
 // Drill progress belongs to the deck, not the browser: a set of completed card
 // ids that every device drilling the deck adds to (see markCompleted).
 
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import {
   CARD_ID_RE,
   Deck as DeckSchema,
@@ -26,6 +26,7 @@ import {
 } from '~/contracts/maiaDrills';
 import { parse, readStored } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
+import { digest, newSecret, secretMatches } from '~/utils/secret.server';
 import { LIMITS } from './types';
 import { winDrop } from '~/utils/chess/winChance';
 
@@ -67,10 +68,6 @@ export function isValidId(id: string): boolean {
 
 export function isValidEditToken(token: string): boolean {
   return EditToken.safeParse(token).success;
-}
-
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
 }
 
 type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -138,14 +135,14 @@ export function mergeIntoDeck(deck: Deck, addition: DeckAddition, now: Date): { 
 
 export async function saveDeck(deck: Deck): Promise<{ id: string; editToken: string }> {
   const redis = getRedisClient();
-  const editToken = randomBytes(24).toString('base64url');
+  const editToken = newSecret();
 
   // 9 random bytes → 12 url-safe chars; retry on the (vanishing) chance of a clash.
   for (let attempt = 0; attempt < 3; attempt++) {
     const id = randomBytes(9).toString('base64url');
     const stored = await redis.set(`${DECK_PREFIX}${id}`, JSON.stringify(deck), 'EX', DECK_TTL_SECONDS, 'NX');
     if (stored === 'OK') {
-      await redis.set(`${EDIT_PREFIX}${id}`, hashToken(editToken), 'EX', DECK_TTL_SECONDS);
+      await redis.set(`${EDIT_PREFIX}${id}`, digest(editToken), 'EX', DECK_TTL_SECONDS);
       return { id, editToken };
     }
   }
@@ -159,12 +156,6 @@ export async function loadDeck(id: string): Promise<Deck | null> {
 
 type FavoriteOutcome = 'ok' | 'not-found' | 'forbidden';
 
-function tokenMatches(storedHash: string, editToken: string): boolean {
-  const expected = Buffer.from(storedHash, 'hex');
-  const given = Buffer.from(hashToken(editToken), 'hex');
-  return expected.length === given.length && timingSafeEqual(expected, given);
-}
-
 /** The stored deck JSON when `editToken` owns deck `id`; otherwise why not. */
 async function authorize(
   id: string,
@@ -172,7 +163,7 @@ async function authorize(
 ): Promise<{ raw: string } | { denied: 'not-found' | 'forbidden' }> {
   const [raw, storedHash] = await getRedisClient().mget(`${DECK_PREFIX}${id}`, `${EDIT_PREFIX}${id}`);
   if (!raw || !storedHash) return { denied: 'not-found' };
-  if (!tokenMatches(storedHash, editToken)) return { denied: 'forbidden' };
+  if (!secretMatches(storedHash, editToken)) return { denied: 'forbidden' };
   return { raw };
 }
 
@@ -313,7 +304,7 @@ export async function addToDeck(id: string, editToken: string | null, addition: 
   if (!raw || !storedHash) return { outcome: 'not-found' };
   const current = readStored(DeckSchema, raw, `maiaDrills: deck at ${DECK_PREFIX}${id}`);
   if (!current) return { outcome: 'not-found' };
-  if (!current.favorite && !(editToken && tokenMatches(storedHash, editToken))) return { outcome: 'forbidden' };
+  if (!current.favorite && !(editToken && secretMatches(storedHash, editToken))) return { outcome: 'forbidden' };
 
   const { deck, added } = mergeIntoDeck(current, addition, new Date());
   if (deck.favorite) {

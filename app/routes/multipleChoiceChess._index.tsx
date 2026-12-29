@@ -8,6 +8,7 @@ import type { AvailableGame } from '~/contracts/multipleChoiceChess';
 import { buildMeta } from '~/utils/seo';
 import Notice from '~/components/Notice';
 import OpenGames from '~/components/OpenGames';
+import { errorMessage, request } from '~/utils/request';
 
 export function meta() {
   return buildMeta({
@@ -33,6 +34,11 @@ function useJoinFromLink(join: (code: string) => void) {
   }, []);
 }
 
+interface Seat {
+  game_id: string;
+  player_id: string;
+}
+
 export default function MultipleChoiceChessLobby() {
   const navigate = useNavigate();
   const { games, fetchedAt, failed } = useOpenGames<AvailableGame>('/api/multipleChoiceChess/available');
@@ -43,12 +49,13 @@ export default function MultipleChoiceChessLobby() {
     setIsJoining(true);
     setError(null);
     try {
-      const res = await fetch('/api/multipleChoiceChess/create', { method: 'POST' });
-      if (!res.ok) throw new Error('Failed to create game');
-      const data = await res.json();
+      const data = await request<Seat>('/api/multipleChoiceChess/create', {
+        method: 'POST',
+        failed: 'Failed to create game',
+      });
       await navigate(`/multiple-choice-chess/${data.game_id}/${data.player_id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(errorMessage(err));
       setIsJoining(false);
     }
   };
@@ -60,19 +67,13 @@ export default function MultipleChoiceChessLobby() {
       setIsJoining(true);
       setError(null);
       try {
-        const res = await fetch('/api/multipleChoiceChess/join', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ game_id: trimmed }),
+        const data = await request<Seat>('/api/multipleChoiceChess/join', {
+          body: { game_id: trimmed },
+          failed: 'Failed to join game',
         });
-        if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.error ?? 'Failed to join game');
-        }
-        const data = await res.json();
         await navigate(`/multiple-choice-chess/${data.game_id}/${data.player_id}`);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Something went wrong');
+        setError(errorMessage(err));
         setIsJoining(false);
       }
     },

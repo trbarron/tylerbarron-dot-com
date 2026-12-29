@@ -37,10 +37,15 @@ export const GameRecord = named(
     result: z.enum(['white', 'black', 'draw', '']),
     result_reason: z
       .string()
-      .describe('checkmate, stalemate, insufficient_material, repetition, resignation, abandonment, or empty.'),
+      .describe(
+        'checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.',
+      ),
     last_move: z.string().describe('UCI, empty before the first move.'),
     last_move_rank: z.number().int(),
     last_move_choices: z.string().describe('JSON array of the UCI moves that were offered.'),
+    positions: z
+      .array(z.string())
+      .describe('Positions since the last capture or pawn move, to spot a repetition. A JSON array in Redis.'),
     created_at: epochMs(),
     last_updated: epochMs(),
     white_last_seen: epochMs('0 = never.'),
@@ -52,10 +57,10 @@ export type GameRecord = z.infer<typeof GameRecord>;
 
 export const PublicGame = named(
   'McPublicGame',
-  GameRecord.omit({ white_id: true, black_id: true }).extend({
+  GameRecord.omit({ white_id: true, black_id: true, positions: true }).extend({
     you: Color.nullable().describe('Which side the asking player is; null for a spectator.'),
   }),
-  'What a client may see of a game: the player ids never leave the server.',
+  'What a client may see of a game: the player ids never leave the server, and it has no use for past positions.',
 );
 export type PublicGame = z.infer<typeof PublicGame>;
 

@@ -18,7 +18,7 @@ Machine-readable copies: [api/openapi.json](api/openapi.json) (OpenAPI 3.1) and,
 
 ## Contents
 
-- [Chesser Guesser](#chesser-guesser): 3 endpoints, 5 data contracts
+- [Chesser Guesser](#chesser-guesser): 3 endpoints, 4 data contracts
 - [Opening Blitz](#opening-blitz): 4 endpoints, 4 data contracts
 - [Blunder Watch](#blunder-watch): 3 endpoints, 3 data contracts
 - [Multiple Choice Chess](#multiple-choice-chess): 7 endpoints, 2 data contracts
@@ -59,7 +59,7 @@ Page: `/chesser-guesser` · Background: [docs/chesser-guesser.md](chesser-guesse
 
 A day’s four puzzles. The first request for a day fetches them from the puzzle service and keeps them a week.
 
-- **Rate limit:** 20 per minute per IP address (sliding window)
+- **Rate limit:** 20 per minute per IP address
 - **Cache-Control:** `public, max-age=3600`
 - If the service fails three times for a puzzle, the request fails and nothing is kept.
 
@@ -77,25 +77,14 @@ A day’s four puzzles. The first request for a day fetches them from the puzzle
 | --- | --- | --- |
 | 200 | The puzzles. | `CgDailyPuzzleSet` |
 | 400 | A bad date. | `ApiError` |
-| 429 | Over the rate limit. Header: `Retry-After`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`. | below |
+| 429 | Over the rate limit. Header: `Retry-After`. | `ApiError` |
 | 500 | Redis or the puzzle service failed. | `ApiError` |
-
-`429`
-
-```ts
-{
-  error: string // A message fit to show the person.
-  retryAfter: integer // Seconds.
-  resetAt: integer // ms since the epoch
-}
-```
 
 ### `POST /api/chesserGuesser/submit`
 
 Submit a guess for one of the day’s puzzles, once per puzzle per name.
 
 - **Rate limit:** 40 per hour per IP address
-- **Rate limit:** 1 per 2 s per username (sliding window)
 - A name joins the leaderboard once it has submitted all four puzzles.
 
 **Body**
@@ -118,7 +107,7 @@ Submit a guess for one of the day’s puzzles, once per puzzle per name.
 | 400 | A bad field, or a day other than today or yesterday. | `ApiError` |
 | 404 | The day’s puzzles were never fetched, or no puzzle at that index. | `ApiError` |
 | 409 | Already submitted this puzzle. | `ApiError` |
-| 429 | Over a limit: the hourly one answers `ApiError`, the cooldown adds `retryAfter` and `resetAt`. Header: `Retry-After`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`. | below |
+| 429 | Over the rate limit. Header: `Retry-After`. | `ApiError` |
 | 500 | Redis failed. | `ApiError` |
 
 `200`
@@ -131,21 +120,11 @@ Submit a guess for one of the day’s puzzles, once per puzzle per name.
 }
 ```
 
-`429`
-
-```ts
-{
-  error: string // A message fit to show the person.
-  retryAfter?: integer // Seconds.
-  resetAt?: integer // ms since the epoch
-}
-```
-
 ### `GET /api/chesserGuesser/leaderboard`
 
 A day’s best totals, and the asking player’s row when they’re below them.
 
-- **Rate limit:** 30 per minute per IP address (sliding window)
+- **Rate limit:** 30 per minute per IP address
 - **Cache-Control:** `public, max-age=60`
 
 **Query**
@@ -165,7 +144,7 @@ A day’s best totals, and the asking player’s row when they’re below them.
 | --- | --- | --- |
 | 200 | The standings. | below |
 | 400 | A bad date or limit. | `ApiError` |
-| 429 | Over the rate limit. Header: `Retry-After`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`. | below |
+| 429 | Over the rate limit. Header: `Retry-After`. | `ApiError` |
 | 500 | Redis failed. | `ApiError` |
 
 `200`
@@ -176,16 +155,6 @@ A day’s best totals, and the asking player’s row when they’re below them.
   userRank: CgLeaderboardEntry | null
   totalPlayers: integer
   date: string // /^\d{4}-\d{2}-\d{2}$/
-}
-```
-
-`429`
-
-```ts
-{
-  error: string // A message fit to show the person.
-  retryAfter: integer // Seconds.
-  resetAt: integer // ms since the epoch
 }
 ```
 
@@ -248,16 +217,6 @@ Value:
 | Written by | submit, once a name has all four puzzles in. |
 | Read by | `GET /api/chesserGuesser/leaderboard` |
 | Expires | 7 days |
-
-### Data: Sliding-window limits
-
-| | |
-| --- | --- |
-| Where | Redis: `ratelimit:puzzles:{ip}, ratelimit:leaderboard:{ip}, ratelimit:cooldown:{username}` |
-| Format | sorted set of request times (ms), trimmed to the window on each check |
-| Written by | utils/chesserGuesser/rateLimit.server.ts |
-| Read by | The same. |
-| Expires | Twice the window |
 
 ### Types
 
@@ -1078,10 +1037,11 @@ A game as stored. Hash fields are strings in Redis; getGame() turns the numbers 
   black_rank_6: integer
   status: "waiting" | "active" | "complete"
   result: "white" | "black" | "draw" | ""
-  result_reason: string // checkmate, stalemate, insufficient_material, repetition, resignation, abandonment, or empty.
+  result_reason: string // checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.
   last_move: string // UCI, empty before the first move.
   last_move_rank: integer
   last_move_choices: string // JSON array of the UCI moves that were offered.
+  positions: string[] // Positions since the last capture or pawn move, to spot a repetition. A JSON array in Redis.
   created_at: integer // ms since the epoch
   last_updated: integer // ms since the epoch
   white_last_seen: integer // ms since the epoch; 0 = never.
@@ -1091,7 +1051,7 @@ A game as stored. Hash fields are strings in Redis; getGame() turns the numbers 
 
 #### McPublicGame
 
-What a client may see of a game: the player ids never leave the server.
+What a client may see of a game: the player ids never leave the server, and it has no use for past positions.
 
 ```ts
 {
@@ -1111,7 +1071,7 @@ What a client may see of a game: the player ids never leave the server.
   black_rank_6: integer
   status: "waiting" | "active" | "complete"
   result: "white" | "black" | "draw" | ""
-  result_reason: string // checkmate, stalemate, insufficient_material, repetition, resignation, abandonment, or empty.
+  result_reason: string // checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.
   last_move: string // UCI, empty before the first move.
   last_move_rank: integer
   last_move_choices: string // JSON array of the UCI moves that were offered.

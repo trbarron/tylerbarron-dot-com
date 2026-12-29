@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ApiError, data, endpoint, epochMs, failure, feature, intParam, isoDate, named } from './define';
+import { data, endpoint, epochMs, failure, feature, intParam, isoDate, named, tooMany } from './define';
 import { Username } from './username';
 
 /** The puzzle service (API Gateway + Lambda, outside this repository): a random position each call. */
@@ -50,29 +50,19 @@ export const LeaderboardEntry = named(
 );
 export type LeaderboardEntry = z.infer<typeof LeaderboardEntry>;
 
-const slidingTooMany = {
-  description: 'Over the rate limit.',
-  schema: ApiError.extend({ retryAfter: z.number().int().describe('Seconds.'), resetAt: epochMs() }),
-  headers: {
-    'Retry-After': 'Seconds to wait.',
-    'X-RateLimit-Remaining': 'Requests left in the window.',
-    'X-RateLimit-Reset': 'Unix seconds when the window resets.',
-  },
-};
-
 export const puzzles = endpoint({
   method: 'GET',
   path: '/api/chesserGuesser/puzzles',
   summary:
     'A day’s four puzzles. The first request for a day fetches them from the puzzle service and keeps them a week.',
   query: z.object({ date: isoDate().optional().describe('Defaults to today (the server’s date: UTC in production).') }),
-  rateLimits: [{ max: 20, windowSeconds: 60, per: 'IP address (sliding window)' }],
+  rateLimits: [{ max: 20, windowSeconds: 60 }],
   cache: 'public, max-age=3600',
   notes: ['If the service fails three times for a puzzle, the request fails and nothing is kept.'],
   responses: {
     200: { description: 'The puzzles.', schema: DailyPuzzleSet },
     400: failure('A bad date.'),
-    429: slidingTooMany,
+    429: tooMany(),
     500: failure('Redis or the puzzle service failed.'),
   },
 });
@@ -92,10 +82,7 @@ export const submit = endpoint({
     guess: z.number({ error: 'Invalid guess. Must be a number.' }).describe('Centipawns, White-positive.'),
     actualEval: z.unknown().optional().describe('Ignored: the server looks the eval up.'),
   }),
-  rateLimits: [
-    { max: 40, windowSeconds: 3600 },
-    { max: 1, windowSeconds: 2, per: 'username (sliding window)' },
-  ],
+  rateLimits: [{ max: 40, windowSeconds: 3600 }],
   notes: ['A name joins the leaderboard once it has submitted all four puzzles.'],
   responses: {
     200: {
@@ -109,11 +96,7 @@ export const submit = endpoint({
     400: failure('A bad field, or a day other than today or yesterday.'),
     404: failure('The day’s puzzles were never fetched, or no puzzle at that index.'),
     409: failure('Already submitted this puzzle.'),
-    429: {
-      description: 'Over a limit: the hourly one answers `ApiError`, the cooldown adds `retryAfter` and `resetAt`.',
-      schema: slidingTooMany.schema.partial({ retryAfter: true, resetAt: true }),
-      headers: slidingTooMany.headers,
-    },
+    429: tooMany(),
     500: failure('Redis failed.'),
   },
 });
@@ -136,7 +119,7 @@ export const leaderboard = endpoint({
     username: z.string().optional().describe('Adds `userRank` when that player is outside the top `limit`.'),
     t: z.string().optional().describe('Ignored: the page adds the time to skip caches.'),
   }),
-  rateLimits: [{ max: 30, windowSeconds: 60, per: 'IP address (sliding window)' }],
+  rateLimits: [{ max: 30, windowSeconds: 60 }],
   cache: 'public, max-age=60',
   responses: {
     200: {
@@ -149,7 +132,7 @@ export const leaderboard = endpoint({
       }),
     },
     400: failure('A bad date or limit.'),
-    429: slidingTooMany,
+    429: tooMany(),
     500: failure('Redis failed.'),
   },
 });
@@ -215,16 +198,6 @@ export const chesserGuesser = feature({
       producer: 'submit, once a name has all four puzzles in.',
       consumers: '`GET /api/chesserGuesser/leaderboard`',
       ttl: '7 days',
-    }),
-    data({
-      id: 'chesser-guesser-rate-limits',
-      title: 'Sliding-window limits',
-      store: 'redis',
-      location: 'ratelimit:puzzles:{ip}, ratelimit:leaderboard:{ip}, ratelimit:cooldown:{username}',
-      format: 'sorted set of request times (ms), trimmed to the window on each check',
-      producer: 'utils/chesserGuesser/rateLimit.server.ts',
-      consumers: 'The same.',
-      ttl: 'Twice the window',
     }),
   ],
 });

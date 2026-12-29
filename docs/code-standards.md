@@ -61,6 +61,14 @@ The shared hooks cover the common cases: `useStoredValue` (localStorage), `usePo
 
 What's left keeps something outside React in sync, such as a chessground board or a request. Put it in a hook named for what it syncs (`useChessground`, `useDeck`), in the same file when only one component uses it, in the project’s `hooks/` directory when several project components use it, or in `app/hooks/` when multiple projects share it.
 
+### API Requests
+
+Call the site's own endpoints with `request<T>(url, options)` from `app/utils/request.ts`. It sends and reads JSON, and throws a `RequestError` with a `message` that can be shown as is (`errorMessage(err)`), the `status`, and the `body`. Pass `failed` for the message to use when the server gives no reason.
+
+### Edit Secrets
+
+There are no accounts. A feature that lets the maker of something change it later hands out a secret and stores only its digest: `newSecret()`, `digest()` and `secretMatches()` in `app/utils/secret.server.ts`.
+
 ### Export Conventions
 
 - **Route files**: Use **default export** (required by React Router 7)
@@ -198,7 +206,7 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 
 **Approved Shared Components**:
 
-1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip. It is the site's only image viewer; `ArticlePhoto` is the photo that opens it from a project page
+1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip. It is the site's only image viewer. A page of photos doesn't use it directly: `<ArticlePhoto photos={photos} index={0} />` shows one and opens the viewer on it
 2. **Dialog** - Every modal: native `<dialog>` with Escape, backdrop close and a focus trap; `open` / `onClose` / `title` (see `DESIGN.md`)
 3. **Button** - Standardized buttons: `primary` / `secondary` / `danger` in `sm` / `md` / `lg` (see `DESIGN.md`); `buttonClass()` for button-styled links
 4. **TextField / Checkbox** - Labelled form fields (`app/components/Field.tsx`); the input's look comes from the global input rules, so don't style inputs directly
@@ -215,11 +223,12 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 **Usage Pattern**:
 ```typescript
 // app/routes/myRoute.tsx
-import Lightbox from '~/components/Lightbox';
+import ArticlePhoto from '~/components/ArticlePhoto';
+
+const photos = [{ src: getImageUrl('MyRoute/one.jpg'), alt: 'Photo 1', caption: 'The first one' }];
 
 export default function MyRoute() {
-  const slides = [{ src: '/image1.jpg', alt: 'Photo 1' }];
-  return <Lightbox open={open} close={() => setOpen(false)} slides={slides} />;
+  return <ArticlePhoto photos={photos} index={0} />;
 }
 ```
 
@@ -339,6 +348,7 @@ function Component() {
 - **No inline styles:** `react/forbid-dom-props` forbids `style` props (use Tailwind utility classes)
 - **Explicit button types:** `react/button-has-type` requires `type="button"` / `"submit"` / `"reset"` on `<button>` elements
 - **Internal navigation:** `no-restricted-syntax` flags `<a href="/...">` (without `download` or `target="_blank"`) in favor of React Router `<Link to="...">`
+- **API calls:** `no-restricted-syntax` flags `fetch('/api/…')` in favor of `request` (`app/utils/request.ts`)
 - **TypeScript strictness:** `@typescript-eslint/no-explicit-any`, `@typescript-eslint/no-unused-vars` (leading `_` ignored), `@typescript-eslint/consistent-type-imports` (`import type`), and type-checked `@typescript-eslint/no-floating-promises` in `app/` and `server.ts`
 - **React Hooks:** `react-hooks/rules-of-hooks` (`error`), `react-hooks/exhaustive-deps` (`warn`), React Compiler rules, and `local/effects-in-hooks`
 - **No debug logs:** `no-console` (`error`, allowing `warn` and `error`; relaxed in `scripts/` and `tests/`)
@@ -368,14 +378,14 @@ Pick the lightest check that can fail for the bug you're worried about:
 | A rule, a calculation, a parser | A Vitest test of a pure module (`tests/utils/`) |
 | State that changes through many steps | A model test over random steps (`tests/utils/*Model.test.ts`) |
 | An API route | A route test (`tests/api/`); its responses are checked against the contract |
-| Something two requests can race on | A real-Redis test (`tests/integration/`, `npm run test:redis`) and, for multi-step protocols, a Wunderspec model + `.spec.mjs` manifest (`tests/specs/`) with ITF conformance replay |
+| Something two requests can race on | A real-Redis test (`tests/integration/`, `npm run test:redis`) |
 | What a component renders | `renderToStaticMarkup` in Vitest (`tests/components/`) |
 | Anything with clicks, timers or two players | A journey (`scripts/journeys/`) |
 | Any page | `npm run verify -- --route /<path>` |
 
 There is no DOM in Vitest, so a hook can't be tested there. Move its decisions into a pure module the hook applies, and test that: `useMultipleChoiceChessGame` fetches, waits and draws, while `multipleChoiceChess/session.ts` decides.
 
-A property or model test needs mutations that show it can fail (`tests/mutations/`). Every Wunderspec protocol model (`tests/specs/<name>.py`) needs a `<name>.spec.mjs` manifest listing every production file it `models` and their `reviewed` fingerprints: `tests/scripts/protocolSpecs.test.ts` fails on drift, `npm run check:specs` verifies lint, exhaustive model checks, and traces in CI, and `npm run sync:specs` regenerates traces, runs real-Redis conformance, and updates `reviewed`.
+A property or model test needs mutations that show it can fail (`tests/mutations/`).
 
 ### Screenshots in PRs
 
@@ -435,5 +445,5 @@ function process(data: unknown) {
 
 ## Shared Primitives
 
-- `app/components/Button.tsx`, `Dialog.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`, `Board.tsx`, `Spinner.tsx`, `Leaderboard.tsx`, `UsernameField.tsx`, `Segmented.tsx`, `RatingField.tsx`, `CopyButton.tsx`
+- `app/components/Button.tsx`, `Dialog.tsx`, `Lightbox.tsx`, `ArticlePhoto.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`, `Board.tsx`, `Spinner.tsx`, `Leaderboard.tsx`, `UsernameField.tsx`, `Segmented.tsx`, `RatingField.tsx`, `CopyButton.tsx`
 - `.article` / `.subarticle` and `.prose` rules in `app/styles/index.css`

@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
-import Lightbox from '~/components/Lightbox';
 import { buildMeta } from '~/utils/seo';
 
 export function meta() {
@@ -24,9 +22,6 @@ import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/ArticlePhoto';
 
 const CamelUpCup = () => {
-  const [open, setOpen] = useState(false);
-  const [photoIndex, setPhotoIndex] = useState(0);
-
   const photos = [
     {
       src: camelUpGame,
@@ -55,11 +50,6 @@ const CamelUpCup = () => {
     },
   ];
 
-  const openLightbox = (index: number) => {
-    setPhotoIndex(index);
-    setOpen(true);
-  };
-
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
       <Navbar />
@@ -81,7 +71,7 @@ const CamelUpCup = () => {
                     is able to play the game Camel Up better than all competitors.
                   </p>
 
-                  <ArticlePhoto photo={photos[0]} index={0} onOpen={openLightbox} />
+                  <ArticlePhoto photos={photos} index={0} />
 
                   <p>
                     The game was chosen for several reasons: it has a relatively small pool of options to select from
@@ -90,7 +80,7 @@ const CamelUpCup = () => {
                     game and a few basic examples of bots and sent out invitations.
                   </p>
 
-                  <ArticlePhoto photo={photos[1]} index={1} onOpen={openLightbox} />
+                  <ArticlePhoto photos={photos} index={1} />
                 </div>
               </section>
 
@@ -103,7 +93,7 @@ const CamelUpCup = () => {
                     creators had access to the game's code so could test their bots locally.
                   </p>
 
-                  <ArticlePhoto photo={photos[2]} index={2} onOpen={openLightbox} />
+                  <ArticlePhoto photos={photos} index={2} />
                 </div>
               </section>
 
@@ -116,7 +106,7 @@ const CamelUpCup = () => {
                     image. We agreed to a best of four with a rotating player order.
                   </p>
 
-                  <ArticlePhoto photo={photos[3]} index={3} onOpen={openLightbox} />
+                  <ArticlePhoto photos={photos} index={3} />
 
                   <p>
                     Initially the game was accidentally in a debugging mode that resulted in "trashbot", one of the joke
@@ -130,7 +120,7 @@ const CamelUpCup = () => {
                     but Sir_Humpfree_Bogart took the next three games to pull home the win.
                   </p>
 
-                  <ArticlePhoto photo={photos[4]} index={4} onOpen={openLightbox} />
+                  <ArticlePhoto photos={photos} index={4} />
                 </div>
               </section>
               <section className="subarticle prose">
@@ -158,7 +148,6 @@ const CamelUpCup = () => {
         </section>
       </main>
       <Footer />
-      <Lightbox open={open} close={() => setOpen(false)} slides={photos} index={photoIndex} />
     </div>
   );
 };

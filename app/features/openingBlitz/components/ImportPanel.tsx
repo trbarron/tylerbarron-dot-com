@@ -3,8 +3,9 @@ import Button from '~/components/Button';
 import { TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 import Panel from '~/components/Panel';
+import { errorMessage } from '~/utils/request';
 import { fetchStudyPgn, parseStudyId, studyName } from '../lib/lichessStudy';
-import { MAX_PGN_BYTES, PgnError, buildRepertoire, detectSide } from '../lib/pgnTree';
+import { MAX_PGN_BYTES, buildRepertoire, detectSide } from '../lib/pgnTree';
 import { STARTERS, type Starter } from '../lib/starters';
 import type { Repertoire, RepertoireSource, Side } from '../lib/types';
 import Segmented from '~/components/Segmented';
@@ -73,7 +74,7 @@ export default function ImportPanel({
     try {
       await work();
     } catch (err) {
-      setError(err instanceof PgnError || err instanceof Error ? err.message : 'Import failed.');
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }

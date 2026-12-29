@@ -21,6 +21,7 @@ import Panel from '~/components/Panel';
 import CopyButton from '~/components/CopyButton';
 import Notice from '~/components/Notice';
 import { Loading } from '~/components/Spinner';
+import { errorMessage, request } from '~/utils/request';
 
 // This page's document carries a looser Content-Security-Policy than the rest
 // of the site: the Maia engine's WebGPU build needs eval (~/utils/csp.server).
@@ -85,12 +86,9 @@ function useFavoriteDecks() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/maiaDrills/decks')
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? 'Could not load decks.');
+    request<{ decks: DeckSummary[] }>('/api/maiaDrills/decks', { failed: 'Could not load decks.' })
+      .then(async ({ decks: listed }) => {
         if (cancelled) return;
-        const listed = data.decks as DeckSummary[];
         setDecks(listed);
         // Completions still queued in this browser (offline, or from before
         // progress moved to the server) go up now, so the counts include them.
@@ -103,7 +101,7 @@ function useFavoriteDecks() {
           }
         }
       })
-      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : 'Could not load decks.'));
+      .catch((err) => !cancelled && setError(errorMessage(err)));
     return () => {
       cancelled = true;
     };
@@ -180,21 +178,15 @@ function DeckView({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/maiaDrills/decks', {
+      const data = await request<{ favorite: boolean }>('/api/maiaDrills/decks', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: deckId,
-          editToken: token,
-          favorite: !deck.favorite,
-        }),
+        body: { id: deckId, editToken: token, favorite: !deck.favorite },
+        failed: 'Could not update the deck.',
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Could not update the deck.');
       onFavoriteChange(data.favorite);
       trackFavorite(data.favorite);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update the deck.');
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -270,10 +262,10 @@ function useDeck(deckId: string | null) {
   useEffect(() => {
     if (!deckId) return;
     let cancelled = false;
-    fetch(`/api/maiaDrills/decks?id=${encodeURIComponent(deckId)}`)
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? 'Could not load the deck.');
+    request<{ deck: Deck; completed?: string[] }>(`/api/maiaDrills/decks?id=${encodeURIComponent(deckId)}`, {
+      failed: 'Could not load the deck.',
+    })
+      .then(async (data) => {
         if (cancelled) return;
         setFailed(null);
         setLoaded({ id: deckId, deck: data.deck });
@@ -282,11 +274,7 @@ function useDeck(deckId: string | null) {
         const sent = await sendCompleted(deckId);
         if (sent && !cancelled) setCompleted(withPending(deckId, sent));
       })
-      .catch(
-        (err) =>
-          !cancelled &&
-          setFailed({ id: deckId, message: err instanceof Error ? err.message : 'Could not load the deck.' }),
-      );
+      .catch((err) => !cancelled && setFailed({ id: deckId, message: errorMessage(err) }));
     return () => {
       cancelled = true;
     };
@@ -304,13 +292,10 @@ export default function MaiaDrills() {
   const drilling = drillingId !== null && drillingId === deckId;
 
   const handleBuilt = async (built: Omit<Deck, 'createdAt'>) => {
-    const res = await fetch('/api/maiaDrills/decks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(built),
+    const data = await request<{ id: string; editToken: string }>('/api/maiaDrills/decks', {
+      body: built,
+      failed: 'Could not save the deck.',
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? 'Could not save the deck.');
     saveEditToken(data.id, data.editToken);
     setSearchParams({ deck: data.id });
   };

@@ -5,6 +5,7 @@ import Notice from '~/components/Notice';
 import CopyButton from '~/components/CopyButton';
 import { getImageUrl } from '~/utils/cdn';
 import { RULES } from '~/utils/pokemonCup/rules';
+import { errorMessage, request } from '~/utils/request';
 
 const SQUAD_PREVIEW = ['venusaur', 'charizard', 'blastoise', 'haunter', 'scyther', 'aggron'] as const;
 
@@ -50,16 +51,14 @@ function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch('/api/pokemonCup/submit', { method: 'POST', body });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? 'Your entry was not saved.');
-        return;
-      }
+      const entry = await request<Parameters<typeof onEntered>[0]>('/api/pokemonCup/submit', {
+        body,
+        failed: 'Your entry was not saved. Try again.',
+      });
       form.reset();
-      onEntered(data);
-    } catch {
-      setError('Your entry was not saved. Check your connection and try again.');
+      onEntered(entry);
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }

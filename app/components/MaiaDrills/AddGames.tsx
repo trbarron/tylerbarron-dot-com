@@ -1,3 +1,4 @@
+import { request } from '~/utils/request';
 import { trackGamesAdded } from '~/utils/maiaDrills/tracking';
 import { LIMITS, type Deck } from '~/utils/maiaDrills/types';
 import RunProgress, { RunMessages } from './RunProgress';
@@ -41,10 +42,9 @@ export default function AddGames({ deckId, deck, editToken, onUpdated }: AddGame
         if (result.gamesFetched === 0) return `No new games since ${sinceLabel}.`;
         if (result.cancelled && result.cards.length === 0) return 'Stopped before any new cards were found.';
 
-        const res = await fetch('/api/maiaDrills/decks', {
+        const data = await request<{ added: number }>('/api/maiaDrills/decks', {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+          body: {
             id: deckId,
             ...(editToken ? { editToken } : {}),
             cards: result.cards.slice(0, LIMITS.cardsPerDeck),
@@ -52,10 +52,9 @@ export default function AddGames({ deckId, deck, editToken, onUpdated }: AddGame
             // A stopped run skipped some games; leaving the date alone means the
             // next add looks at them again (cards it already has are skipped).
             newestGameAt: result.cancelled ? undefined : result.newestGameAt,
-          }),
+          },
+          failed: 'Could not update the deck.',
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? 'Could not update the deck.');
         onUpdated();
         trackGamesAdded({
           source: deck.source,

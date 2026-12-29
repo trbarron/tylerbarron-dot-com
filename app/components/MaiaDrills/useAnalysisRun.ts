@@ -6,6 +6,7 @@ import type { StockfishPool } from '~/utils/chess/stockfishPool';
 import { isHandheld } from '~/utils/chess/maia/device';
 import { trackAnalysisCancel, trackAnalysisError, trackAnalysisStart } from '~/utils/maiaDrills/tracking';
 import type { AnalysisSettings, DeckStats, DrillCard, GameSource } from '~/utils/maiaDrills/types';
+import { errorMessage } from '~/utils/request';
 
 export type Stage = 'idle' | 'fetching' | 'engines' | 'analyzing' | 'saving';
 
@@ -190,7 +191,7 @@ export function useAnalysisRun() {
       if (err instanceof DOMException && err.name === 'AbortError') {
         trackAnalysisCancel({ mode, stage: stageNow });
       } else {
-        const message = err instanceof Error ? err.message : 'Something went wrong.';
+        const message = errorMessage(err);
         // `enter` updates stageNow from a closure, which TypeScript's narrowing can't see.
         const at = stageNow as Stage;
         const friendly = at === 'engines' ? ENGINE_START_FAILED : at === 'analyzing' ? ANALYSIS_FAILED : null;

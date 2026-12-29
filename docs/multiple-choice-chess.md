@@ -72,6 +72,7 @@ All game state lives in a single hash per game, with a 24-hour TTL to clean up a
 ```
 multipleChoiceChess:game:{gameId}   Hash, 24 h: position, turn, both player ids, scores, moves and rank
                                     counts per side, status, result, last move with its rank and choices,
+                                    positions since the last capture or pawn move (for repetition),
                                     white_last_seen / black_last_seen, created_at, last_updated
 multipleChoiceChess:available       Sorted set of waiting game ids, by created_at
 ```
@@ -164,7 +165,7 @@ Loop:
     - The move and its rank appear in the history
     - Run engine for own turn
 
-Until: checkmate / stalemate / resignation → status set to "complete"
+Until: checkmate / draw / resignation → status set to "complete"
 ```
 
 ---
@@ -182,8 +183,7 @@ Because the transport is polling rather than WebSockets, there's no connection t
 ## Testing
 
 - `tests/api/multipleChoiceChessLifecycle.test.ts`, `tests/api/multipleChoiceChessMove.test.ts`, `tests/api/multipleChoiceChessState.test.ts`: route validation, auth, turn order, and race `409` responses (Redis stubbed).
-- `tests/integration/multipleChoiceChessGame.test.ts`: `gameState.server.ts` and the API routes against a **real** Redis (since `JOIN_SCRIPT`, `MOVE_SCRIPT`, `RESIGN_SCRIPT`, `CLAIM_WIN_SCRIPT`, and `TOUCH_SCRIPT` are Lua scripts), including concurrent joiners, duplicate moves, double-resign, resign racing checkmate, abandonment claim racing reconnect/move, and expired-key presence touches.
-- `tests/integration/multipleChoiceChessConformance.test.ts`: spec-driven conformance suite replaying 30 deterministic ITF traces from `tests/specs/multiple_choice_chess.py` → `tests/specs/multiple_choice_chess.itf.ndjson` (configured in `tests/specs/multiple_choice_chess.spec.mjs`) against the real API route handlers + real Redis (DB 2). Regenerate traces and update reviewed file fingerprints with `npm run sync:specs -- tests/specs/multiple_choice_chess.spec.mjs`. CI runs both real-Redis suites and `tests/scripts/protocolSpecs.test.ts` in `🧪 Vitest` (`redis:7-alpine`), and verifies spec + trace freshness and the mutations below in `🧬 Formal checks` (`deploy.yml`, via `npm run check:specs`).
+- `tests/integration/multipleChoiceChessGame.test.ts`: `gameState.server.ts` and the API routes against a **real** Redis (since `JOIN_SCRIPT`, `MOVE_SCRIPT`, `RESIGN_SCRIPT`, `CLAIM_WIN_SCRIPT`, and `TOUCH_SCRIPT` are Lua scripts), including concurrent joiners, duplicate moves, double-resign, resign racing checkmate, abandonment claim racing reconnect/move, expired-key presence touches, and each side's score and rank counts through a game. Skipped without `TEST_REDIS_URL`; `npm run test:redis` starts a throwaway Redis.
 - `tests/utils/multipleChoiceChessSessionModel.test.ts`: one player's page against a server over a network that loses, delays and reorders answers.
 - `tests/mutations/multipleChoiceChessServer.mjs` and `multipleChoiceChessSession.mjs`: bugs those tests must catch.
 - `npm run verify -- --journey multiple-choice-chess`: two browsers play each other.

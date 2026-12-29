@@ -5,6 +5,7 @@ import SharedLeaderboard, { type LeaderboardRow } from '~/components/Leaderboard
 import UsernameField from '~/components/UsernameField';
 import { useUsername } from '~/hooks/useUsername';
 import { USERNAME_RE, USERNAME_RULE } from '~/utils/username';
+import { errorMessage } from '~/utils/request';
 import { claimUsername } from '../lib/leaderboard';
 import type { Player, Standing, Standings } from '../lib/types';
 
@@ -39,7 +40,7 @@ function UsernameForm({ unclaimed, onClaimed }: { unclaimed?: string; onClaimed:
       await claimUsername(name, unclaimed);
       onClaimed();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Couldn’t save the username.');
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }

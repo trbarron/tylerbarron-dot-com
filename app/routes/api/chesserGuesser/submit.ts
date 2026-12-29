@@ -3,7 +3,6 @@ import { DailyPuzzleSet, submit } from '~/contracts/chesserGuesser';
 import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { calculatePuzzleScore, getTodayDateString } from '~/utils/chesserGuesser/daily';
-import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { isRecentPuzzleDate } from '~/utils/dailySubmission';
 
@@ -31,12 +30,6 @@ export async function action({ request }: ActionFunctionArgs) {
         { error: 'Too many submissions from this address. Try again later.' },
         { 'Retry-After': String(limit.retryAfter) },
       );
-    }
-
-    // Per-user cooldown between submissions.
-    const rateLimited = await rateLimitMiddleware(request, 'submission', username);
-    if (rateLimited) {
-      return reply(submit, 429, rateLimited.error, rateLimited.headers);
     }
 
     const redis = getRedisClient();

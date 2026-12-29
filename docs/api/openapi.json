@@ -55,7 +55,7 @@
           "Chesser Guesser"
         ],
         "summary": "A day’s four puzzles. The first request for a day fetches them from the puzzle service and keeps them a week.",
-        "description": "Rate limit: 20 per minute per IP address (sliding window).\n\nIf the service fails three times for a puzzle, the request fails and nothing is kept.",
+        "description": "Rate limit: 20 per minute per IP address.\n\nIf the service fails three times for a puzzle, the request fails and nothing is kept.",
         "parameters": [
           {
             "name": "date",
@@ -102,49 +102,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string",
-                      "description": "A message fit to show the person."
-                    },
-                    "retryAfter": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "Seconds."
-                    },
-                    "resetAt": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "ms since the epoch"
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "retryAfter",
-                    "resetAt"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
             "headers": {
               "Retry-After": {
-                "description": "Seconds to wait.",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "X-RateLimit-Remaining": {
-                "description": "Requests left in the window.",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "X-RateLimit-Reset": {
-                "description": "Unix seconds when the window resets.",
+                "description": "Seconds until the window resets.",
                 "schema": {
                   "type": "string"
                 }
@@ -170,7 +134,7 @@
           "Chesser Guesser"
         ],
         "summary": "Submit a guess for one of the day’s puzzles, once per puzzle per name.",
-        "description": "Rate limit: 40 per hour per IP address.\n\nRate limit: 1 per 2 s per username (sliding window).\n\nA name joins the leaderboard once it has submitted all four puzzles.",
+        "description": "Rate limit: 40 per hour per IP address.\n\nA name joins the leaderboard once it has submitted all four puzzles.",
         "requestBody": {
           "required": true,
           "content": {
@@ -271,51 +235,17 @@
             }
           },
           "429": {
-            "description": "Over a limit: the hourly one answers `ApiError`, the cooldown adds `retryAfter` and `resetAt`.",
+            "description": "Over the rate limit.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string",
-                      "description": "A message fit to show the person."
-                    },
-                    "retryAfter": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "Seconds."
-                    },
-                    "resetAt": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "ms since the epoch"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
             "headers": {
               "Retry-After": {
-                "description": "Seconds to wait.",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "X-RateLimit-Remaining": {
-                "description": "Requests left in the window.",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "X-RateLimit-Reset": {
-                "description": "Unix seconds when the window resets.",
+                "description": "Seconds until the window resets.",
                 "schema": {
                   "type": "string"
                 }
@@ -341,7 +271,7 @@
           "Chesser Guesser"
         ],
         "summary": "A day’s best totals, and the asking player’s row when they’re below them.",
-        "description": "Rate limit: 30 per minute per IP address (sliding window).",
+        "description": "Rate limit: 30 per minute per IP address.",
         "parameters": [
           {
             "name": "date",
@@ -450,49 +380,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string",
-                      "description": "A message fit to show the person."
-                    },
-                    "retryAfter": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "Seconds."
-                    },
-                    "resetAt": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991,
-                      "description": "ms since the epoch"
-                    }
-                  },
-                  "required": [
-                    "error",
-                    "retryAfter",
-                    "resetAt"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
             "headers": {
               "Retry-After": {
-                "description": "Seconds to wait.",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "X-RateLimit-Remaining": {
-                "description": "Requests left in the window.",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "X-RateLimit-Reset": {
-                "description": "Unix seconds when the window resets.",
+                "description": "Seconds until the window resets.",
                 "schema": {
                   "type": "string"
                 }
@@ -5734,7 +5628,7 @@
           },
           "result_reason": {
             "type": "string",
-            "description": "checkmate, stalemate, insufficient_material, repetition, resignation, abandonment, or empty."
+            "description": "checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty."
           },
           "last_move": {
             "type": "string",
@@ -5813,7 +5707,7 @@
           "you"
         ],
         "additionalProperties": false,
-        "description": "What a client may see of a game: the player ids never leave the server."
+        "description": "What a client may see of a game: the player ids never leave the server, and it has no use for past positions."
       },
       "MdAnalysisSettings": {
         "type": "object",

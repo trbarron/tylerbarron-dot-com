@@ -2,11 +2,12 @@
 // The site never runs a bot. `npm run pokemon:queue -- pull` turns the entries
 // into a cup folder for the pokemon-cup-2k27 repository.
 
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { getRedisClient } from '../redis.server';
 import { checkRateLimit } from '../rateLimit.server';
 import { readStored } from '../contract.server';
+import { digest } from '../secret.server';
 import { ENTRIES_CLOSE, Entry } from '~/contracts/pokemonCup';
 import { RULES } from './rules';
 
@@ -18,8 +19,6 @@ const MAX_STORED_BYTES = 8 * 1024 * 1024;
 const SUBMIT_LIMIT = { max: 10, windowSeconds: 3600 };
 
 type PublicEntry = Pick<Entry, 'botName' | 'author' | 'submitted'>;
-
-const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 
 export const entriesOpen = (now = Date.now()) => now < Date.parse(ENTRIES_CLOSE);
 
@@ -75,16 +74,16 @@ export async function saveEntry({ botName, author, source, squad, code }: NewEnt
     submitted: new Date().toISOString(),
     version: 1,
     rules: RULES.version,
-    sha256: sha256(source),
+    sha256: digest(source),
     size: Buffer.byteLength(source),
     stored: packed.length,
-    codeHash: sha256(kept),
+    codeHash: digest(kept),
   };
   const args = [
     botName.toLowerCase(),
     JSON.stringify(entry),
     packed,
-    code && sha256(code),
+    code && digest(code),
     MAX_ENTRIES,
     MAX_STORED_BYTES,
   ];

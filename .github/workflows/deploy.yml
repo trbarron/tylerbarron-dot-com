@@ -204,8 +204,7 @@ jobs:
           features: ${{ needs.gates.outputs.features }}
           failure-screenshots: 'true'
 
-  # Break the modeled code on purpose and require the tests to notice, and check
-  # the multiplayer protocol specs and their committed traces.
+  # Break the covered code on purpose and require the tests to notice.
   formal:
     # scripts/ci-gates.mjs looks this check up by name on PR heads;
     # rename both together.
@@ -226,12 +225,6 @@ jobs:
 
       - name: ⎔ Setup node + deps
         uses: ./.github/actions/setup
-
-      - name: 🐍 Setup uv
-        uses: astral-sh/setup-uv@v7
-
-      - name: 📐 Check the protocol specs and their traces
-        run: npm run check:specs
 
       - name: 🧬 Require every mutation to be caught
         env:

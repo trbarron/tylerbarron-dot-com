@@ -2,17 +2,11 @@ import { useRef, useState, useSyncExternalStore } from 'react';
 import { usePolling } from '~/hooks/usePolling';
 import type { PollView } from '~/utils/bookClub/types';
 import { claimSession } from '~/utils/bookClub/session';
+import { errorMessage, request, RequestError } from '~/utils/request';
 
-export async function bookRequest(body: Record<string, unknown>, token = '') {
-  const res = await fetch('/api/bookClub/poll', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? 'Could not save. Try again.');
-  return data;
-}
+export const bookRequest = <T>(body: object, token = '') =>
+  request<T>('/api/bookClub/poll', { body, token, failed: 'Could not save. Try again.' });
+
 const noSubscription = () => () => {};
 
 /** One vote's state for a host or voter page. Callers key it by vote and role, so a new vote starts fresh. */
@@ -36,21 +30,19 @@ export function useBookClub(id: string, host: boolean) {
     async () => {
       const current = revision.current;
       try {
-        const res = await fetch(`/api/bookClub/poll?id=${encodeURIComponent(id)}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        const data = await request<PollView>(`/api/bookClub/poll?id=${encodeURIComponent(id)}`, {
+          token,
           cache: 'no-store',
+          failed: 'Could not load this vote.',
         });
-        const data = await res.json();
         if (current !== revision.current) return;
-        if (!res.ok) {
-          if (res.status === 404) setPoll(null);
-          throw new Error(data.error ?? 'Could not load this vote.');
-        }
         if (host && !data.host) throw new Error('Open the private host link you saved when creating this vote.');
         setPoll(data);
         setRefreshError('');
       } catch (err) {
-        if (current === revision.current) setRefreshError(err instanceof Error ? err.message : 'Could not refresh.');
+        if (current !== revision.current) return;
+        if (err instanceof RequestError && err.status === 404) setPoll(null);
+        setRefreshError(errorMessage(err));
       }
     },
     ready ? 5000 : null,
@@ -60,9 +52,9 @@ export function useBookClub(id: string, host: boolean) {
     setBusy(true);
     setError('');
     try {
-      setPoll(await bookRequest({ ...body, id }, token));
+      setPoll(await bookRequest<PollView>({ ...body, id }, token));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save.');
+      setError(errorMessage(err));
     } finally {
       revision.current += 1;
       setBusy(false);
