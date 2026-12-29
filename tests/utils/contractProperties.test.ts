@@ -24,9 +24,9 @@ describe('contract.server helpers', () => {
     ]),
   );
 
-  it('parse() never throws on arbitrary JSON across every endpoint schema and returns a non-empty error on failure', () => {
+  it('parse() never throws on arbitrary JSON across every endpoint schema and returns a non-empty error on failure', async () => {
     expect(inputSchemas.length).toBeGreaterThan(20);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: inputSchemas.length - 1 }), fc.jsonValue(), (idx, payload) => {
         const { schema } = inputSchemas[idx];
         const result = parse(schema, payload);
@@ -39,11 +39,11 @@ describe('contract.server helpers', () => {
     );
   });
 
-  it('queryOf() drops empty parameters and keeps the first value for duplicate keys', () => {
+  it('queryOf() drops empty parameters and keeps the first value for duplicate keys', async () => {
     const keyArb = fc.constantFrom('a', 'b', 'c', 'd');
     const valArb = fc.oneof(fc.constant(''), fc.stringMatching(/^[a-zA-Z0-9_-]{1,12}$/));
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.tuple(keyArb, valArb), { maxLength: 15 }), (pairs) => {
         const params = new URLSearchParams();
         for (const [k, v] of pairs) params.append(k, v);
@@ -59,9 +59,9 @@ describe('contract.server helpers', () => {
     );
   });
 
-  it('parseQuery() validates parsed query objects against schemas without throwing', () => {
+  it('parseQuery() validates parsed query objects against schemas without throwing', async () => {
     const schema = z.object({ n: z.string().regex(/^\d+$/).transform(Number).optional() });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string({ maxLength: 30 }), (raw) => {
         const params = new URLSearchParams();
         params.set('n', raw);
@@ -78,11 +78,11 @@ describe('contract.server helpers', () => {
     );
   });
 
-  it('readStored() never throws on arbitrary text and round-trips valid JSON values', () => {
+  it('readStored() never throws on arbitrary text and round-trips valid JSON values', async () => {
     const schema = z.object({ a: z.number().int(), b: z.string() });
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      fc.assert(
+      await fc.assert(
         fc.property(fc.string({ maxLength: 80 }), (raw) => {
           const parsed = readStored(schema, raw, 'test');
           if (parsed !== null) {
@@ -91,7 +91,7 @@ describe('contract.server helpers', () => {
           }
         }),
       );
-      fc.assert(
+      await fc.assert(
         fc.property(fc.integer({ min: -1e9, max: 1e9 }), fc.string({ maxLength: 40 }), (a, b) => {
           expect(readStored(schema, JSON.stringify({ a, b }), 'test')).toEqual({ a, b });
         }),
@@ -121,8 +121,8 @@ describe('Media Profile validateResult properties', () => {
     { maxKeys: 5 },
   );
 
-  it('accepts every well-formed submission, normalizes whitespace, drops blank notes, and round-trips through MpResult', () => {
-    fc.assert(
+  it('accepts every well-formed submission, normalizes whitespace, drops blank notes, and round-trips through MpResult', async () => {
+    await fc.assert(
       fc.property(
         validScoresArb,
         validNotesArb,
@@ -152,18 +152,18 @@ describe('Media Profile validateResult properties', () => {
     );
   });
 
-  it('rejects any score outside {0, 10, ..., 100} or any unknown scale id', () => {
+  it('rejects any score outside {0, 10, ..., 100} or any unknown scale id', async () => {
     const badScore = fc.oneof(
       fc.integer({ min: -500, max: -1 }),
       fc.integer({ min: 101, max: 500 }),
       fc.integer({ min: 1, max: 99 }).filter((n) => n % 10 !== 0),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(scaleArb, badScore, (scale, score) => {
         expect(validateResult({ scores: { [scale]: score } }).ok).toBe(false);
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.stringMatching(/^[a-z]{3,12}$/).filter((k) => !(SCALE_IDS as readonly string[]).includes(k)),
         validScoreArb,
@@ -172,7 +172,7 @@ describe('Media Profile validateResult properties', () => {
         },
       ),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(subScaleArb, scaleArb, validScoreArb, (subScale, scale, score) => {
         expect(validateResult({ scores: { [scale]: score }, notes: { [subScale]: 'note' } }).ok).toBe(false);
       }),
@@ -211,7 +211,7 @@ const uniqueCardsArb = (min: number, max: number) =>
     .chain((nums) => fc.tuple(...nums.map((n) => drillCardArb(fc.constant(`g${n}-${n % 90}`)))));
 
 describe('Maia Drills validateDeck & mergeIntoDeck properties', () => {
-  it('validates well-formed decks, normalizes username, strips extras, and round-trips through Deck schema', () => {
+  it('validates well-formed decks, normalizes username, strips extras, and round-trips through Deck schema', async () => {
     const usernameArb = fc.stringMatching(/^[A-Za-z0-9_.-]{1,20}$/);
     const statsArb = fc.record({
       games: fc.integer({ min: 0, max: 500 }),
@@ -219,7 +219,7 @@ describe('Maia Drills validateDeck & mergeIntoDeck properties', () => {
       disagreements: fc.integer({ min: 0, max: 1000 }),
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom<'lichess' | 'chesscom'>('lichess', 'chesscom'),
         usernameArb,
@@ -251,7 +251,7 @@ describe('Maia Drills validateDeck & mergeIntoDeck properties', () => {
     );
   });
 
-  it('mergeIntoDeck preserves uniqueness, descending winDrop order, exact stats, newestGameAt, and cap', () => {
+  it('mergeIntoDeck preserves uniqueness, descending winDrop order, exact stats, newestGameAt, and cap', async () => {
     const poolCardArb = drillCardArb(fc.integer({ min: 1, max: 40 }).map((n) => `game${n}-${n}`));
     const cardListArb = fc.uniqueArray(poolCardArb, {
       minLength: 0,
@@ -265,7 +265,7 @@ describe('Maia Drills validateDeck & mergeIntoDeck properties', () => {
       lost: fc.option(fc.integer({ min: 0, max: 1000 }), { nil: undefined }),
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         cardListArb,
         cardListArb,
@@ -382,8 +382,8 @@ describe('Blunder Watch calculateScore properties', () => {
     reactionTimeMs: fc.oneof(fc.integer({ min: 400, max: 600 }), fc.integer({ min: 0, max: 5000 })),
   });
 
-  it('conserves blunder counts, sorts chronologically, deducts 30 per false positive, and uses first flag per move', () => {
-    fc.assert(
+  it('conserves blunder counts, sorts chronologically, deducts 30 per false positive, and uses first flag per move', async () => {
+    await fc.assert(
       fc.property(
         fc.array(flagArb, { maxLength: 30 }),
         fc.uniqueArray(fc.integer({ min: 0, max: 12 }), { maxLength: 8 }),
@@ -424,8 +424,8 @@ describe('Blunder Watch calculateScore properties', () => {
     );
   });
 
-  it('never rewards a slower reaction time with more points', () => {
-    fc.assert(
+  it('never rewards a slower reaction time with more points', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 3000 }), fc.integer({ min: 0, max: 3000 }), (a, b) => {
         const fast = Math.min(a, b);
         const slow = Math.max(a, b);
@@ -441,8 +441,8 @@ describe('Blunder Watch calculateScore properties', () => {
 // ── Book Club normalizeBallot properties ────────────────────────────────────
 
 describe('Book Club normalizeBallot properties', () => {
-  it('never throws on arbitrary JSON and normalizes legacy string down votes identically to single-element arrays', () => {
-    fc.assert(
+  it('never throws on arbitrary JSON and normalizes legacy string down votes identically to single-element arrays', async () => {
+    await fc.assert(
       fc.property(fc.jsonValue(), (value) => {
         const out = normalizeBallot(value);
         if (out !== null) {
@@ -455,7 +455,7 @@ describe('Book Club normalizeBallot properties', () => {
     );
 
     const idArb = fc.stringMatching(/^[1-9][0-9]?$/);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(idArb, { maxLength: 30 }), idArb, (up, down) => {
         expect(normalizeBallot({ up, down })).toEqual(normalizeBallot({ up, down: [down] }));
       }),

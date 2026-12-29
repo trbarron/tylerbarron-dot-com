@@ -20,8 +20,8 @@ import {
 } from '~/utils/beyondTheBook/game';
 
 describe('Beyond the Book game.ts properties', () => {
-  it('random legal move sequences stop on the 5th player move (or earlier terminal) and ignore illegal UCI moves', () => {
-    fc.assert(
+  it('random legal move sequences stop on the 5th player move (or earlier terminal) and ignore illegal UCI moves', async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...SCENARIOS),
         fc.array(fc.nat(100), { minLength: 12, maxLength: 16 }),
@@ -65,8 +65,8 @@ describe('Beyond the Book game.ts properties', () => {
     );
   });
 
-  it('review() enforces acceptable <= graded <= playerMoves, identifies largest player loss, and isolates opponent gifts', () => {
-    fc.assert(
+  it('review() enforces acceptable <= graded <= playerMoves, identifies largest player loss, and isolates opponent gifts', async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...SCENARIOS),
         fc.array(fc.nat(100), { minLength: 6, maxLength: 10 }),
@@ -124,14 +124,14 @@ describe('Beyond the Book game.ts properties', () => {
     );
   });
 
-  it('addSaved() keeps newest first, deduplicates by game id, caps at KEEP, and parseGames() never throws', () => {
+  it('addSaved() keeps newest first, deduplicates by game id, caps at KEEP, and parseGames() never throws', async () => {
     const makeSaved = (id: string): SavedGame => ({
       game: { ...newGame(SCENARIOS[0], 1500, '', 'first', 1), id },
       engine: { maia: '3', stockfish: '18', depth: 12 },
       grades: null,
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(
           fc.integer({ min: 1, max: 80 }).map((n) => `g-${n}`),
@@ -150,7 +150,7 @@ describe('Beyond the Book game.ts properties', () => {
       ),
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string({ maxLength: 80 }), (raw) => {
         expect(Array.isArray(parseGames(raw))).toBe(true);
       }),

@@ -227,6 +227,13 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'off',
       'no-console': 'off',
       'import/no-unresolved': ['error', { ignore: ['vitest'] }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ExpressionStatement > CallExpression[callee.object.name="fc"][callee.property.name="assert"]',
+          message: 'Await fc.assert: it returns a promise, and the test passes without it.',
+        },
+      ],
     },
   },
 

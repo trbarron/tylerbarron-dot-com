@@ -57,8 +57,8 @@ function step(s: RunState, action: Input): RunState {
   }
 }
 
-it('keeps the score, strikes and log consistent across timed decisions and delayed events', () => {
-  fc.assert(
+it('keeps the score, strikes and log consistent across timed decisions and delayed events', async () => {
+  await fc.assert(
     fc.property(fc.array(input, { minLength: 10, maxLength: 60 }), (actions) => {
       let state = start(newRun({}));
       for (const action of actions) {
