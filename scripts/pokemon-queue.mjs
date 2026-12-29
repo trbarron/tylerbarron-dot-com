@@ -97,7 +97,9 @@ async function main() {
       const all = Object.values(entries).map((raw) => JSON.parse(raw));
       if (all.length === 0) console.log('No entries.');
       for (const e of all.sort((a, b) => a.submitted.localeCompare(b.submitted)))
-        console.log(`${e.submitted}  ${e.botName} by ${e.author}  v${e.version}  ${(e.size / 1024).toFixed(1)} KB`);
+        console.log(
+          `${e.submitted}  ${e.botName} by ${e.author}  v${e.version}  rules v${e.rules}  ${(e.size / 1024).toFixed(1)} KB`,
+        );
     } else if (command === 'pull') {
       const dir = path.resolve(arg ?? 'pokemon-cup');
       if (fs.existsSync(path.join(dir, 'results.jsonl')))
@@ -112,7 +114,6 @@ async function main() {
       }
       console.log(`${Object.keys(entries).length} entries written to ${dir}. Next, in the cup repository:`);
       console.log(`  npm run cup -- check ${dir}`);
-      console.log('To allow model calls, add "models": { "maxSpendUsd": <limit> } to cup.json.');
     } else if (command === 'remove') {
       const key = (arg ?? '').toLowerCase();
       if (!entries[key]) throw new Error(`No entry called ${arg ?? '(none given)'}`);

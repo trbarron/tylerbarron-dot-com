@@ -5,17 +5,23 @@
 import { validateBotCode } from '~/utils/camelUpCup/validation.server';
 import { MAX_BOT_BYTES } from '~/contracts/pokemonCup';
 import { POOL } from './pool';
+import { RULES } from './rules';
 
 /** Same list as python/sandbox.py in the cup repository. */
 const IMPORTS = new Set(
   (
-    'math random itertools functools collections heapq bisect statistics operator copy hashlib ' +
+    'math random itertools functools collections heapq bisect statistics operator copy hashlib json re ' +
     'dataclasses enum typing string array decimal fractions pokemoncup playerinterface __future__'
   ).split(' '),
 );
 
-export const checkBot = (code: string): string[] =>
-  validateBotCode(code, { imports: IMPORTS, maxBytes: MAX_BOT_BYTES });
+export function checkBot(code: string): string[] {
+  const errors = validateBotCode(code, { imports: IMPORTS, maxBytes: MAX_BOT_BYTES });
+  const made = /^RULES_VERSION\s*=\s*(\d+)/m.exec(code)?.[1];
+  if (made && Number(made) !== RULES.version)
+    errors.push(`This bot is for rules version ${made}. The current version is ${RULES.version}.`);
+  return errors;
+}
 
 const id = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const SPECIES = new Map(POOL.map((name) => [id(name), name]));
