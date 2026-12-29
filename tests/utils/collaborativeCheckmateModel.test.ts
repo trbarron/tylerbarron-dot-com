@@ -2,7 +2,6 @@
 
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { Chess } from 'chess.js';
 import {
   act,
   applyMove,
@@ -20,6 +19,7 @@ import {
   type MaiaPlayer,
 } from '~/utils/collaborativeCheckmate/rules';
 import { GamePhase, SEATS, seatsIn, type PlayerAction } from '~/utils/collaborativeCheckmate/types';
+import { Chess } from 'chess.js';
 
 const PLAYERS = ['ann', 'bo', 'cy', 'di', 'ed', 'flo'] as const;
 const T0 = 1_000_000;
