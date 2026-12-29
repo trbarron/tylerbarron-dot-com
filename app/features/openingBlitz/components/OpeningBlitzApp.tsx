@@ -149,9 +149,7 @@ export default function OpeningBlitzApp() {
             result={view.result}
             review={view.review}
             personalBest={view.personalBest}
-            onPracticeMisses={() =>
-              startRun([...new Set(view.result.misses.filter((m) => m.inBook).map((m) => m.key))])
-            }
+            onPracticeMisses={() => startRun([...new Set(view.result.misses.map((m) => m.key))])}
             onDrillAgain={() => startRun()}
             onChangeSettings={() => setView({ kind: 'setup' })}
             onProgress={showProgress}

@@ -5,17 +5,13 @@ import { buildIndex, pathTo } from '~/features/openingBlitz/lib/scheduler';
 import { multiplier } from '~/features/openingBlitz/lib/scoring';
 import {
   afterLine,
-  calledOutOfBook,
   endRun,
-  graded,
   newRun,
-  opponentDeviated,
   opponentMoved,
   playerMoved,
   runResult,
   startLine,
   timedOut,
-  wantsDeviation,
   type RunOptions,
   type RunState,
 } from '~/features/openingBlitz/lib/run';
@@ -41,13 +37,7 @@ function edge(sans: string[], san: string) {
 /** A line started one move before the position after `sans`, with the opponent's move into it played. */
 function lineTo(sans: string[], opts = timed, now = 0): RunState {
   const before = keyAfter(sans.slice(0, -1));
-  let s = startLine(
-    newRun({}),
-    rep,
-    { key: before, path: pathTo(index, before), label: 'x', deviateAt: null },
-    opts,
-    now,
-  );
+  let s = startLine(newRun({}), rep, { key: before, path: pathTo(index, before), label: 'x' }, opts, now);
   expect(s.status).toBe('opponent');
   s = opponentMoved(s, rep, edge(sans.slice(0, -1), sans.at(-1)!), opts, now);
   return s;
@@ -98,7 +88,7 @@ describe('a line', () => {
   });
 
   it('starts on the clock when the player moves first', () => {
-    const s = startLine(newRun({}), rep, { key: rep.rootKey, path: [], label: '', deviateAt: null }, timed, 100);
+    const s = startLine(newRun({}), rep, { key: rep.rootKey, path: [], label: '' }, timed, 100);
     expect(s.status).toBe('player');
     expect(s.deadline).toBeGreaterThan(5100);
   });
@@ -112,9 +102,7 @@ describe('misses and strikes', () => {
     expect(s.resetKey).toBe(before.resetKey + 1);
     expect(s.hint).toEqual(['g1f3']);
     expect(s.feedback?.text).toBe('Missed — try Nf3');
-    expect(s.misses).toEqual([
-      expect.objectContaining({ played: 'Nc3', book: ['Nf3'], line: '1. e4 c5', inBook: true }),
-    ]);
+    expect(s.misses).toEqual([expect.objectContaining({ played: 'Nc3', book: ['Nf3'], line: '1. e4 c5' })]);
     expect(s.stats[keyAfter(['e4', 'c5'])]).toMatchObject({ seen: 1, missed: 1 });
 
     // Another wrong move while revealed: no second strike.
@@ -173,54 +161,6 @@ describe('misses and strikes', () => {
   });
 });
 
-describe('out of book', () => {
-  it('only tries a deviation once some moves are on the board', () => {
-    const s = lineTo(['e4', 'e5']);
-    expect(wantsDeviation({ ...s.line, deviateAt: 0 })).toBe(true);
-    expect(wantsDeviation({ ...s.line, deviateAt: null })).toBe(false);
-    expect(wantsDeviation({ ...s.line, deviateAt: 0, moves: [] })).toBe(false);
-    expect(wantsDeviation({ ...s.line, deviateAt: 3 })).toBe(false);
-  });
-
-  it('pays 2 for calling a real deviation', () => {
-    let s = play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3');
-    s = opponentDeviated(s, 'd7d6', timed, 2000);
-    expect(s).toMatchObject({ status: 'deviation', deadline: 2000 + OPPONENT_ANIMATION_MS + 5000 });
-    expect(s.line.key).toBeNull();
-    const called = calledOutOfBook(s, rep, 0);
-    expect(called).toMatchObject({ status: 'between', score: 3, streak: 2 });
-    expect(called.feedback?.text).toBe('Out of book: d6 +2');
-  });
-
-  it('costs a strike to call it while still in book', () => {
-    const s = calledOutOfBook(lineTo(['e4', 'e5']), rep, 0);
-    expect(s).toMatchObject({ status: 'revealed', strikes: 1 });
-    expect(s.feedback?.text).toBe('Still in book — try Nf3 or Bc4');
-  });
-
-  it('grades a reply to a deviation with Stockfish', () => {
-    let s = play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3');
-    s = opponentDeviated(s, 'd7d6', timed, 2000);
-    s = playerMoved(s, rep, { uci: 'd2d4', san: 'd4' }, timed, 3000);
-    expect(s).toMatchObject({ status: 'grading', deadline: null });
-    expect(s.line.reply).toEqual({ uci: 'd2d4', san: 'd4', at: 3000, ms: 3000 - 2000 - OPPONENT_ANIMATION_MS });
-
-    const good = graded(s, { verdict: 'good', best: 'd2d4', loss: 0 });
-    expect(good).toMatchObject({ status: 'between', score: 2 });
-    expect(good.feedback?.text).toBe('Good off-book move +1');
-
-    const bad = graded(s, { verdict: 'blunder', best: 'd2d4', loss: 12 });
-    expect(bad).toMatchObject({ status: 'between', strikes: 1, score: 1 });
-    expect(bad.misses[0]).toMatchObject({ played: 'd4', book: ['d4'], inBook: false, line: '1. e4 e5 2. Nf3 d6' });
-  });
-
-  it('costs a strike to run out of time after a deviation', () => {
-    let s = play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3');
-    s = opponentDeviated(s, 'd7d6', timed, 2000);
-    expect(timedOut(s, rep)).toMatchObject({ status: 'between', strikes: 1 });
-  });
-});
-
 describe('the answer log', () => {
   const book = keyAfter(['e4', 'e5']);
 
@@ -253,30 +193,6 @@ describe('the answer log', () => {
     const s = playerMoved(lineTo(['e4', 'e5'], untimed), rep, { uci: 'd2d4', san: 'd4' }, untimed, 1000);
     expect(s.answers).toEqual([expect.objectContaining({ outcome: 'wrong', ms: null })]);
   });
-
-  it('logs off-book answers at the position the opponent left', () => {
-    let s = play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3');
-    s = opponentDeviated(s, 'd7d6', timed, 2000);
-    const left = keyAfter(['e4', 'e5', 'Nf3', 'd6']);
-    const offBook = { key: left, kind: 'offBook', moves: ['e4', 'e5', 'Nf3', 'd6'] };
-    expect(calledOutOfBook(s, rep, 2680).answers[1]).toMatchObject({
-      ...offBook,
-      outcome: 'right',
-      played: 'Out of book',
-      ms: 500,
-      points: 2,
-    });
-    const replied = playerMoved(s, rep, { uci: 'd2d4', san: 'd4' }, timed, 3000);
-    expect(graded(replied, { verdict: 'blunder', best: 'c2c3', loss: 12 }).answers[1]).toMatchObject({
-      ...offBook,
-      outcome: 'wrong',
-      played: 'd4',
-      book: ['c3'],
-      at: 3000,
-    });
-    expect(graded(replied, null).answers[1]).toMatchObject({ ...offBook, outcome: 'unchecked' });
-    expect(timedOut(s, rep).answers[1]).toMatchObject({ ...offBook, outcome: 'time' });
-  });
 });
 
 describe('the streak multiplier', () => {
@@ -290,18 +206,6 @@ describe('the streak multiplier', () => {
     expect(s.feedback?.text).toBe('Correct +2');
   });
 
-  it('multiplies Out of book calls and good off-book replies', () => {
-    const deviated = opponentDeviated(
-      { ...play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3'), streak: 10 },
-      'd7d6',
-      timed,
-      2000,
-    );
-    expect(calledOutOfBook(deviated, rep, 0).feedback?.text).toBe('Out of book: d6 +6');
-    const replied = playerMoved(deviated, rep, { uci: 'd2d4', san: 'd4' }, timed, 3000);
-    expect(graded(replied, { verdict: 'good', best: 'd2d4', loss: 0 }).feedback?.text).toBe('Good off-book move +3');
-  });
-
   it('drops back to ×1 after a miss', () => {
     const s = play({ ...lineTo(['e4', 'e5']), streak: 12 }, 'd2d4', 'd4');
     expect(multiplier(s.streak)).toBe(1);
@@ -313,12 +217,5 @@ describe('input racing a delayed timeout', () => {
     const s = lineTo(['e4', 'e5']);
     expect(play(s, 'g1f3', 'Nf3', s.deadline! - 1).score).toBe(1);
     expect(play(s, 'g1f3', 'Nf3', s.deadline!)).toEqual(timedOut(s, rep));
-    expect(calledOutOfBook(s, rep, s.deadline! + 100)).toEqual(timedOut(s, rep));
-  });
-
-  it('does not grade or reward late answers to a deviation', () => {
-    const s = opponentDeviated(play(lineTo(['e4', 'e5']), 'g1f3', 'Nf3'), 'd7d6', timed, 2000);
-    expect(play(s, 'd2d4', 'd4', s.deadline! + 100)).toEqual(timedOut(s, rep));
-    expect(calledOutOfBook(s, rep, s.deadline!)).toEqual(timedOut(s, rep));
   });
 });

@@ -57,7 +57,6 @@ export interface DrillConfig {
   /** Also weight adaptive practice by Maia's predictions at `elo`. */
   maiaWeighting: boolean;
   elo: number;
-  deviations: boolean;
 }
 
 export const DEFAULT_CONFIG: DrillConfig = {
@@ -67,7 +66,6 @@ export const DEFAULT_CONFIG: DrillConfig = {
   replyMode: 'lichess',
   maiaWeighting: true,
   elo: 1500,
-  deviations: false,
 };
 
 export const CLOCK_SECONDS = 5;
@@ -77,7 +75,6 @@ export const MAX_MULTIPLIER = 5;
 
 export const ELO_MIN = 600;
 export const ELO_MAX = 2600;
-export const DEVIATION_RATE = 0.15;
 export const OPPONENT_ANIMATION_MS = 180;
 export const RESET_ANIMATION_MS = 400;
 
@@ -100,13 +97,13 @@ export interface AnswerLog {
   key: PositionKey;
   /** The moves to it, in SAN from the starting position. */
   moves: string[];
-  /** 'recognition': only in logs from before that mode was removed in December 2026. */
+  /** 'offBook' and 'recognition': only in logs from before those modes were removed in December 2026. */
   kind: 'book' | 'offBook' | 'recognition';
-  /** 'unchecked': an off-book reply Stockfish couldn't grade. */
+  /** 'unchecked': only on old 'offBook' answers, when Stockfish couldn't grade the move. */
   outcome: 'right' | 'wrong' | 'time' | 'unchecked';
-  /** What was played: a move in SAN, "Time" or "Out of book". */
+  /** What was played: a move in SAN, or "Time". */
   played: string;
-  /** The right moves: the repertoire's, or Stockfish's best off book (empty when not known). */
+  /** The repertoire's moves. */
   book: string[];
   /** From the clock starting to the answer; null untimed. */
   ms: number | null;
@@ -139,12 +136,11 @@ export interface MissRecord {
   key: PositionKey;
   fen: string;
   line: string;
-  /** What the player did: a move in SAN, "Time" or "Out of book". */
+  /** What the player did: a move in SAN, or "Time". */
   played: string;
-  /** The right moves here, in SAN: the repertoire's, or Stockfish's after a deviation. */
+  /** The repertoire's moves here, in SAN. */
   book: string[];
   comment?: string;
-  inBook: boolean;
 }
 
 export interface RunResult {

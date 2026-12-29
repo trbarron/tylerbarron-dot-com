@@ -2,25 +2,18 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { useBlitzEngines } from './useBlitzEngines';
 import { useBlitzRunLog } from './useBlitzRunLog';
-import { gradeOffBook, pickDeviation, topMove } from '../lib/deviation';
 import { pickByFrequency, pickFrequencyStart } from '../lib/frequencies';
 import { formatLine } from '../lib/pgnTree';
 import { buildIndex, openingBranches, pathTo, pickOpponentEdge, type PathStep } from '../lib/scheduler';
 import {
-  calledOutOfBook,
   afterLine,
   endRun,
-  graded,
   newRun,
-  opponentDeviated,
   opponentMoved,
   playerMoved,
   runResult,
-  sanOf,
   startLine,
   timedOut,
-  wantsDeviation,
-  withTopReply,
   type LineStart,
   type RunOptions,
   type RunState,
@@ -28,7 +21,6 @@ import {
 import type { RepertoireStore } from '../lib/storage';
 import {
   CLOCK_SECONDS,
-  DEVIATION_RATE,
   RESET_ANIMATION_MS,
   type DrillConfig,
   type PositionKey,
@@ -62,7 +54,7 @@ function familyLabel(branches: { id: string; label: string }[], startFen: string
 
 /**
  * One run of the drill: picks lines, plays the opponent, runs the shot clock,
- * and asks the engines when the run uses them. The moves themselves are the
+ * and asks Maia when the run uses it. The moves themselves are the
  * state transitions in ../lib/run.
  */
 export function useOpeningBlitz({ rep, config, store, review, onFinish }: Options) {
@@ -73,25 +65,23 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   );
   const index = useMemo(() => buildIndex(rep, review ? null : config.branches), [rep, review, config.branches]);
   const branches = useMemo(() => openingBranches(rep), [rep]);
-  const { engines, status: engineStatus, download, weights, missingData } = useBlitzEngines(config, timed, index);
+  const { engine, status: engineStatus, download, weights, missingData } = useBlitzEngines(config, timed, index);
   const engineReady = engineStatus !== 'loading';
   const [state, setState] = useState<RunState | null>(null);
 
-  const outOfBookEnabled = timed && config.deviations && engineStatus === 'ready';
   const nextLine = (s: RunState): RunState => {
     const rootFen = rep.nodes[rep.rootKey].fen;
-    const deviateAt = outOfBookEnabled && Math.random() < DEVIATION_RATE ? Math.floor(Math.random() * 3) : null;
     let start: LineStart;
     if (review) {
       const key = review[s.linesCompleted];
       if (!key) return endRun(s);
       const path = pathTo(index, key);
-      start = { key, path, label: familyLabel(branches, rootFen, path), deviateAt: null };
+      start = { key, path, label: familyLabel(branches, rootFen, path) };
     } else {
       const from = weights
         ? pickFrequencyStart(index, weights, Math.random)
         : index.starts[Math.floor(Math.random() * index.starts.length)];
-      start = { ...from, label: familyLabel(branches, rootFen, from.path), deviateAt };
+      start = { ...from, label: familyLabel(branches, rootFen, from.path) };
     }
     return startLine(s, rep, start, opts, Date.now());
   };
@@ -121,23 +111,9 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
   const opponentTurn = useEffectEvent(async (isCurrent: () => boolean) => {
     if (!state || !line?.key) return;
     const node = rep.nodes[line.key];
-    const e = engineStatus === 'ready' ? engines.current : null;
+    const e = engineStatus === 'ready' ? engine.current : null;
     let probs: Record<string, number> | undefined;
     try {
-      if (e && wantsDeviation(line)) {
-        const deviation = pickDeviation(
-          await e.predict(node.fen, config.elo),
-          node.edges.map((x) => x.uci),
-        );
-        if (deviation) {
-          const now = Date.now();
-          if (isCurrent())
-            setState((s) =>
-              s?.line === line && s.status === 'opponent' ? opponentDeviated(s, deviation.uci, opts, now) : s,
-            );
-          return;
-        }
-      }
       if (e && node.edges.length > 1 && (weights ? !weights[node.key] : config.maiaWeighting)) {
         probs = await e.probabilities(node.fen, config.elo);
       }
@@ -175,23 +151,6 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
     );
     return () => clearTimeout(id);
   }, [deadline, rep]);
-
-  // Grading a reply to a deviation.
-  const grade = useEffectEvent(async (isCurrent: () => boolean) => {
-    if (!line?.reply || !line.deviation) return;
-    const scores = await engines.current?.scores(line.deviation.fen);
-    const result = scores ? gradeOffBook(scores, line.reply.uci) : null;
-    if (isCurrent()) setState((s) => (s?.line === line ? graded(s, result) : s));
-  });
-  useEffect(() => {
-    if (status !== 'grading') return;
-    let current = true;
-    const id = setTimeout(() => void grade(() => current), 0);
-    return () => {
-      current = false;
-      clearTimeout(id);
-    };
-  }, [status, line]);
 
   // Between lines, and the end.
   const advance = useEffectEvent(() => {
@@ -235,22 +194,6 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
     playMove(played.from + played.to + (played.promotion ?? ''), played.san);
   };
 
-  /** "Out of book": right after a deviation, a strike while still in book. */
-  const callOutOfBook = () => {
-    if (!state || !outOfBookEnabled) return;
-    const now = Date.now();
-    if (state.status === 'deviation' && state.deadline !== null && now < state.deadline) {
-      const { fen } = state.line;
-      void engines.current?.scores(fen).then((scores) => {
-        const best = scores && topMove(scores);
-        if (best) setState((s) => (s?.line === state.line ? withTopReply(s, sanOf(fen, best)) : s));
-      });
-    }
-    if (state.status === 'deviation' || state.status === 'player') {
-      setState((s) => (s ? calledOutOfBook(s, rep, now) : s));
-    }
-  };
-
   const stop = () => setState((s) => (s && s.status !== 'over' ? endRun(s) : s));
 
   return {
@@ -261,8 +204,6 @@ export function useOpeningBlitz({ rep, config, store, review, onFinish }: Option
     download,
     move,
     playMove,
-    callOutOfBook,
     stop,
-    outOfBookEnabled,
   };
 }

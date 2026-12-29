@@ -104,7 +104,7 @@ function affected(file) {
     file === 'app/utils/beyondTheBook/game.ts' ||
     file === 'app/contracts/openingBlitz.ts' ||
     file === 'app/routes/api/openingBlitz/practice.ts' ||
-    /^app\/features\/openingBlitz\/lib\/(practiceLog|leaderboard|deviation|pgnTree|reviews|scheduler|stats|storage|types)\.ts$/.test(
+    /^app\/features\/openingBlitz\/lib\/(practiceLog|leaderboard|pgnTree|reviews|scheduler|stats|storage|types)\.ts$/.test(
       file,
     ) ||
     /^app\/features\/openingBlitz\/server\/(practiceLog|leaderboard)\.server\.ts$/.test(file) ||

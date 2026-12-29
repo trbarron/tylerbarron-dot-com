@@ -507,7 +507,7 @@ An event in a practice log, stored as sent: other fields survive. Full types in 
     eventId: string // `<runId>-…` · /^[a-zA-Z0-9_-]{1,100}$/
     repertoireId: string // /^[a-zA-Z0-9_-]{1,100}$/
     at: integer // ≥ 0
-    kind: "book" | "offBook" | "recognition" // `recognition` is only in logs from before that mode was removed.
+    kind: "book" | "offBook" | "recognition" // `offBook` and `recognition` are only in logs from before those modes were removed.
     outcome: "right" | "wrong" | "time" | "unchecked"
     key: string
     played: string

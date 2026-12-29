@@ -4,7 +4,7 @@
 
 **Status.** The first playable version is built at `/beyond-the-book`: both launch fixtures, Transition from the end of any saved repertoire line, Retry position, Play another defense, PGN export and the last 50 games in `localStorage`. Not yet: deep links from Opening Blitz review or saved practice positions, **Offer ten moves later**, a smoke test with the real engines, the later scenarios, and a separate log of assisted replays (a game records only whether it was a retry).
 
-**Standalone game** at `/beyond-the-book`. One player plays five decisions against Maia, starting where preparation ends. Opening Blitz ends a deviation after one graded reply or a correct out-of-book call. This game continues so the player can test a plan and see its consequences.
+**Standalone game** at `/beyond-the-book`. One player plays five decisions against Maia, starting where preparation ends. Opening Blitz only asks for book moves. This game continues so the player can test a plan and see its consequences.
 
 ## First playable version
 
@@ -31,7 +31,7 @@ Use authored scenario labels initially. An evaluation alone cannot distinguish c
 1. Restore the exact board, castling and en passant rights. Replay the path for repetition history when available. Ask for an optional one-sentence plan before play. Keep engine feedback hidden during play.
 2. Have Maia sample legal moves at the selected rating. Allow a fixed first opponent move for a curated lesson. Record what actually happened so **Retry same line** can replay the same replies while the position matches. After a different move ask Maia again.
 3. Count five player moves, regardless of who went first. End immediately on game over, resignation or abandonment. Stop after the fifth player move before another opponent reply. Offer ten moves later. Keep the initial version untimed and record decision time excluding engine waits.
-4. Use the existing Stockfish pool to evaluate the starting board, every player decision and the resulting board. Compare the best move with the played move from the same position, same budget and player perspective. Reuse `gradeOffBook` and `winDrop`. A move within five win-chance percentage points of the best earns one point. Score as acceptable moves out of graded decisions. Missing scores are ungraded. Show mate and terminal results explicitly. Keep the game result separate.
+4. Use the existing Stockfish pool to evaluate the starting board, every player decision and the resulting board. Compare the best move with the played move from the same position, same budget and player perspective. Reuse `winDrop`. A move within five win-chance percentage points of the best earns one point. Score as acceptable moves out of graded decisions. Missing scores are ungraded. Show mate and terminal results explicitly. Keep the game result separate.
 5. Show the starting and ending evaluations, largest personal loss, missed forcing move if verified, and a replay with a better continuation. Separate losses on the player's moves from gifts by Maia. A high ending evaluation alone cannot earn a perfect score. Offer **Retry position** and **Play another defense**.
 
 ## Local operation and failure cases

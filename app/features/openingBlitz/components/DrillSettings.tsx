@@ -163,11 +163,6 @@ export default function DrillSettings({
                     />
                   </>
                 )}
-                <Checkbox
-                  label="Include out-of-book deviations"
-                  checked={config.deviations}
-                  onChange={(e) => set({ deviations: e.target.checked })}
-                />
                 <div>
                   <label htmlFor={eloId} className={LABEL}>
                     Opponent Elo · <span className="font-mono">{config.elo}</span>
@@ -180,7 +175,7 @@ export default function DrillSettings({
                     max={ELO_MAX}
                     step={100}
                     value={config.elo}
-                    disabled={!lichess && !config.maiaWeighting && !config.deviations}
+                    disabled={!lichess && !config.maiaWeighting}
                     onChange={(e) => set({ elo: Number(e.target.value) })}
                   />
                 </div>
@@ -197,7 +192,7 @@ export default function DrillSettings({
                     )
                   </p>
                 )}
-                {(lichess || config.maiaWeighting || config.deviations) && (
+                {(lichess || config.maiaWeighting) && (
                   <p className="font-neo text-xs text-gray-600">Maia downloads once if needed (~44 MB).</p>
                 )}
               </div>

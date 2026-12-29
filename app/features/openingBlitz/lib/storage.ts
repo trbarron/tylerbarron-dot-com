@@ -434,7 +434,6 @@ export function parsePrefs(raw: string | null): Prefs {
           : DEFAULT_CONFIG.replyMode,
       maiaWeighting: c.maiaWeighting !== false,
       elo,
-      deviations: c.deviations === true,
     },
   };
 }
