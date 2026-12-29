@@ -25,7 +25,7 @@ The total can go below zero. The server recomputes it from the submitted flags, 
 
 ## After the game
 
-A player without a [username](../DESIGN.md#usernames) is asked for one; **Skip** shows the results without sending them. The results show the total, caught, missed and false positives, a share text, a link to the game on Lichess and a replay of each blunder. If the submission fails, the page shows results worked out in the browser and doesn't say that the score wasn't saved.
+A player without a [username](../DESIGN.md#usernames) is asked for one; **Skip** shows the results without sending them. The results show the total, caught, missed and false positives, a share text, a link to the game on Lichess and a replay of each blunder. If the submission fails, the page shows results worked out in the browser under **Couldn’t submit your score.** with **Retry**. If the name already has a score that day, it says so and shows this game's results.
 
 Ties on the leaderboard go to the earlier submission. The leaderboard refreshes every minute.
 

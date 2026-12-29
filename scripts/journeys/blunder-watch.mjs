@@ -166,6 +166,36 @@ export default {
       });
     },
 
+    /** The score doesn't reach the server: the page says so, and Retry submits it. */
+    'failed-submit': async ({ page, step, open, expect, redis }) => {
+      const api = '**/api/blunderWatch/submit';
+      await seed(redis);
+      await step('Open Blunder Watch', () => open());
+      const score = await play(page, step, expect);
+
+      await step('Submit while the server can’t answer: results, and a message that they weren’t sent', async () => {
+        // A 200 that isn't a result: a real error status would count as a problem with the page.
+        await page.route(api, (route) => route.fulfill({ status: 200, body: 'not json' }));
+        const dialog = page.getByRole('dialog', { name: 'Enter Your Username' });
+        await dialog.getByLabel('Username').fill(USERNAME);
+        await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+        await expect(page.getByText('Couldn’t submit your score.')).toBeVisible();
+        await expectResults(page, expect, score);
+        await expect(page.getByText(/You ranked/)).toBeHidden();
+        expect(await redis.keys('blunderWatch:submission:*')).toEqual([]);
+      });
+
+      await step('Retry: the same score is stored and ranked', async () => {
+        await page.unroute(api);
+        await page.getByRole('button', { name: 'Retry', exact: true }).click();
+        await expect(page.getByText(/You ranked\s*#1\s*of\s*1\s*players today/)).toBeVisible();
+        await expect(page.getByText('Couldn’t submit your score.')).toBeHidden();
+        await expectResults(page, expect, score);
+        const stored = JSON.parse(await redis.get(`blunderWatch:submission:${today()}:${USERNAME}`));
+        expect(stored).toMatchObject({ score, blundersCaught: 1, falsePositives: 1 });
+      });
+    },
+
     /** Skip the username: results are worked out in the browser and nothing is stored on the server. */
     'skip-username': async ({ page, step, open, expect, redis }) => {
       await seed(redis);

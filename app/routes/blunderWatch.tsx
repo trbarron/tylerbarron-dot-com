@@ -111,7 +111,7 @@ export default function BlunderWatch() {
   const [showUsernameModal, setShowUsernameModal] = useState(false);
   const [submitResult, setSubmitResult] = useState<SubmitResponse | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<'failed' | 'duplicate' | null>(null);
   const [scrollToLeaderboard, setScrollToLeaderboard] = useState(false);
 
   /** Results worked out in the browser, for a guest or when the server can't take the score. */
@@ -135,13 +135,13 @@ export default function BlunderWatch() {
       });
 
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        // 409 = already submitted: show this play's results anyway.
+        // This name already has a score today: show this play's results anyway.
         if (res.status === 409) {
+          setSubmitError('duplicate');
           showLocalResults(flags);
           return;
         }
-        throw new Error(body.error || 'Submission failed.');
+        throw new Error(`Submitting answered ${res.status}`);
       }
 
       const result: SubmitResponse = await res.json();
@@ -157,8 +157,8 @@ export default function BlunderWatch() {
         gameNumber: game.gameNumber,
       });
     } catch (err) {
-      console.error('Submission failed, showing local results:', err);
-      // Even on failure, calculate local results so they can see the blunders
+      console.warn('Submission failed, showing local results:', err);
+      setSubmitError('failed');
       showLocalResults(flags);
     } finally {
       setIsSubmitting(false);
@@ -440,6 +440,7 @@ export default function BlunderWatch() {
                         result={submitResult}
                         isSubmitting={isSubmitting}
                         submitError={submitError}
+                        onRetry={() => void submitScore(username, playback.flags)}
                         onViewLeaderboard={() => setScrollToLeaderboard(true)}
                       />
                       {submitResult && (
