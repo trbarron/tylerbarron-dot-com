@@ -52,7 +52,6 @@ export default function ChecoLiveTracker() {
   const [detailedData, setDetailedData] = useState<CatDetailedData | null>(null);
   const [showDetails, setShowDetails] = useState<boolean>(false);
   const [isDetailedLoading, setIsDetailedLoading] = useState<boolean>(false);
-  // While the cat is in, the session clock keeps counting from when the data was fetched.
   const fetchedAt = loaderData.fetchedAt ?? 0;
   const present = Boolean(basicData?.is_present);
   const now = useNow(present ? 1000 : null, fetchedAt);

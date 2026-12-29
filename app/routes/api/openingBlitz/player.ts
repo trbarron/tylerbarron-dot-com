@@ -1,6 +1,4 @@
-// POST /api/openingBlitz/player  { username, unclaimed? } → { username, token }
-// Uses a username in this browser, claiming it if it's new; another device can
-// enter the same name. `unclaimed` credits a run posted just before.
+// Claims a username if new (other devices may reuse it); `unclaimed` credits a prior run.
 
 import type { ActionFunctionArgs } from 'react-router';
 import { player } from '~/contracts/openingBlitz';

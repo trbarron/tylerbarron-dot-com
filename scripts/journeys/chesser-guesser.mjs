@@ -1,8 +1,3 @@
-// Chesser Guesser journeys. Feature notes: .claude/skills/verify-page/features/chesser-guesser.md
-//
-//   npm run verify -- --journey chesser-guesser
-//   npm run verify -- --journey chesser-guesser/ranked-day
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The date key the page and the API use, in UTC. */
 const dateKey = (time = Date.now()) => new Date(time).toISOString().slice(0, 10);

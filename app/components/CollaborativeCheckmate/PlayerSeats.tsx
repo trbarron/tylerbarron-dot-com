@@ -33,12 +33,10 @@ export default function PlayerSeats({
 
   return (
     <>
-      {/* Player Seats */}
       <div className="grid grid-cols-2 gap-4">
         <div className="mb-2 border-2 border-black bg-white p-3 pt-0">
           <h3 className="font-neo border-accent my-1 border-b-2 pb-1 text-lg font-bold text-black uppercase">White</h3>
           <div className="space-y-2">
-            {/* White Player 1 */}
             <div
               className={`font-neo flex items-center p-2 text-black ${
                 players.t1p1.id === playerId ? 'bg-accent text-white' : ''
@@ -68,7 +66,6 @@ export default function PlayerSeats({
               {players.t1p1.id === playerId && <span className="ml-2 text-xs">(You)</span>}
             </div>
 
-            {/* White Player 2 */}
             <div
               className={`font-neo flex items-center p-2 text-black ${
                 players.t1p2.id === playerId ? 'bg-accent text-white' : ''
@@ -103,7 +100,6 @@ export default function PlayerSeats({
         <div className="mb-2 border-2 border-black bg-white p-3 pt-0">
           <h3 className="font-neo border-accent my-1 border-b-2 pb-1 text-lg font-bold text-black uppercase">Black</h3>
           <div className="space-y-2">
-            {/* Black Player 1 */}
             <div
               className={`font-neo flex items-center p-2 text-black ${
                 players.t2p1.id === playerId ? 'bg-accent text-white' : ''
@@ -133,7 +129,6 @@ export default function PlayerSeats({
               {players.t2p1.id === playerId && <span className="ml-2 text-xs">(You)</span>}
             </div>
 
-            {/* Black Player 2 */}
             <div
               className={`font-neo flex items-center p-2 text-black ${
                 players.t2p2.id === playerId ? 'bg-accent text-white' : ''
@@ -166,7 +161,6 @@ export default function PlayerSeats({
         </div>
       </div>
 
-      {/* Ready Up Button */}
       <div className="mb-4 grid grid-cols-1 gap-2">
         <Button variant="primary" onClick={onReadyUp} disabled={!canReadyUp}>
           Ready Up

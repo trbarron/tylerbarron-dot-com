@@ -1,11 +1,4 @@
-/**
- * Property tests for the API contract layer and the pure data-boundary rules
- * behind it (validation, storage round-trips, deck merging, scoring, ballot
- * normalization).
- *
- * tests/mutations/contracts.mjs injects plausible bugs into the covered modules
- * and requires this suite to catch every one.
- */
+/** Covered by tests/mutations/contracts.mjs (`npm run test:mutations`). */
 
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
@@ -20,8 +13,6 @@ import { parse, parseQuery, queryOf, readStored } from '~/utils/contract.server'
 import { mergeIntoDeck, validateDeck } from '~/utils/maiaDrills/decks.server';
 import { LIMITS } from '~/utils/maiaDrills/types';
 import { validateResult } from '~/utils/mediaProfile/share.server';
-
-// ── Shared contract helpers ─────────────────────────────────────────────────
 
 describe('contract.server helpers', () => {
   const inputSchemas = features.flatMap((f) =>

@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import { isExternal, PROJECTS, type Project, type ProjectCategory } from '~/utils/projects';
 import DirectoryPage from '~/components/DirectoryPage';
 
-/** A site path renders a router link; an external project a plain anchor. */
 function ProjectAnchor({ url, className, children }: { url: string; className: string; children: ReactNode }) {
   if (isExternal(url)) {
     return (

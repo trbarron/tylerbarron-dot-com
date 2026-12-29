@@ -1,8 +1,4 @@
-/**
- * Tests for /api/maiaDrills/decks against a small in-memory Redis, so the
- * assertions are about behavior (a favorite stops expiring and shows up in the
- * player's list) rather than which commands ran.
- */
+/** Tests against an in-memory Redis fake so assertions verify state rather than mock call sequences. */
 
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { createActionArgs, createLoaderArgs } from '../setup';
@@ -10,8 +6,6 @@ import { action, loader } from '~/routes/api/maiaDrills/decks';
 import { action as progressAction, loader as progressLoader } from '~/routes/api/maiaDrills/progress';
 import { MAX_BODY_BYTES, MAX_FAVORITES, mergeIntoDeck } from '~/utils/maiaDrills/decks.server';
 import { LIMITS, type Deck, type DrillCard } from '~/utils/maiaDrills/types';
-
-// ── In-memory Redis: just the commands the deck store and rate limiter use ──
 
 class FakeRedis {
   strings = new Map<string, string>();
@@ -136,7 +130,7 @@ class FakeRedis {
       .map(([m]) => m)
       .slice(start, stop + 1);
   }
-  /** Queues calls and runs them in order on exec(), like a MULTI block; results come back as ioredis's [error, value] pairs. */
+  /** Mimics ioredis MULTI/exec() returning [error, value] tuples. */
   multi() {
     const queued: (() => Promise<unknown>)[] = [];
     const chain = new Proxy(
@@ -164,8 +158,6 @@ class FakeRedis {
 
 let redis: FakeRedis;
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => redis }));
-
-// ── Helpers ────────────────────────────────────────────────────────────────
 
 const card: DrillCard = {
   id: 'abc123-4',

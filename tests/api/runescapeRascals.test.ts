@@ -1,7 +1,4 @@
-/**
- * Tests for the Runescape Rascals read-only API route.
- * The party's orchestrator (outside this site) writes the Redis keys; this route only reads.
- */
+/** The external party orchestrator writes these Redis keys; this route is read-only. */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { loader as snapshotLoader } from '~/routes/api/runescapeRascals/snapshot';

@@ -1,10 +1,4 @@
-/**
- * Property tests for Opening Blitz's spaced-repetition review scheduler,
- * position-weighting/branch-indexing scheduler, and per-position stats.
- *
- * tests/mutations/openingBlitzReviews.mjs injects plausible bugs into these
- * modules and requires this suite to catch every one.
- */
+/** Covered by tests/mutations/openingBlitzReviews.mjs (`npm run test:mutations`). */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -28,8 +22,6 @@ import {
   type PositionStat,
   type PositionStats,
 } from '~/features/openingBlitz/lib/types';
-
-// ── reviews.ts ──────────────────────────────────────────────────────────────
 
 const INTERVALS = [1, 3, 7, 14, 30] as const;
 
@@ -101,7 +93,6 @@ describe('Opening Blitz reviews.ts properties', () => {
           const missed = st.outcome !== 'right';
 
           if (sameBook && !missed && prev.due > today) {
-            // Early hit does nothing.
             expect(next).toBe(prev);
             expect(res.recall).toBeUndefined();
           } else {

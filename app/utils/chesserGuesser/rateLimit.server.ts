@@ -1,54 +1,37 @@
-// Rate limiting utilities for ChesserGuesser API endpoints
-// Prevents abuse and ensures fair play
-
 import { getRedisClient } from '../redis.server';
 import { clientIp as getClientIP } from '../rateLimit.server';
 
-/**
- * Rate limit configuration
- */
 export const RATE_LIMITS = {
-  // Submission limits (per user)
   submission: {
-    maxPerDay: 4, // Maximum 4 puzzles per day
-    windowSeconds: 86400, // 24-hour window
-    cooldownSeconds: 2, // Minimum 2 seconds between submissions
+    maxPerDay: 4,
+    windowSeconds: 86400,
+    cooldownSeconds: 2,
   },
 
-  // Leaderboard query limits (per IP)
   leaderboard: {
-    maxPerMinute: 30, // Maximum 30 queries per minute
+    maxPerMinute: 30,
     windowSeconds: 60,
   },
 
-  // Puzzle fetch limits (per IP)
   puzzles: {
-    maxPerMinute: 20, // Maximum 20 fetches per minute
+    maxPerMinute: 20,
     windowSeconds: 60,
   },
 } as const;
 
-/**
- * Rate limit result
- */
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
-  resetAt: number; // Unix timestamp when limit resets
-  retryAfter?: number; // Seconds to wait before retrying (if not allowed)
+  resetAt: number; // Unix timestamp (ms)
+  retryAfter?: number; // seconds
 }
 
-/**
- * Check rate limit using Redis
- * Implements sliding window counter algorithm
- */
 async function checkRateLimit(key: string, maxRequests: number, windowSeconds: number): Promise<RateLimitResult> {
   const redis = getRedisClient();
   const now = Date.now();
   const windowStart = now - windowSeconds * 1000;
 
   try {
-    // Use sorted set with timestamps as scores
     const zKey = `ratelimit:${key}`;
 
     // Remove old entries outside the window

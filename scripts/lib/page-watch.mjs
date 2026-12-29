@@ -1,9 +1,4 @@
-// What counts as a broken page, shared by the page checks and the journeys in
-// verify-page.mjs: uncaught errors, console.error, failed same-origin
-// requests and alert() dialogs.
-
 const IGNORED_CONSOLE = [
-  // Noise from the dev toolchain, not the page.
   /\[vite\]/i,
   /React DevTools/i,
   /Download the React DevTools/i,

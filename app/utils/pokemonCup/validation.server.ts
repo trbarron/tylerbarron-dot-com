@@ -45,7 +45,6 @@ export function readSquad(text: string): SquadMember[] {
     });
 }
 
-/** Returns a list of problems (empty = passes). */
 export function checkSquad(text: string): string[] {
   const squad = readSquad(text);
   if (squad.length !== 6) return [`A squad needs 6 Pokémon. This one has ${squad.length}.`];

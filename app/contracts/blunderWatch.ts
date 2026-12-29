@@ -6,10 +6,7 @@ export const Username = z
   .string({ error: USERNAME_MESSAGE })
   .regex(/^[a-zA-Z0-9_]{1,20}$/, { error: USERNAME_MESSAGE });
 
-/**
- * The day's game as the pipeline stores it. `gameId` is `bw-<number>`; the blunder indices and
- * evals stay on the server (the API never sends them), except to the page's own loader.
- */
+/** Blunder indices and evals stay server-side (only the page loader reads them, never the public API). */
 export const StoredGame = named(
   'BwStoredGame',
   z.object({
@@ -90,7 +87,6 @@ export const SubmitResponse = ScoreResult.extend({
 });
 export type SubmitResponse = z.infer<typeof SubmitResponse>;
 
-/** What a submission stores, for the duplicate check and the leaderboard rows. */
 export const Submission = named(
   'BwSubmission',
   z.object({

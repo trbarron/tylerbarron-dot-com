@@ -1,15 +1,5 @@
-// API Route: Media Format Appreciation Profile shared results
-//
-// POST /api/mediaProfile/share        -> { id, editToken }  save a result
-// PUT  /api/mediaProfile/share        -> { id }             replace one you own
-// GET  /api/mediaProfile/share?id=xx  -> { result }         read one back
-//
-// All three live in one route because they are verbs on one resource and
-// React Router gives a route a loader and an action for exactly that.
-//
-// The edit token is what separates PUT from POST: it is minted once, returned
-// once, and kept only by the browser that saved the card. Holding the share
-// link gets you the read, never the write. Contract: app/contracts/mediaProfile.ts.
+// Edit tokens separate PUT from POST: minted and returned once on save, kept
+// only by the saving browser so a share link grants read access, never write.
 
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 import { CardId, EditToken, read, share, update } from '~/contracts/mediaProfile';
@@ -23,11 +13,7 @@ import {
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { methodNotAllowed, parse, parseQuery, reply } from '~/utils/contract.server';
 
-/**
- * Read and parse the body, returning a Response instead when it is too large
- * or not JSON. Reading as text first means an oversized body is rejected
- * before anything tries to parse it.
- */
+/** Read as text first so oversized bodies are rejected before JSON.parse. */
 async function readJsonBody(
   endpoint: typeof share | typeof update,
   request: Request,
@@ -115,7 +101,6 @@ async function handleUpdate(request: Request) {
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  // Shape-check before Redis: a malformed id is a 400, and costs no round trip.
   const query = parseQuery(read.query, request);
   if (!query.ok) return reply(read, 400, { error: query.error });
   const { id } = query.data;
@@ -130,9 +115,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     if (!result) {
       return reply(read, 404, { error: 'That result has expired or never existed.' });
     }
-    // Cards are editable now, so a cached copy is a wrong copy: an author who
-    // just saved would be handed their old answers to edit again. One read
-    // per page load is not worth caching against that.
+    // Editable cards must not be cached or authors would edit stale copies after saving.
     return reply(read, 200, { result }, { 'Cache-Control': 'no-store' });
   } catch (error) {
     console.error('mediaProfile: failed to load result', error);

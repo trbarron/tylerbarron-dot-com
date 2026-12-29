@@ -1,5 +1,3 @@
-// The request shapes live in the contract (app/contracts/collaborativeCheckmate.ts); these read one
-// value with them, null when it doesn't fit.
 import { PlayerAction, gameCode, playerName } from '~/contracts/collaborativeCheckmate';
 
 const GAME_CODE = gameCode();

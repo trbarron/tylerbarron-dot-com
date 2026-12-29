@@ -185,13 +185,9 @@ def smooth_stores(stores: list[dict]) -> dict[tuple[int, int], list[tuple]]:
         )
     global_mean = sum(s["rating"] * s["total_ratings"] for s in stores) / total_reviews
 
-    # Shrink each store's rating toward the national mean by its review count.
-    # Kept alongside the store rather than on it, so the published rows stay
-    # exactly what was scraped.
-    #
-    # Binned into 1-degree buckets so each point only scans its neighbours.
-    # RADIUS_KM is at most ~1.1 degrees of longitude at this latitude range, so
-    # a +/-2 bucket window always covers the cutoff.
+    # Kept off the store dicts so published rows stay raw scrape values.
+    # 1-degree buckets: RADIUS_KM is at most ~1.53 degrees of longitude at 49.75°N,
+    # so a +/-2 bucket window always covers the cutoff.
     buckets: dict[tuple[int, int], list[tuple]] = defaultdict(list)
     for s in stores:
         rating = (s["total_ratings"] * s["rating"] + PRIOR_REVIEWS * global_mean) / (
@@ -220,7 +216,6 @@ def local_mean(lat: float, lng: float, buckets) -> tuple[float | None, int, int]
                     continue
                 count += 1
                 reviews += s_reviews
-                # Distance decay x review volume.
                 w = math.exp(-((dist / TAU_KM) ** 2)) * s_reviews
                 weighted_sum += w * s_rating
                 weight_sum += w
@@ -277,12 +272,7 @@ def build_grid(buckets) -> tuple[list[dict], tuple[float, float]]:
     return grid, scale
 
 
-# ── Town lookup ─────────────────────────────────────────────────────────────
-#
-# "Check your town": every US city/town/CDP and ZIP code, scored at its
-# location by local_mean(), so the page can look a town up without a geocoding
-# service. Locations come from the Census Gazetteer (public domain), downloaded
-# once into --census-dir.
+# Scores every US place and ZIP offline from the Census Gazetteer so the page needs no geocoding service.
 
 GAZETTEER_YEAR = 2024
 GAZETTEER_URL = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/{year}_Gazetteer/{name}.zip"
@@ -403,7 +393,6 @@ def build_towns(buckets, scale, census_dir: Path) -> tuple[list, dict]:
         if key not in places or land > places[key][2]:
             places[key] = (lat, lng, land)
 
-    # A ZIP's label: the place it shares the most land with.
     zip_label: dict[str, tuple[str, float]] = {}
     for zcta, geoid, land in overlaps:
         if geoid in labels and land > zip_label.get(zcta, ("", 0.0))[1]:
@@ -416,7 +405,6 @@ def build_towns(buckets, scale, census_dir: Path) -> tuple[list, dict]:
     for (name, state), (lat, lng, land) in ordered:
         score, count = scored(lat, lng, buckets, scale)
         place_rows.append([name, state, round(lat, 3), round(lng, 3), score, count])
-        # Its rough radius, from its land area as if it were a circle.
         radius_km = math.sqrt(land / math.pi) / 1000
         label_buckets[(int(math.floor(lat)), int(math.floor(lng)))].append((lat, lng, radius_km, f"{name}, {state}"))
 

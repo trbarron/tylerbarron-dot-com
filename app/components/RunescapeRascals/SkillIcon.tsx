@@ -22,7 +22,7 @@ const OFFSET: Record<string, string> = {
   runecraft: 'bg-[position:-0px_-75px]',
 };
 
-/** Decorative: the skill's name always sits beside it. Renders nothing for a skill without an icon. */
+/** Decorative; returns null for skills without an icon. */
 export function SkillIcon({ skill }: { skill: string }) {
   const offset = OFFSET[skill.toLowerCase()];
   if (!offset) return null;

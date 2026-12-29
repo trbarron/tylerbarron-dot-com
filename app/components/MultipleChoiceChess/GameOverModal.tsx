@@ -19,7 +19,6 @@ interface GameOverModalProps {
   moveHistory: MoveHistoryEntry[];
   onPlayAgain: () => void;
   onReview: () => void;
-  /** Escape or a backdrop click: hide the dialog and stay on the board. */
   onClose: () => void;
 }
 

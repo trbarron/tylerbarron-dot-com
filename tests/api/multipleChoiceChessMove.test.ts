@@ -1,8 +1,3 @@
-/**
- * POST /api/multipleChoiceChess/move: turn order, legality, scoring and game end,
- * with the Redis layer stubbed.
- */
-
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createActionArgs } from '../setup';
 import type { GameState } from '~/utils/multipleChoiceChess/gameState.server';

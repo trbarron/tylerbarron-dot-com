@@ -30,7 +30,6 @@ export default function MoveControls({
 
   return (
     <>
-      {/* Slider */}
       <div className="mt-4 flex w-full gap-2">
         <img src={blackKingImage} alt="Black King" className="h-12 w-12 flex-none" />
         <input
@@ -45,7 +44,6 @@ export default function MoveControls({
         <img src={whiteKingImage} alt="White King" className="h-12 w-12 flex-none" />
       </div>
 
-      {/* Submit Button */}
       <Button
         variant="primary"
         className="mt-4 w-full flex-col gap-0"

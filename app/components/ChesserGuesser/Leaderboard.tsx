@@ -1,6 +1,3 @@
-// Leaderboard Display Component
-// Shows top players and user's rank
-
 import { useState, useCallback } from 'react';
 import { usePolling } from '~/hooks/usePolling';
 import type { LeaderboardEntry } from '~/utils/chesserGuesser/types';

@@ -1,10 +1,4 @@
-/**
- * Property tests for Beyond the Book's game state machine, sampling, move review
- * grading, and saved-game history.
- *
- * tests/mutations/beyondTheBook.mjs injects plausible bugs into game.ts and
- * requires this suite to catch every one.
- */
+/** Covered by tests/mutations/beyondTheBook.mjs (`npm run test:mutations`). */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -36,7 +30,6 @@ describe('Beyond the Book game.ts properties', () => {
           let game = newGame(scenario, 1600, '  develop pieces  ', 'first', 1_700_000_000_000);
           expect(game.plan).toBe('develop pieces');
 
-          // Illegal move never mutates game
           expect(addMove(game, 'a1h8', 'player', 1)).toBe(game);
 
           for (let i = 0; i < picks.length; i++) {
@@ -58,7 +51,6 @@ describe('Beyond the Book game.ts properties', () => {
             }
           }
 
-          // Once over, resign is a no-op; if still active, resign finishes the game.
           const beforeResign = game;
           const afterResign = resign(game, 9_999_999);
           if (beforeResign.result) {

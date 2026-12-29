@@ -57,7 +57,6 @@ describe('gradeOffBook', () => {
   });
 
   it('puts the threshold exactly at 5 points', () => {
-    // Find a pair of evals either side of the line.
     const near = (cp: number) =>
       new Map([
         ['a', 0],

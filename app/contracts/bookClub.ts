@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { ApiError, data, endpoint, epochMs, feature, named } from './define';
 
-/** Trimmed, inner whitespace collapsed, 1–`max` characters, no control characters. */
 export const cleanText = (max: number) => {
   const length = `Please use between 1 and ${max} characters.`;
   return z

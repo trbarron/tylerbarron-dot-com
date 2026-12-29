@@ -18,7 +18,6 @@ interface ImportPanelProps {
   replacing: Repertoire | null;
   onCancelReplace: () => void;
   onImported: (rep: Repertoire) => Promise<void>;
-  /** A starter was picked: load it, or switch to the saved copy. */
   onStarter: (starter: Starter) => Promise<void>;
 }
 

@@ -1,6 +1,3 @@
-// Parses an imported PGN off the main thread, so a big Chessbook export
-// doesn't freeze the page. See parseOffThread().
-
 import { PgnError, parsePgn } from './pgnTree';
 
 const scope = self as unknown as {

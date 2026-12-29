@@ -1,6 +1,4 @@
-// A throwaway Redis for journeys that write (scores, games, votes), so a
-// verification run never touches the production database. In-memory only:
-// nothing is saved to disk, and stopping it discards everything.
+// In-memory scratch Redis for write journeys; nothing persists to disk.
 
 import { spawn, spawnSync } from 'node:child_process';
 import net from 'node:net';
@@ -16,7 +14,6 @@ const freePort = () =>
     });
   });
 
-/** How to run redis-server on `port`: the one installed here, or else Docker's. Null when there is neither. */
 export function redisCommand(port) {
   const works = (cmd, args) => spawnSync(cmd, args, { stdio: 'ignore' }).status === 0;
   const options = ['--save', '', '--appendonly', 'no'];

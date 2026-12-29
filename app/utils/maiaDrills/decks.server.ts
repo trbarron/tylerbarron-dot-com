@@ -73,12 +73,9 @@ function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-// ── Validation ─────────────────────────────────────────────────────────────
-// The rules live in app/contracts/maiaDrills.ts.
-
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
-/** Validate a deck submitted for saving. Rebuilds it field by field, so unknown keys never reach Redis. */
+/** Rebuilds the deck field by field so unknown keys never reach Redis. */
 export function validateDeck(body: unknown): ValidationResult<Deck> {
   const parsed = parse(NewDeck, body);
   if (!parsed.ok) return parsed;
@@ -99,7 +96,7 @@ export function validateDeck(body: unknown): ValidationResult<Deck> {
   };
 }
 
-/** Validate the cards and stats sent to add to a deck. No cards is fine: the new games may have had no errors. */
+/** Empty cards are allowed when new games had no errors. */
 export function validateAddition(body: unknown): ValidationResult<DeckAddition> {
   const parsed = parse(DeckAdditionSchema, body);
   if (!parsed.ok) return parsed;
@@ -139,8 +136,6 @@ export function mergeIntoDeck(deck: Deck, addition: DeckAddition, now: Date): { 
   };
 }
 
-// ── Redis ──────────────────────────────────────────────────────────────────
-
 export async function saveDeck(deck: Deck): Promise<{ id: string; editToken: string }> {
   const redis = getRedisClient();
   const editToken = randomBytes(24).toString('base64url');
@@ -164,13 +159,13 @@ export async function loadDeck(id: string): Promise<Deck | null> {
 
 export type FavoriteOutcome = 'ok' | 'not-found' | 'forbidden';
 
-/** The stored deck JSON when `editToken` owns deck `id`; otherwise why not. */
 function tokenMatches(storedHash: string, editToken: string): boolean {
   const expected = Buffer.from(storedHash, 'hex');
   const given = Buffer.from(hashToken(editToken), 'hex');
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
+/** The stored deck JSON when `editToken` owns deck `id`; otherwise why not. */
 async function authorize(
   id: string,
   editToken: string,

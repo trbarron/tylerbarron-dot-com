@@ -1,8 +1,3 @@
-// Blunder Watch journeys. Feature notes: .claude/skills/verify-page/features/blunder-watch.md
-//
-//   npm run verify -- --journey blunder-watch
-//   npm run verify -- --journey blunder-watch/play-and-submit
-
 /** The page and the API key the day's game by UTC date. */
 const today = () => new Date().toISOString().split('T')[0];
 

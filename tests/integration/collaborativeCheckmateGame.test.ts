@@ -1,13 +1,6 @@
 /**
- * Collaborative Checkmate's Redis layer (game.server.ts) against a real Redis:
- * the compare-and-set saves, the decision lock, presence and stats, with
- * players acting at the same moment. The fake Redis in tests/api can't run the
- * Lua script, so these need a live one:
- *
- *   TEST_REDIS_URL=redis://localhost:6379 npx vitest run tests/integration/collaborativeCheckmateGame.test.ts
- *
- * Skipped without TEST_REDIS_URL, and refuses anything but a local Redis.
- * Stockfish is stubbed and the clock is faked (Date only).
+ * Needs a live local Redis because fake Redis can't run the Lua CAS/lock scripts
+ * (run with `npm run test:redis`). Stockfish is stubbed and only `Date` is faked.
  */
 
 import Redis from 'ioredis';

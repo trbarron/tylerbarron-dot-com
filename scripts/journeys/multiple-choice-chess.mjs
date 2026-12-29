@@ -1,7 +1,3 @@
-// Multiple Choice Chess journeys. Feature notes: .claude/skills/verify-page/features/multiple-choice-chess.md
-//
-//   npm run verify -- --journey multiple-choice-chess
-
 // The engine downloads (about 7 MB), then thinks for a second or two per move.
 const ENGINE = { timeout: 60_000 };
 // A waiting player polls every 4 seconds, and every 1.2 during the game.

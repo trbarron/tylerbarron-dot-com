@@ -1,11 +1,7 @@
-// Which lines the drill plays: the opening branches to filter by, where a line
-// starts (Branch Sprint or Full Line), and which reply the opponent picks.
-
 import { formatLine } from './pgnTree';
 import { recentOf } from './stats';
 import type { PositionKey, PositionStats, Repertoire, RepertoireEdge, RepertoireNode } from './types';
 
-/** A move on the way to a position. */
 export interface PathStep {
   uci: string;
   san: string;
@@ -13,35 +9,26 @@ export interface PathStep {
   key: PositionKey;
 }
 
-/** A top-level opening family, for the branch filter. */
 export interface Branch {
   /** The moves to it, in UCI, joined by spaces: stable across imports of the same PGN. */
   id: string;
-  /** "1. e4 c5" */
   label: string;
   key: PositionKey;
   path: PathStep[];
   lineCount: number;
 }
 
-/** The part of a repertoire one run drills. */
 export interface DrillIndex {
   rep: Repertoire;
-  /** Every position the run can reach. */
   allowed: Set<PositionKey>;
-  /** Where each run starts in Full Line mode: the root, or each selected branch. */
   starts: { key: PositionKey; path: PathStep[] }[];
-  /** Positions where the player has a move to find. */
   decisions: PositionKey[];
   /** How each allowed position is first reached, for its path from the root. */
   via: Map<PositionKey, { from: PositionKey; edge: RepertoireEdge } | { path: PathStep[] }>;
 }
 
-/** What the scheduler knows about the player's practice. */
 export interface ScheduleState {
-  /** Positions already asked this run. */
   seenThisRun: ReadonlySet<PositionKey>;
-  /** History from earlier runs (and this one so far). */
   stats: PositionStats;
   clockMs: number;
 }
@@ -90,7 +77,6 @@ export function openingBranches(rep: Repertoire): Branch[] {
   });
 }
 
-/** The positions a run drills: everything, or what's reachable from the chosen branches. */
 export function buildIndex(rep: Repertoire, branchIds: string[] | null): DrillIndex {
   const chosen = branchIds ? openingBranches(rep).filter((b) => branchIds.includes(b.id)) : [];
   const starts = chosen.length
@@ -121,7 +107,6 @@ export function buildIndex(rep: Repertoire, branchIds: string[] | null): DrillIn
   return { rep, allowed, starts, decisions, via };
 }
 
-/** The moves from the root to `key`, the way the index first reached it. */
 export function pathTo(index: DrillIndex, key: PositionKey): PathStep[] {
   const steps: PathStep[] = [];
   let at = key;
@@ -135,10 +120,6 @@ export function pathTo(index: DrillIndex, key: PositionKey): PathStep[] {
   return steps.reverse();
 }
 
-/**
- * How much a position needs practice: more for ones never practiced, or
- * missed or answered slowly in their recent answers.
- */
 export function positionWeight(key: PositionKey, s: ScheduleState): number {
   const stat = s.stats[key] && recentOf(s.stats[key]);
   if (!stat || stat.seen === 0) return 3;
@@ -158,7 +139,6 @@ export function pickWeighted<T>(items: T[], weights: number[], rng: Rng): T {
   return items[items.length - 1];
 }
 
-/** Whether any position reachable from `key` hasn't been asked this run. */
 function hasFresh(index: DrillIndex, key: PositionKey, s: ScheduleState): boolean {
   const seen = new Set<PositionKey>();
   const stack = [key];
@@ -179,16 +159,10 @@ function hasFresh(index: DrillIndex, key: PositionKey, s: ScheduleState): boolea
  */
 export const MAIA_FLOOR = 0.01;
 
-/** Maia's chance of a reply, floored so rare book lines still come up now and then. */
 export function maiaFactor(prob: number | undefined): number {
   return Math.max(MAIA_FLOOR, prob ?? 0);
 }
 
-/**
- * The opponent's reply at `node`: toward lines not yet drilled this run, then
- * toward positions that need practice, and (with Maia weighting) toward what
- * players at the chosen rating actually play.
- */
 export function pickOpponentEdge(
   index: DrillIndex,
   node: RepertoireNode,
@@ -207,7 +181,6 @@ export function pickOpponentEdge(
   return pickWeighted(pool, weights, rng);
 }
 
-/** The book move(s) the player could have played: any of them counts. */
 export function bookEdge(node: RepertoireNode, uci: string): RepertoireEdge | undefined {
   return node.edges.find((e) => e.uci === uci);
 }

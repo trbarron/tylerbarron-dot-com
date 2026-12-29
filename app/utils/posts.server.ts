@@ -46,7 +46,6 @@ function toMeta(slug: string, frontmatter: Frontmatter): PostMeta {
   };
 }
 
-/** A post's frontmatter by slug, or `null` if there is no such post. */
 export async function getPostFrontmatter(slug: string): Promise<Frontmatter | null> {
   return Object.hasOwn(BY_SLUG, slug) ? BY_SLUG[slug] : null;
 }

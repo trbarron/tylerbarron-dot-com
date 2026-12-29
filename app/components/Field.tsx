@@ -10,7 +10,6 @@ const LABEL = 'font-neo mb-1 block text-xs font-bold tracking-wide text-black up
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {
   label: ReactNode;
-  /** A line of help under the input. */
   hint?: ReactNode;
   /** Classes for the wrapper (grid spans, margins), not the input. */
   className?: string;
@@ -42,7 +41,7 @@ export interface TextAreaFieldProps extends Omit<TextareaHTMLAttributes<HTMLText
   className?: string;
 }
 
-/** TextField for several lines, in the code font: pasted exports, PGNs and the like. */
+/** Multi-line TextField rendered in monospace (PGNs, pasted exports, etc.). */
 export function TextAreaField({ label, className = '', id, ...textarea }: TextAreaFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
@@ -61,7 +60,6 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
   className?: string;
 }
 
-/** A square checkbox with its label to the right; the whole row is clickable. */
 export function Checkbox({ label, className = '', ...input }: CheckboxProps) {
   return (
     <label className={`font-neo flex cursor-pointer items-center gap-2 text-sm font-medium text-black ${className}`}>

@@ -1,7 +1,4 @@
-// Mutations of Collaborative Checkmate's Redis layer that the real-Redis suites
-// must catch: the race tests and the replayed protocol traces.
-// Run: TEST_REDIS_URL=redis://localhost:6379 \
-//   npm run test:mutations -- tests/mutations/collaborativeCheckmateServer.mjs
+// Requires a local Redis (`TEST_REDIS_URL=redis://localhost:6379`).
 
 export default {
   // Matches collaborativeCheckmateGame.test.ts and collaborativeCheckmateConformance.test.ts.

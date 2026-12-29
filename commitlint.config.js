@@ -1,12 +1,6 @@
-// The one place that says what a commit scope is. `type(scope): subject` — the scope names the
-// project the change is for, so history, release notes and `git log --grep` agree. A commit
-// that touches nothing project-specific (a dependency bump, tooling) leaves the scope off.
-// A scope that is not listed here fails the commit-msg hook; add the project below first.
-//
-// The scope is the project's name in kebab-case, shortened only where the short form was
-// already the habit. Do not invent a second spelling (rr, cc, runescape-rascals, chesserGuesser).
+// Project-specific commits take a kebab-case scope below; non-project commits omit it.
+// Avoid alternate spellings (rr, cc, runescape-rascals, chesserGuesser).
 
-/** Project scopes: scope -> what it covers. */
 export const PROJECTS = {
   'book-club': 'Book club voting (/book-club), unlisted',
   rascals: 'Runescape Rascals (/runescape-rascals), the agent party dashboard',
@@ -29,7 +23,6 @@ export const PROJECTS = {
   ssbm: 'SSBM (/SSBM)',
 };
 
-/** Scopes for work that belongs to no single project. */
 export const SHARED = {
   chess: 'the chess plumbing several projects share (board, engine, move helpers)',
   site: 'the site shell: navbar, footer, shared components, copy, favicon, layout',

@@ -33,8 +33,6 @@ const TTL_SECONDS = 2 * 365 * 24 * 60 * 60;
 /** Ids kept in the public index. Older ones fall off as new cards arrive. */
 const PUBLIC_INDEX_MAX = 200;
 
-// The rules for a card, and the scale ids it may rate, live in the contract
-// (`app/contracts/mediaProfile.ts`).
 export { MAX_BODY_BYTES, PUBLIC_PAGE_MAX, SCALE_IDS, SCORE_STEP, type ScaleId } from '~/contracts/mediaProfile';
 
 export type MediaProfileResult = MpResult;
@@ -101,7 +99,6 @@ function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-/** Constant-time compare of two hex digests. */
 function digestsMatch(a: string, b: string): boolean {
   const left = Buffer.from(a, 'hex');
   const right = Buffer.from(b, 'hex');

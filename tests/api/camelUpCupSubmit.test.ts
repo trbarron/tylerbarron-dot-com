@@ -1,7 +1,4 @@
-/**
- * POST /api/camelUpCup/submit: a valid bot is queued in Redis and Tyler is
- * emailed. The site never runs the code.
- */
+/** The site only queues bots in Redis and emails Tyler; it never executes submitted code. */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createActionArgs } from '../setup';

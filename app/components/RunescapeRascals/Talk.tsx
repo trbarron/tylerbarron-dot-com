@@ -4,10 +4,8 @@ import { Swatch } from '~/components/ChartMarkers';
 import { ago } from './format';
 import Clamp, { TOGGLE } from './Clamp';
 
-/** Posts shown before "Show all". */
 const FIRST_POSTS = 5;
 
-/** The party's message board: what they say to each other, newest first. */
 export function Board({ posts, now }: { posts: Post[]; now: number }) {
   const [all, setAll] = useState(false);
   if (!posts.length)

@@ -1,12 +1,7 @@
 /**
- * The vocabulary every contract in this folder is written in. A contract says what crosses a
- * boundary: an HTTP request and its responses, or data that one program writes and another reads
- * (a Redis key, a CDN file, a third-party endpoint). The schemas are the source of truth: routes
- * validate with them, `reply()` types responses against them, tests check real responses against
- * them, and `docs/api.md` is generated from them (`npm run docs:api`).
- *
- * Contracts are isomorphic: zod and other contracts only, never server code. Browser code imports
- * their types (`import type`), never their values, so zod stays out of the client bundle.
+ * Shared contract primitives (HTTP endpoints and external data stores).
+ * Isomorphic: zod and other contracts only, never server code. Browser code
+ * must use `import type` so zod stays out of the client bundle.
  */
 
 import { z } from 'zod';
@@ -24,13 +19,11 @@ export interface RateLimit {
 export interface ResponseSpec {
   description: string;
   schema: z.ZodType;
-  /** Response headers worth knowing, such as Retry-After. */
   headers?: Record<string, string>;
 }
 
 export interface Endpoint {
   method: HttpMethod;
-  /** As in `app/routes.ts`, with a leading slash. */
   path: `/api/${string}`;
   summary: string;
   /** Query parameters. Values arrive as strings; an empty parameter counts as missing. */

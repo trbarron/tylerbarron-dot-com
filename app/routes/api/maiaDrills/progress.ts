@@ -1,12 +1,5 @@
-// API Route: Maia Drills progress, shared by every device drilling a deck.
-//
-// GET    /api/maiaDrills/progress?deck=xx                    -> { completed }  the completed card ids
-// POST   /api/maiaDrills/progress { deck, completed: [ids] }  -> { completed }  mark cards completed
-// DELETE /api/maiaDrills/progress?deck=xx                    -> { completed: [] }  reset the deck
-//
-// Completion is sticky: a card stays completed until a reset, however many
-// sessions answer it afterwards. See markCompleted in decks.server.ts.
-// Contract: app/contracts/maiaDrills.ts.
+// Progress is shared across every device drilling a deck, and completion is
+// sticky until reset (see markCompleted in decks.server.ts).
 
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 import { markProgress, readProgress, resetProgress } from '~/contracts/maiaDrills';

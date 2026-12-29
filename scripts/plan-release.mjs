@@ -2,7 +2,6 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import semanticRelease from 'semantic-release';
 
-// Use the API's structured result, rather than parsing human-readable logs.
 export async function planRelease(currentVersion, release = semanticRelease) {
   const result = await release({ dryRun: true });
   return { version: result?.nextRelease?.version ?? currentVersion, release: Boolean(result?.nextRelease) };

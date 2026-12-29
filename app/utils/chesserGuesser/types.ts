@@ -1,15 +1,12 @@
-// TypeScript types for Chesser Guesser Daily Mode
-
 export type GameMode = 'endless' | 'daily';
 
-// What the API sends and stores is the contract's: app/contracts/chesserGuesser.ts.
 export type { DailyPuzzleSet, LeaderboardEntry, Puzzle as ChessPuzzle } from '~/contracts/chesserGuesser';
 
 export interface PuzzleAttempt {
-  puzzleIndex: number; // 0-3
-  guess: number; // User's evaluation guess in centipawns
-  actualEval: number; // Actual evaluation in centipawns
-  score: number; // 0-100 points
+  puzzleIndex: number;
+  guess: number; // centipawns
+  actualEval: number; // centipawns
+  score: number; // centipawns off (lower is better)
   timestamp: number;
 }
 
@@ -17,7 +14,7 @@ export interface DailyGameState {
   username: string;
   date: string; // YYYY-MM-DD
   attempts: PuzzleAttempt[];
-  totalScore: number; // 0-400 points
+  totalScore: number;
   completed: boolean;
 }
 
@@ -34,5 +31,5 @@ export interface EndlessModePrompt {
   show: boolean; // Deprecated, use hasShown for logic
   hasShown?: boolean;
   gamesPlayed: number;
-  threshold: number; // Show prompt after this many games
+  threshold: number;
 }

@@ -17,7 +17,6 @@ const run = (cmd, args, cwd) => {
   }
 };
 
-/** Process listening on the origin's port, and the directory it runs in. */
 function listener(origin) {
   const port = new URL(origin).port || '80';
   const pid = run('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t']).split('\n')[0];

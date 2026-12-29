@@ -11,7 +11,6 @@ interface MoveHistoryProps {
   isGameActive: boolean;
 }
 
-/** Scroll `ref` to the bottom whenever `length` grows, while `follow` is set. */
 function useScrollToEnd(ref: RefObject<HTMLElement | null>, length: number, follow: boolean) {
   useEffect(() => {
     const el = ref.current;
@@ -22,7 +21,6 @@ function useScrollToEnd(ref: RefObject<HTMLElement | null>, length: number, foll
 export default function MoveHistory({ history, viewingIndex, onSelectMove, isGameActive }: MoveHistoryProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Follow the latest move, but not while the user is browsing earlier history.
   useScrollToEnd(scrollRef, history.length, viewingIndex === null);
 
   if (history.length === 0) return null;

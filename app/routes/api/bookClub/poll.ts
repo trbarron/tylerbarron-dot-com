@@ -18,7 +18,6 @@ function credentials(request: Request) {
   if (token && !validToken(token)) throw new PollError('Invalid session.', 403);
   return token;
 }
-/** The body for one kind, or a 400 with the first problem. */
 function fields<S extends z.ZodType>(schema: S, body: unknown): z.output<S> {
   const parsed = parse(schema, body);
   if (!parsed.ok) throw new PollError(parsed.error);

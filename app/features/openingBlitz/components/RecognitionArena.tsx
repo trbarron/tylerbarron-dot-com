@@ -69,7 +69,6 @@ function BoardView({
   );
 }
 
-/** A line to step through after the round: the book's, or the refuted mistake. */
 function LineViewer({ card }: { card: RecognitionCard }) {
   const lines = {
     book: [card.answer[0], card.reply, card.continuation[0]],

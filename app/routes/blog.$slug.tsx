@@ -25,7 +25,7 @@ export const loader = async ({ params }: LoaderFunctionArgs) => {
   // Loaded before rendering starts, so the post is in the first HTML the server sends.
   await body;
 
-  // Prev/next within the same bucket (writing vs. project posts), newest first.
+  // Prev/next stay within writing or project posts.
   const all = await getAllPostMeta();
   const isProject = frontmatter.type === 'project';
   const siblings = all.filter((p) => (p.type === 'project') === isProject);
@@ -44,7 +44,7 @@ export const clientLoader = async ({ params, serverLoader }: ClientLoaderFunctio
   return data;
 };
 
-/** The post itself. Suspends only while its chunk is still arriving (first load, before hydration). */
+/** Suspends only while the MDX chunk arrives before hydration. */
 function PostBody({ slug }: { slug: string }) {
   const { default: Post } = use(loadPost(slug)!);
   return <Post components={MDX_COMPONENTS} />;
@@ -55,8 +55,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, params }) => {
     return buildMeta({ title: 'Post Not Found', noIndex: true });
   }
   const { title, subtitle } = data.frontmatter;
-  // Optional `image:` frontmatter wins; otherwise the generated per-post card
-  // (`ogImage`, injected at compile time); otherwise buildMeta's default card.
+  // ogImage is injected at compile time; explicit image frontmatter overrides it.
   const image =
     typeof data.frontmatter.image === 'string'
       ? data.frontmatter.image
@@ -238,5 +237,4 @@ export default function BlogPost() {
   );
 }
 
-// Same HTML for everyone until the next deploy, so CloudFront may serve it.
 export { cachedPageHeaders as headers } from '~/utils/cache';

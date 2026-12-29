@@ -17,8 +17,8 @@ import {
   type Session,
 } from '~/utils/multipleChoiceChess/session';
 
-const MOVE_PAUSE = 800; // let the opponent's move be seen before our choices appear
-const NOW_TICK_INTERVAL = 2000; // re-render cadence for elapsed-time displays
+const MOVE_PAUSE = 800; // delay so opponent's move is visible before choices appear
+const NOW_TICK_INTERVAL = 2000;
 
 // Random legal moves used when the engine fails. Marked rank 0 so the server
 // doesn't award points or increment rank counters — those would silently

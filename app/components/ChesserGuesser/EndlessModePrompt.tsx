@@ -1,6 +1,3 @@
-// Endless Mode Prompt Component
-// Encourages users to try ranked mode after playing endless
-
 import Button from '~/components/Button';
 
 interface EndlessModePromptProps {

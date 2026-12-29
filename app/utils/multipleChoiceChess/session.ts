@@ -17,7 +17,6 @@ export interface Session {
   phase: Phase;
   /** The game as last heard, plus your own move while it's being sent. Null until the first answer. */
   game: PublicGame | null;
-  /** `last_updated` of the newest answer taken in. */
   lastUpdated: number;
   history: MoveHistoryEntry[];
 }
@@ -59,7 +58,7 @@ function lastMoveOf(game: PublicGame, fenBefore: string): MoveHistoryEntry {
   return { color: other(game.turn), san, uci, rank: game.last_move_rank, fenBefore, fenAfter: game.fen };
 }
 
-/** Take in the server's view. The same session comes back when there's nothing new in it. */
+/** Returns the same session reference when nothing changed. */
 export function receive(session: Session, game: PublicGame): Session {
   const known = session.game;
   // The move being sent decides what comes next, and a finished game stays finished.

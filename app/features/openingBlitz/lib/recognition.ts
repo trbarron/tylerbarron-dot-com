@@ -17,13 +17,11 @@ export interface RecognitionCard {
   side: Side;
   /** SAN from the standard start, ending with the opponent's last move. */
   route: string[];
-  /** Whether the pair's tactic works on this board. */
   tactic: 'works' | 'fails';
   /** The book move(s) at the decision. The first is the reference move. */
   answer: string[];
   /** The opponent's book reply to the reference move. */
   reply: string;
-  /** The book move(s) after the reply. */
   continuation: string[];
   cue: {
     correct: string;
@@ -32,7 +30,6 @@ export interface RecognitionCard {
     wrong: string;
   };
   explanation: string;
-  /** The move a player who misreads the board would play, and the line that refutes it. */
   tempting?: { move: string; refutation: string[]; note: string };
 }
 
@@ -246,11 +243,9 @@ export function shuffle<T>(items: T[], rng: () => number): T[] {
 export interface Board {
   fen: string;
   key: string;
-  /** The last move, for the highlight. */
   last?: { from: string; to: string };
 }
 
-/** Play SAN moves from the standard start (or from a FEN). Throws on an illegal move. */
 export function play(moves: string[], fen?: string): Board {
   const chess = new Chess(fen);
   let last;
@@ -260,7 +255,6 @@ export function play(moves: string[], fen?: string): Board {
 
 export const decision = (card: RecognitionCard) => play(card.route);
 
-/** In this repertoire: its book has the reference move at the card's board. */
 export function inBook(rep: Repertoire, card: RecognitionCard) {
   const node = rep.nodes[decision(card).key];
   return card.side === rep.side && !!node?.edges.some((e) => e.san === card.answer[0]);
@@ -299,7 +293,6 @@ export interface RoundResult {
   /** The first move: the book move, the refuted one, or something else. */
   move: 'book' | 'tempting' | 'other';
   played: string;
-  /** From the board appearing to the first legal move. */
   ms: number;
   cue: CueChoice | 'unsure';
   /** 'assisted': asked after the reference move was shown. */

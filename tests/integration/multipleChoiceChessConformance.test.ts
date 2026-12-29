@@ -1,20 +1,7 @@
 /**
- * Spec-driven conformance tests for Multiple Choice Chess's Redis + Lambda
- * coordination (`app/utils/multipleChoiceChess/gameState.server.ts` + API routes).
- *
- * Replays 30 deterministic ITF traces generated from the Wunderspec protocol
- * specification (`tests/specs/multiple_choice_chess.py`) against the real API
- * route handlers (`join`, `move`, `resign`, `claimWin`, `state`), real
- * `gameState.server.ts`, real `chess.js`, and a real local Redis, checking
- * Redis state (`status`, `turn`, `ply`, `result`, `result_reason`, `seen_fresh`)
- * and HTTP outcomes (`joins_succeeded`, `terminal_acks`) after every step.
- *
- * Regenerate traces after changing the spec:
- *   node scripts/generate-mcc-traces.mjs
- *
- * Uses Redis logical DB 2 on TEST_REDIS_URL so keys stay isolated from other
- * real-Redis suites (DB 0 / DB 1). Skipped without TEST_REDIS_URL, and refuses
- * any non-local Redis.
+ * Replays Wunderspec traces (`tests/specs/multiple_choice_chess.py`; regenerate with
+ * `node scripts/generate-mcc-traces.mjs`). Uses Redis DB 2 so keys stay isolated from
+ * other real-Redis suites (DB 0 / DB 1).
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';

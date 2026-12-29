@@ -49,7 +49,6 @@ export function differenceRegions(before, after, { threshold = 24, padding = 24,
   });
 }
 
-/** Keep all changed areas, but limit the number of comparisons a reviewer must scan. */
 export function selectComparisonRegions(regions, { maxComparisons = 3, mergeGap = 48 } = {}) {
   const union = (a, b) => ({
     left: Math.min(a.left, b.left),

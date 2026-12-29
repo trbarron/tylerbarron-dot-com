@@ -1,10 +1,3 @@
-// API Route: the Media Format Appreciation Profile cards people published
-//
-// GET /api/mediaProfile/public[?limit=n] -> { cards: [{ id, result }] }
-//
-// Only cards whose author ticked "show this publicly" appear here. Everything
-// else stays reachable by its share link alone. Contract: app/contracts/mediaProfile.ts.
-
 import type { LoaderFunctionArgs } from 'react-router';
 import { DEFAULT_PAGE, list } from '~/contracts/mediaProfile';
 import { listPublicResults } from '~/utils/mediaProfile/share.server';

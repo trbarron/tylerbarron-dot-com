@@ -1,15 +1,9 @@
 import { createLoaderArgs, createActionArgs } from '../setup';
-/**
- * Tests for /api/chesserGuesser/submit route
- * Tests score submission, validation, and leaderboard updates
- */
-
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { action } from '~/routes/api/chesserGuesser/submit';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 
-// Mock Redis
 const mockRedis = {
   get: vi.fn(),
   set: vi.fn(),
@@ -18,13 +12,8 @@ const mockRedis = {
   zadd: vi.fn(),
   expire: vi.fn(),
   mget: vi.fn(),
-  // Rate limiting methods (fail-open on error, so just stub them)
-  zremrangebyscore: vi.fn(),
-  zcard: vi.fn(),
-  zrange: vi.fn(),
 };
 
-// Standard daily puzzle cache data used by most tests
 const mockDailyPuzzles = JSON.stringify({
   date: '2024-01-15',
   puzzles: [
@@ -44,7 +33,6 @@ vi.mock('~/utils/rateLimit.server', () => ({
   checkRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfter: 0 }),
 }));
 
-// Mock rate limiter to always allow
 vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({
   rateLimitMiddleware: vi.fn().mockResolvedValue(null),
 }));
@@ -59,7 +47,6 @@ describe('Submit Score API', () => {
     vi.mocked(rateLimitMiddleware).mockResolvedValue(null);
     // Default: SET NX succeeds (no duplicate)
     mockRedis.set.mockResolvedValue('OK');
-    // Default: mget returns all nulls (no existing puzzle submissions)
     mockRedis.mget.mockResolvedValue([null, null, null, null]);
   });
 
@@ -88,11 +75,9 @@ describe('Submit Score API', () => {
     };
 
     it('should accept valid submission', async () => {
-      // Mock: puzzle cache, then completed count
       mockRedis.get.mockResolvedValueOnce(mockDailyPuzzles);
       mockRedis.incr.mockResolvedValueOnce(1);
 
-      // Mock mget for 4 puzzle submissions (current submission stored, others null)
       mockRedis.mget.mockResolvedValueOnce([JSON.stringify({ score: 20 }), null, null, null]);
 
       const response = await action(createActionArgs('/api/chesserGuesser/submit', createRequestBody(validSubmission)));
@@ -106,8 +91,8 @@ describe('Submit Score API', () => {
     });
 
     it('should reject duplicate submission', async () => {
-      mockRedis.get.mockResolvedValueOnce(mockDailyPuzzles); // daily puzzle cache
-      // Mock SET with NX returning null (key already exists)
+      mockRedis.get.mockResolvedValueOnce(mockDailyPuzzles);
+      // SET NX returns null when the key already exists.
       mockRedis.set.mockResolvedValue(null);
 
       const response = await action(createActionArgs('/api/chesserGuesser/submit', createRequestBody(validSubmission)));
@@ -119,11 +104,11 @@ describe('Submit Score API', () => {
 
     it('should reject invalid username formats', async () => {
       const invalidUsernames = [
-        'this_username_is_way_too_long_for_validation', // Too long
-        'user@name', // Invalid character
-        'user name', // Space
-        'user-name', // Dash
-        '', // Empty
+        'this_username_is_way_too_long_for_validation',
+        'user@name',
+        'user name',
+        'user-name',
+        '',
       ];
 
       for (const username of invalidUsernames) {
@@ -140,14 +125,7 @@ describe('Submit Score API', () => {
     });
 
     it('should accept valid username formats', async () => {
-      const validUsernames = [
-        'a', // Single character (min length)
-        'ab', // Two characters
-        'abc',
-        'user123',
-        'User_Name_123',
-        'a'.repeat(20), // Max length
-      ];
+      const validUsernames = ['a', 'ab', 'abc', 'user123', 'User_Name_123', 'a'.repeat(20)];
 
       for (const username of validUsernames) {
         mockRedis.get.mockClear();
@@ -207,13 +185,12 @@ describe('Submit Score API', () => {
     });
 
     it('should calculate score correctly', async () => {
-      // actualEval is now looked up from Redis, so we test with the eval from puzzle 0 (120)
-      const puzzleEval = 120;
+      // Eval is read from Redis (puzzle 0 is 120), not the request body.
       const testCases = [
-        { guess: 120, expectedScore: 0 }, // Perfect (lower is better)
-        { guess: 100, expectedScore: 20 }, // Close
-        { guess: 0, expectedScore: 120 }, // Distance
-        { guess: -80, expectedScore: 200 }, // Opposite side
+        { guess: 120, expectedScore: 0 },
+        { guess: 100, expectedScore: 20 },
+        { guess: 0, expectedScore: 120 },
+        { guess: -80, expectedScore: 200 },
       ];
 
       for (const { guess, expectedScore } of testCases) {
@@ -235,7 +212,6 @@ describe('Submit Score API', () => {
     });
 
     it('should update total score correctly', async () => {
-      // First submission (puzzle 0)
       mockRedis.get.mockResolvedValueOnce(mockDailyPuzzles);
       mockRedis.incr.mockResolvedValueOnce(1);
       mockRedis.mget.mockResolvedValueOnce([null, null, null, null]);
@@ -248,7 +224,6 @@ describe('Submit Score API', () => {
       const firstScore = result1.score;
       const firstTotalScore = result1.totalScore;
 
-      // Second submission (puzzle 1) - now puzzle 0 exists
       mockRedis.get.mockClear();
       mockRedis.set.mockClear();
       mockRedis.mget.mockClear();
@@ -270,10 +245,10 @@ describe('Submit Score API', () => {
       mockRedis.get.mockResolvedValueOnce(mockDailyPuzzles);
       mockRedis.incr.mockResolvedValueOnce(4);
       mockRedis.mget.mockResolvedValueOnce([
-        JSON.stringify({ score: mockScore }), // puzzle 0
-        JSON.stringify({ score: mockScore }), // puzzle 1
-        JSON.stringify({ score: mockScore }), // puzzle 2
-        null, // puzzle 3 (current submission)
+        JSON.stringify({ score: mockScore }),
+        JSON.stringify({ score: mockScore }),
+        JSON.stringify({ score: mockScore }),
+        null,
       ]);
 
       const response = await action(
@@ -306,17 +281,14 @@ describe('Submit Score API', () => {
 
       const TTL_7_DAYS = 7 * 24 * 60 * 60;
 
-      // Check SET NX call has correct TTL
       expect(mockRedis.set).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'EX', TTL_7_DAYS, 'NX');
 
-      // Check all setex calls have correct TTL
       const setexCalls = mockRedis.setex.mock.calls;
       expect(setexCalls.length).toBeGreaterThan(0);
       setexCalls.forEach((call: any[]) => {
         expect(call[1]).toBe(TTL_7_DAYS);
       });
 
-      // Check leaderboard expire
       expect(mockRedis.expire).toHaveBeenCalledWith('chesserGuesser:leaderboard:2024-01-15', TTL_7_DAYS);
     });
 
@@ -330,7 +302,6 @@ describe('Submit Score API', () => {
       const result = await response.json();
       expect(result.puzzlesCompleted).toBe(1);
 
-      // Verify it was stored
       expect(mockRedis.incr).toHaveBeenCalledWith('chesserGuesser:completed:2024-01-15:testuser123');
       expect(mockRedis.expire).toHaveBeenCalledWith('chesserGuesser:completed:2024-01-15:testuser123', 604800);
     });
@@ -346,7 +317,6 @@ describe('Submit Score API', () => {
 
       const afterTimestamp = Date.now();
 
-      // Check the SET call for submission data
       expect(mockRedis.set).toHaveBeenCalled();
       const setCall = mockRedis.set.mock.calls[0];
       const submissionData = JSON.parse(setCall[1]);
@@ -365,9 +335,7 @@ describe('Submit Score API', () => {
     });
 
     it('should handle Redis errors gracefully', async () => {
-      mockRedis.get
-        .mockResolvedValueOnce(mockDailyPuzzles) // daily puzzle cache succeeds
-        .mockRejectedValue(new Error('Redis connection failed')); // subsequent calls fail
+      mockRedis.get.mockResolvedValueOnce(mockDailyPuzzles).mockRejectedValue(new Error('Redis connection failed'));
       mockRedis.set.mockRejectedValue(new Error('Redis connection failed'));
 
       const response = await action(createActionArgs('/api/chesserGuesser/submit', createRequestBody(validSubmission)));
@@ -388,7 +356,6 @@ describe('Submit Score API', () => {
     };
 
     it('should handle zero evaluations correctly', async () => {
-      // Create puzzle cache with eval = 0 for puzzle 0
       const zeroPuzzles = JSON.stringify({
         date: '2024-01-15',
         puzzles: [
@@ -417,16 +384,11 @@ describe('Submit Score API', () => {
       );
 
       const result = await response.json();
-      expect(result.score).toBe(0); // Perfect guess (distance = 0)
+      expect(result.score).toBe(0);
     });
 
     it('should handle extreme evaluations', async () => {
-      // Puzzle 0 eval is 120 from mockDailyPuzzles
-      const extremeCases = [
-        { guess: 120 }, // Perfect match
-        { guess: -120 }, // Opposite
-        { guess: 400 }, // Far off
-      ];
+      const extremeCases = [{ guess: 120 }, { guess: -120 }, { guess: 400 }];
 
       for (const { guess } of extremeCases) {
         mockRedis.get.mockClear();

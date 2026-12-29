@@ -1,5 +1,4 @@
-// Opening Blitz: a repertoire as a graph of positions, and the drill's settings
-// and results. See docs/opening-blitz.md.
+// See docs/opening-blitz.md.
 
 export type Side = 'white' | 'black';
 
@@ -7,9 +6,7 @@ export type Side = 'white' | 'black';
 export type PositionKey = string;
 
 export interface RepertoireEdge {
-  /** e.g. "e2e4" */
   uci: string;
-  /** e.g. "e4" */
   san: string;
   nextKey: PositionKey;
   /** The PGN {comment} after this move, merged across games, capped at 280 characters. */
@@ -22,10 +19,9 @@ export interface RepertoireEdge {
 
 export interface RepertoireNode {
   key: PositionKey;
-  /** A full FEN for the position, for the board. */
   fen: string;
   turn: Side;
-  /** Fewest plies from the root; transpositions keep the shortest. */
+  /** Shortest ply count across transpositions. */
   minPly: number;
   edges: RepertoireEdge[];
 }
@@ -35,7 +31,6 @@ export type RepertoireSource = 'pgn' | 'lichess-study' | 'starter';
 export interface RepertoireStats {
   /** Positions where the player has a move to find. */
   positionCount: number;
-  /** Distinct root-to-leaf lines. */
   lineCount: number;
   maxDepthPlies: number;
 }
@@ -52,14 +47,11 @@ export interface Repertoire {
   createdAt: number;
 }
 
-/** A saved repertoire without its graph, for lists. */
 export type RepertoireSummary = Omit<Repertoire, 'nodes'>;
 
-/** Moves on the board, or typed in SAN. */
 export type InputMode = 'board' | 'type';
 
 export interface DrillConfig {
-  /** Timed runs score; Study is untimed and picks a starting move; Recognition plays curated position pairs. */
   mode: 'timed' | 'study' | 'recognition';
   inputMode: InputMode;
   /** Opening branches to drill (Branch ids); null drills everything. */
@@ -68,7 +60,6 @@ export interface DrillConfig {
   /** Also weight adaptive practice by Maia's predictions at `elo`. */
   maiaWeighting: boolean;
   elo: number;
-  /** Sometimes have the opponent leave the repertoire. */
   deviations: boolean;
 }
 
@@ -82,23 +73,17 @@ export const DEFAULT_CONFIG: DrillConfig = {
   deviations: false,
 };
 
-/** The shot clock per move. */
 export const CLOCK_SECONDS = 5;
 export const STRIKES = 3;
-/** The score multiplier goes up by one every this many moves in a row, up to MAX_MULTIPLIER. */
 export const MULTIPLIER_EVERY = 5;
 export const MAX_MULTIPLIER = 5;
 
 export const ELO_MIN = 600;
 export const ELO_MAX = 2600;
-/** Share of lines with an out-of-book deviation, when deviations are on. */
 export const DEVIATION_RATE = 0.15;
-/** How long the opponent's move takes to animate. */
 export const OPPONENT_ANIMATION_MS = 180;
-/** How long the pieces take to slide back for the next line. */
 export const RESET_ANIMATION_MS = 400;
 
-/** Per-position practice history, kept across runs. */
 export interface PositionStat {
   seen: number;
   missed: number;
@@ -110,20 +95,16 @@ export interface PositionStat {
 
 export type PositionStats = Record<PositionKey, PositionStat>;
 
-/** One answer, as logged for reports: every run's, timed or not. */
 export interface AnswerLog {
   /** Study corrections and retries stay in the log without changing the review interval. */
   assisted?: boolean;
   revealed?: boolean;
-  /** When it was given (epoch ms). */
   at: number;
-  /** The position asked: a repertoire position, or the one the opponent's off-book move left. */
   key: PositionKey;
   /** The moves to it, in SAN from the starting position. */
   moves: string[];
-  /** 'book': a repertoire position; 'offBook': after the opponent left the book; 'recognition': a curated card. */
   kind: 'book' | 'offBook' | 'recognition';
-  /** A Recognition round's three parts. Never changes stats or the review schedule. */
+  /** Never changes stats or the review schedule. */
   recognition?: import('./recognition').RoundResult;
   /** 'unchecked': an off-book reply Stockfish couldn't grade. */
   outcome: 'right' | 'wrong' | 'time' | 'unchecked';
@@ -138,25 +119,20 @@ export interface AnswerLog {
   streak: number;
 }
 
-/** A run, as logged for reports. */
 export interface RunLog {
   bookSnapshot?: Pick<Repertoire, 'name' | 'side' | 'revision'>;
   study?: 'line' | 'due' | 'recognition';
   id: string;
   repertoireId: string;
   startedAt: number;
-  /** Null until the run ends (and for a run left mid-way). */
   endedAt: number | null;
   timed: boolean;
-  /** Practice runs: the positions practised. */
   review: PositionKey[] | null;
   config: DrillConfig;
-  /** Whether Maia/Stockfish were loaded and used, off, or failed to load. */
   engines: 'off' | 'ready' | 'failed';
   result: Omit<RunResult, 'misses' | 'moveTimes'> | null;
 }
 
-/** An answer as stored: the log entry with its run and repertoire. */
 export interface StoredAnswer extends AnswerLog {
   recall?: import('./reviews').Recall;
   runId: string;
@@ -166,14 +142,12 @@ export interface StoredAnswer extends AnswerLog {
 export interface MissRecord {
   key: PositionKey;
   fen: string;
-  /** The line up to the position, in SAN with move numbers. */
   line: string;
   /** What the player did: a move in SAN, "Time" or "Out of book". */
   played: string;
   /** The right moves here, in SAN: the repertoire's, or Stockfish's after a deviation. */
   book: string[];
   comment?: string;
-  /** A repertoire position, so it can be practiced again (not an off-book one). */
   inBook: boolean;
 }
 
@@ -183,14 +157,11 @@ export interface RunResult {
   attempts: number;
   linesCompleted: number;
   longestStreak: number;
-  /** Response time of each correct move. */
   moveTimes: number[];
   misses: MissRecord[];
-  /** The run ended on the third strike, rather than by End run. */
   struckOut: boolean;
 }
 
-/** A leaderboard row: a player's points over all their runs. */
 export interface Standing {
   rank: number;
   username: string;
@@ -204,7 +175,6 @@ export interface Standings {
   runs: number;
   players: number;
   top: Standing[];
-  /** The signed-in player's row, if they have points. */
   you: Standing | null;
 }
 

@@ -1,6 +1,3 @@
-// Start (or reuse) the local dev server for scripts that drive the site in a
-// browser: pr-screenshots.mjs and verify-page.mjs.
-
 import { spawn } from 'node:child_process';
 import { serverCommand } from './pr-screenshots.mjs';
 

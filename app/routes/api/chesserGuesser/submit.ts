@@ -1,7 +1,3 @@
-// API Route: Submit puzzle score
-// POST /api/chesserGuesser/submit
-// Body: { username, date, puzzleIndex, guess, actualEval }
-
 import type { ActionFunctionArgs } from 'react-router';
 import { DailyPuzzleSet, submit } from '~/contracts/chesserGuesser';
 import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.server';
@@ -12,11 +8,8 @@ import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { isRecentPuzzleDate } from '~/utils/dailySubmission';
 
-const TTL_7_DAYS = 7 * 24 * 60 * 60; // 7 days in seconds
+const TTL_7_DAYS = 7 * 24 * 60 * 60;
 
-/**
- * Submit a puzzle attempt and update leaderboard
- */
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();
 
@@ -41,7 +34,7 @@ export async function action({ request }: ActionFunctionArgs) {
       );
     }
 
-    // Check rate limit (cooldown between submissions)
+    // Per-user cooldown between submissions.
     const rateLimited = await rateLimitMiddleware(request, 'submission', username);
     if (rateLimited) {
       return reply(submit, 429, rateLimited.error, rateLimited.headers);
@@ -49,8 +42,7 @@ export async function action({ request }: ActionFunctionArgs) {
 
     const redis = getRedisClient();
 
-    // Look up the authoritative eval from cached daily puzzles in Redis
-    // Never trust client-supplied actualEval to prevent score manipulation
+    // Read eval from Redis rather than trusting client-supplied actualEval.
     const puzzleCacheKey = `chesserGuesser:dailyPuzzles:${dateString}`;
     const cachedPuzzles = await redis.get(puzzleCacheKey);
     if (!cachedPuzzles) {

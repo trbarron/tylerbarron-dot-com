@@ -46,8 +46,6 @@ const effectsInHooks = {
 };
 
 export default tseslint.config(
-  // Replaces the old `--ignore-path .gitignore`: build artifacts, generated
-  // posts, and deploy output are not linted.
   {
     ignores: [
       'build/**',
@@ -68,7 +66,6 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
 
-  // React + a11y + import rules for all source files.
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
     linterOptions: {
@@ -108,14 +105,12 @@ export default tseslint.config(
       // React Hooks recommended (set explicitly for version stability).
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-      // React Compiler checks (eslint-plugin-react-hooks v7) for the patterns
-      // agents get wrong most. The fix is in each message; react.dev's "You
-      // Might Not Need an Effect" covers the effect ones.
-      'react-hooks/set-state-in-effect': 'error', // derive it, key it, or move it to the event handler
+      // React Compiler checks (eslint-plugin-react-hooks v7).
+      'react-hooks/set-state-in-effect': 'error',
       'react-hooks/set-state-in-render': 'error',
-      'react-hooks/static-components': 'error', // components defined inside components remount every render
-      'react-hooks/purity': 'error', // no Date.now()/Math.random() while rendering
-      'react-hooks/refs': 'error', // no ref.current while rendering
+      'react-hooks/static-components': 'error',
+      'react-hooks/purity': 'error',
+      'react-hooks/refs': 'error',
       'react-hooks/immutability': 'error',
       'react-hooks/globals': 'error',
       'react-hooks/use-memo': 'error',
@@ -133,10 +128,8 @@ export default tseslint.config(
       'import/no-unresolved': ['error', { ignore: ['^\\./build/', '^virtual:'] }],
       'import/no-cycle': 'error',
 
-      // Explicit button types avoid accidental form submits.
       'react/button-has-type': 'error',
 
-      // Modernization: forbid inline styles.
       'react/forbid-dom-props': [
         'error',
         { forbid: [{ propName: 'style', message: 'Use Tailwind utility classes instead of inline styles' }] },
@@ -148,7 +141,6 @@ export default tseslint.config(
         { prefer: 'type-imports', fixStyle: 'separate-type-imports', disallowTypeAnnotations: false },
       ],
 
-      // Allow diagnostic warn/error; forbid leftover debug console.log.
       'no-console': ['error', { allow: ['warn', 'error'] }],
 
       // Project rules from AGENTS.md, enforced here so they don't depend on
@@ -217,8 +209,7 @@ export default tseslint.config(
     },
   },
 
-  // Node scripts and config files: Node globals, console allowed. Browser
-  // globals too, since Playwright scripts reference them inside page.evaluate().
+  // Browser globals too: Playwright scripts reference them inside page.evaluate().
   {
     files: ['scripts/**/*.{js,mjs,cjs}', '*.config.{js,ts,cjs,mjs}', 'eslint.config.js'],
     languageOptions: {
@@ -229,7 +220,6 @@ export default tseslint.config(
     },
   },
 
-  // Tests: relax strictness.
   {
     files: ['tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
     rules: {
@@ -240,7 +230,6 @@ export default tseslint.config(
     },
   },
 
-  // Type declarations / shared type modules.
   {
     files: ['**/*.d.ts', '**/types/**/*.ts'],
     rules: {

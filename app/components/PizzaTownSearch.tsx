@@ -1,8 +1,3 @@
-// "Check your town": a city or ZIP search over the pre-scored indexes, with a
-// result card and a shareable link (?town=new-haven-ct or ?town=06511).
-// A combobox in the ARIA sense: the input owns a listbox of suggestions and
-// arrow keys move through them.
-
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import Button from '~/components/Button';
@@ -32,7 +27,6 @@ interface Props {
   onTown: (town: Town | null) => void;
 }
 
-/** Look up a shared link's town once, on arrival. */
 function useLinkedTown(linked: string | null, onFound: (town: Town) => void, onHint: (hint: string) => void) {
   const found = useEffectEvent(onFound);
   const hint = useEffectEvent(onHint);

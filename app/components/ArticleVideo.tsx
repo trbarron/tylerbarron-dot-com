@@ -5,7 +5,6 @@ interface ArticleVideoProps {
   centered?: boolean;
 }
 
-/** A 16:9 embedded video in a project write-up. */
 export default function ArticleVideo({ src, caption, centered = false }: ArticleVideoProps) {
   return (
     <div className={centered ? 'my-5 text-center' : 'my-5'}>

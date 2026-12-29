@@ -1,7 +1,3 @@
-/**
- * The shared fixed-window rate limiter.
- */
-
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const counts = new Map<string, number>();

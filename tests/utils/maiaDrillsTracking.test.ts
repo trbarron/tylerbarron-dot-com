@@ -1,7 +1,3 @@
-/**
- * Maia Drills GA events: what reaches gtag, and that usernames don't.
- */
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   trackAnalysisError,

@@ -1,5 +1,3 @@
-/** Pokémon Cup storage against a real Redis: names, replacement codes, limits, and what the queue script reads back. */
-
 import { randomBytes } from 'node:crypto';
 import Redis from 'ioredis';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';

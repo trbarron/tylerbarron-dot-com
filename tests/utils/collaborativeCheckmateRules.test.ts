@@ -1,7 +1,3 @@
-/**
- * Collaborative Checkmate's rules, without Redis or the engine.
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   act,
@@ -22,7 +18,7 @@ import { GamePhase, SEAT_TIMEOUT_MS, SELECTION_MS } from '~/utils/collaborativeC
 
 const T = 1_000_000;
 
-/** Four players seated in order (t1p1, t1p2, t2p1, t2p2), all ready, game started. */
+/** Four players seated in order: t1p1=ann, t1p2=bo, t2p1=cy, t2p2=di. */
 function startedGame(): Game {
   let g = newGame('g1', false, T);
   for (const p of ['ann', 'bo', 'cy', 'di']) g = join(g, p, T);
@@ -92,7 +88,6 @@ describe('choosing moves', () => {
     expect(act(g, 'ann', { type: 'submit_move', move: 'e2e4' }, T + SELECTION_MS).error).toMatch(/Time/);
     const after = submit(g, 'ann', 'e2e4');
     expect(after.seats.t1p1.selection).toBe('e2e4');
-    // Changing your mind doesn't log again.
     expect(submit(after, 'ann', 'd2d4').log.length).toBe(after.log.length);
   });
 
@@ -211,7 +206,6 @@ describe('what players see', () => {
 });
 
 describe('edge cases', () => {
-  /** Play `moves` (UCI) as single picks, alternating teams. */
   function play(g: Game, moves: string[]): Game {
     for (const uci of moves) g = applyMove(beginCompute(g, T), { uci, how: 'single', by: ['x'] }, T);
     return g;

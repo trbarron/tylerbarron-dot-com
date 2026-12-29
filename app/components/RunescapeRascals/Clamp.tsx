@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 
 const CLAMP: Record<number, string> = { 1: 'line-clamp-1', 2: 'line-clamp-2', 3: 'line-clamp-3' };
 
-/** The look of every "More" / "Show all" link on the page. */
 export const TOGGLE =
   'font-neo mt-0.5 cursor-pointer border-0 bg-transparent p-0 text-[10px] font-bold tracking-wider text-black uppercase underline underline-offset-2 hover:bg-transparent hover:text-neutral-700';
 
@@ -15,10 +14,6 @@ interface ClampProps {
   children: ReactNode;
 }
 
-/**
- * Whether `ref`'s text runs past `lines` (plus a grace line), measured on
- * every change to `content` and on resize.
- */
 function useCutsLines(ref: RefObject<HTMLElement | null>, lines: number, content: ReactNode): boolean {
   // Clamped until measured, so the server render and first paint match the common case.
   const [cut, setCut] = useState(true);
@@ -40,7 +35,6 @@ function useCutsLines(ref: RefObject<HTMLElement | null>, lines: number, content
   return cut;
 }
 
-/** Text cut to a few lines, with a "more" toggle that only appears when enough was cut to be worth it. */
 export default function Clamp({ lines = 2, className = '', children }: ClampProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);

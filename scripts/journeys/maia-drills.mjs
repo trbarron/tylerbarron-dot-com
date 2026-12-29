@@ -1,7 +1,3 @@
-// Marginal Maia Mentor journeys. Feature notes: .claude/skills/verify-page/features/maia-drills.md
-//
-//   npm run verify -- --journey maia-drills
-
 import { createHash } from 'node:crypto';
 
 // What a returning visitor's browser holds after building a deck (saveForm).
@@ -77,7 +73,7 @@ const SEED_DECK = {
   ],
 };
 
-/** Seed one favorited 3-card deck into scratch Redis. Used by scripts/bombadil.mjs. */
+/** Used by scripts/bombadil.mjs to seed scratch Redis. */
 export const seed = async (redis) => {
   const tokenHash = createHash('sha256').update(SEED_EDIT_TOKEN).digest('hex');
   const summary = {

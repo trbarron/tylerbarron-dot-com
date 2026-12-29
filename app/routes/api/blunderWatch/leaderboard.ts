@@ -1,5 +1,3 @@
-// GET /api/blunderWatch/leaderboard?date=YYYY-MM-DD&limit=50&username=player123
-
 import type { LoaderFunctionArgs } from 'react-router';
 import { leaderboard as leaderboardEndpoint, type LeaderboardEntry } from '~/contracts/blunderWatch';
 import { parseQuery, reply } from '~/utils/contract.server';

@@ -4,7 +4,6 @@ import { PgnError, parsePgn, type ParsedPgn } from './pgnTree';
 
 type WorkerReply = { ok: true; parsed: ParsedPgn } | { ok: false; message: string };
 
-/** parsePgn in a Web Worker; on the main thread if a worker can't start. */
 export function parseOffThread(text: string): Promise<ParsedPgn> {
   const here = () => new Promise<ParsedPgn>((resolve) => resolve(parsePgn(text)));
   let worker: Worker;

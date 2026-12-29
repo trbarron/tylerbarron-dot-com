@@ -3,7 +3,6 @@ import type { LogEntry } from '~/utils/runescapeRascals/types';
 import { clock } from './format';
 import Clamp, { TOGGLE } from './Clamp';
 
-/** Rows shown before "Show more", and the most it will ever show. */
 const FIRST_ROWS = 10;
 const MAX_ROWS = 120;
 
@@ -28,7 +27,6 @@ interface DecisionLogProps {
   mounted: boolean;
 }
 
-/** Every decision, how each order ended, and council moments, newest first. */
 export default function DecisionLog({ log, names, mounted }: DecisionLogProps) {
   const [filter, setFilter] = useState('all');
   const [more, setMore] = useState(false);

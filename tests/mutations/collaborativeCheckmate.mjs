@@ -1,10 +1,3 @@
-// Mutations of Collaborative Checkmate's rules that its model check must catch.
-// Run: npm run test:mutations (scripts/mutation-check.mjs).
-//
-// Each one is a single plausible bug, named by the promise it breaks. When the
-// rules change, re-run this; a mutation whose text no longer matches has to be
-// rewritten against the new code, not dropped.
-
 export default {
   check: 'tests/utils/collaborativeCheckmateModel.test.ts',
   covers: {
@@ -13,7 +6,6 @@ export default {
     // Read paths, covered by collaborativeCheckmateRules.test.ts instead.
     notCovered: ['publicView', 'isOpen'],
   },
-  // rules.ts as of the last review of the model and these mutations.
   reviewed: {
     'app/utils/collaborativeCheckmate/rules.ts': '10e5e33e449c',
   },

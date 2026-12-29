@@ -3,7 +3,6 @@ import { getRedisClient } from '~/utils/redis.server';
 import { DeviceId, PracticeBatch } from '~/contracts/openingBlitz';
 import { PAGE, type PracticeEvent, type PracticeRow } from '../lib/practiceLog';
 
-/** The rows to store for a batch of events, by event id; null if the batch doesn't fit the contract. */
 export function entries(device: unknown, raw: unknown) {
   const dev = DeviceId.safeParse(device);
   if (!dev.success || !PracticeBatch.safeParse(raw).success) return null;

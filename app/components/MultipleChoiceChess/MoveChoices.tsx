@@ -3,7 +3,7 @@ import SanText from './SanText';
 
 interface MoveChoicesProps {
   moves: CandidateMove[];
-  pickedUci: string | null; // null = not yet picked
+  pickedUci: string | null;
   onPick: (move: CandidateMove) => void;
   onHover?: (uci: string | null) => void;
   disabled: boolean;

@@ -1,6 +1,3 @@
-// Scrollable replay of each blunder shown on the results screen.
-// Displays a static board thumbnail, eval swing, and the player's outcome.
-
 import { formatEval, formatPawns } from '~/utils/chess/evaluation';
 import { Suspense, lazy } from 'react';
 import { Chess } from 'chess.js';
@@ -70,7 +67,6 @@ export function BlunderReplay({ moves, initialFen, blunderResults }: BlunderRepl
 
           return (
             <div key={i} className="grid grid-cols-3 items-start gap-4 p-4">
-              {/* Mini board */}
               <div className="col-span-1">
                 <Suspense fallback={<div className="aspect-square w-full bg-gray-100" />}>
                   <Chessboard
@@ -87,7 +83,6 @@ export function BlunderReplay({ moves, initialFen, blunderResults }: BlunderRepl
                 </Suspense>
               </div>
 
-              {/* Info */}
               <div className="col-span-2">
                 <p className="font-neo mb-1 text-sm font-bold text-black">
                   Move {fullMoveNumber} — {sideLabel} blundered

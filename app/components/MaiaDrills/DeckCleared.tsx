@@ -3,13 +3,11 @@ import Button from '~/components/Button';
 
 interface DeckClearedProps {
   cardCount: number;
-  /** Clears this browser's progress on every card. */
   onReset: () => void;
   onReview: () => void;
   onExit: () => void;
 }
 
-/** Every card has been answered right at least once. Resetting asks first: it can't be undone, and it clears every device. */
 export default function DeckCleared({ cardCount, onReset, onReview, onExit }: DeckClearedProps) {
   const [confirming, setConfirming] = useState(false);
 

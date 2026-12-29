@@ -1,6 +1,4 @@
-// Mutations of what a Multiple Choice Chess page does with the server's answers
-// that its model test must catch. The first three are bugs it once had.
-// Run: npm run test:mutations -- tests/mutations/multipleChoiceChessSession.mjs
+// The first three mutations are bugs this session code once had.
 
 export default {
   check: 'tests/utils/multipleChoiceChessSessionModel.test.ts',
@@ -10,7 +8,7 @@ export default {
     notCovered: ['the pause before choices appear', 'the engine’s retries and random fallback'],
   },
   reviewed: {
-    'app/utils/multipleChoiceChess/session.ts': 'd975e561d849',
+    'app/utils/multipleChoiceChess/session.ts': '2fe56581a57f',
   },
   mutations: [
     {

@@ -15,7 +15,7 @@ export default {
     notCovered: ['practice', 'opening selection', 'clock display'],
   },
   reviewed: {
-    'app/features/openingBlitz/lib/run.ts': 'dc9649464182',
+    'app/features/openingBlitz/lib/run.ts': 'b7a4b0e416b2',
   },
   mutations: [
     {

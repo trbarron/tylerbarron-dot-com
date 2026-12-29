@@ -1,5 +1,3 @@
-// The puzzle service: one random position per call, read against its contract.
-
 import { PUZZLE_SOURCE_URL, UpstreamPosition, UpstreamResponse, type Puzzle } from '~/contracts/chesserGuesser';
 
 /** A random position and its eval. Throws if the service fails or answers outside its contract. */

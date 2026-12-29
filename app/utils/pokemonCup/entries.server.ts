@@ -63,7 +63,7 @@ export interface NewEntry {
 export type SaveResult =
   { ok: true; entry: Entry; code: string } | { ok: false; reason: 'taken' | 'wrong-code' | 'full' };
 
-/** Stores an entry. A Redis error propagates: an entry that wasn't stored must not be reported as entered. */
+/** Propagates Redis errors so an unstored entry is never reported as entered. */
 export async function saveEntry({ botName, author, source, squad, code }: NewEntry): Promise<SaveResult> {
   const packed = gzipSync(source, { level: 9 }).toString('base64');
   const kept = code || randomBytes(16).toString('hex');

@@ -1,4 +1,3 @@
-// Semantic version from package.json, with the build's short commit hash appended.
 const appVersion = `v${__APP_VERSION__}${__GIT_COMMIT__ ? ` · ${__GIT_COMMIT__}` : ''}`;
 
 // Icons inline (fill: currentColor) rather than as CDN images: no extra requests, they work in

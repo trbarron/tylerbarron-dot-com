@@ -24,7 +24,6 @@ import path from 'node:path';
 const MAX_AGE_DAYS = 30;
 const PREFIX = 'assets/';
 
-/** Keys under assets/ that are safe to delete: old, and not part of the current build. */
 export function prunable(objects, currentKeys, now = Date.now(), maxAgeDays = MAX_AGE_DAYS) {
   const cutoff = now - maxAgeDays * 24 * 60 * 60 * 1000;
   return objects
@@ -37,7 +36,6 @@ function main() {
   const dryRun = process.argv.includes('--dry-run');
   const buildDir = path.resolve(import.meta.dirname, '..', 'build', 'client', 'assets');
   if (!bucket) throw new Error('AWS_BUCKET_NAME is required');
-  // Without the build there is no way to tell live files from stale ones.
   if (!fs.existsSync(buildDir)) throw new Error(`No build at ${buildDir}; refusing to prune`);
 
   const current = new Set(

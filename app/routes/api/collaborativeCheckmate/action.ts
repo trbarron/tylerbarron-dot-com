@@ -3,7 +3,6 @@ import { action as actionEndpoint } from '~/contracts/collaborativeCheckmate';
 import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
 import { playerAction } from '~/utils/collaborativeCheckmate/game.server';
 
-/** Take a seat, ready up, submit or lock in a move. Replies with the new state, plus `error` if refused. */
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();
   const body = parse(actionEndpoint.body, await request.json().catch(() => null));

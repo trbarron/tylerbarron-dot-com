@@ -1,5 +1,3 @@
-// The primary input during playback — large fixed button on mobile, Space key on desktop.
-
 import { useFlash } from '~/hooks/useFlash';
 
 type FeedbackState = 'idle' | 'correct' | 'false_positive';
@@ -9,13 +7,10 @@ interface BlunderButtonProps {
   disabled: boolean;
   lastFlagResult: 'correct' | 'false_positive' | null;
   isPreGame?: boolean;
-  /** Duration in ms for the current move — drives the countdown bar */
   moveTimeMs?: number;
-  /** Changes each move so the countdown bar resets */
   moveKey?: number;
-  /** Whether it's currently White's move (even ply) — only show timer + active state on White moves */
+  /** Even ply = White's move; timer and active state only apply then. */
   isWhiteMove?: boolean;
-  /** Whether playback is in fast-forward mode (cutscene) */
   isFastForward?: boolean;
 }
 

@@ -4,25 +4,18 @@ import { useFlash } from '~/hooks/useFlash';
 import { parseSanInput } from '../lib/sanInput';
 
 interface MoveInputProps {
-  /** The position the typed move is played in. */
   fen: string;
-  /** Whether a move can be played now; Enter does nothing otherwise and the text stays. */
   accepting: boolean;
   onMove: (uci: string, san: string) => void;
 }
 
-/**
- * Type Notation mode's move box: SAN in, Enter to play, Escape to clear. It
- * keeps the focus for the whole run. A typo ("Nff3") isn't a move, so it costs
- * nothing: the box shakes and the text is selected to type over.
- */
+/** Keeps focus for the whole run; illegal SAN shakes and selects the text without costing a strike. */
 export default function MoveInput({ fen, accepting, onMove }: MoveInputProps) {
   const [text, setText] = useState('');
   const [illegal, setIllegal] = useState<{ count: number; text: string } | null>(null);
   const shaking = useFlash(illegal?.count ?? null, 300);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const id = useId();
-  // Focused when it appears, so the first move can be typed straight away.
   const attach = useCallback((el: HTMLInputElement | null) => {
     inputRef.current = el;
     el?.focus({ preventScroll: true });

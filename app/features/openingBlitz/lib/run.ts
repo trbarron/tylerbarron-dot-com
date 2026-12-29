@@ -1,7 +1,4 @@
-// A run of the drill as plain state transitions: a move comes in (the
-// player's, the opponent's, a timeout, an engine verdict) and the next state
-// comes out. useOpeningBlitz drives it with timers and the engines; this file
-// has no React and no clock of its own, so tests can step through it.
+// Pure drill state machine: no React or clock, so tests can step through it.
 
 import { Chess } from 'chess.js';
 import { formatLine, positionKey } from './pgnTree';
@@ -24,9 +21,7 @@ import {
 } from './types';
 
 export type DrillStatus =
-  /** The opponent is choosing (or animating) a move. */
   | 'opponent'
-  /** The player's turn, on the clock. */
   | 'player'
   /** After a miss: the book move is shown; playing it goes on. */
   | 'revealed'
@@ -34,7 +29,6 @@ export type DrillStatus =
   | 'deviation'
   /** Stockfish is checking the player's reply to a deviation. Off the clock. */
   | 'grading'
-  /** A line ended; the next starts shortly. */
   | 'between'
   | 'over';
 
@@ -64,7 +58,6 @@ export interface LineState {
   opponentMoves: number;
   /** From which opponent move this line tries a deviation; null: it doesn't. */
   deviateAt: number | null;
-  /** The opponent's off-book move, and the position it left the player in. */
   deviation?: { uci: string; san: string; fen: string };
   /** The player's reply to the deviation, while Stockfish checks it, and when it was played. */
   reply?: PlayerMove & { at: number; ms: number | null };
@@ -74,14 +67,12 @@ export interface RunOptions {
   /** Off for Practice misses: no clock and no strikes. */
   timed: boolean;
   clockMs: number;
-  /** A line stops after this many player moves. */
   maxPlayerMoves: number;
 }
 
 export interface RunState {
   status: DrillStatus;
   line: LineState;
-  /** When the current answer's clock started and runs out; null while it's stopped. */
   clockStart: number | null;
   deadline: number | null;
   strikes: number;
@@ -94,14 +85,12 @@ export interface RunState {
   moveTimes: number[];
   misses: MissRecord[];
   feedback: Feedback | null;
-  /** Book moves to show as arrows after a miss. */
   hint: string[];
   /** Bumped to put the board's pieces back after a wrong move. */
   resetKey: number;
   seenThisRun: Set<PositionKey>;
   stats: PositionStats;
   struckOut: boolean;
-  /** Every answer this run, for the log (see AnswerLog). */
   answers: AnswerLog[];
 }
 
@@ -145,7 +134,6 @@ export function newRun(stats: PositionStats): RunState {
   };
 }
 
-/** A UCI move's SAN in `fen`, or the UCI if it isn't legal there. */
 export function sanOf(fen: string, uci: string): string {
   try {
     return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
@@ -174,7 +162,6 @@ function bookList(node: RepertoireNode): string {
   return node.edges.map((e) => e.san).join(' or ');
 }
 
-/** The player's turn at `node`, or the line's end if there's nothing to answer. */
 function playerTurn(state: RunState, node: RepertoireNode, opts: RunOptions, now: number, delay: number): RunState {
   if (!node.edges.length) return endLine(state);
   return { ...state, status: 'player', ...clockFrom(now, opts, delay) };
@@ -216,11 +203,9 @@ export function startLine(state: RunState, rep: Repertoire, start: LineStart, op
   if (node.turn !== rep.side) {
     return node.edges.length ? { ...next, status: 'opponent' } : endLine(next);
   }
-  // A moment to take in the new position before the clock starts.
   return playerTurn(next, node, opts, now, START_GRACE_MS);
 }
 
-/** The opponent played a book move. */
 export function opponentMoved(
   state: RunState,
   rep: Repertoire,
@@ -244,7 +229,6 @@ export function opponentMoved(
   return playerTurn(next, node, opts, now, OPPONENT_ANIMATION_MS);
 }
 
-/** The opponent played a move outside the book. */
 export function opponentDeviated(state: RunState, uci: string, opts: RunOptions, now: number): RunState {
   if (state.status !== 'opponent') return state;
   const san = sanOf(state.line.fen, uci);
@@ -261,7 +245,6 @@ export function opponentDeviated(state: RunState, uci: string, opts: RunOptions,
   return { ...state, line, status: 'deviation', ...clockFrom(now, opts, OPPONENT_ANIMATION_MS) };
 }
 
-/** Whether this opponent move should try leaving the book. */
 export function wantsDeviation(line: LineState): boolean {
   return line.deviateAt !== null && !line.deviation && line.moves.length > 0 && line.opponentMoves >= line.deviateAt;
 }
@@ -278,7 +261,6 @@ type Answer = Pick<AnswerLog, 'kind' | 'outcome' | 'played' | 'book' | 'points'>
   ms?: number | null;
 };
 
-/** The run's answer log with one more answer, given at `at` in the current line (before it changes). */
 function logAnswer(state: RunState, at: number, a: Answer): AnswerLog[] {
   const moves = (a.kind === 'offBook' && state.line.reply ? state.line.moves.slice(0, -1) : state.line.moves).map(
     (m) => m.san,
@@ -288,7 +270,6 @@ function logAnswer(state: RunState, at: number, a: Answer): AnswerLog[] {
   return [...state.answers, { at, key, moves, kind, outcome, played, book, ms, points, streak: state.streak }];
 }
 
-/** A right answer worth `base` points before the streak multiplier. */
 function rightAnswer(state: RunState, base: number) {
   const points = base * multiplier(state.streak);
   const streak = state.streak + 1;
@@ -302,10 +283,7 @@ function rightAnswer(state: RunState, base: number) {
   };
 }
 
-/**
- * A strike: a wrong move, a timeout, or a wrong call. The last one marks the run
- * struck out; it ends once the answer has been shown (see `playerMoved`, `afterLine`).
- */
+/** The final strike marks `struckOut`; the run ends after the answer is shown (see `playerMoved`, `afterLine`). */
 function strike(state: RunState, miss: MissRecord, feedback: Feedback, hint: string[]): RunState {
   const strikes = state.strikes + 1;
   const stats = miss.inBook ? recordStat(state.stats, miss.key, null) : state.stats;
@@ -326,7 +304,6 @@ function strike(state: RunState, miss: MissRecord, feedback: Feedback, hint: str
   return strikes >= STRIKES ? { ...next, struckOut: true } : next;
 }
 
-/** A miss at a book position: a strike when timed, then the answer is shown. */
 function missInBook(state: RunState, rep: Repertoire, played: string, label: string, at: number): RunState {
   const key = state.line.key!;
   const node = rep.nodes[key];

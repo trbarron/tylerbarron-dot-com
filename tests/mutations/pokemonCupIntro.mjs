@@ -1,6 +1,3 @@
-// Mutations for the Gen 1 first-visit encounter picker that
-// tests/unit/pokemonCupIntro.test.ts must catch.
-
 export default {
   check: 'tests/unit/pokemonCupIntro.test.ts',
   covers: {

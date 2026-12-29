@@ -1,13 +1,7 @@
-// How every chess tool shows an engine evaluation.
-
 /** Past this (±10 pawns, which covers mates however a tool stores them) the eval names the winner instead. */
 const DECISIVE_CP = 1000;
 
-/**
- * An eval for display, in the usual convention: pawns from White's side, signed
- * (`+1.2`, `-0.4`, `0.0`, never `-0.0`), or "White/Black is winning" past ±10.
- * One decimal unless a tool needs more (Chesser Guesser scores to the hundredth).
- */
+/** Signed pawns from White's side (never `-0.0`), or "White/Black is winning" past ±DECISIVE_CP. */
 export function formatEval(whiteCp: number, { decimals = 1 }: { decimals?: number } = {}): string {
   if (Math.abs(whiteCp) >= DECISIVE_CP) return whiteCp > 0 ? 'White is winning' : 'Black is winning';
   return formatPawns(whiteCp, { decimals });

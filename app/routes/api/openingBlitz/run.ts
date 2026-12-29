@@ -1,7 +1,4 @@
-// POST /api/openingBlitz/run  { score, correct, attempts, token? } → { unclaimed? }
-// Adds a finished run to the all-players total, and with a player's token to
-// their own. The token rides in the body: CloudFront drops Authorization headers
-// it doesn't key the cache on.
+// Auth token rides in the body because CloudFront strips unkeyed Authorization headers.
 
 import type { ActionFunctionArgs } from 'react-router';
 import { run as runEndpoint } from '~/contracts/openingBlitz';

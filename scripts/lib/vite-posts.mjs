@@ -46,7 +46,6 @@ export function slugifyHeading(text) {
     .replace(/^-+|-+$/g, '');
 }
 
-/** Add stable `id` slugs and quiet `#` anchor links to h2–h4 headings. */
 function rehypeHeadingAnchors() {
   return (tree) => {
     const seen = new Map();
@@ -123,7 +122,6 @@ export function containsMath(source) {
   return /\$\$[\s\S]+?\$\$|\$[^\s$](?:[^$\n]*?[^\s$])?\$/.test(body);
 }
 
-/** Rough prose reading time in minutes (220 wpm, minimum 1). */
 export function estimateReadingMinutes(source) {
   const body = source
     .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')
@@ -135,7 +133,6 @@ export function estimateReadingMinutes(source) {
   return Math.max(1, Math.round(words / 220));
 }
 
-/** The MDX compiler, with the plugins every post is written against. */
 export function mdxPosts() {
   return {
     enforce: 'pre',
@@ -158,14 +155,12 @@ export function mdxPosts() {
   };
 }
 
-/** The YAML between the leading `---` lines of a post. */
 export function readFrontmatter(source) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source);
   // YAML 1.1, like the parser the posts were written against: a bare `no` is false.
   return match ? (parseYaml(match[1], { version: '1.1' }) ?? {}) : {};
 }
 
-/** slug → frontmatter for every post, plus `ogImage` when its share card exists. */
 export function buildPostsIndex(dir = postsDir, publicDir = path.join(root, 'public')) {
   const index = {};
   for (const file of fs.readdirSync(dir).sort()) {

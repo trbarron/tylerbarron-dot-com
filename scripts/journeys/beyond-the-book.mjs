@@ -1,7 +1,3 @@
-// Beyond the Book journeys. Feature notes: .claude/skills/verify-page/features/beyond-the-book.md
-//
-//   npm run verify -- --journey beyond-the-book
-//
 // Maia (a 44 MB model) and Stockfish are replaced by scripted engines: the dev
 // server's build reads window.__beyondTheBookFixture (app/utils/beyondTheBook/engines.ts).
 
@@ -80,7 +76,6 @@ export default {
         await expect(page.getByText('Start -0.2 · End +0.3 (White’s view)')).toBeVisible();
         await page.getByRole('button', { name: 'Largest loss' }).click();
         await expect(page.getByText(/Played here: You · Bg4 · Best a5 · lost \d+ points/)).toBeVisible();
-        // The board after …Bg4 with its two arrows: the move played and Stockfish's choice.
         await expect(pieces).toHaveCount(32);
         const arrows = page.locator('svg.cg-shapes g[cgHash]');
         await expect(arrows).toHaveCount(2);

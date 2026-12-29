@@ -23,13 +23,11 @@ export default function GameControls({
 }: GameControlsProps) {
   return (
     <>
-      {/* Game Phase Indicator */}
       <div className="mb-2 border-2 border-black bg-white p-4">
         <Timer timeRemaining={timeRemaining} key={timeRemainingKey} />
         <div className="relative flex h-12 items-center">
           <div className="absolute h-2 w-full rounded-full bg-gray-200"></div>
 
-          {/* Phase Markers */}
           <div
             className={`relative z-10 h-6 w-6 rounded-full border-2 border-black ${
               gamePhase === GamePhase.TEAM1_SELECTION ? 'bg-accent' : 'bg-gray-300'
@@ -73,7 +71,6 @@ export default function GameControls({
         </div>
       </div>
 
-      {/* Lock In Move Button */}
       <div className="mb-12 grid grid-cols-1 gap-2">
         <Button variant="primary" onClick={onLockInMove} disabled={!connected || !selectedMove || lockedIn}>
           Lock In Move

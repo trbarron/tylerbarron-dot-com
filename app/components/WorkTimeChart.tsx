@@ -1,4 +1,3 @@
-// app/components/WorkTimeChart.tsx
 import type { WorkTimeHistogramEntry } from '~/types/catTracker';
 
 interface WorkTimeChartProps {
@@ -18,7 +17,6 @@ const DISPLAY_START_HOUR = 5;
 const displayOrder = (hour: number) => (hour - DISPLAY_START_HOUR + 24) % 24;
 
 const WorkTimeChart = ({ data }: WorkTimeChartProps) => {
-  // Safety check
   if (!data || data.length === 0) {
     return <div className="text-center text-gray-500">No data available</div>;
   }

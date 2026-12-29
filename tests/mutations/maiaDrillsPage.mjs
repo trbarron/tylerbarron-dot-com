@@ -1,6 +1,4 @@
-// Mutations of Marginal Maia Mentor's page that its Bombadil specification must catch.
-// Run: npm run test:mutations -- tests/mutations/maiaDrillsPage.mjs
-// Slow: each one starts a dev server and explores for up to 3 minutes.
+// Slow: each mutation starts a dev server and explores for up to 3 minutes.
 
 export default {
   // Caught means a property was violated (exit 2), not that the run errored.

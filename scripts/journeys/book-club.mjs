@@ -1,7 +1,3 @@
-// Book Club journeys. Feature notes: .claude/skills/verify-page/features/book-club.md
-//
-//   npm run verify -- --journey book-club
-
 const TITLE = 'Verify book club';
 const BOOKS = ['Go Dog Go', 'Fox in Socks', 'A Gentleman in Moscow'];
 const VOTER = 'Ann';
@@ -12,10 +8,8 @@ export default {
   route: '/book-club',
   redis: true,
   journeys: {
-    /** Host creates a vote; a voter in another browser joins and locks in; the host closes it and both see results. */
     vote: async ({ page, newPage, step, open, expect, origin }) => {
       let id;
-      // The voter has their own browser and storage, as on their own device.
       const voter = await newPage('voter');
       await step('Create a vote: the host page opens and keeps the host link', async () => {
         await open();
@@ -26,7 +20,6 @@ export default {
         id = new URL(page.url()).pathname.split('/')[2];
         await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
         await expect(page.getByText('No voters yet.')).toBeVisible();
-        // The link in the address bar is gone; the token now lives in this browser.
         expect(new URL(page.url()).hash).toBe('');
         expect(await page.evaluate((key) => localStorage.getItem(key), `bookClub:host:${id}`)).toMatch(/\w{16,}/);
       });

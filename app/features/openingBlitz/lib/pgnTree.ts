@@ -10,7 +10,6 @@ import { Chess } from 'chess.js';
 import type { PositionKey, Repertoire, RepertoireEdge, RepertoireNode, RepertoireSource, Side } from './types';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-/** The largest PGN an import accepts. */
 export const MAX_PGN_BYTES = 5 * 1024 * 1024;
 const COMMENT_CAP = 280;
 

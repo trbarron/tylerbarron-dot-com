@@ -4,10 +4,7 @@
 /** Lichess's fit of eval to game result (lila PR #11148). */
 const MULTIPLIER = -0.00368208;
 
-/**
- * The mover's chance of winning, 0–100, for an eval in cp from their side.
- * Clamped to ±1000 cp first, like Lichess; card evals already are.
- */
+/** Mover's win chance (0–100) from mover-side cp, clamped to ±1000 cp like Lichess. */
 export function winPercent(cp: number): number {
   const clamped = Math.max(-1000, Math.min(1000, cp));
   return 50 + 50 * (2 / (1 + Math.exp(MULTIPLIER * clamped)) - 1);

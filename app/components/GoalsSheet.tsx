@@ -87,7 +87,6 @@ export const GOAL_YEARS: readonly GoalYear[] = [
   { year: '2027', href: '/blog/2027Goals', title: '2027 Goals', kind: 'goals' },
 ];
 
-/** The goal pages a page may link to: a public page never links to an unlisted one. */
 export function visibleGoalYears(currentHref: string, years: readonly GoalYear[] = GOAL_YEARS): readonly GoalYear[] {
   const current = years.find((entry) => entry.href === currentHref);
   return current?.unlisted ? years : years.filter((entry) => !entry.unlisted);

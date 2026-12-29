@@ -1,4 +1,3 @@
-// app/components/DetailedStats.tsx
 import React, { Suspense } from 'react';
 
 import type { CatDetailedData } from '~/types/catTracker';
@@ -17,9 +16,7 @@ interface CatSplitBarProps {
   other: number;
 }
 
-// Horizontal split bar in the same black/white language as the main page's
-// today bar: Checo black, Tuni white. `other` (pre-model data that can't be
-// attributed to either cat) gets its own gray segment — never folded into a cat.
+// `other` is pre-model data that can't be attributed to either cat — kept separate rather than folded in.
 function CatSplitBar({ label, tuni, checo, other }: CatSplitBarProps) {
   const total = tuni + checo + other;
   if (total <= 0) return null;

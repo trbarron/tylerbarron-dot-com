@@ -36,12 +36,10 @@ export default function NotFound() {
       <Navbar />
       <main className="flex flex-grow items-center justify-center px-4 py-16">
         <div className="w-full max-w-lg border-4 border-black bg-white">
-          {/* Big number */}
           <div className="border-b-4 border-black px-8 pt-8 pb-6">
             <p className="font-neo text-[10rem] leading-none font-black tracking-tighter text-black select-none">404</p>
           </div>
 
-          {/* Message */}
           <div className="border-b-4 border-black px-8 py-6">
             <p className="font-neo mb-3 text-xl font-black tracking-tight text-black uppercase">Page Not Found</p>
             <p className="font-neo text-base leading-relaxed font-medium text-black">
@@ -49,7 +47,6 @@ export default function NotFound() {
             </p>
           </div>
 
-          {/* Action */}
           <div className="px-8 py-6">
             <Link to="/" className={buttonClass({ variant: 'primary' })}>
               Back to Home

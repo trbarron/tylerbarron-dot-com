@@ -1,13 +1,10 @@
-// Maia and Stockfish for a run, loaded only when a run turns on Maia weighting
-// or deviations. Client-only: import this dynamically from a hook, never at
-// module scope of a file the server renders.
+// Client-only: import dynamically from a hook, never at module scope of an SSR file.
 
 import { Chess } from 'chess.js';
 import { MaiaEngine, type DownloadProgress } from '~/utils/chess/maia/maiaEngine';
 import { StockfishPool } from '~/utils/chess/stockfishPool';
 import type { MovePrediction } from './deviation';
 
-/** Deep enough to tell a sound reply from a blunder, quick enough to keep the run moving. */
 const GRADE_DEPTH = 10;
 
 function legalMoves(fen: string): string[] {
@@ -32,12 +29,11 @@ export class BlitzEngines {
     if (stockfish) this.stockfish = new StockfishPool(1);
   }
 
-  /** Resolves once every engine asked for has loaded. */
   async ready(): Promise<void> {
     await Promise.all([this.maia?.ready, this.stockfish?.ready()]);
   }
 
-  /** Maia's moves for the side to move at `elo`, most likely first. Cached per position and rating. */
+  /** Most likely first; cached per position and rating. */
   predict(fen: string, elo: number): Promise<MovePrediction[]> {
     const maia = this.maia;
     if (!maia) return Promise.resolve([]);

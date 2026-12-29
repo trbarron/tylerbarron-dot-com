@@ -36,7 +36,6 @@ type View =
 
 const runNumber = (v: View) => (v.kind === 'setup' ? 0 : v.run);
 
-/** The page: setup, a run, and its summary. */
 export default function OpeningBlitzApp() {
   const sync = usePracticeSync();
   const { store, repertoires, active, config, history, persistent, save, remove, rename, select, setConfig } =
@@ -90,7 +89,6 @@ export default function OpeningBlitzApp() {
   return (
     <>
       <header className="border-4 border-black bg-black px-6 py-5 text-white">
-        {/* Back to setup from a run or a summary. */}
         <button
           type="button"
           className="block border-0 bg-transparent p-0 text-left text-white hover:bg-transparent hover:text-white hover:opacity-80"

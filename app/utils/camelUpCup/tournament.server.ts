@@ -1,14 +1,6 @@
-// Server-side plumbing for Camel Up Cup bot submissions.
-//
-// The site doesn't run tournaments. A submission is kept in Redis and Tyler is
-// emailed; he pulls the waiting bots (`npm run camel:queue`), runs the
-// tournament on his own machine with as many games as he likes, and publishes
-// leaderboard.json to the CDN bucket under images/camel-up/, which CloudFront
-// serves same-origin (so the read here is a plain fetch).
-//
-// It used to hand each bot straight to a Lambda that ran strangers' Python on
-// submit. That needed a single-run lock, a daily cost cap and a status proxy,
-// and played too few games for the standings to mean much.
+// Submissions queue in Redis and trigger an SNS email; tournaments run locally
+// (`npm run camel:queue`) and publish leaderboard.json to the same-origin CDN
+// under images/camel-up/.
 
 import { getRedisClient } from '../redis.server';
 import { getImageUrl } from '../cdn';
@@ -22,8 +14,6 @@ export const PENDING_KEY = 'camelup:pending';
 /** Bots waiting at once. Each is up to 64 KB, so this bounds the queue at ~1.6 MB of Redis. */
 export const MAX_PENDING = 25;
 const SUBMIT_LIMIT = { max: 3, windowSeconds: 3600 };
-
-// ── Leaderboard (CDN JSON) ─────────────────────────────────────────────────
 
 /** getImageUrl returns a relative path in dev; absolutize against the request. */
 function cdnJsonUrl(request: Request, path: string): string {
@@ -44,18 +34,12 @@ export async function fetchLeaderboard(request: Request): Promise<Leaderboard | 
   }
 }
 
-// ── The queue ──────────────────────────────────────────────────────────────
-
-/** Three submissions an hour per address. Fails open if Redis is down. */
+/** Fails open if Redis is down. */
 export async function allowSubmission(request: Request): Promise<boolean> {
   return (await checkRateLimit(request, 'camelUpCup', 'submit', SUBMIT_LIMIT)).allowed;
 }
 
-/**
- * Add a bot to the waiting list. Returns how many are now waiting, or null
- * when the list is full. A Redis error propagates: a bot that wasn't stored
- * must not be reported as entered.
- */
+/** Returns the new queue length, or null when full. Propagates Redis errors so unstored bots aren't reported as entered. */
 export async function enqueueSubmission(submission: PendingSubmission): Promise<number | null> {
   const redis = getRedisClient();
   if ((await redis.hlen(PENDING_KEY)) >= MAX_PENDING) return null;
@@ -63,10 +47,7 @@ export async function enqueueSubmission(submission: PendingSubmission): Promise<
   return redis.hlen(PENDING_KEY);
 }
 
-/**
- * Bots waiting in Redis, oldest first, with source code stripped.
- * Returns [] if Redis is unavailable or unconfigured so the board still renders.
- */
+/** Returns [] if Redis is unavailable so the board still renders. */
 export async function fetchPendingSubmissions(): Promise<PendingBot[]> {
   try {
     const hash = await getRedisClient().hgetall(PENDING_KEY);

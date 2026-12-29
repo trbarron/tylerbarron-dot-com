@@ -9,11 +9,10 @@ import {
 } from '~/contracts/multipleChoiceChess';
 
 const PREFIX = 'multipleChoiceChess';
-const TTL = 24 * 60 * 60; // 24 hours
+const TTL = 24 * 60 * 60;
 /** A player can claim a win if their opponent's last_seen is at least this old. */
 export const ABANDONMENT_THRESHOLD_MS = 90_000;
 
-// The stored game and what clients see of it are defined by the contract.
 export type {
   GameRecord as GameState,
   PublicGame as PublicGameState,

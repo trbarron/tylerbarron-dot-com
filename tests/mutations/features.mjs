@@ -1,6 +1,3 @@
-// Mutations across Pizza Rating, Chesser Guesser, Camel Up Cup, and Runescape
-// Rascals that tests/utils/featureProperties.test.ts must catch.
-
 export default {
   check: 'tests/utils/featureProperties.test.ts',
   covers: {
@@ -19,9 +16,9 @@ export default {
     notCovered: ['loadPlaces', 'loadZips', 'findBySlug'],
   },
   reviewed: {
-    'app/utils/pizza/towns.ts': '7f72eb459ea3',
-    'app/utils/chesserGuesser/puzzleSelection.ts': '5912712766ab',
-    'app/utils/camelUpCup/validation.server.ts': 'd02d98c8b9b8',
+    'app/utils/pizza/towns.ts': '84362814dfe6',
+    'app/utils/chesserGuesser/puzzleSelection.ts': 'feb4dafb0b87',
+    'app/utils/camelUpCup/validation.server.ts': '700d28c85f72',
     'app/utils/runescapeRascals/mapViewport.ts': '53d89ac0b254',
   },
   mutations: [

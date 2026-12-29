@@ -1,7 +1,5 @@
-// Import a Lichess study: every chapter's PGN, from the browser (lichess.org is
-// in the site's connect-src).
+// Runs in the browser; lichess.org is allowed in connect-src.
 
-/** The study id from a study URL (any chapter of it) or a bare 8-character id. */
 export function parseStudyId(input: string): string | null {
   const text = input.trim();
   const url = /lichess\.org\/study\/([A-Za-z0-9]{8})(?:[/?#]|$)/.exec(text);

@@ -31,8 +31,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
 type SortKey = 'elo' | 'submitted' | 'wins' | 'games' | 'winPct' | 'avgCoins' | 'maxMoveMs';
 type SortDir = 'asc' | 'desc';
 
-// Lower is better for max move time; higher is better for everything else.
-// Submitted defaults to newest first.
 const DEFAULT_SORT_DIR: Record<SortKey, SortDir> = {
   elo: 'desc',
   submitted: 'desc',
@@ -43,14 +41,12 @@ const DEFAULT_SORT_DIR: Record<SortKey, SortDir> = {
   maxMoveMs: 'asc',
 };
 
-/** Defensive parse: missing key, null, or garbage all become null (never "Invalid Date"). */
 function parseSubmitted(iso: string | null | undefined): Date | null {
   if (!iso) return null;
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Hide a pending entry once the exact same submission appears on the published board. */
 function filterUnscoredPending(board: Leaderboard | null, pending: PendingBot[]): PendingBot[] {
   if (!board || pending.length === 0) return pending;
   const scored = new Set<string>();

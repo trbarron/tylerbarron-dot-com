@@ -1,6 +1,3 @@
-// Mutations of Opening Blitz's spaced-repetition reviews, scheduler, and stats
-// that tests/utils/openingBlitzProperties.test.ts must catch.
-
 export default {
   check: 'tests/utils/openingBlitzProperties.test.ts',
   covers: {
@@ -22,8 +19,8 @@ export default {
   },
   reviewed: {
     'app/features/openingBlitz/lib/reviews.ts': 'e6ecf027fa7b',
-    'app/features/openingBlitz/lib/scheduler.ts': '84cd7453670d',
-    'app/features/openingBlitz/lib/stats.ts': '89632e4a9482',
+    'app/features/openingBlitz/lib/scheduler.ts': 'd561f7d7272f',
+    'app/features/openingBlitz/lib/stats.ts': '4b46ad49b240',
   },
   mutations: [
     {

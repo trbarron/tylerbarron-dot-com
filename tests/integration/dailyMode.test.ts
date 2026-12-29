@@ -1,8 +1,3 @@
-/**
- * Integration tests for daily mode workflow
- * Tests the complete flow from puzzle loading to leaderboard submission
- */
-
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createLoaderArgs, createActionArgs } from '../setup';
 import type { DailyPuzzleSet, DailyGameState } from '~/utils/chesserGuesser/types';
@@ -10,7 +5,6 @@ import { loader as puzzlesLoader } from '~/routes/api/chesserGuesser/puzzles';
 import { action as submitAction } from '~/routes/api/chesserGuesser/submit';
 import { loader as leaderboardLoader } from '~/routes/api/chesserGuesser/leaderboard';
 
-// Mock Redis
 const mockRedis = {
   get: vi.fn(),
   set: vi.fn(),
@@ -23,8 +17,6 @@ const mockRedis = {
   zscore: vi.fn(),
   zcard: vi.fn(),
   mget: vi.fn(),
-  // Rate limiting methods (fail-open on error)
-  zremrangebyscore: vi.fn(),
 };
 
 vi.mock('~/utils/redis.server', () => ({
@@ -35,7 +27,6 @@ vi.mock('~/utils/rateLimit.server', () => ({
   checkRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfter: 0 }),
 }));
 
-// Mock rate limiter to always allow
 vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({
   rateLimitMiddleware: vi.fn().mockResolvedValue(null),
 }));
@@ -44,7 +35,6 @@ describe('Daily Mode Integration Tests', () => {
   const testDate = '2024-01-15';
   const testUsername = 'integrationtest';
 
-  // Standard daily puzzle cache data
   const mockDailyPuzzles = JSON.stringify({
     date: testDate,
     puzzles: [
@@ -64,7 +54,6 @@ describe('Daily Mode Integration Tests', () => {
     mockRedis.incr.mockReset().mockResolvedValue(1);
     // Default: SET NX succeeds (no duplicate)
     mockRedis.set.mockResolvedValue('OK');
-    // Default: mget returns all nulls
     mockRedis.mget.mockResolvedValue([null, null, null, null]);
   });
 
@@ -75,7 +64,6 @@ describe('Daily Mode Integration Tests', () => {
 
   describe('Complete Daily Workflow', () => {
     it('should complete full daily puzzle workflow', async () => {
-      // Step 1: Load daily puzzles
       mockRedis.get.mockResolvedValue(mockDailyPuzzles);
 
       const puzzlesResponse = await puzzlesLoader(createLoaderArgs(`/api/chesserGuesser/puzzles?date=${testDate}`));

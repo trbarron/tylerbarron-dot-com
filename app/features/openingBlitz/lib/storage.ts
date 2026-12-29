@@ -1,9 +1,5 @@
-// Where Opening Blitz keeps things in the browser (the leaderboard's player
-// and the API calls are in leaderboard.ts). Repertoire graphs, per-position
-// practice stats and the log of every run and answer go in IndexedDB: a big
-// Chessbook export compiles to megabytes, more than localStorage holds. Settings, the active repertoire
-// and best scores are small and go in localStorage. Without IndexedDB (some
-// private modes) everything lives in memory for the session.
+// Graphs, stats, and logs go in IndexedDB because large Chessbook exports
+// exceed localStorage; falls back to memory when IndexedDB is unavailable.
 
 import type { SavedGame } from '~/utils/beyondTheBook/game';
 import { PAGE, type PracticeEvent } from './practiceLog';
@@ -361,7 +357,6 @@ export function memoryStore(): RepertoireStore {
   };
 }
 
-/** IndexedDB if this browser allows it, otherwise memory. */
 export async function openStore(): Promise<RepertoireStore> {
   try {
     if (typeof indexedDB === 'undefined') return memoryStore();
@@ -383,7 +378,6 @@ export interface RunRecord {
 }
 
 export interface History {
-  /** Best score per repertoire. */
   best: Record<string, number>;
   /** The latest runs, newest first. */
   runs: RunRecord[];
@@ -413,7 +407,6 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null;
 }
 
-/** Settings from storage, with anything missing or out of range back at its default. */
 export function parsePrefs(raw: string | null): Prefs {
   let value: unknown = null;
   try {
@@ -471,7 +464,7 @@ export function parseHistory(raw: string | null): History {
   return { best, runs };
 }
 
-/** Record a finished run. Returns whether it beat the repertoire's best. */
+/** Returns whether this score beat the repertoire's best. */
 export function recordRun(repertoireId: string, score: number): boolean {
   const history = parseHistory(JSON.stringify(readJson(HISTORY_KEY)));
   const previous = history.best[repertoireId];
@@ -483,7 +476,6 @@ export function recordRun(repertoireId: string, score: number): boolean {
   return isBest;
 }
 
-/** Drop a deleted repertoire's best score. */
 export function forgetBest(repertoireId: string) {
   const history = parseHistory(JSON.stringify(readJson(HISTORY_KEY)));
   if (!(repertoireId in history.best)) return;

@@ -1,7 +1,3 @@
-/**
- * "Check your town": searching the scored places, ZIPs and share links.
- */
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { findBySlug, findZip, isZip, percentile, placeSlug, searchPlaces } from '~/utils/pizza/towns';
 

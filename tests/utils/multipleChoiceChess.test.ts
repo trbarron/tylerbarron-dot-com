@@ -1,7 +1,3 @@
-/**
- * Multiple Choice Chess: scoring and reading the engine's MultiPV output.
- */
-
 import { describe, it, expect } from 'vitest';
 import { accuracy, pointsForRank } from '~/utils/multipleChoiceChess/scoring';
 import { parseMultiPV, shuffle } from '~/utils/multipleChoiceChess/moveParser';

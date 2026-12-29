@@ -1,9 +1,4 @@
-/**
- * SSR render tests for the Cat Tracker detailed visuals.
- * Covers both API generations: the 2026-06-10 Lambda schema (per-cat fields)
- * and the old schema (no per-cat fields), which the UI must degrade to
- * gracefully if the frontend ships before the Lambda redeploy.
- */
+/** Covers both the 2026-06-10 per-cat Lambda schema and the old schema, in case the frontend ships before the Lambda redeploy. */
 
 import { describe, it, expect } from 'vitest';
 import { renderToString } from 'react-dom/server';
@@ -36,7 +31,6 @@ describe('WorkTimeChart', () => {
     expect(html).toContain('Checo');
     expect(html).toContain('Tuni');
     expect(html).toContain('Unknown');
-    // Hover breakdown for the hour-12 bar
     expect(html).toContain('828m');
     expect(html).toContain('C 146');
     expect(html).toContain('T 682');
@@ -44,7 +38,6 @@ describe('WorkTimeChart', () => {
 
   it('starts the display at 5 AM (true MT hours rotated for display)', () => {
     const html = render(<WorkTimeChart data={newHistogram} />);
-    // 5AM must be the first hour label rendered; hour 0 (12AM) comes later.
     const first = html.indexOf('5AM');
     const midnight = html.indexOf('12AM');
     expect(first).toBeGreaterThan(-1);
@@ -88,7 +81,6 @@ describe('DetailedStats', () => {
 
     const oldHtml = render(<DetailedStats data={base} isLoading={false} />);
     expect(oldHtml).not.toContain('Who Did the Work?');
-    // Stat cards render the totals regardless of API generation
     expect(oldHtml).toContain('135.07');
   });
 });

@@ -1,4 +1,3 @@
-/** Status conditions, as the games abbreviate them. */
 export const STATUS: Record<string, string> = {
   slp: 'SLP',
   par: 'PAR',

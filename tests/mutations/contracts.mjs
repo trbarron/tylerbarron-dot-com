@@ -1,7 +1,3 @@
-// Mutations of the API contract helpers and pure data-boundary rules that
-// tests/utils/contractProperties.test.ts must catch.
-// Run: node scripts/mutation-check.mjs tests/mutations/contracts.mjs
-
 export default {
   check: 'tests/utils/contractProperties.test.ts',
   covers: {
@@ -19,11 +15,11 @@ export default {
     notCovered: ['reply (covered by tests/setup.ts across tests/api/)'],
   },
   reviewed: {
-    'app/utils/contract.server.ts': '7640c0e12078',
-    'app/utils/maiaDrills/decks.server.ts': 'e2a3a6c946e9',
-    'app/utils/blunderWatch/scoring.ts': '5da083a1225b',
-    'app/utils/mediaProfile/share.server.ts': '44738abbc33b',
-    'app/utils/bookClub/types.ts': 'dbf5950fafbe',
+    'app/utils/contract.server.ts': '38c3894b1e63',
+    'app/utils/maiaDrills/decks.server.ts': '61aa55c8795c',
+    'app/utils/blunderWatch/scoring.ts': 'ab76360d03da',
+    'app/utils/mediaProfile/share.server.ts': '7963fd394932',
+    'app/utils/bookClub/types.ts': '6ba309704cbb',
   },
   mutations: [
     {
@@ -93,8 +89,8 @@ export default {
       name: 'score-wrong-fp-penalty',
       promise: 'each false positive deducts 30 points',
       file: 'app/utils/blunderWatch/scoring.ts',
-      from: 'const PENALTY_FP = 30; // false positive deduction',
-      to: 'const PENALTY_FP = 20; // false positive deduction',
+      from: 'const PENALTY_FP = 30;',
+      to: 'const PENALTY_FP = 20;',
     },
     {
       name: 'score-unsorted',

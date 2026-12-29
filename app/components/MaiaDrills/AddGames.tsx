@@ -9,7 +9,6 @@ interface AddGamesProps {
   deck: Deck;
   /** The owner's token, if this browser built the deck. A favorite takes adds without one. */
   editToken: string | null;
-  /** Called after the server took new cards, so the page can reload the deck. */
   onUpdated: () => void;
 }
 

@@ -15,7 +15,6 @@ interface GameBoardProps {
 export default function GameBoard({ mode, fen, orientation, currentTurn, isReviewMode }: GameBoardProps) {
   return (
     <>
-      {/* Mode Indicator and Turn Indicator */}
       <div className="mb-4 flex items-stretch gap-2">
         <div className="flex-grow">
           <ModeIndicator mode={mode} />
@@ -31,7 +30,6 @@ export default function GameBoard({ mode, fen, orientation, currentTurn, isRevie
         </div>
       </div>
 
-      {/* Chessboard */}
       <Suspense
         fallback={
           <div className="font-neo flex aspect-square w-full items-center justify-center bg-gray-100 text-black">

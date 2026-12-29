@@ -1,7 +1,3 @@
-// Collaborative Checkmate journeys. Feature notes: .claude/skills/verify-page/features/collaborative-checkmate.md
-//
-//   npm run verify -- --journey collaborative-checkmate
-
 import { movePiece } from '../lib/chessboard.mjs';
 
 const GAME = 'verify-game';
@@ -24,7 +20,6 @@ export default {
   route: '/collaborative-checkmate',
   redis: true,
   journeys: {
-    /** Four people in four browsers sit down, ready up and play a whole game to checkmate. */
     'full-game': async ({ page, newPage, step, open, expect, redis, origin }) => {
       const pages = { ann: page };
       const log = (who, text) => pages[who].getByText(text, { exact: true });

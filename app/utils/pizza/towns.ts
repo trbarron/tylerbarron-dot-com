@@ -31,7 +31,6 @@ export const MIN_STORES = 3;
 
 export const isZip = (query: string) => /^\d{5}$/.test(query.trim());
 
-/** `New Haven`, `CT` → `new-haven-ct`. */
 export function placeSlug(name: string, state: string): string {
   return `${name}-${state}`
     .toLowerCase()

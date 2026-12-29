@@ -13,17 +13,13 @@ const WIDTHS: Record<DialogSize, string> = {
 
 export interface DialogProps {
   open: boolean;
-  /** Escape, a click on the backdrop, or a close control inside. */
   onClose: () => void;
-  /** Rendered as the header bar and used as the dialog's accessible name. */
   title: ReactNode;
-  /** A line under the title, such as how a game ended. */
   subtitle?: ReactNode;
   size?: DialogSize;
   children: ReactNode;
 }
 
-/** Show the native dialog as a modal while `open`, and close it after. */
 function useModal(ref: RefObject<HTMLDialogElement | null>, open: boolean) {
   useEffect(() => {
     const dialog = ref.current;

@@ -5,7 +5,6 @@ import { CHESS_CATEGORIES, PROJECT_CATEGORIES, PROJECTS, PROJECT_PATHS } from '~
 
 const postsDir = path.resolve(__dirname, '../../posts');
 
-/** `title` and `type` from each post's frontmatter. */
 function projectPosts() {
   return fs
     .readdirSync(postsDir)

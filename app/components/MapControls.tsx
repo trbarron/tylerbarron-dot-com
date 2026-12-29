@@ -26,7 +26,6 @@ const MapControls = ({
   return (
     <div className="mb-6 border-4 border-black bg-white p-6">
       <div className="space-y-6">
-        {/* Visualization Mode Selection */}
         <div className="space-y-3">
           <div className="font-neo border-b-2 border-black pb-2 text-sm font-extrabold tracking-widest text-black uppercase">
             Visualization Mode
@@ -61,7 +60,6 @@ const MapControls = ({
           </div>
         </div>
 
-        {/* Score Filter Slider - only shown when in Pizza Scores mode */}
         {!showReviews && (
           <div className="space-y-3">
             <div className="flex items-end justify-between border-b-2 border-black pb-2">

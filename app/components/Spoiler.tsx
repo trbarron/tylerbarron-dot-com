@@ -1,11 +1,9 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 
 /**
- * Inline spoiler for posts. The text sits under a black bar until a click,
- * tap, Enter or Space shows it, and then it stays shown. A span rather than a
- * button, so the bar wraps with the sentence instead of breaking into a box.
- * In MDX, keep the tags on the same line as the text around them. On lines of
- * their own, MDX wraps the children in a paragraph, which can't go in a span.
+ * Uses a <span> (not <button>) so the bar wraps inline with surrounding prose.
+ * In MDX, keep tags on the same line as surrounding text; standalone lines wrap
+ * children in a <p>, which is invalid inside a <span>.
  */
 export default function Spoiler({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState(false);

@@ -1,5 +1,4 @@
 export const RETENTION_SECONDS = 30 * 24 * 60 * 60;
-// What the API sends is the contract's: app/contracts/bookClub.ts.
 import type { Ballot, PollView } from '~/contracts/bookClub';
 
 export type { Ballot, PollView };

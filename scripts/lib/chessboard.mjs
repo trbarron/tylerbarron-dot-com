@@ -4,10 +4,8 @@
 import { expect } from '@playwright/test';
 
 /**
- * Click-to-move from one square to another, on a board seen from `orientation`.
- * The board takes moves a moment after the other side's reply shows (its
- * movable state is set in an effect), so the first click repeats until the
- * piece is selected.
+ * Retries the first click until selected: chessground enables `movable` in an
+ * effect a moment after the opponent's reply renders.
  */
 export async function movePiece(page, from, to, orientation = 'white') {
   const board = page.locator('cg-board');

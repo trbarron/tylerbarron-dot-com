@@ -4,15 +4,11 @@ interface TimerProps {
   timeRemaining: number;
 }
 
-/**
- * Seconds left, counting down from `seconds` in tenths. The clock runs in a
- * worker, which background tabs throttle less than the page's own timers.
- */
+/** Runs the countdown in a Web Worker so background tabs throttle it less than page timers. */
 function useCountdown(seconds: number): number {
   const [displayTime, setDisplayTime] = useState(seconds);
 
   useEffect(() => {
-    // Create a worker blob
     const workerCode = `
       let timer;
       self.onmessage = (e) => {
@@ -47,7 +43,6 @@ function useCountdown(seconds: number): number {
 const Timer = memo(function Timer({ timeRemaining: initialTime }: TimerProps) {
   const displayTime = useCountdown(initialTime);
 
-  // Calculate progress percentage
   const progress = (displayTime / initialTime) * 100;
 
   return (

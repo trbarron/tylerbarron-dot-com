@@ -1,21 +1,14 @@
-// The Content-Security-Policy sent with every document.
-//
-// Caveats, all load-bearing:
-// - 'unsafe-inline': React Router's hydration script and the gtag bootstrap
-//   are inline. Tightening to nonces would require plumbing one through
-//   root.tsx and entry.server.tsx, and would stop pages being cached at the edge.
-// - 'wasm-unsafe-eval': Stockfish and onnxruntime-web compile WASM. It allows
-//   that and nothing else: no eval(), no new Function().
-// - 'unsafe-eval', on the Maia page only: onnxruntime-web's WebGPU build
-//   generates functions with `new Function`, in a worker that inherits the
-//   policy of the document that started it. See EVAL_PAGES.
-// - blob: workers: Stockfish bootstraps from a Blob URL (it importScripts the
-//   unpkg-hosted engine), and Timer.tsx uses a blob worker. Maia Drills' worker
-//   does the same with onnxruntime-web from jsDelivr, which then imports its
-//   own .mjs loader from there, hence jsDelivr in script-src.
-// - The image CDN (VITE_CDN_URL) in img-src and media-src: in production it is
-//   the site's own origin, but a dev server with the production .env loads
-//   images from there cross-origin.
+// Load-bearing CSP caveats:
+// - 'unsafe-inline': React Router hydration and gtag bootstrap are inline;
+//   nonces would also prevent edge caching.
+// - 'wasm-unsafe-eval': required for Stockfish and onnxruntime-web WASM.
+// - 'unsafe-eval' (EVAL_PAGES only): onnxruntime-web's WebGPU build uses
+//   `new Function` in a worker that inherits the document's policy.
+// - blob: workers + jsDelivr in script-src: Stockfish (unpkg), Timer.tsx, and
+//   the Maia worker (onnxruntime-web .mjs loader from jsDelivr) bootstrap via
+//   Blob URLs.
+// - VITE_CDN_URL in img-src/media-src: same-origin in production, cross-origin
+//   when running dev against a production .env.
 
 /**
  * Pages whose document is allowed eval. A policy belongs to a document, not a
@@ -31,7 +24,6 @@ export function allowsEval(pathname: string): boolean {
   return EVAL_PAGES.has(pathname.toLowerCase().replace(/\/+$/, ''));
 }
 
-/** The origin getImageUrl() serves from, if one is configured. */
 function cdnOrigin(): string {
   const url = import.meta.env.VITE_CDN_URL;
   if (!url) return '';
@@ -44,7 +36,6 @@ function cdnOrigin(): string {
 
 export function contentSecurityPolicy(pathname: string): string {
   const evalGrant = allowsEval(pathname) ? "'unsafe-eval'" : "'wasm-unsafe-eval'";
-  // 'self', plus the image CDN when it is another origin.
   const self = ["'self'", cdnOrigin()].filter(Boolean);
   return [
     "default-src 'self'",
@@ -59,7 +50,7 @@ export function contentSecurityPolicy(pathname: string): string {
       "connect-src 'self' blob:",
       // Google Analytics (incl. regional endpoints)
       'https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com',
-      // Stockfish engine + WASM (multiple choice chess)
+      // Stockfish engine + WASM
       'https://unpkg.com',
       // Cat tracker camera + chesser guesser puzzle APIs
       'https://nj3ho46btl.execute-api.us-west-2.amazonaws.com https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com',

@@ -12,7 +12,6 @@ const DEFAULT_OG_IMAGE = '/images/og-default.png';
 /** Size of every card that script generates: the default and the project cards. */
 const GENERATED_CARD_DIMS = { width: 1200, height: 630 };
 
-/** Generated project cards (projectCards.json), keyed by the page path they belong to. */
 const PROJECT_CARD_BY_PATH: Record<string, string> = Object.fromEntries(
   Object.entries(projectCards).map(([slug, card]) => [card.path, `/images/og/projects/${slug}.png`]),
 );

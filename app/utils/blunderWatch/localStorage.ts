@@ -1,10 +1,8 @@
-// localStorage utilities for Blunder Watch
-
 import { storageChanged } from '~/hooks/useStoredValue';
 
 export const KEYS = {
   USERNAME: 'blunderWatch:username',
-  LAST_RESULT: 'blunderWatch:lastResult', // { date, score, emoji } for "already played" state
+  LAST_RESULT: 'blunderWatch:lastResult',
   HOW_TO_PLAY_DISMISSED: 'blunderWatch:howToPlayDismissed',
 } as const;
 
@@ -13,7 +11,7 @@ export function saveUsername(username: string): void {
     localStorage.setItem(KEYS.USERNAME, username);
     storageChanged();
   } catch {
-    // Ignore storage errors
+    // ignore
   }
 }
 
@@ -31,11 +29,10 @@ export function saveResult(result: StoredResult): void {
     localStorage.setItem(KEYS.LAST_RESULT, JSON.stringify(result));
     storageChanged();
   } catch {
-    // Ignore storage errors
+    // ignore
   }
 }
 
-/** Today's stored result (from useStoredValue), or null if none or from another day. */
 export function parseResult(raw: string | null, date: string): StoredResult | null {
   if (!raw) return null;
   try {
@@ -51,6 +48,6 @@ export function dismissHowToPlay(): void {
     localStorage.setItem(KEYS.HOW_TO_PLAY_DISMISSED, '1');
     storageChanged();
   } catch {
-    // Ignore storage errors
+    // ignore
   }
 }

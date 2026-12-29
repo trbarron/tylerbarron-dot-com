@@ -16,7 +16,7 @@ const RANK_STYLES: Record<number, string> = {
 
 interface RankBadgeProps {
   rank: number;
-  inverted?: boolean; // when on a dark/selected background
+  inverted?: boolean;
   className?: string;
 }
 

@@ -1,29 +1,24 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-// The site's buttons, as specified in DESIGN.md ("Buttons"). Use <Button> for
-// buttons and buttonClass() for links that should look like one.
+// Use <Button> for buttons and buttonClass() for links that should look like one.
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  /** The main action on a screen: black, inverts to white. */
   primary: 'border-black bg-black text-white not-disabled:hover:bg-white not-disabled:hover:text-black',
-  /** Everything else: white, inverts to black. */
   secondary: 'border-black bg-white text-black not-disabled:hover:bg-black not-disabled:hover:text-white',
-  /** Irreversible actions (resign, claim a win): secondary with a heavier border. */
+  /** Irreversible actions: secondary with a heavier border. */
   danger: 'border-black bg-white text-black not-disabled:hover:bg-black not-disabled:hover:text-white',
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  /** Inline actions next to other content. Still a 44 px tap target. */
+  /** 44 px minimum tap target. */
   sm: 'min-h-11 px-3 py-1 text-sm',
   md: 'px-6 py-3 text-base',
-  /** A screen's single call to action. */
   lg: 'px-6 py-4 text-lg',
 };
 
-/** Danger is one step heavier than the size's usual border. */
 const BORDERS: Record<ButtonSize, { normal: string; danger: string }> = {
   sm: { normal: 'border-2', danger: 'border-4' },
   md: { normal: 'border-4', danger: 'border-8' },
@@ -40,7 +35,6 @@ export interface ButtonStyle {
   className?: string;
 }
 
-/** The classes for a button-styled element: <Button> uses it, and links can too. */
 export function buttonClass({ variant = 'secondary', size = 'md', className = '' }: ButtonStyle = {}): string {
   const border = BORDERS[size][variant === 'danger' ? 'danger' : 'normal'];
   return [BASE, border, VARIANTS[variant], SIZES[size], className].filter(Boolean).join(' ');

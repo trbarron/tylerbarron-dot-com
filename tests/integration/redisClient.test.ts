@@ -1,9 +1,4 @@
-/**
- * The shared Redis client against a real Redis: one client per process, usable
- * before it has finished connecting.
- *
- *   TEST_REDIS_URL=redis://localhost:6379 npx vitest run tests/integration/redisClient.test.ts
- */
+/** Verifies `getRedisClient` against a real local Redis (run with `npm run test:redis`). */
 
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeRedis, getRedisClient } from '~/utils/redis.server';

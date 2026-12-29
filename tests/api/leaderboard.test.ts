@@ -1,14 +1,8 @@
 import { createLoaderArgs, createActionArgs } from '../setup';
-/**
- * Tests for /api/chesserGuesser/leaderboard route
- * Tests leaderboard retrieval, ranking, and filtering
- */
-
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { LeaderboardEntry } from '~/utils/chesserGuesser/types';
 import { loader } from '~/routes/api/chesserGuesser/leaderboard';
 
-// Mock Redis
 const mockRedis = {
   zrange: vi.fn(),
   zrank: vi.fn(),
@@ -16,26 +10,16 @@ const mockRedis = {
   zcard: vi.fn(),
   get: vi.fn(),
   mget: vi.fn(),
-  // Rate limiting methods (fail-open on error, so just stub them)
-  zremrangebyscore: vi.fn(),
-  zadd: vi.fn(),
-  expire: vi.fn(),
 };
 
 vi.mock('~/utils/redis.server', () => ({
   getRedisClient: () => mockRedis,
 }));
 
-// Mock rate limiter to always allow
 vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({
   rateLimitMiddleware: vi.fn().mockResolvedValue(null),
   getRateLimitHeaders: vi.fn().mockReturnValue({}),
 }));
-
-// Helper to create a mock request
-function createRequest(url: string): Request {
-  return new Request(`http://localhost${url}`);
-}
 
 describe('Leaderboard API', () => {
   beforeEach(() => {

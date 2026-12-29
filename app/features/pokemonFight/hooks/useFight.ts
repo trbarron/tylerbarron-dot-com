@@ -31,7 +31,6 @@ class Run {
     this.fast = fast;
   }
 
-  /** Resolves with the person's next answer. */
   answer() {
     return new Promise<Answer>((resolve, reject) => {
       if (this.stopped) reject(new Error('stopped'));
@@ -70,14 +69,13 @@ class Run {
   }
 }
 
-/** A battle against a house bot. The whole battle runs in the browser. */
 export function useFight() {
   const [state, setState] = useState(IDLE);
   const [fast, setFast] = useState(false);
   const current = useRef<Run | null>(null);
   const fastRef = useRef(false);
 
-  // Fetch the engine while the person chooses a squad, and stop the battle on the way out.
+  // Preload engine during squad selection.
   useEffect(() => {
     loadEngine().catch(() => {}); // start() reports a failure
     return () => current.current?.stop();

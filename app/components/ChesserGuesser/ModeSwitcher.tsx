@@ -1,6 +1,3 @@
-// Mode Switcher Component
-// Allows switching between Endless and Ranked modes
-
 import type { GameMode } from '~/utils/chesserGuesser/types';
 
 interface ModeSwitcherProps {

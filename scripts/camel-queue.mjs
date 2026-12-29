@@ -22,14 +22,12 @@ const PENDING_KEY = 'camelup:pending';
 // The same shape the site enforces; a name that doesn't match never becomes a path.
 const BOT_NAME_RE = /^[A-Za-z][A-Za-z0-9_-]{2,23}$/;
 
-/** Oldest first. */
 export function parsePending(hash) {
   return Object.values(hash)
     .map((raw) => JSON.parse(raw))
     .sort((a, b) => a.submitted.localeCompare(b.submitted));
 }
 
-/** Where a bot is written: its name, plus the id's tail when two waiting bots share a name. */
 export function fileNameFor(bot, all) {
   if (!BOT_NAME_RE.test(bot.botName)) throw new Error(`Refusing unsafe bot name in ${bot.id}`);
   const shared = all.filter((b) => b.botName === bot.botName).length > 1;

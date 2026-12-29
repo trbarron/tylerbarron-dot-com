@@ -46,7 +46,6 @@ export default function MultipleChoiceChessLobby() {
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Paused while the tab is hidden.
   usePolling(async () => {
     setIsLoading(true);
     try {
@@ -208,5 +207,4 @@ export default function MultipleChoiceChessLobby() {
   );
 }
 
-// Same HTML for everyone until the next deploy, so CloudFront may serve it.
 export { cachedPageHeaders as headers } from '~/utils/cache';

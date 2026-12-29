@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Bundle size analyzer for production builds
 
 import { readdirSync, statSync } from 'fs';
 import { join } from 'path';

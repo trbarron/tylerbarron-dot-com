@@ -1,7 +1,3 @@
-/**
- * The /cat-tracker loader against what the cat-finder API really answers.
- */
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loader } from '~/routes/catTracker._index';
 

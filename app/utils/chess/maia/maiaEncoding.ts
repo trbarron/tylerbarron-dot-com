@@ -14,7 +14,6 @@ export const MAIA_MOVE_VOCAB = 4352;
 /** Tokens per position: 64 squares × 12 one-hot piece channels. */
 export const MAIA_TOKENS_PER_POSITION = 64 * 12;
 
-// White P,N,B,R,Q,K then black p,n,b,r,q,k.
 const PIECE_CHANNELS = 'PNBRQKpnbrqk';
 
 // Promotion entries are ordered q, r, b, n within each from-file/to-file pair.
@@ -30,12 +29,10 @@ function squareName(index: number): string {
   return 'abcdefgh'[index % 8] + (Math.floor(index / 8) + 1);
 }
 
-/** Flip a square top-to-bottom (e2 → e7). */
 export function mirrorSquare(square: string): string {
   return square[0] + (9 - Number(square[1]));
 }
 
-/** Flip a UCI move top-to-bottom, keeping any promotion suffix. */
 export function mirrorUci(uci: string): string {
   return mirrorSquare(uci.slice(0, 2)) + mirrorSquare(uci.slice(2, 4)) + uci.slice(4);
 }
@@ -52,10 +49,7 @@ function mirrorPlacement(placement: string): string {
   return placement.split('/').reverse().map(swapCase).join('/');
 }
 
-/**
- * Write one position's tokens into `out` at `offset` (in floats). The position
- * is mirrored first when Black is to move.
- */
+/** Writes one position's tokens at `offset` (floats), mirroring when Black is to move. */
 export function writeTokens(fen: string, out: Float32Array, offset = 0): void {
   const [placement, turn] = fen.split(' ');
   const rows = (turn === 'b' ? mirrorPlacement(placement) : placement).split('/');

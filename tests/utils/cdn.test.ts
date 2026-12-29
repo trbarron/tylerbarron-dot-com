@@ -1,9 +1,4 @@
-/**
- * Tests for the CDN image URL helpers. The CDN base is read from the
- * environment at module load, so we stub it to a fixed value (rather than
- * relying on whatever .env happens to provide) and pin the path-composition,
- * and leading-slash handling.
- */
+/** CDN base is read from env at module load, so we stub `VITE_CDN_URL` before importing. */
 
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 

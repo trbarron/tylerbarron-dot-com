@@ -1,5 +1,3 @@
-// GET /api/blunderWatch/game?date=YYYY-MM-DD
-
 import type { LoaderFunctionArgs } from 'react-router';
 import { StoredGame, game } from '~/contracts/blunderWatch';
 import { parseQuery, readStored, reply } from '~/utils/contract.server';

@@ -9,7 +9,6 @@ import type { AnalysisSettings, DeckStats, DrillCard, GameSource } from '~/utils
 
 export type Stage = 'idle' | 'fetching' | 'engines' | 'analyzing' | 'saving';
 
-/** Shown in place of the engines' own errors, which mean nothing to a player. The raw text goes underneath. */
 const ENGINE_START_FAILED = 'Maia couldn’t start in this browser. Try again, or try another device.';
 const ANALYSIS_FAILED = 'The analysis stopped unexpectedly. Try again with fewer games.';
 const LEAVE_WARNING = 'Leave now? The analysis will stop and nothing will be saved.';
@@ -31,12 +30,10 @@ export interface RunResult {
   /** Games fetched, including any skipped for having no rating. */
   gamesFetched: number;
   skippedNoRating: number;
-  /** Newest game fetched (ms since epoch), or undefined if none were. */
+  /** ms since epoch. */
   newestGameAt?: number;
   cancelled: boolean;
-  /** Where Maia ran, if it was loaded. */
   backend?: MaiaBackend;
-  /** Since the run started, for analytics. */
   seconds: number;
 }
 
@@ -46,15 +43,9 @@ export interface RunResult {
  */
 export type SaveResult = (result: RunResult) => Promise<string | void>;
 
-/**
- * One analysis run (fetch games → load Maia and Stockfish → analyze → save),
- * with the progress state the panel shows. Shared by building a deck and
- * adding new games to one.
- */
 export function useAnalysisRun() {
   const [stage, setStage] = useState<Stage>('idle');
   const [error, setErrorText] = useState<string | null>(null);
-  /** The engine's own message, under a friendly `error`. */
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const setError = (message: string | null, detail: string | null = null) => {
     setErrorText(message);
@@ -75,8 +66,6 @@ export function useAnalysisRun() {
   // the tab and the run stalls or is killed, so keep the screen on until done.
   useEffect(() => (busy ? keepScreenOn() : undefined), [busy]);
 
-  // Leaving mid-run throws the analysis away: warn first, for closing the tab
-  // or reloading, and for links within the site.
   useEffect(() => {
     if (!busy) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -264,7 +253,6 @@ function keepScreenOn(): () => void {
   };
 }
 
-/** Rejects with an AbortError once `signal` aborts. */
 function rejectOnAbort(signal: AbortSignal): Promise<never> {
   return new Promise((_, reject) => {
     const abort = () => reject(new DOMException('Cancelled', 'AbortError'));

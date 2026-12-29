@@ -1,7 +1,4 @@
-/**
- * The API contract (app/contracts/) covers every API route, and the generated docs match it.
- * Regenerate the docs with `npm run docs:api`.
- */
+/** Regenerate API contract docs with `npm run docs:api`. */
 
 import fs from 'node:fs';
 import path from 'node:path';

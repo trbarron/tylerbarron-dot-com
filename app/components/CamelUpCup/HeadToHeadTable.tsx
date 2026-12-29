@@ -4,7 +4,6 @@ interface HeadToHeadTableProps {
   table: HeadToHeadRows;
 }
 
-/** Darker the more often the row's bot finishes ahead. */
 const SHADES: [upTo: number, className: string][] = [
   [35, 'bg-white'],
   [45, 'bg-neutral-100'],

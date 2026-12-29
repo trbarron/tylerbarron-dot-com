@@ -4,7 +4,6 @@ import Lightbox from '~/components/Lightbox';
 const setSetup = getImageUrl('Set/setSetup.jpg');
 const setAnswers = getImageUrl('Set/setAnswers.jpg');
 const setBoard = getImageUrl('Set/setBoard.jpg');
-// Import components
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
 import { buildMeta } from '~/utils/seo';
@@ -17,7 +16,6 @@ export function meta() {
   });
 }
 
-// Import assets
 import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/ArticlePhoto';
 
@@ -110,5 +108,4 @@ const Set = () => {
 
 export default Set;
 
-// Same HTML for everyone until the next deploy, so CloudFront may serve it.
 export { cachedPageHeaders as headers } from '~/utils/cache';

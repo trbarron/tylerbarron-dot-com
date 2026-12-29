@@ -44,18 +44,15 @@ const NO_DRAWABLE = {};
 const NO_SHAPES: DrawShape[] = [];
 const MOVABLE = new Set<RunState['status']>(['player', 'revealed', 'deviation']);
 
-/** On starting, bring the clock and board to the top of the screen. Stable, so it runs once. */
+/** Stable ref callback so it scrolls once on mount. */
 const scrollIntoView = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'start' });
 
-/** How each move is shown: the line's lead-in grey, the player's moves bold. */
 const moveClass = (m: PlayedMove) => (m.by === 'prefix' ? 'text-gray-500' : m.by === 'player' ? 'font-bold' : '');
 
-/** Keep a scrolled move list on its latest move. */
 const stickToBottom = (el: HTMLElement | null) => {
   if (el) el.scrollTop = el.scrollHeight;
 };
 
-/** Desktop: the moves as a numbered two-column list, as Lichess and Chess.com show them. */
 function MoveList({ startFen, moves }: { startFen: string; moves: PlayedMove[] }) {
   const [, turn, , , , full] = startFen.split(' ');
   const offset = turn === 'b' ? 1 : 0;

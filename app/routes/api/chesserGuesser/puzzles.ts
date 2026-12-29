@@ -1,6 +1,3 @@
-// API Route: Get daily puzzles
-// GET /api/chesserGuesser/puzzles?date=YYYY-MM-DD
-
 import type { LoaderFunctionArgs } from 'react-router';
 import { DailyPuzzleSet, puzzles } from '~/contracts/chesserGuesser';
 import { parseQuery, readStored, reply } from '~/utils/contract.server';
@@ -11,22 +8,8 @@ import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 import { fetchPosition } from '~/utils/chesserGuesser/puzzleSource.server';
 
 const REDIS_KEY_PREFIX = 'chesserGuesser:dailyPuzzles:';
-const TTL_7_DAYS = 7 * 24 * 60 * 60; // 7 days in seconds
+const TTL_7_DAYS = 7 * 24 * 60 * 60;
 
-/**
- * Fetch daily puzzles by calling the existing endpoint
- * Uses Redis cache to ensure all users get the same puzzles each day
- *
- * The strategy:
- * 1. On first request for a date, fetch 4 puzzles from the Lambda
- * 2. Cache them in Redis with the date as key
- * 3. All subsequent requests for that date get the cached puzzles
- *
- * This ensures deterministic daily puzzles without modifying the Lambda
- */
-/**
- * Fetch a single puzzle with retries
- */
 async function fetchSinglePuzzle(index: number): Promise<ChessPuzzle> {
   let retries = 3;
   while (retries > 0) {
@@ -58,8 +41,8 @@ async function fetchDailyPuzzles(): Promise<ChessPuzzle[]> {
 }
 
 /**
- * Get or generate daily puzzles for a specific date
- * Uses Redis to ensure everyone gets the same puzzles each day
+ * Cache 4 positions per date in Redis on first request so everyone gets the
+ * same daily puzzles without modifying the upstream Lambda.
  */
 async function getDailyPuzzles(dateString: string): Promise<DailyPuzzleSet> {
   try {
@@ -75,8 +58,6 @@ async function getDailyPuzzles(dateString: string): Promise<DailyPuzzleSet> {
       return set;
     }
 
-    // Fetch 4 puzzles from Lambda
-    // The Redis cache ensures everyone gets the same puzzles for the day
     const puzzles = await fetchDailyPuzzles();
 
     const dailySet: DailyPuzzleSet = {
@@ -85,8 +66,6 @@ async function getDailyPuzzles(dateString: string): Promise<DailyPuzzleSet> {
       seed: parseInt(dateString.replace(/-/g, ''), 10),
     };
 
-    // Cache in Redis with 7-day TTL
-    // This is the key: first request generates and caches, all others read from cache
     await redis.setex(redisKey, TTL_7_DAYS, JSON.stringify(dailySet));
 
     return dailySet;
@@ -102,7 +81,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     if (!query.ok) return reply(puzzles, 400, { error: query.error });
     const dateString = query.data.date ?? getTodayDateString();
 
-    // Check rate limit
     const rateLimited = await rateLimitMiddleware(request, 'puzzles');
     if (rateLimited) {
       return reply(puzzles, 429, rateLimited.error, rateLimited.headers);

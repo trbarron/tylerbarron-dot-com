@@ -1,10 +1,4 @@
-/**
- * Property tests for the Maia-3 tensor/policy encoding and Marginal Maia Mentor
- * flashcard drill rules.
- *
- * tests/mutations/maia.mjs injects plausible bugs into both modules and requires
- * this suite to catch every one.
- */
+/** Covered by tests/mutations/maia.mjs (`npm run test:mutations`). */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -31,8 +25,6 @@ import {
   type Verdict,
 } from '~/utils/maiaDrills/drill';
 import type { DrillCard } from '~/utils/maiaDrills/types';
-
-// ── Maia-3 encoding ─────────────────────────────────────────────────────────
 
 const FILES = 'abcdefgh'.split('');
 const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;

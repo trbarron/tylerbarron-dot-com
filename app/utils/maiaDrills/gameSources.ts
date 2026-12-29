@@ -12,7 +12,6 @@ export interface FetchOptions {
   /** Only games played after this (ms since epoch), for adding to a deck. */
   since?: number;
   signal?: AbortSignal;
-  /** Called with the number of games collected so far. */
   onProgress?: (count: number) => void;
 }
 
@@ -33,8 +32,6 @@ export function speedFromTimeControl(tc: string | undefined): Speed {
   if (total < 1500) return 'rapid';
   return 'classical';
 }
-
-// ── Lichess ────────────────────────────────────────────────────────────────
 
 interface LichessGame {
   id: string;
@@ -117,8 +114,6 @@ export async function fetchLichessGames(username: string, opts: FetchOptions): P
   opts.onProgress?.(games.length);
   return games;
 }
-
-// ── Chess.com ──────────────────────────────────────────────────────────────
 
 interface ChessComGame {
   url: string;

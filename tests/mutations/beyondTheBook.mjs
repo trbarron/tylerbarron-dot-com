@@ -1,6 +1,3 @@
-// Mutations of Beyond the Book's game state machine and review grading that
-// tests/utils/beyondTheBookProperties.test.ts must catch.
-
 export default {
   check: 'tests/utils/beyondTheBookProperties.test.ts',
   covers: {
@@ -9,7 +6,7 @@ export default {
     notCovered: ['knownReply', 'resultText', 'toPgn'],
   },
   reviewed: {
-    'app/utils/beyondTheBook/game.ts': 'e65f6b806a5d',
+    'app/utils/beyondTheBook/game.ts': 'a38bbe519793',
   },
   mutations: [
     {

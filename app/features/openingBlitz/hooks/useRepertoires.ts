@@ -14,10 +14,6 @@ import {
 } from '../lib/storage';
 import type { DrillConfig, Repertoire } from '../lib/types';
 
-/**
- * Opening Blitz's saved repertoires (IndexedDB) and settings (localStorage).
- * `repertoires` is null until the browser's copy has loaded.
- */
 export function useRepertoires() {
   const [store, setStore] = useState<RepertoireStore | null>(null);
   const [repertoires, setRepertoires] = useState<Repertoire[] | null>(null);
@@ -53,7 +49,6 @@ export function useRepertoires() {
 
   const active = repertoires?.find((r) => r.id === prefs.activeId) ?? null;
 
-  /** Save a repertoire (new, or replacing one with the same id) and make it the active one. */
   const save = async (rep: Repertoire) => {
     rep = { ...rep, revision: await bookRevision(rep) };
     await store?.put(rep);
@@ -88,7 +83,6 @@ export function useRepertoires() {
     active,
     config: prefs.config,
     history,
-    /** False when repertoires only last for this tab (no IndexedDB). */
     persistent: store?.persistent ?? true,
     save,
     remove,

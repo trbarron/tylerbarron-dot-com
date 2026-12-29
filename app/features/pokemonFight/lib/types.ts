@@ -3,7 +3,6 @@
 
 export type BotId = 'maxdamage' | 'heuristic' | 'search';
 
-/** A Pokémon as its opponent sees it. */
 export interface Mon {
   species: string;
   types: string[];

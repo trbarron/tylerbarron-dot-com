@@ -1,5 +1,3 @@
-// End-of-game results screen shown after all moves have played out and score is submitted.
-
 import type { SubmitResponse } from '~/utils/blunderWatch/types';
 import { buildShareText } from '~/utils/blunderWatch/resultEmoji';
 import Button, { buttonClass } from '~/components/Button';
@@ -57,7 +55,6 @@ export function ResultsScreen({
 
   return (
     <div className="mt-4 border-4 border-black bg-white">
-      {/* Header */}
       <div className="border-b-4 border-black bg-black px-6 py-6 text-center">
         <p className="font-neo mb-1 text-xs tracking-widest text-white uppercase opacity-60">
           Game #{gameNumber} Complete
@@ -67,7 +64,6 @@ export function ResultsScreen({
         </p>
       </div>
 
-      {/* Emoji result — copy target */}
       <div className="border-b-4 border-black bg-gray-100 px-6 py-6 text-center">
         <p className="mb-4 text-3xl tracking-widest select-all">{result.resultEmoji}</p>
         <Button variant="primary" size="lg" className="w-full" onClick={handleShare}>
@@ -75,7 +71,6 @@ export function ResultsScreen({
         </Button>
       </div>
 
-      {/* Stats grid */}
       <div className="grid grid-cols-3 divide-x-4 divide-black border-b-4 border-black">
         <div className="p-4 text-center">
           <p className="font-neo text-3xl font-black tracking-tighter text-black">{result.blundersCaught}</p>
@@ -97,7 +92,6 @@ export function ResultsScreen({
         </div>
       </div>
 
-      {/* Rank */}
       {result.rank !== null && (
         <div className="border-b-4 border-black bg-white px-6 py-4 text-center">
           <p className="font-neo text-sm font-bold tracking-wide text-black uppercase">
@@ -107,7 +101,6 @@ export function ResultsScreen({
         </div>
       )}
 
-      {/* Actions */}
       <div className="flex flex-col gap-4 p-6">
         {gameUrl && (
           <a href={gameUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({ className: 'w-full' })}>

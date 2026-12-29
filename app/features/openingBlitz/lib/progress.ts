@@ -1,7 +1,5 @@
-// Where a player is strong and weak in a repertoire, from each position's
-// recent answers (stats.ts), so a position stops counting as weak once it's
-// learned. Positions are grouped by opening family: the part of the Lichess
-// name before the colon ("Sicilian Defense", "Scotch Game").
+// Uses recent answers (stats.ts) so learned positions stop counting as weak;
+// groups by opening family (Lichess name before the colon).
 
 import type { OpeningName } from './openingNames';
 import { formatLine } from './pgnTree';
@@ -11,12 +9,9 @@ import { CLOCK_SECONDS, type PositionKey, type PositionStats, type Repertoire } 
 
 export type Grade = 'weak' | 'shaky' | 'strong' | 'new';
 
-/** Right this often, and quickly, to be strong; below WEAK_ACCURACY is weak. */
 export const STRONG_ACCURACY = 0.9;
 export const WEAK_ACCURACY = 0.7;
-/** Slower than half the shot clock on average is shaky, however accurate. */
 export const SLOW_MS = (CLOCK_SECONDS * 1000) / 2;
-/** Fewer answers than this in an opening and it's too soon to say. */
 export const MIN_ANSWERS = 3;
 export const WEAKEST_SHOWN = 10;
 
@@ -24,7 +19,6 @@ export const WEAKEST_SHOWN = 10;
 export const UNNAMED = 'First move';
 
 export interface Totals {
-  /** Recent answers given, and how many were wrong. */
   seen: number;
   missed: number;
   /** Right answers' mean time; null without one. */
@@ -42,7 +36,6 @@ export interface OpeningProgress extends Totals {
 
 export interface PositionProgress extends Totals {
   key: PositionKey;
-  /** The moves to it, e.g. "1. e4 c5"; empty for the starting position. */
   line: string;
   book: string[];
 }
@@ -51,7 +44,6 @@ export interface Progress extends Totals {
   positions: number;
   practised: number;
   openings: OpeningProgress[];
-  /** The positions most worth practising: most missed, then slowest. */
   weakest: PositionProgress[];
 }
 

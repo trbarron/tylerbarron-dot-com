@@ -1,5 +1,3 @@
-// Multiple Choice Chess's engine: MultiPV analysis on the shared browser worker (utils/chess/stockfish.ts).
-
 import { createStockfishWorker } from '~/utils/chess/stockfish';
 import { parseMultiPV, type CandidateMove, shuffle } from './moveParser';
 

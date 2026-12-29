@@ -19,11 +19,8 @@ const gameCubeController = getImageUrl('SSBM/gameCubeController.jpg');
 const fox = getImageUrl('SSBM/fox.jpg');
 const falco2 = getImageUrl('SSBM/falco2.jpg');
 const falco1 = getImageUrl('SSBM/falco1.jpg');
-// Import components
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
-
-// Import assets
 
 import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/ArticlePhoto';
@@ -33,7 +30,6 @@ const SSBM = () => {
   const [open, setOpen] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
 
-  // Group photos by section for easier management
   const textureModPhotos = [
     { src: falco1, alt: 'Falco UW', caption: 'Falco wearing UW colors' },
     { src: fox, alt: 'Fox UW', caption: 'UW Fox' },
@@ -65,7 +61,6 @@ const SSBM = () => {
     },
   ];
 
-  // Combine all photos for the lightbox
   const allPhotos = [...textureModPhotos, ...boxxPhotos];
 
   const openLightbox = (index: number) => {
@@ -219,5 +214,4 @@ const SSBM = () => {
 
 export default SSBM;
 
-// Same HTML for everyone until the next deploy, so CloudFront may serve it.
 export { cachedPageHeaders as headers } from '~/utils/cache';

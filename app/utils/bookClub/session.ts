@@ -1,6 +1,3 @@
-// The browser's Book Club session for one vote: the host's token or this
-// voter's token, kept in localStorage.
-
 const claimed = new Map<string, string | null>();
 
 const randomToken = () =>

@@ -10,7 +10,6 @@ interface MissionPanelProps {
   now: number;
 }
 
-/** Who agreed to do what at the last council, folded away under the mission it serves. */
 function PlanFold({ plan }: { plan: Snapshot['plan'] }) {
   if (!plan) return null;
   return (
@@ -26,7 +25,6 @@ function PlanFold({ plan }: { plan: Snapshot['plan'] }) {
   );
 }
 
-/** The party's mission: a vision chosen in council, the milestones towards it, and who does what. */
 export default function MissionPanel({ mission, plan, now }: MissionPanelProps) {
   if (!mission?.mission) {
     return (

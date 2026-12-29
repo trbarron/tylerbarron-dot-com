@@ -1,18 +1,12 @@
 /**
- * Maia Drills Stockfish pool, against a fake worker that answers UCI commands
- * asynchronously the way the real one does.
- *
- * Regression: a finished search used to be resolved after its worker had
- * already been handed the next queued job, which wiped the output; the job got
- * no scores and its card silently vanished. Decks lost cards whenever the
- * queue was busy, so the same games gave different decks run to run.
+ * Regression guard: a finished search used to resolve after its worker received
+ * the next queued job, wiping output and silently dropping cards under load.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // vi.mock below is hoisted above this import, so the pool gets the fake worker.
 import { SCORE_CLAMP, StockfishPool } from '~/utils/chess/stockfishPool';
 
-/** Score for every candidate move, per position. */
 let scoresByFen: Record<string, Record<string, number>> = {};
 /** Positions whose search never finishes on its own (only `stop` ends it). */
 let hangingFens = new Set<string>();

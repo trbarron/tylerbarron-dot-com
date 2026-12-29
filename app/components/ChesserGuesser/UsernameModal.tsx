@@ -1,6 +1,3 @@
-// Username Input Modal Component
-// Shown before starting ranked mode
-
 import { useState } from 'react';
 import Button from '~/components/Button';
 import Dialog from '~/components/Dialog';
@@ -48,7 +45,6 @@ export function UsernameModal({
     const value = e.target.value;
     setUsername(value);
     if (error) {
-      // Clear error on change
       setError('');
     }
   };
@@ -81,7 +77,6 @@ export function UsernameModal({
             <br />• Letters, numbers, and underscores only
           </div>
 
-          {/* Buttons */}
           <div className="grid grid-cols-2 gap-4">
             <Button onClick={onCancel}>{cancelLabel}</Button>
             <Button type="submit" variant="primary" disabled={!username}>

@@ -1,13 +1,7 @@
-// Redis client configuration for server-side use
-
 import Redis from 'ioredis';
 
 let redis: Redis | null = null;
 
-/**
- * Get or create Redis client instance
- * Uses singleton pattern to reuse connection across requests
- */
 export function getRedisClient(): Redis {
   // Reuse the client unless it has given up for good. A client that is still
   // connecting or reconnecting queues commands and sends them once it's up;
@@ -17,7 +11,6 @@ export function getRedisClient(): Redis {
   }
   redis = null;
 
-  // Get Redis connection details from environment variables
   const redisUrl = process.env.REDIS_URL || process.env.REDIS_TLS_URL;
 
   if (!redisUrl) {
@@ -40,9 +33,9 @@ export function getRedisClient(): Redis {
     retryStrategy: (times: number) => {
       if (times > 3) {
         console.error('Redis connection failed after 3 retries');
-        return null; // Stop retrying
+        return null;
       }
-      return Math.min(times * 100, 3000); // Exponential backoff
+      return Math.min(times * 100, 3000);
     },
     ...(useTls && !verifyCertificate && { tls: { rejectUnauthorized: false } }),
   });
@@ -55,9 +48,6 @@ export function getRedisClient(): Redis {
   return redis;
 }
 
-/**
- * Close Redis connection (for graceful shutdown)
- */
 export async function closeRedis(): Promise<void> {
   if (redis) {
     await redis.quit();
@@ -65,9 +55,6 @@ export async function closeRedis(): Promise<void> {
   }
 }
 
-/**
- * Check if Redis is available and connected
- */
 export async function isRedisAvailable(): Promise<boolean> {
   try {
     const client = getRedisClient();
@@ -79,5 +66,4 @@ export async function isRedisAvailable(): Promise<boolean> {
   }
 }
 
-// Export Redis instance for direct use if needed
 export { redis };
