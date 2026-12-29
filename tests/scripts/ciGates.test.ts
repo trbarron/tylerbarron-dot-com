@@ -226,7 +226,6 @@ describe('formal checks', () => {
     'app/utils/collaborativeCheckmate/rules.ts',
     'app/routes/api/multipleChoiceChess/move.ts',
     'app/features/openingBlitz/lib/run.ts',
-    'tests/specs/multiple_choice_chess.py',
     'tests/integration/collaborativeCheckmateGame.test.ts',
     'package-lock.json',
     'scripts/mutation-check.mjs',

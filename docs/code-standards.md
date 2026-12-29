@@ -367,14 +367,14 @@ Pick the lightest check that can fail for the bug you're worried about:
 | A rule, a calculation, a parser | A Vitest test of a pure module (`tests/utils/`) |
 | State that changes through many steps | A model test over random steps (`tests/utils/*Model.test.ts`) |
 | An API route | A route test (`tests/api/`); its responses are checked against the contract |
-| Something two requests can race on | A real-Redis test (`tests/integration/`, `npm run test:redis`) and, for multi-step protocols, a Wunderspec model + `.spec.mjs` manifest (`tests/specs/`) with ITF conformance replay |
+| Something two requests can race on | A real-Redis test (`tests/integration/`, `npm run test:redis`) |
 | What a component renders | `renderToStaticMarkup` in Vitest (`tests/components/`) |
 | Anything with clicks, timers or two players | A journey (`scripts/journeys/`) |
 | Any page | `npm run verify -- --route /<path>` |
 
 There is no DOM in Vitest, so a hook can't be tested there. Move its decisions into a pure module the hook applies, and test that: `useMultipleChoiceChessGame` fetches, waits and draws, while `multipleChoiceChess/session.ts` decides.
 
-A property or model test needs mutations that show it can fail (`tests/mutations/`). Every Wunderspec protocol model (`tests/specs/<name>.py`) needs a `<name>.spec.mjs` manifest listing every production file it `models` and their `reviewed` fingerprints: `tests/scripts/protocolSpecs.test.ts` fails on drift, `npm run check:specs` verifies lint, exhaustive model checks, and traces in CI, and `npm run sync:specs` regenerates traces, runs real-Redis conformance, and updates `reviewed`.
+A property or model test needs mutations that show it can fail (`tests/mutations/`).
 
 ### Screenshots in PRs
 

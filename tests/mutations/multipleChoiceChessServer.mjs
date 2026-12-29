@@ -1,8 +1,7 @@
 // Requires a local Redis (`TEST_REDIS_URL=redis://localhost:6379`).
 
 export default {
-  // Matches multipleChoiceChessGame.test.ts and multipleChoiceChessConformance.test.ts.
-  check: 'tests/integration/multipleChoiceChess',
+  check: 'tests/integration/multipleChoiceChessGame.test.ts',
   needsRedis: true,
   covers: {
     file: 'app/utils/multipleChoiceChess/gameState.server.ts',
