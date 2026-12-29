@@ -13,7 +13,7 @@ export const STRONG_ACCURACY = 0.9;
 export const WEAK_ACCURACY = 0.7;
 export const SLOW_MS = (CLOCK_SECONDS * 1000) / 2;
 export const MIN_ANSWERS = 3;
-export const WEAKEST_SHOWN = 10;
+const WEAKEST_SHOWN = 10;
 
 /** The name of positions no opening name covers: the starting position, mostly. */
 export const UNNAMED = 'First move';
@@ -25,7 +25,7 @@ export interface Totals {
   avgMs: number | null;
 }
 
-export interface OpeningProgress extends Totals {
+interface OpeningProgress extends Totals {
   name: string;
   /** The ECO code of its shallowest position. */
   eco: string;
@@ -34,13 +34,13 @@ export interface OpeningProgress extends Totals {
   grade: Grade;
 }
 
-export interface PositionProgress extends Totals {
+interface PositionProgress extends Totals {
   key: PositionKey;
   line: string;
   book: string[];
 }
 
-export interface Progress extends Totals {
+interface Progress extends Totals {
   positions: number;
   practised: number;
   openings: OpeningProgress[];

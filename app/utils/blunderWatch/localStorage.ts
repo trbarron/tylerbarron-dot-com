@@ -15,7 +15,7 @@ export function saveUsername(username: string): void {
   }
 }
 
-export interface StoredResult {
+interface StoredResult {
   date: string;
   score: number;
   blundersCaught: number;

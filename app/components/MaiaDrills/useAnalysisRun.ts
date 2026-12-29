@@ -13,7 +13,7 @@ const ENGINE_START_FAILED = 'Maia couldn’t start in this browser. Try again, o
 const ANALYSIS_FAILED = 'The analysis stopped unexpectedly. Try again with fewer games.';
 const LEAVE_WARNING = 'Leave now? The analysis will stop and nothing will be saved.';
 
-export interface RunRequest {
+interface RunRequest {
   source: GameSource;
   username: string;
   max: number;
@@ -23,7 +23,7 @@ export interface RunRequest {
   settings: AnalysisSettings;
 }
 
-export interface RunResult {
+interface RunResult {
   /** Biggest miss first. */
   cards: DrillCard[];
   stats: DeckStats;
@@ -41,7 +41,7 @@ export interface RunResult {
  * Called with the finished analysis, while the run shows "Saving…". Throwing
  * shows the message as an error; returning a string shows it as a notice.
  */
-export type SaveResult = (result: RunResult) => Promise<string | void>;
+type SaveResult = (result: RunResult) => Promise<string | void>;
 
 export function useAnalysisRun() {
   const [stage, setStage] = useState<Stage>('idle');

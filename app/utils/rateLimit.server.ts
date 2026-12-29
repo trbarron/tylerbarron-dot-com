@@ -8,12 +8,12 @@
 
 import { getRedisClient } from '~/utils/redis.server';
 
-export interface RateLimit {
+interface RateLimit {
   max: number;
   windowSeconds: number;
 }
 
-export interface RateLimitVerdict {
+interface RateLimitVerdict {
   allowed: boolean;
   retryAfter: number;
 }

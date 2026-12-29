@@ -6,7 +6,6 @@ export default {
       'placeSlug',
       'searchPlaces',
       'percentile',
-      'selectDailyPuzzleIndices',
       'calculatePuzzleScore',
       'validateBotCode',
       'partyViewport',
@@ -17,9 +16,9 @@ export default {
   },
   reviewed: {
     'app/utils/pizza/towns.ts': '84362814dfe6',
-    'app/utils/chesserGuesser/puzzleSelection.ts': 'feb4dafb0b87',
-    'app/utils/camelUpCup/validation.server.ts': '700d28c85f72',
-    'app/utils/runescapeRascals/mapViewport.ts': '53d89ac0b254',
+    'app/utils/chesserGuesser/daily.ts': '03d3dca23c39',
+    'app/utils/camelUpCup/validation.server.ts': 'f0f957a123e3',
+    'app/utils/runescapeRascals/mapViewport.ts': 'df8f729be7c8',
   },
   mutations: [
     {
@@ -44,16 +43,9 @@ export default {
       to: 'return results.map(placeTown);',
     },
     {
-      name: 'chesser-quarter-overlap',
-      promise: 'selectDailyPuzzleIndices picks one index from each quarter',
-      file: 'app/utils/chesserGuesser/puzzleSelection.ts',
-      from: 'const start = quarter * quarterSize;',
-      to: 'const start = 0;',
-    },
-    {
       name: 'chesser-score-signed',
       promise: 'calculatePuzzleScore is non-negative and symmetric',
-      file: 'app/utils/chesserGuesser/puzzleSelection.ts',
+      file: 'app/utils/chesserGuesser/daily.ts',
       from: 'return Math.abs(guess - actual);',
       to: 'return guess - actual;',
     },

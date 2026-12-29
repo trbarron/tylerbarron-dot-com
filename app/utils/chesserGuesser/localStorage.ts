@@ -1,4 +1,4 @@
-import type { DailyGameState, EndlessModePrompt } from './types';
+import type { DailyGameState } from './types';
 import { storageChanged } from '~/hooks/useStoredValue';
 
 export const STORAGE_KEYS = {
@@ -51,7 +51,7 @@ export function incrementEndlessCount(): number {
   }
 }
 
-export function getEndlessCount(): number {
+function getEndlessCount(): number {
   try {
     return parseInt(localStorage.getItem(STORAGE_KEYS.ENDLESS_COUNT) || '0', 10);
   } catch (e) {
@@ -60,70 +60,19 @@ export function getEndlessCount(): number {
   }
 }
 
-export function resetEndlessCount(): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.ENDLESS_COUNT, '0');
-    storageChanged();
-  } catch (e) {
-    console.warn('Failed to reset endless count:', e);
-  }
-}
+const ENDLESS_PROMPT_AFTER = 4;
 
+/** True once per browser, when enough endless games have been played to suggest the daily. */
 export function shouldShowEndlessPrompt(): boolean {
   try {
-    const count = getEndlessCount();
-    const promptData = localStorage.getItem(STORAGE_KEYS.ENDLESS_PROMPT);
-
-    const THRESHOLD = 4;
-
-    if (!promptData) {
-      const data: EndlessModePrompt = {
-        show: false,
-        hasShown: false,
-        gamesPlayed: count,
-        threshold: THRESHOLD,
-      };
-
-      if (count >= THRESHOLD) {
-        data.show = true;
-        data.hasShown = true;
-        localStorage.setItem(STORAGE_KEYS.ENDLESS_PROMPT, JSON.stringify(data));
-        return true;
-      }
-
-      localStorage.setItem(STORAGE_KEYS.ENDLESS_PROMPT, JSON.stringify(data));
-      return false;
-    }
-
-    const data: EndlessModePrompt = JSON.parse(promptData);
-
-    data.gamesPlayed = count;
-
-    if (count >= THRESHOLD && !data.hasShown) {
-      data.show = true;
-      data.hasShown = true;
-      localStorage.setItem(STORAGE_KEYS.ENDLESS_PROMPT, JSON.stringify(data));
-      return true;
-    }
-
-    localStorage.setItem(STORAGE_KEYS.ENDLESS_PROMPT, JSON.stringify(data));
-    return false;
+    if (getEndlessCount() < ENDLESS_PROMPT_AFTER) return false;
+    const stored = localStorage.getItem(STORAGE_KEYS.ENDLESS_PROMPT);
+    if (stored && JSON.parse(stored).hasShown) return false;
+    localStorage.setItem(STORAGE_KEYS.ENDLESS_PROMPT, JSON.stringify({ hasShown: true }));
+    return true;
   } catch (e) {
     console.warn('Failed to check endless prompt:', e);
     return false;
-  }
-}
-
-export function dismissEndlessPrompt(): void {
-  try {
-    const promptData = localStorage.getItem(STORAGE_KEYS.ENDLESS_PROMPT);
-    if (promptData) {
-      const data: EndlessModePrompt = JSON.parse(promptData);
-      data.show = false;
-      localStorage.setItem(STORAGE_KEYS.ENDLESS_PROMPT, JSON.stringify(data));
-    }
-  } catch (e) {
-    console.warn('Failed to dismiss endless prompt:', e);
   }
 }
 
@@ -133,16 +82,5 @@ export function saveMaxStreak(streak: number): void {
     storageChanged();
   } catch (e) {
     console.warn('Failed to save max streak:', e);
-  }
-}
-
-export function clearAllData(): void {
-  try {
-    Object.values(STORAGE_KEYS).forEach((key) => {
-      localStorage.removeItem(key);
-    });
-    storageChanged();
-  } catch (e) {
-    console.warn('Failed to clear all data:', e);
   }
 }

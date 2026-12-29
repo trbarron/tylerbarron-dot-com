@@ -89,7 +89,7 @@ export function lineEnd(id: string, name: string, side: Side, fen: string, moves
   };
 }
 
-export interface Played {
+interface Played {
   san: string;
   uci: string;
   /** The position the move was played from. */
@@ -101,7 +101,7 @@ export interface Played {
   source?: 'script' | 'retry' | 'maia';
 }
 
-export type Result =
+type Result =
   | { kind: 'checkmate'; winner: Side }
   | { kind: 'stalemate' | 'repetition' | 'insufficient' | 'fifty-moves' }
   | { kind: 'resigned' }

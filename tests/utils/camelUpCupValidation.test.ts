@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { validateAuthor, validateBotCode, validateBotName } from '~/utils/camelUpCup/validation.server';
+import { Author, BotName } from '~/contracts/camelUpCup';
+import { validateBotCode } from '~/utils/camelUpCup/validation.server';
 
 const GOOD_BOT = `
 from playerinterface import PlayerInterface
@@ -14,27 +15,27 @@ class MyCamel(PlayerInterface):
         return [0]
 `;
 
-describe('validateBotName', () => {
+describe('BotName', () => {
   it('accepts typical names', () => {
-    expect(validateBotName('MyCamel_2')).toBeNull();
-    expect(validateBotName('bot')).toBeNull();
-    expect(validateBotName('tb-FabelFelix')).toBeNull();
+    expect(BotName.safeParse('MyCamel_2').success).toBe(true);
+    expect(BotName.safeParse('bot').success).toBe(true);
+    expect(BotName.safeParse('tb-FabelFelix').success).toBe(true);
   });
 
   it('rejects bad names', () => {
-    expect(validateBotName('ab')).not.toBeNull();
-    expect(validateBotName('1Camel')).not.toBeNull();
-    expect(validateBotName('has space')).not.toBeNull();
-    expect(validateBotName('x'.repeat(25))).not.toBeNull();
-    expect(validateBotName(undefined)).not.toBeNull();
+    expect(BotName.safeParse('ab').success).toBe(false);
+    expect(BotName.safeParse('1Camel').success).toBe(false);
+    expect(BotName.safeParse('has space').success).toBe(false);
+    expect(BotName.safeParse('x'.repeat(25)).success).toBe(false);
+    expect(BotName.safeParse(undefined).success).toBe(false);
   });
 });
 
-describe('validateAuthor', () => {
+describe('Author', () => {
   it('accepts a normal name and rejects empty/oversized', () => {
-    expect(validateAuthor('Tyler')).toBeNull();
-    expect(validateAuthor('   ')).not.toBeNull();
-    expect(validateAuthor('x'.repeat(41))).not.toBeNull();
+    expect(Author.safeParse('Tyler').success).toBe(true);
+    expect(Author.safeParse('   ').success).toBe(false);
+    expect(Author.safeParse('x'.repeat(41)).success).toBe(false);
   });
 });
 

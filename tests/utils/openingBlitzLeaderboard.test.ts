@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseRun, validToken, validUsername } from '~/features/openingBlitz/server/leaderboard.server';
+import { RunPost, Username } from '~/contracts/openingBlitz';
+import { validToken } from '~/features/openingBlitz/server/leaderboard.server';
 import { maxScore, multiplier } from '~/features/openingBlitz/lib/scoring';
 
 describe('maxScore', () => {
@@ -11,10 +12,14 @@ describe('maxScore', () => {
   });
 });
 
-describe('parseRun', () => {
+describe('RunPost', () => {
   it('accepts a possible run', () => {
-    expect(parseRun({ score: 7, correct: 6, attempts: 8, token: 'x' })).toEqual({ score: 7, correct: 6, attempts: 8 });
-    expect(parseRun({ score: 0, correct: 0, attempts: 1 })).toEqual({ score: 0, correct: 0, attempts: 1 });
+    expect(RunPost.parse({ score: 7, correct: 6, attempts: 8, token: 'x' })).toEqual({
+      score: 7,
+      correct: 6,
+      attempts: 8,
+    });
+    expect(RunPost.parse({ score: 0, correct: 0, attempts: 1 })).toEqual({ score: 0, correct: 0, attempts: 1 });
   });
 
   it.each([
@@ -28,11 +33,13 @@ describe('parseRun', () => {
     ['a string', { score: '4', correct: 2, attempts: 2 }],
     ['too many answers', { score: 0, correct: 0, attempts: 5001 }],
   ])('rejects %s', (_, body) => {
-    expect(parseRun(body)).toBeNull();
+    expect(RunPost.safeParse(body).success).toBe(false);
   });
 });
 
 describe('usernames and tokens', () => {
+  const validUsername = (name: unknown) => Username.safeParse(name).success;
+
   it('takes 2–20 letters, numbers or underscores', () => {
     expect(['ab', 'Tyler_B', 'x'.repeat(20)].every(validUsername)).toBe(true);
     expect(['a', 'x'.repeat(21), 'two words', 'émile', '', undefined, 42].some(validUsername)).toBe(false);

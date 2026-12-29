@@ -27,8 +27,7 @@ import MoveControls from '~/components/ChesserGuesser/MoveControls';
 import ScoreDisplay from '~/components/ChesserGuesser/ScoreDisplay';
 
 import type { GameMode, ChessPuzzle, DailyPuzzleSet } from '~/utils/chesserGuesser/types';
-import { calculatePuzzleScore } from '~/utils/chesserGuesser/puzzleSelection';
-import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
+import { calculatePuzzleScore, getTodayDateString } from '~/utils/chesserGuesser/daily';
 import {
   STORAGE_KEYS,
   parseDailyState,
@@ -36,7 +35,6 @@ import {
   saveDailyState,
   incrementEndlessCount,
   shouldShowEndlessPrompt,
-  dismissEndlessPrompt,
   saveMaxStreak,
 } from '~/utils/chesserGuesser/localStorage';
 
@@ -88,7 +86,6 @@ type PuzzleHistoryEntry = {
   fen: string;
   eval: number;
   guess: number;
-  timestamp: number;
   mode: GameMode;
 };
 
@@ -238,7 +235,6 @@ export default function ChesserGuesserUnlimited() {
       fen: loaderData.randomFEN,
       eval: loaderData.evalScore,
       guess: sliderValue,
-      timestamp: Date.now(),
       mode: 'endless' as GameMode,
     };
     setPuzzleHistory((prev) => [entry, ...prev].slice(0, 15));
@@ -318,7 +314,6 @@ export default function ChesserGuesserUnlimited() {
         fen: puzzle.fen,
         eval: puzzle.eval,
         guess: sliderValue,
-        timestamp: Date.now(),
         mode: 'daily' as GameMode,
       };
       setPuzzleHistory((prev) => {
@@ -391,12 +386,10 @@ export default function ChesserGuesserUnlimited() {
               {showEndlessPrompt && gameMode === 'endless' && (
                 <EndlessModePrompt
                   onTryRanked={() => {
-                    dismissEndlessPrompt();
                     setShowEndlessPrompt(false);
                     handleModeChange('daily');
                   }}
                   onDismiss={() => {
-                    dismissEndlessPrompt();
                     setShowEndlessPrompt(false);
                   }}
                   gamesPlayed={gamesPlayedCount}

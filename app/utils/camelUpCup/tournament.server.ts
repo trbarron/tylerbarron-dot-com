@@ -10,7 +10,7 @@ import { Leaderboard, PendingSubmission } from '~/contracts/camelUpCup';
 import type { PendingBot } from './types';
 
 /** Hash of submission id → PendingSubmission JSON. No expiry: it's a to-do list. */
-export const PENDING_KEY = 'camelup:pending';
+const PENDING_KEY = 'camelup:pending';
 /** Bots waiting at once. Each is up to 64 KB, so this bounds the queue at ~1.6 MB of Redis. */
 export const MAX_PENDING = 25;
 const SUBMIT_LIMIT = { max: 3, windowSeconds: 3600 };
@@ -80,7 +80,7 @@ export function emailSubject(submission: Pick<PendingSubmission, 'botName' | 'au
   return `Camel Up Cup: ${submission.botName} by ${author}`.slice(0, 99);
 }
 
-export function emailBody(submission: PendingSubmission, waiting: number): string {
+function emailBody(submission: PendingSubmission, waiting: number): string {
   return [
     `${submission.botName} by ${submission.author} was entered in the Camel Up Cup.`,
     '',

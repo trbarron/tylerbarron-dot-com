@@ -9,14 +9,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getRedisClient } from '~/utils/redis.server';
 import { parse, readStored } from '~/utils/contract.server';
-import {
-  CardId,
-  EditToken,
-  MpResult,
-  PUBLIC_PAGE_MAX,
-  ResultInput,
-  type PublicCard as PublicCardShape,
-} from '~/contracts/mediaProfile';
+import { MpResult, PUBLIC_PAGE_MAX, ResultInput, type PublicCard as PublicCardShape } from '~/contracts/mediaProfile';
 
 const KEY_PREFIX = 'mediaProfile:result:';
 
@@ -33,12 +26,12 @@ const TTL_SECONDS = 2 * 365 * 24 * 60 * 60;
 /** Ids kept in the public index. Older ones fall off as new cards arrive. */
 const PUBLIC_INDEX_MAX = 200;
 
-export { MAX_BODY_BYTES, PUBLIC_PAGE_MAX, SCALE_IDS, SCORE_STEP, type ScaleId } from '~/contracts/mediaProfile';
+export { MAX_BODY_BYTES } from '~/contracts/mediaProfile';
 
-export type MediaProfileResult = MpResult;
-export type PublicCard = PublicCardShape;
+type MediaProfileResult = MpResult;
+type PublicCard = PublicCardShape;
 
-export type ValidationResult = { ok: true; value: MediaProfileResult } | { ok: false; error: string };
+type ValidationResult = { ok: true; value: MediaProfileResult } | { ok: false; error: string };
 
 /**
  * Validate a submitted result and build the card to store. Deliberately
@@ -76,11 +69,6 @@ export function generateId(): string {
   return id;
 }
 
-/** Shape of an id the loader will accept without touching Redis. */
-export function isValidId(id: string): boolean {
-  return CardId.safeParse(id).success;
-}
-
 /**
  * The secret that authorises an edit. Long enough not to be guessable at any
  * rate, and never rendered on the page — it lives in the author's localStorage
@@ -88,11 +76,6 @@ export function isValidId(id: string): boolean {
  */
 export function generateEditToken(): string {
   return randomBytes(24).toString('base64url');
-}
-
-/** Shape check for a token, so a junk value never reaches the hash compare. */
-export function isValidEditToken(token: string): boolean {
-  return EditToken.safeParse(token).success;
 }
 
 function hashToken(token: string): string {
@@ -106,7 +89,7 @@ function digestsMatch(a: string, b: string): boolean {
   return timingSafeEqual(left, right);
 }
 
-export type UpdateOutcome = 'ok' | 'not-found' | 'forbidden';
+type UpdateOutcome = 'ok' | 'not-found' | 'forbidden';
 
 export async function saveResult(result: MediaProfileResult): Promise<{ id: string; editToken: string }> {
   const redis = getRedisClient();

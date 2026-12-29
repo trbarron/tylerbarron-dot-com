@@ -20,14 +20,14 @@ export const checkBot = (code: string): string[] =>
 const id = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const SPECIES = new Map(POOL.map((name) => [id(name), name]));
 
-export interface SquadMember {
+interface SquadMember {
   species: string;
   item: string;
   moves: string[];
 }
 
 /** Reads the parts of a Showdown export the fast checks need. */
-export function readSquad(text: string): SquadMember[] {
+function readSquad(text: string): SquadMember[] {
   return text
     .replace(/\r/g, '')
     .split(/\n\s*\n/)

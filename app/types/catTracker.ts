@@ -1,1 +1,1 @@
-export type { CatDetailedData, CatSummaryData, PerCatWorkTime, WorkTimeHistogramEntry } from '~/contracts/catTracker';
+export type { CatDetailedData, CatSummaryData, WorkTimeHistogramEntry } from '~/contracts/catTracker';

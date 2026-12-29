@@ -6,7 +6,7 @@ import type { BlunderWatchGame, Flag, GamePhase } from '~/utils/blunderWatch/typ
 const INITIAL_PAUSE_MS = 1500;
 const FAST_FORWARD_MS = 400;
 
-export interface PlaybackState {
+interface PlaybackState {
   phase: GamePhase;
   currentMoveIndex: number; // -1 = pre-first-move, 0+ = after that move was played
   isFastForward: boolean;
@@ -18,12 +18,12 @@ export interface PlaybackState {
   lastFlagResult: 'correct' | 'false_positive' | null;
 }
 
-export interface PlaybackControls {
+interface PlaybackControls {
   startGame: () => void;
   flagCurrentMove: () => void;
 }
 
-export interface PlaybackOptions {
+interface PlaybackOptions {
   onFinish?: (flags: Flag[]) => void;
 }
 

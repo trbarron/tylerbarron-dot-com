@@ -65,5 +65,3 @@ export async function isRedisAvailable(): Promise<boolean> {
     return false;
   }
 }
-
-export { redis };

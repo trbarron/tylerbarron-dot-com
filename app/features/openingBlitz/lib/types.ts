@@ -28,11 +28,10 @@ export interface RepertoireNode {
 
 export type RepertoireSource = 'pgn' | 'lichess-study' | 'starter';
 
-export interface RepertoireStats {
+interface RepertoireStats {
   /** Positions where the player has a move to find. */
   positionCount: number;
   lineCount: number;
-  maxDepthPlies: number;
 }
 
 export interface Repertoire {
@@ -46,8 +45,6 @@ export interface Repertoire {
   stats: RepertoireStats;
   createdAt: number;
 }
-
-export type RepertoireSummary = Omit<Repertoire, 'nodes'>;
 
 export type InputMode = 'board' | 'type';
 

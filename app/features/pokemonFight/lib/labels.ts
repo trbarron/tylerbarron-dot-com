@@ -7,7 +7,7 @@ export const STATUS: Record<string, string> = {
   frz: 'FRZ',
 };
 
-export const STAT: Record<string, string> = {
+const STAT: Record<string, string> = {
   atk: 'Atk',
   def: 'Def',
   spa: 'SpA',

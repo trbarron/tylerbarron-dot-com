@@ -391,18 +391,16 @@ export function detectSide(parsed: ParsedPgn): Side {
   return ratio('black') < ratio('white') ? 'black' : 'white';
 }
 
-export function repertoireStats(nodes: Record<PositionKey, RepertoireNode>, rootKey: PositionKey, side: Side) {
+function repertoireStats(nodes: Record<PositionKey, RepertoireNode>, rootKey: PositionKey, side: Side) {
   let positionCount = 0;
-  let maxDepthPlies = 0;
   for (const node of Object.values(nodes)) {
     if (node.turn === side && node.edges.length) positionCount++;
-    maxDepthPlies = Math.max(maxDepthPlies, node.minPly);
   }
   const lineCount = nodes[rootKey].edges.reduce((sum, e) => sum + e.lineCount, 0);
-  return { positionCount, lineCount, maxDepthPlies };
+  return { positionCount, lineCount };
 }
 
-export interface BuildOptions {
+interface BuildOptions {
   name: string;
   side: Side;
   source: RepertoireSource;

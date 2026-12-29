@@ -13,10 +13,10 @@ export const ENTRIES_KEY = 'pokemoncup:entries';
 export const BOTS_KEY = 'pokemoncup:bots';
 export const MAX_ENTRIES = 40;
 /** All the bots together, as stored. Redis is shared with the games on this site. */
-export const MAX_STORED_BYTES = 8 * 1024 * 1024;
+const MAX_STORED_BYTES = 8 * 1024 * 1024;
 const SUBMIT_LIMIT = { max: 10, windowSeconds: 3600 };
 
-export type PublicEntry = Pick<Entry, 'botName' | 'author' | 'submitted'>;
+type PublicEntry = Pick<Entry, 'botName' | 'author' | 'submitted'>;
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 
@@ -52,7 +52,7 @@ redis.call('HSET', KEYS[2], ARGV[1], ARGV[3])
 return 'saved:' .. entry.version
 `;
 
-export interface NewEntry {
+interface NewEntry {
   botName: string;
   author: string;
   source: string;
@@ -60,8 +60,7 @@ export interface NewEntry {
   /** The replacement code, or '' for a new entry. */
   code: string;
 }
-export type SaveResult =
-  { ok: true; entry: Entry; code: string } | { ok: false; reason: 'taken' | 'wrong-code' | 'full' };
+type SaveResult = { ok: true; entry: Entry; code: string } | { ok: false; reason: 'taken' | 'wrong-code' | 'full' };
 
 /** Propagates Redis errors so an unstored entry is never reported as entered. */
 export async function saveEntry({ botName, author, source, squad, code }: NewEntry): Promise<SaveResult> {
@@ -117,7 +116,7 @@ export function alertSubject({ botName, author, version }: Pick<Entry, 'botName'
 }
 
 /** Leaves out the squad and the bot: whoever runs the cup also competes, and must not see other entries early. */
-export function alertBody(entry: Entry): string {
+function alertBody(entry: Entry): string {
   return [
     `${entry.botName} by ${entry.author} ${entry.version > 1 ? 'replaced an entry' : 'entered'}.`,
     '',

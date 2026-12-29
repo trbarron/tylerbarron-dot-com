@@ -1,78 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import {
-  selectDailyPuzzleIndices,
-  calculatePuzzleScore,
-  validateDeterminism,
-} from '~/utils/chesserGuesser/puzzleSelection';
+import { calculatePuzzleScore } from '~/utils/chesserGuesser/daily';
 
-describe('Puzzle Selection Utils', () => {
-  describe('selectDailyPuzzleIndices', () => {
-    it('should return exactly 4 indices', () => {
-      const indices = selectDailyPuzzleIndices('2024-01-15', 400);
-      expect(indices).toHaveLength(4);
-    });
-
-    it('should return indices within valid range', () => {
-      const totalPuzzles = 400;
-      const indices = selectDailyPuzzleIndices('2024-01-15', totalPuzzles);
-
-      indices.forEach((index) => {
-        expect(index).toBeGreaterThanOrEqual(0);
-        expect(index).toBeLessThan(totalPuzzles);
-      });
-    });
-
-    it('should be deterministic for same date', () => {
-      const date = '2024-01-15';
-      const indices1 = selectDailyPuzzleIndices(date, 400);
-      const indices2 = selectDailyPuzzleIndices(date, 400);
-
-      expect(indices1).toEqual(indices2);
-    });
-
-    it('should return different indices for different dates', () => {
-      const indices1 = selectDailyPuzzleIndices('2024-01-15', 400);
-      const indices2 = selectDailyPuzzleIndices('2024-01-16', 400);
-
-      expect(indices1).not.toEqual(indices2);
-    });
-
-    it('should distribute indices across quarters', () => {
-      const indices = selectDailyPuzzleIndices('2024-01-15', 400);
-      const quarterSize = 100;
-
-      const quarters = [0, 0, 0, 0];
-      indices.forEach((index) => {
-        const quarter = Math.floor(index / quarterSize);
-        quarters[quarter]++;
-      });
-
-      expect(quarters).toEqual([1, 1, 1, 1]);
-    });
-
-    it('should handle different total puzzle counts', () => {
-      const counts = [100, 200, 400, 1000];
-
-      counts.forEach((count) => {
-        const indices = selectDailyPuzzleIndices('2024-01-15', count);
-        expect(indices).toHaveLength(4);
-        indices.forEach((index) => {
-          expect(index).toBeLessThan(count);
-        });
-      });
-    });
-
-    it('should handle year boundaries', () => {
-      const dates = ['2023-12-31', '2024-01-01', '2024-12-31', '2025-01-01'];
-
-      const allIndices = dates.map((date) => selectDailyPuzzleIndices(date, 400));
-
-      for (let i = 0; i < allIndices.length - 1; i++) {
-        expect(allIndices[i]).not.toEqual(allIndices[i + 1]);
-      }
-    });
-  });
-
+describe('Chesser Guesser daily scoring', () => {
   describe('calculatePuzzleScore', () => {
     it('should return 0 for perfect guess', () => {
       expect(calculatePuzzleScore(100, 100)).toBe(0);
@@ -138,18 +67,6 @@ describe('Puzzle Selection Utils', () => {
 
       expect(score1).toBeLessThan(score2);
       expect(score2).toBeLessThan(score3);
-    });
-  });
-
-  describe('validateDeterminism', () => {
-    it('should confirm puzzle selection is deterministic', () => {
-      expect(validateDeterminism(400)).toBe(true);
-    });
-
-    it('should work with different puzzle counts', () => {
-      expect(validateDeterminism(100)).toBe(true);
-      expect(validateDeterminism(200)).toBe(true);
-      expect(validateDeterminism(1000)).toBe(true);
     });
   });
 

@@ -4,9 +4,9 @@
 // checks help contributors catch mistakes; the separate local tournament
 // runner must independently validate and isolate any code it executes.
 
-import { Author, BotName, MAX_BOT_FILE_BYTES } from '~/contracts/camelUpCup';
+import { MAX_BOT_FILE_BYTES } from '~/contracts/camelUpCup';
 
-export { BOT_NAME_RE, MAX_BOT_FILE_BYTES } from '~/contracts/camelUpCup';
+export { MAX_BOT_FILE_BYTES } from '~/contracts/camelUpCup';
 
 export const ALLOWED_IMPORTS = new Set([
   'math',
@@ -35,16 +35,6 @@ export const ALLOWED_IMPORTS = new Set([
 
 const BANNED_CALL_RE = /\b(exec|eval|compile|open|input|breakpoint|__import__|globals|locals|vars)\s*\(/;
 const DUNDER_ATTR_RE = /\.\s*__\w+__/;
-
-export function validateBotName(name: unknown): string | null {
-  const result = BotName.safeParse(name);
-  return result.success ? null : result.error.issues[0].message;
-}
-
-export function validateAuthor(author: unknown): string | null {
-  const result = Author.safeParse(author);
-  return result.success ? null : result.error.issues[0].message;
-}
 
 /** Returns validation errors (empty when valid); Pokémon Cup passes its own limits. */
 export function validateBotCode(

@@ -45,7 +45,7 @@ export function saveEditToken(deckId: string, token: string) {
   write(TOKENS_KEY, { ...read<Record<string, string>>(TOKENS_KEY, {}), [deckId]: token });
 }
 
-export interface SavedForm {
+interface SavedForm {
   source: GameSource;
   username: string;
   maxGames: number;

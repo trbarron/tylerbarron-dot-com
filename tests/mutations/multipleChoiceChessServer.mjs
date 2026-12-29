@@ -10,7 +10,7 @@ export default {
     notCovered: ['publicView (tests/api/multipleChoiceChessState.test.ts)', 'TTLs'],
   },
   reviewed: {
-    'app/utils/multipleChoiceChess/gameState.server.ts': '2d679a33190a',
+    'app/utils/multipleChoiceChess/gameState.server.ts': 'e80545c00aa2',
   },
   mutations: [
     {

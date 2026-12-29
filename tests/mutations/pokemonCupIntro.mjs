@@ -6,7 +6,7 @@ export default {
     notCovered: [],
   },
   reviewed: {
-    'app/utils/pokemonCup/intro.ts': '116e1e9732f6',
+    'app/utils/pokemonCup/intro.ts': '9831eede073f',
   },
   mutations: [
     {

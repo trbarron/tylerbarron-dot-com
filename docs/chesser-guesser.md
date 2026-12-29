@@ -15,8 +15,6 @@ Not from this site: both modes fetch a random `{ fen, eval }` from a separate AP
 
 **Known issue:** if that endpoint fails three times for a puzzle, the puzzle falls back to the starting position with eval 0, and for daily mode that fallback is cached with the rest of the day's set, so the whole day can be stuck with it. A failed fetch should fail the request instead of caching a placeholder.
 
-`selectDailyPuzzleIndices` / `selectDailyPuzzles` (deterministic picks from a 400-puzzle set) are unused: they date from a plan to fetch the whole set.
-
 ## API
 
 | Method | Route | Does |
@@ -25,7 +23,7 @@ Not from this site: both modes fetch a random `{ fen, eval }` from a separate AP
 | `POST` | `/api/chesserGuesser/submit` | `{ username, date, puzzleIndex, guess }` → that puzzle's score; on the fourth, adds the total to the leaderboard |
 | `GET` | `/api/chesserGuesser/leaderboard?date=&limit=&username=` | Top scores (ascending), plus your rank if `username` is given |
 
-Usernames: 1–20 letters, digits or underscores. Rate limits (`rateLimit.server.ts`, a sliding window in Redis sorted sets): 4 submissions a day and 2 s apart per user; 30 leaderboard and 20 puzzle requests a minute per address.
+Usernames: 1–20 letters, digits or underscores. Rate limits (`rateLimit.server.ts`, a sliding window in Redis sorted sets): submissions 2 s apart per user; 30 leaderboard and 20 puzzle requests a minute per address.
 
 ## Redis
 
@@ -41,4 +39,4 @@ chesserGuesser:summary:{date}:{username}                 JSON totals for the lea
 
 ## Tests
 
-`tests/api/puzzles.test.ts`, `submit.test.ts`, `leaderboard.test.ts`, `tests/integration/dailyMode.test.ts`, `tests/utils/puzzleSelection.test.ts`, `seededRandom.test.ts`, `tests/edge-cases/timezone.test.ts`.
+`tests/api/puzzles.test.ts`, `submit.test.ts`, `leaderboard.test.ts`, `tests/integration/dailyMode.test.ts`, `tests/utils/chesserGuesserDaily.test.ts`, `tests/edge-cases/timezone.test.ts`.

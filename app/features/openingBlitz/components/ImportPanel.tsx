@@ -9,7 +9,7 @@ import { STARTERS, type Starter } from '../lib/starters';
 import type { Repertoire, RepertoireSource, Side } from '../lib/types';
 import Segmented from './Segmented';
 
-export type ImportTab = 'pgn' | 'lichess' | 'starters';
+type ImportTab = 'pgn' | 'lichess' | 'starters';
 type ColorChoice = 'auto' | Side;
 
 interface ImportPanelProps {

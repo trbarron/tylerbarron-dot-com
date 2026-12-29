@@ -55,7 +55,7 @@ export async function createPoll(input: NewPoll) {
 
 // One key and one atomic mutation: concurrent joins, final ballots and closing
 // cannot overwrite each other. KEEPTTL preserves the creation-time 30-day expiry.
-export const MUTATE_SCRIPT = `
+const MUTATE_SCRIPT = `
 local raw = redis.call('GET', KEYS[1])
 if not raw then return 'missing' end
 local p = cjson.decode(raw)

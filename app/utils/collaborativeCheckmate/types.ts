@@ -27,7 +27,7 @@ export const PLAYER_ID_RE = /^[A-Za-z0-9_.-]{1,24}$/;
 
 export type { PlayerAction, PublicGame };
 export type LogEntry = PublicGame['log'][number];
-export type PublicSeat = PublicGame['seats'][SeatKey];
+
 export type GameResult = NonNullable<PublicGame['result']>;
 
 export function teamOf(seat: SeatKey): Team {

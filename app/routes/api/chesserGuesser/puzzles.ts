@@ -2,7 +2,7 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { DailyPuzzleSet, puzzles } from '~/contracts/chesserGuesser';
 import { parseQuery, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
-import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
+import { getTodayDateString } from '~/utils/chesserGuesser/daily';
 import type { ChessPuzzle } from '~/utils/chesserGuesser/types';
 import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 import { fetchPosition } from '~/utils/chesserGuesser/puzzleSource.server';

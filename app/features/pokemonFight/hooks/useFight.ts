@@ -7,7 +7,7 @@ export interface FightSettings {
   bot: BotId;
   squad: string[];
 }
-export interface FightState {
+interface FightState {
   /** `choose` waits for the person; `playing` shows what happened. */
   stage: 'setup' | 'loading' | 'pick' | 'choose' | 'playing' | 'over' | 'failed';
   question: Question | null;

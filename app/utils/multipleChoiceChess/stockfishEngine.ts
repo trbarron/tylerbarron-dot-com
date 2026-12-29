@@ -3,7 +3,7 @@ import { parseMultiPV, type CandidateMove, shuffle } from './moveParser';
 
 type EngineState = 'uninitialized' | 'ready' | 'analyzing' | 'error';
 
-export class EngineTimeoutError extends Error {
+class EngineTimeoutError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'EngineTimeoutError';

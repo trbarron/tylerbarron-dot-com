@@ -7,7 +7,6 @@ interface PuzzleHistory {
   fen: string;
   eval: number;
   guess: number;
-  timestamp: number;
   mode: GameMode;
 }
 

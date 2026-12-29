@@ -20,7 +20,7 @@ import {
   type Team,
 } from './types';
 
-export interface SeatRecord {
+interface SeatRecord {
   player: string | null;
   ready: boolean;
   /** UCI move for the current turn. */
@@ -207,7 +207,7 @@ export function beginCompute(game: Game, now: number): Game {
   };
 }
 
-export interface MoveChoice {
+interface MoveChoice {
   uci: string;
   how: 'unanimous' | 'engine' | 'single' | 'random';
   /** Whose move it was (empty for a random move). */

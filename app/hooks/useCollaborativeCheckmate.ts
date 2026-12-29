@@ -4,7 +4,7 @@ import { POLL_MS, type PlayerAction, type PublicGame } from '~/utils/collaborati
 
 const API = '/api/collaborativeCheckmate';
 
-export interface LocalError {
+interface LocalError {
   at: number;
   message: string;
 }

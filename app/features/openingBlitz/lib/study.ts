@@ -8,7 +8,7 @@ import {
   type RepertoireEdge,
 } from './types';
 
-export type StudyStart = DrillIndex['starts'][number];
+type StudyStart = DrillIndex['starts'][number];
 
 export function moveNumber(rep: Repertoire, plies: number) {
   const [, turn, , , , full] = rep.nodes[rep.rootKey].fen.split(' ');

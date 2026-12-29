@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
+import { getTodayDateString } from '~/utils/chesserGuesser/daily';
 import { isRecentPuzzleDate } from '~/utils/dailySubmission';
 import { loader as puzzlesLoader } from '~/routes/api/chesserGuesser/puzzles';
 import { createLoaderArgs } from '../setup';
