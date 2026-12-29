@@ -8,7 +8,7 @@ export default {
   reviewed: {
     'app/utils/chess/winChance.ts': 'cff910f0b038',
     'app/utils/chess/evaluation.ts': 'ca99892f1ec4',
-    'app/utils/chess/stockfish.ts': '27a8613a859c',
+    'app/utils/chess/stockfish.ts': '1642e29a0400',
   },
   mutations: [
     {

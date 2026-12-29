@@ -10,6 +10,7 @@ Two players, no clock: each turn offers four moves the player's own browser engi
 - **Resign**, and the result for both players. `play-and-resign`.
 - Staying present while thinking. `long-think`.
 - Recovering from a lost response. `lost-refetch`.
+- Recovering from a dropped engine download. `engine-download-drops`.
 - **Move history** review, and **Claim win** after 90 seconds: not covered.
 
 ## How to get to it (user POV)
@@ -20,12 +21,13 @@ Homepage → **All projects** → **Chess** → Multiple Choice Chess, `/multipl
 
 Preconditions: baseline (`features/README.md`), and unpkg.com for the engine (the doctor checks it). Run `npm run verify -- --journey multiple-choice-chess`.
 
-Each journey but `join-from-lobby` starts with **Create New Game** → an invite link, then **Black** opens it in another browser → "Opponent's turn".
+Each journey but `join-from-lobby` and `engine-download-drops` starts with **Create New Game** → an invite link, then **Black** opens it in another browser → "Opponent's turn".
 
 - `play-and-resign`: White picks a move → saved, "Opponent's turn". Black answers. White has four new choices. Black → **Resign** → **Resign** → "You lose". White, still choosing → "You win!" within a poll. Reload → still "You win!".
 - `join-from-lobby`: "No open games yet" → White creates a game → Black clicks it in **Open Games** → "Opponent's turn" → a third player's lobby is empty again.
 - `long-think`: White makes no move → `white_last_seen` in Redis keeps moving.
 - `lost-refetch`: the first state response after White's move is garbage → "Opponent's turn" anyway. Black answers → White has the turn.
+- `engine-download-drops`: the first request for the engine's WASM fails → **Create New Game** still reaches the invite link.
 
 ## Gotchas
 
