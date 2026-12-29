@@ -56,7 +56,7 @@ export function Leaderboard({ currentUsername, date }: LeaderboardProps) {
   return (
     <Panel title="Today’s Leaderboard" dark>
       <div className="font-neo border-b-2 border-black px-4 py-2 text-xs text-gray-700">
-        ✓ blunders caught · ✗ false alarms
+        ✓ blunders caught · ✗ false positives
       </div>
 
       <div className="max-h-[500px] overflow-y-auto">
@@ -73,11 +73,7 @@ export function Leaderboard({ currentUsername, date }: LeaderboardProps) {
         ) : error ? (
           <div className="font-neo p-8 text-center font-bold text-black uppercase">{error}</div>
         ) : leaderboard.length === 0 ? (
-          <div className="font-neo p-8 text-center font-bold text-black uppercase opacity-50">
-            No scores yet today.
-            <br />
-            Be the first!
-          </div>
+          <div className="font-neo p-8 text-center font-bold text-black uppercase opacity-50">No scores yet today</div>
         ) : (
           <>
             {leaderboard.map((entry, i) => {
@@ -138,7 +134,7 @@ export function Leaderboard({ currentUsername, date }: LeaderboardProps) {
             )}
 
             <div className="font-neo border-t-2 border-black bg-gray-100 p-3 text-center text-sm font-black uppercase">
-              {totalPlayers} {totalPlayers === 1 ? 'player' : 'players'} competing today
+              {totalPlayers} {totalPlayers === 1 ? 'player' : 'players'} today
             </div>
           </>
         )}

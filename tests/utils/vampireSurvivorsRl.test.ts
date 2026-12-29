@@ -6,7 +6,6 @@ import {
   parseEval,
   parseEvent,
   parseReference,
-  parseRun,
   parseSeedRows,
   parseStatus,
   parseTraceSnapshots,
@@ -20,7 +19,6 @@ import {
   type RlRunBundle,
   type RlUpdate,
 } from '~/utils/vampireSurvivors/rl.server';
-import { pointNear } from '~/utils/vampireSurvivors/rlCompare';
 import { parseWindow, windowParams } from '~/utils/vampireSurvivors/rlWindow';
 
 describe('Vampire Survivors RL parsers', () => {
@@ -29,7 +27,6 @@ describe('Vampire Survivors RL parsers', () => {
       JSON.stringify({
         host: 'trb-desktop',
         phase: 'rollout',
-        detail: 'update 4',
         update: 3,
         time: '2026-11-24T04:00:00Z',
         startedAt: '2026-11-24T03:05:00Z',
@@ -44,7 +41,6 @@ describe('Vampire Survivors RL parsers', () => {
     );
     expect(status).toEqual({
       phase: 'rollout',
-      detail: 'update 4',
       update: 3,
       time: '2026-11-24T04:00:00Z',
       startedAt: '2026-11-24T03:05:00Z',
@@ -72,10 +68,9 @@ describe('Vampire Survivors RL parsers', () => {
   });
 
   it('keeps nullable statistics', () => {
-    expect(parseUpdate(JSON.stringify({ update: 12, games: 64, medianSurvival: null }))).toMatchObject({
+    expect(parseUpdate(JSON.stringify({ update: 12, games: 64, meanSurvival: null }))).toMatchObject({
       update: 12,
       games: 64,
-      medianSurvival: null,
       metrics: {},
     });
     const evaluation = parseEval(
@@ -83,19 +78,18 @@ describe('Vampire Survivors RL parsers', () => {
         label: 'p0012',
         set: 'eval',
         update: 12,
-        pairedMedian: 6.5,
-        ciLow: null,
-        ciHigh: 31,
+        pairedMean: 6.5,
+        meanCiLow: null,
+        meanCiHigh: 31,
         wins: 26,
-        ties: 5,
         losses: 17,
       }),
     );
     expect(evaluation).toMatchObject({
       label: 'p0012',
-      pairedMedian: 6.5,
-      ciLow: null,
-      ciHigh: 31,
+      pairedMean: 6.5,
+      meanCiLow: null,
+      meanCiHigh: 31,
       wins: 26,
     });
   });
@@ -155,10 +149,7 @@ describe('parseActiveRun', () => {
 
 const update = (n: number, fields: Partial<RlUpdate> = {}): RlUpdate => ({
   update: n,
-  time: '2026-12-03T23:00:00Z',
   games: 48,
-  medianSurvival: 800 + n,
-  meanScore: null,
   metrics: { kl: 0.002 },
   ...fields,
 });
@@ -168,16 +159,16 @@ const evaluation = (n: number, meanSurvival: number | null, set: RlEval['set'] =
 
 describe('spanUpdates', () => {
   it('keeps one point per update when the run is short', () => {
-    const spans = spanUpdates([update(0), update(1)], 150);
-    expect(spans.map((span) => [span.first, span.last, span.medianSurvival])).toEqual([
-      [0, 0, 800],
-      [1, 1, 801],
+    const spans = spanUpdates([update(0), update(1, { metrics: { kl: 0.004 } })], 150);
+    expect(spans.map((span) => [span.first, span.last, span.metrics.kl])).toEqual([
+      [0, 0, 0.002],
+      [1, 1, 0.004],
     ]);
   });
 
   it('averages long runs into full spans ending at the latest update', () => {
     const spans = spanUpdates(
-      Array.from({ length: 7 }, (_, n) => update(n, n === 6 ? { medianSurvival: null } : {})),
+      Array.from({ length: 7 }, (_, n) => update(n, { metrics: n === 6 ? {} : { meanSurvival: 800 + n } })),
       3,
     );
     expect(spans.map((span) => [span.first, span.last, span.games])).toEqual([
@@ -185,7 +176,7 @@ describe('spanUpdates', () => {
       [1, 3, 144],
       [4, 6, 144],
     ]);
-    expect(spans[2].medianSurvival).toBe(804.5);
+    expect(spans[2].metrics.meanSurvival).toBe(804.5);
   });
 });
 
@@ -269,75 +260,6 @@ describe('evaluation summaries', () => {
   });
 });
 
-describe('run comparison', () => {
-  const status = (fields: Record<string, unknown> = {}) =>
-    JSON.stringify({
-      phase: 'train',
-      update: 283,
-      time: '2026-12-04T14:09:25Z',
-      startedAt: '2026-12-04T10:38:51Z',
-      title: 'Direct-control PPO, restarts, 10-frame moves (Mac)',
-      config: {
-        numEnvs: 256,
-        steps: 128,
-        framesPerAction: 10,
-        levelShaping: 20,
-        shapingTerm: 'upgrades',
-        restartShare: 0.5,
-      },
-      ...fields,
-    });
-  const evalRow = (update: number, medianSurvival: number | null, pairedMedian: number | null = -100, set = 'eval') =>
-    JSON.stringify({ set, update, pairedMedian, medianSurvival, refMedianSurvival: 850, medianLevel: 2 });
-
-  it('reads a run with its settings and greedy evaluations', () => {
-    const run = parseRun('ppo-direct:v5', status(), [
-      evalRow(40, 520, -330),
-      evalRow(80, 615.5, -234.5),
-      evalRow(80, 900, 50, 'heldout'),
-      evalRow(120, null, null),
-      'not json',
-    ]);
-    expect(run).toMatchObject({
-      name: 'ppo-direct:v5',
-      title: 'Direct-control PPO, restarts, 10-frame moves (Mac)',
-      phase: 'train',
-      update: 283,
-      framesPerAction: 10,
-      levelShaping: 20,
-      shapingTerm: 'upgrades',
-      restartShare: 0.5,
-      best: { update: 80, medianSurvival: 615.5, refMedianSurvival: 850, pairedMedian: -234.5, medianLevel: 2 },
-    });
-    expect(run?.hoursPerUpdate).toBeCloseTo((256 * 128 * 10) / 60 / 3600);
-    expect(run?.points.map((point) => point.update)).toEqual([40, 80]);
-  });
-
-  it('needs a status report but not a config', () => {
-    expect(parseRun('ppo-direct:v1', null, [evalRow(40, 500)])).toBeNull();
-    const run = parseRun('ppo-direct:v1', status({ config: null, title: '' }), []);
-    expect(run).toMatchObject({ title: 'ppo-direct:v1', hoursPerUpdate: null, levelShaping: null, restartShare: 0 });
-  });
-
-  it('thins long runs but keeps the best and latest evaluations', () => {
-    const rows = Array.from({ length: 400 }, (_, i) => evalRow(40 * (i + 1), i === 7 ? 940 : 600));
-    const points = parseRun('ppo-direct:v2', status(), rows)!.points;
-    expect(points.length).toBeLessThanOrEqual(151);
-    expect(points.at(-1)?.update).toBe(16_000);
-    expect(points.some((point) => point.medianSurvival === 940)).toBe(true);
-    expect(points.map((point) => point.update)).toEqual([...points.map((point) => point.update)].sort((a, b) => a - b));
-  });
-
-  it('finds the evaluation near an update, within half the spacing', () => {
-    const points = [{ update: 40 }, { update: 80 }, { update: 120 }];
-    expect(pointNear(points, 95)).toEqual({ update: 80 });
-    expect(pointNear(points, 140)).toEqual({ update: 120 });
-    expect(pointNear(points, 141)).toBeNull();
-    expect(pointNear(points, 10)).toBeNull();
-    expect(pointNear([], 10)).toBeNull();
-  });
-});
-
 describe('showcase seeds and 48-seed distribution parsers', () => {
   it('parses compact seed rows and drops malformed entries', () => {
     expect(parseSeedRows([[411001, 872, 18, 2410, 1620], ['bad'], [411002, 740, 14, 1500]])).toEqual([
@@ -348,28 +270,13 @@ describe('showcase seeds and 48-seed distribution parsers', () => {
     expect(parseSeedRows([])).toBeNull();
   });
 
-  it('parses planner reference with showcase seeds and sorted traces', () => {
+  it('parses planner reference with showcase seeds', () => {
     const ref = parseReference(
       JSON.stringify({
-        eval: [
-          [411021, 673, 14, 1521, 980],
-          [411017, 910, 20, 4009, 2600],
-        ],
         showcaseSeeds: [411021, 411017],
-        plannerTraces: {
-          '411021': [
-            [60, 3, 25, 40, 95],
-            [0, 1, 0, 0, 100],
-          ],
-        },
       }),
     );
     expect(ref?.showcaseSeeds).toEqual([411021, 411017]);
-    expect(ref?.eval).toHaveLength(2);
-    expect(ref?.plannerTraces['411021']).toEqual([
-      { t: 0, level: 1, xp: 0, kills: 0, hp: 100 },
-      { t: 60, level: 3, xp: 25, kills: 40, hp: 95 },
-    ]);
     expect(parseReference(null)).toBeNull();
     expect(parseReference('not json')).toBeNull();
   });
@@ -515,7 +422,7 @@ describe('showcase seeds and 48-seed distribution parsers', () => {
       },
     ];
     const fallback = combineRlRuns(bundles, { prefix: runPrefix('ppo-direct:v8')!, title: 'Pending run' });
-    expect(fallback).toMatchObject({ runName: 'ppo-direct:v7', runTitle: bundles[0].status!.title });
+    expect(fallback).toMatchObject({ runTitle: bundles[0].status!.title });
     const combined = combineRlRuns(bundles, {
       prefix: '{vampire-survivors}:rl:ppo-direct:v7',
       title: 'Direct-control PPO, u3160 baseline',
@@ -529,7 +436,7 @@ describe('showcase seeds and 48-seed distribution parsers', () => {
       { label: 'v6 u600', update: 600 },
       { label: 'v7 u40', update: 1040 },
     ]);
-    expect(combined.best?.label).toBe('v6 u600');
+    expect(combined.bestUpdate).toBe(600);
     expect(combined.traces.map((t) => ({ label: t.label, isBest: t.isBest, isLatest: t.isLatest }))).toEqual([
       { label: 'v6 u600', isBest: true, isLatest: false },
       { label: 'v7 u40', isBest: false, isLatest: true },
@@ -619,15 +526,14 @@ describe('the best checkpoint is the one training keeps', () => {
 
   it('follows the trainer, not the highest raw mean', () => {
     const combined = combineRlRuns([bundle({ label: 'u40', update: 40 })]);
-    expect(combined.best?.update).toBe(40);
     expect(combined.bestUpdate).toBe(40);
     expect(combined.traces.find((t) => t.isBest)?.update).toBe(40);
-    expect(combined.best?.benchmark).toBe('v8-u20');
+    expect(combined.evalRows.find((entry) => entry.update === 40)?.benchmark).toBe('v8-u20');
   });
 
   it('reads a benchmark best by its name, and falls back to the highest mean without one', () => {
     expect(combineRlRuns([bundle({ label: 'v8-u40', update: null })]).bestUpdate).toBe(40);
     const fallback = combineRlRuns([bundle(null)]);
-    expect(fallback.best?.update).toBe(80);
+    expect(fallback.bestUpdate).toBe(80);
   });
 });

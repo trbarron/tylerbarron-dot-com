@@ -27,71 +27,25 @@ Chessground board   <── HTTP ──>   (FEN, turn, scores,      <── HTTP
                       polling        last move, choices)           polling
 ```
 
-Each player's device runs Stockfish locally only on their own turn. The server never touches the engine. Clients poll a state endpoint roughly every second while waiting for the opponent's move, and every ten seconds on their own turn.
+Each player's device runs Stockfish only on their own turn. The server never touches the engine. Poll rates are below.
 
 ---
 
-## Tech Stack
+## Pages
 
-| Concern | Technology |
+**Lobby** (`app/routes/multipleChoiceChess._index.tsx`): **Create New Game**, and **Open Games** waiting for a second player, polled every 5 s. An invite link is `/multiple-choice-chess?join=<code>` and joins on arrival. There are no usernames.
+
+**Game** (`app/routes/multipleChoiceChess.$gameId.$playerId.tsx`): the board from your side, the four choices, whose turn it is, **Resign**, and the move history. Pointing at a choice shows its arrow on the board. The history shows the rank of each move and can step back through the game.
+
+Components are in `app/components/MultipleChoiceChess/` (`MoveChoices`, `MoveHistory`, `RankBadge`, `EngineStatus`, `GameOverModal`, `SanText`). `app/hooks/useMultipleChoiceChessGame.ts` fetches, waits and draws. The rest is in `app/utils/multipleChoiceChess/`:
+
+| File | What |
 |---|---|
-| Framework | React Router 7 |
-| Language | TypeScript |
-| Styling | Tailwind CSS |
-| Chess logic | chess.js (already installed) |
-| Board UI | Chessground (already installed) |
-| Chess engine | Stockfish WASM via Web Worker |
-| Backend | React Router resource routes on AWS Lambda (Architect) |
-| State | Redis (existing instance) |
-| Transport | HTTP polling (~1s interval) |
-
-No new server or Fly.dev service is required.
-
----
-
-## Frontend Routes
-
-Mirrors the CollaborativeCheckmate route pattern.
-
-### `multipleChoiceChess._index.tsx` — Lobby
-
-- Enter a username
-- Create a new game → receive a game code and shareable link
-- Join by entering a code
-- Quick match → server checks Redis for a waiting game and pairs immediately, or creates one and waits
-- List of open games waiting for a second player (polled every 5s)
-
-### `multipleChoiceChess.$gameId.$playerId.tsx` — Game
-
-- Board oriented from the perspective of the assigned color
-- **Active turn:** Stockfish analyzes locally for N ms, then 4 move buttons appear in shuffled order. Player picks one. Chosen move + rank + all 4 choices are POSTed to the move endpoint.
-- **Waiting turn:** Board is view-only. "Opponent is choosing..." shown. Client polls game state every 1s and updates when `last_updated` changes.
-- **Post-move feedback:** After any move (yours or opponent's), the 4 choices and chosen rank are shown color-coded briefly before the next turn begins.
-- Game continues until checkmate, stalemate, or resignation.
-
----
-
-## Frontend Component Structure
-
-```
-app/routes/
-  multipleChoiceChess._index.tsx
-  multipleChoiceChess.$gameId.$playerId.tsx
-
-app/components/MultipleChoiceChess/
-  MoveChoices.tsx          # Four move buttons, shuffled, color-revealed post-pick
-  EngineStatus.tsx         # "Analyzing..." spinner while Stockfish runs
-  ResultFeedback.tsx       # Post-pick quality banner (green/yellow/orange/red)
-  ScorePanel.tsx           # Running score and accuracy % for both players
-  GameOverModal.tsx        # Checkmate / draw / resignation summary
-
-app/utils/multipleChoiceChess/
-  stockfishEngine.ts       # MultiPV analysis with a Promise-based API, on the shared worker (app/utils/chess/stockfish.ts)
-  moveParser.ts            # Parse MultiPV output lines into ranked move list
-  scoring.ts               # Points per rank, accuracy calculation
-```
-
-Reuses: `Chessboard.tsx`, `Navbar`, `Footer`, `Article`, Chessground CSS files.
+| `session.ts` | What each response or pick changes, and how often to poll; pure |
+| `stockfishEngine.ts` | MultiPV analysis on the shared worker (`app/utils/chess/stockfish.ts`) |
+| `moveParser.ts` | MultiPV output to ranked moves |
+| `scoring.ts` | Points per rank, accuracy |
+| `gameState.server.ts` | Redis state and the Lua scripts |
 
 ---
 
@@ -102,8 +56,8 @@ All routes live under `app/routes/api/multipleChoiceChess/` and are accessed via
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/api/multipleChoiceChess/create` | Create a game in Redis, return `{ game_id, player_id, color: "white" }` |
-| `POST` | `/api/multipleChoiceChess/join` | Join by code or dequeue from matchmaking; return `{ player_id, color: "black" }` |
-| `GET` | `/api/multipleChoiceChess/state?gameId=&playerId=` | Return full game state; polled every ~1s while waiting |
+| `POST` | `/api/multipleChoiceChess/join` | Join by code; without one, the newest waiting game, or 404 if there is none (the lobby always sends a code) |
+| `GET` | `/api/multipleChoiceChess/state?gameId=&playerId=` | The public view of the game; also marks the player present |
 | `POST` | `/api/multipleChoiceChess/move` | Write move + rank + choices to Redis |
 | `POST` | `/api/multipleChoiceChess/resign` | Set game status to complete with result |
 | `POST` | `/api/multipleChoiceChess/claimWin` | Claim win after opponent times out |
@@ -116,27 +70,13 @@ All routes live under `app/routes/api/multipleChoiceChess/` and are accessed via
 All game state lives in a single hash per game, with a 24-hour TTL to clean up abandoned games automatically.
 
 ```
-game:multipleChoiceChess:{gameId}  (Hash, TTL 24h)
-  fen               string    current board position
-  turn              string    "white" | "black"
-  white_id          string    player ID
-  black_id          string    player ID (empty until second player joins)
-  white_score       number
-  black_score       number
-  white_moves       number
-  black_moves       number
-  status            string    "waiting" | "active" | "complete"
-  result            string    "white" | "black" | "draw" | ""
-  result_reason     string    "checkmate" | "stalemate" | "resignation" | "draw" | ""
-  last_move         string    UCI notation e.g. "e2e4"
-  last_move_rank    number    1 | 2 | 4 | 6
-  last_move_choices string    JSON array of four UCI moves
-  created_at        number    Unix timestamp
-  last_updated      number    Unix timestamp (client compares this to detect new moves)
-
-multipleChoiceChess:available  (Sorted Set, score = created_at)
-  members: game_id strings    games with status "waiting"
+multipleChoiceChess:game:{gameId}   Hash, 24 h: position, turn, both player ids, scores, moves and rank
+                                    counts per side, status, result, last move with its rank and choices,
+                                    white_last_seen / black_last_seen, created_at, last_updated
+multipleChoiceChess:available       Sorted set of waiting game ids, by created_at
 ```
+
+Every field is in [the API docs](api.md#multiple-choice-chess).
 
 ---
 
@@ -144,14 +84,13 @@ multipleChoiceChess:available  (Sorted Set, score = created_at)
 
 ### Initialization
 
-Load Stockfish as a Web Worker using the `stockfish` npm package (WASM build). Initialize once when the game page mounts. Show a loading indicator until the engine responds to `uci`.
+The worker starts when the game page opens. The engine (18 lite, single-threaded, ~7 MB) comes from unpkg and is cached by the browser.
 
 ### Analysis
 
 When it is the local player's turn:
 
 ```
-ucinewgame                          (on first move only)
 setoption name MultiPV value 6
 position fen <current FEN>
 go movetime <think_time_ms>
@@ -166,14 +105,7 @@ Collect the last `info ... multipv N ...` line for each N as they arrive. On `be
 | Default | 2000 ms |
 | `navigator.hardwareConcurrency < 4` | 1000 ms |
 
-The WASM binary (~15 MB) is cached by the browser after first load. Show a one-time loading notice on initial visit.
-
-### Move Representation
-
-Each of the 4 candidate moves is:
-- Converted from UCI notation (`e2e4`) to standard algebraic notation (`e4`) via chess.js
-- Displayed as a button with the piece type and destination square
-- On tap/hover: origin and destination squares are highlighted on the board via a Chessground arrow shape
+After a timeout the engine is restarted once. If it still has no answer, the page offers random legal moves, which have rank 0 and score nothing.
 
 ---
 
@@ -207,15 +139,6 @@ What each response changes is decided in `app/utils/multipleChoiceChess/session.
 
 Both scores are stored in Redis and returned on every state poll. The game result (win/loss/draw) is independent of score — it is possible to lose the match while outscoring the opponent in move quality.
 
-Post-pick, the four move buttons briefly reveal their rank via color before the next turn begins:
-
-| Rank | Color |
-|---|---|
-| 1st (best) | Green |
-| 2nd | Yellow |
-| 4th | Orange |
-| 6th | Red |
-
 ---
 
 ## Game Flow
@@ -233,25 +156,16 @@ Loop:
     - Player picks
     - POST /move with { move, rank, choices }
     - Redis updated: new FEN, turn flipped, last_updated bumped
-    - Post-pick feedback shown briefly
     - Poll every 1.2 s (now waiting for opponent)
 
   Waiting player's device:
     - Polling detects last_updated changed
     - Move animates on board
-    - Opponent's choices and rank shown as color-coded feedback
+    - The move and its rank appear in the history
     - Run engine for own turn
 
 Until: checkmate / stalemate / resignation → status set to "complete"
 ```
-
----
-
-## Matchmaking
-
-**Link-based (primary):** Player 1 creates a game and shares the URL. The URL encodes the game ID and player ID. Player 2 visits the URL and is joined automatically.
-
-**Quick match:** On join request with no game code, the server checks `multipleChoiceChess:available`. If a game exists, join it. If not, create one and add it to the set — the lobby page polls available games and shows it to the creator while they wait.
 
 ---
 
@@ -262,16 +176,6 @@ Because the transport is polling rather than WebSockets, there's no connection t
 - A player who closes the tab and comes back resumes from the game URL; the state comes from Redis.
 - A lost response needs no recovery of its own: the next poll puts the page right.
 - Each `/state` poll records the player's `white_last_seen` / `black_last_seen`, at most every 3 s. After 45 s without the opponent polling, the page shows an "opponent inactive" banner; after 90 s the player can claim the win (`/claimWin`, which re-checks the 90 s on the server).
-
----
-
-## Mobile Considerations
-
-- Board sizing: same responsive `aspect-square w-full` pattern as existing chess routes
-- Move buttons: large tap targets, minimum 48px height, stacked vertically on small screens
-- Engine think time reduced automatically on low-`hardwareConcurrency` devices
-- No drag-and-drop required — all interaction is button taps
-- First-load notice for the ~15 MB WASM engine download
 
 ---
 

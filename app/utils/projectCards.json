@@ -29,7 +29,7 @@
   "chesser-guesser": {
     "path": "/chesser-guesser",
     "title": "Chesser Guesser",
-    "tagline": "Can you tell who is winning the chess game?",
+    "tagline": "Guess the engine's evaluation of a chess position",
     "theme": "chess",
     "fen": "2kr3r/ppp2pp1/2n1bq1p/2b1p3/4P3/2NP1N2/PPPQBPPP/R4RK1 w - - 4 11"
   },

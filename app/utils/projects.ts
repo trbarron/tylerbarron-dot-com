@@ -159,7 +159,7 @@ export const PROJECTS: Project[] = [
   // Evaluate
   {
     title: 'Chesser Guesser',
-    description: 'Can you tell who is winning the chess game?',
+    description: "Guess the engine's evaluation of a chess position",
     url: '/chesser-guesser',
     category: 'evaluate',
   },

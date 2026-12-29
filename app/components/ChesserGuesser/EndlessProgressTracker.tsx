@@ -8,7 +8,7 @@ interface EndlessProgressTrackerProps {
 
 export function EndlessProgressTracker({ streak, gamesPlayed, maxStreak }: EndlessProgressTrackerProps) {
   return (
-    <Panel title="Endless Mode" dark>
+    <Panel title="Progress" dark>
       <div className="border-b-4 border-black p-4 text-center">
         <div className="font-neo text-4xl font-black tracking-tighter text-black">{streak}</div>
         <div className="font-neo mt-1 text-[10px] font-extrabold tracking-widest text-black uppercase">

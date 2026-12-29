@@ -11,7 +11,7 @@ export const TD =
 // TD aligns right, so the first column needs the important modifier to win.
 export const FIRST = 'text-left!';
 
-export function Head({ bots, label, selected }: { bots: Bot[]; label: string; selected?: string }) {
+function Head({ bots, label, selected }: { bots: Bot[]; label: string; selected?: string }) {
   return (
     <thead>
       <tr>

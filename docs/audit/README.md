@@ -20,7 +20,7 @@ A task marked "AWS" needs a session that can reach AWS. The original audit could
 4. **Before changing an AWS resource, save its current configuration to a file.** Change one thing at a time. Keep the file until the change has been verified; it is the rollback.
 5. **Irreversible actions need the owner's explicit yes, each time**: deleting a function, a role, a bucket object or an access key; anything in task 03. A brief saying "delete" is not that yes.
 6. **Merging to `main` deploys the site.** Open a PR and let the owner merge unless they have told you to merge.
-7. **Follow `CLAUDE.md`.** In particular: commits are Conventional Commits with an enforced scope (`commitlint.config.js`), the type decides whether a release is cut, and anything a server-rendered module imports must be in `server/package.json` or `ssr.noExternal`.
+7. **Follow `CLAUDE.md`.** In particular: commits are Conventional Commits with an enforced scope (`commitlint.config.js`), the type decides whether a release is cut, and browser-only packages and the AWS SDK clients stay dynamic imports, because the Lambda bundles everything else from the root lockfile.
 8. **Run the checks before pushing:**
 
    ```bash
@@ -54,7 +54,7 @@ From the repository. Items marked _unverified_ are inferred and should be confir
 
 ## Status
 
-Last updated 13 November 2026.
+Last updated 28 December 2026.
 
 ### Done
 
@@ -73,6 +73,8 @@ Last updated 13 November 2026.
 | S4; task 11     | Per-address writer limits, current/yesterday score dates and atomic completion counts deployed in 5.62.1. Task 06 still needed for trustworthy client addresses.                                                                                                                                                                                         | PR #136; deploy run 43265605861                                          |
 | A5; task 08     | Four runtime/uptime alarms configured and healthy; both regional subscriptions confirmed. Each alarm successfully published its test notification, the owner received all four emails, and normal evaluation restored OK. Post-deploy bot checks are also verified.                                                                                      | AWS and owner verified 13 Nov; `infra/monitoring/`; `docs/deployment.md` |
 | A1              | Blog posts are ordinary modules, one chunk each, with a build-time index                                                                                                                                                                                                                                                                                 | PR #128                                                                  |
+| Task 13         | All project images deploy through CI. All 32 images on the six affected pages returned 200 on 28 Dec. | `../deployment.md` |
+| Task 14         | Duplicate image upload skipped; the Architect deploy step now takes 23 s. | Deploy run 52433041994 |
 | —               | `/the-riddler` hydration mismatch fixed                                                                                                                                                                                                                                                                                                                  | PR #128                                                                  |
 
 ### Remaining work
@@ -81,11 +83,9 @@ These are useful improvements, not release blockers. Prefer making games and pos
 
 | #                                             | Task                                     | Why keep it                                                                                                         | Priority             |
 | --------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| [13](tasks/13-single-image-tree.md)           | Deploy all images through CI             | Prevents committed images from silently missing in production; removes a manual publishing step.                    | Implemented; deploy verification pending |
 | [12](tasks/12-mcc-player-id-and-choices.md)   | Remove chess player secrets from URLs    | Ordinary link sharing and analytics should not expose a player's seat. No anti-cheating system.                     | Soon                 |
 | [09](tasks/09-deploy-oidc.md)                 | Replace long-lived deploy keys with OIDC | Protects the AWS account and its bill, rather than toy game scores. Current deploy works; schedule when convenient. | Soon                 |
 | [07](tasks/07-cost-guardrails.md)             | Check budget-alert delivery              | Existing throttle and USD 5 budget are enough for now; confirm the budget can reach the owner.                      | Small follow-up      |
-| [14](tasks/14-arc-static-duplicate-upload.md) | Check for duplicate image uploads        | Confirmed waste: 110 s of every deploy went to a bucket nothing reads. Upload skipped; see `../deployment.md`.     | Implemented; deploy verification pending |
 | [20](tasks/20-images-and-dead-code.md)        | Lazy-load below-the-fold images          | Small improvement for long posts; no image-conversion pipeline.                                                     | When touching images |
 
 ### Deliberately out of scope

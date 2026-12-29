@@ -8,7 +8,7 @@ export interface EncounterStore {
   setItem(key: string, value: string): void;
 }
 
-export interface PickEncounterOptions {
+interface PickEncounterOptions {
   search: string;
   reducedMotion: boolean;
   storage: EncounterStore | null;

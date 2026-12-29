@@ -231,7 +231,7 @@ export function seeded(seed: number): () => number {
   };
 }
 
-export function shuffle<T>(items: T[], rng: () => number): T[] {
+function shuffle<T>(items: T[], rng: () => number): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -255,7 +255,7 @@ export function play(moves: string[], fen?: string): Board {
 
 export const decision = (card: RecognitionCard) => play(card.route);
 
-export function inBook(rep: Repertoire, card: RecognitionCard) {
+function inBook(rep: Repertoire, card: RecognitionCard) {
   const node = rep.nodes[decision(card).key];
   return card.side === rep.side && !!node?.edges.some((e) => e.san === card.answer[0]);
 }

@@ -1,9 +1,9 @@
 import type { RepertoireStore } from './storage';
 import type { Repertoire } from './types';
 
-export const EXPORT_VERSION = 1;
+const EXPORT_VERSION = 1;
 
-export async function exportLog(store: RepertoireStore, rep: Repertoire) {
+async function exportLog(store: RepertoireStore, rep: Repertoire) {
   const [log, stats] = await Promise.all([store.getLog(rep.id), store.getStats(rep.id)]);
   return {
     version: EXPORT_VERSION,

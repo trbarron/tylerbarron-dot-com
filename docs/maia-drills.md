@@ -31,7 +31,7 @@ The pair of knobs (Δ, T) is the whole product. A small Δ with a big T finds ou
 | Decks | Redis via `/api/maiaDrills/decks` | Only the finished cards are uploaded. No games and no analysis are sent to the server. |
 | Drill progress | Redis via `/api/maiaDrills/progress` | Which cards are completed; shared by every device drilling the deck. |
 
-These third-party hosts are granted in the CSP in `app/entry.server.tsx`: `lichess.org`, `api.chess.com`, `huggingface.co` plus `*.hf.co` (the model URL redirects to HF's storage CDN) in `connect-src`, and jsDelivr in `script-src`. Without them the page fails with a bare "Failed to fetch".
+These third-party hosts are granted in the CSP in `app/utils/csp.server.ts`: `lichess.org`, `api.chess.com`, `huggingface.co` plus `*.hf.co` (the model URL redirects to HF's storage CDN) in `connect-src`, and jsDelivr in `script-src`. Without them the page fails with a bare "Failed to fetch".
 
 Nothing heavy touches the Lambda. The model (~44 MB) and the ORT wasm (~11 MB) are both over API Gateway's 6 MB response cap, and neither lives in this repo.
 
@@ -111,9 +111,9 @@ Maia runs on the GPU through WebGPU where the browser supports it, and otherwise
 - **ORT must be 1.30 or later.** 1.22's WebGPU backend miscomputes this graph without raising an error. (1.27 was close at 47/48.)
 - **GPU results are checked before they're trusted.** Driver and runtime bugs produce confident nonsense rather than errors, so the engine first runs three positions with unambiguous human answers (the start position, the reply to 1.e4, and a back-rank mate in one). If any comes back wrong, it falls back to the CPU. This was verified by pointing it at 1.22: the check failed and it switched to the CPU.
 - On WebGPU, **Stockfish is the bottleneck** again: 8 games took ~18 s end to end, with Maia finished well before the Stockfish checks. Lowering the default depth from 12 is the next lever if 200 games feels slow.
-- CPU-only browsers take ~3 s per game, so roughly 10 minutes for 200 games. The progress panel says which backend is in use, and on the CPU suggests a faster setup.
+- CPU-only browsers take ~3 s per game, so roughly 10 minutes for 200 games. On the CPU, the progress panel says so and suggests a faster setup.
 - **Phones and tablets always use the CPU** and at most two Stockfish workers (`app/utils/chess/maia/device.ts`). On an iPhone, WebGPU failed to start every time; the attempt loaded the larger GPU runtime and the whole model just before the CPU fallback needed its memory, and iOS killed the tab. Android was never seen to fail but gets the same treatment, since a phone has far less memory to spare than a computer. On the CPU, Maia runs batches of 16 (a ~157 MiB WASM heap, against ~227 MiB for 64, at the same speed) and runs one at startup, before Stockfish loads, so the heap peaks while it's the only engine.
-- The model download (~46 MB) happens once and is then served from Cache Storage. The WebGPU runtime is a larger download than the CPU one, so browsers without a GPU adapter get the small one.
+- The model download (~44 MB) happens once and is then served from Cache Storage. The WebGPU runtime is a larger download than the CPU one, so browsers without a GPU adapter get the small one.
 - Processing can be cancelled, and the cards found so far are still saved.
 
 ## Analytics

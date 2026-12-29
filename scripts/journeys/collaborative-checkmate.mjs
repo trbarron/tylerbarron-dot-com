@@ -121,7 +121,7 @@ export default {
         'Someone else’s lobby does not list it',
         async () => {
           await stranger.goto(`${origin}/collaborative-checkmate`, { waitUntil: 'networkidle' });
-          await expect(stranger.getByText(/^No available games found/)).toBeVisible(NEXT_POLL);
+          await expect(stranger.getByText(/^No open games yet/)).toBeVisible(NEXT_POLL);
           await expect(stranger.getByText(/hidden-game/)).toHaveCount(0);
         },
         { on: stranger },

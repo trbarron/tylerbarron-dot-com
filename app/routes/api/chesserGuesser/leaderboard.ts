@@ -2,7 +2,7 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { leaderboard as leaderboardEndpoint, type LeaderboardEntry } from '~/contracts/chesserGuesser';
 import { parseQuery, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
-import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
+import { getTodayDateString } from '~/utils/chesserGuesser/daily';
 import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {

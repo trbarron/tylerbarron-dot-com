@@ -1,6 +1,6 @@
 # Opening training · 2027 roadmap
 
-**Proposed · December 2026.** These are product decisions for the next build. The [Opening Blitz spec](../opening-blitz.md) describes the current drill and records shipped differences in section 9.
+**December 2026.** The first releases of the first three deliverables below are built; repertoire analytics is not. Each spec's **Status** line says what is left. [Opening Blitz](../opening-blitz.md) describes the drill as built.
 
 ## What should improve?
 
@@ -23,7 +23,7 @@ Use this example throughout development. Can the player recall the recapture aft
 
 Start with **one small release**. Add untimed Study with a starting move and whole-line review. Next add the due queue. Keep both in Opening Blitz because they use the same repertoire and move input. Recognition needs authored examples, so build it after Study works. Beyond the Book gets a separate game because multiple sound moves can succeed and play continues outside the PGN. Start analytics as a report accessible from Progress. Add a separate destination only if players need to compare multiple repertoires at once.
 
-## Current foundations
+## Foundations at the time of planning
 
 - Opening Blitz already imports PGNs and studies, merges transpositions, filters branches, supports board and SAN input, weights replies with Maia and grades one out-of-book response. Recent performance affects practice weights. Players can revisit misses and export their data.
 - The 2027 starters have 79 White and 96 Black decisions. Their full books contain 487 and 922 respectively. Starter positions overlap the full editions. Keep the short books first and use the full ones for explanations and examples. Never enroll an entire full book automatically.

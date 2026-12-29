@@ -9,7 +9,7 @@ export interface PathStep {
   key: PositionKey;
 }
 
-export interface Branch {
+interface Branch {
   /** The moves to it, in UCI, joined by spaces: stable across imports of the same PGN. */
   id: string;
   label: string;
@@ -179,8 +179,4 @@ export function pickOpponentEdge(
     return practice * fresh * (maiaProbs ? maiaFactor(maiaProbs[e.uci]) : 1);
   });
   return pickWeighted(pool, weights, rng);
-}
-
-export function bookEdge(node: RepertoireNode, uci: string): RepertoireEdge | undefined {
-  return node.edges.find((e) => e.uci === uci);
 }

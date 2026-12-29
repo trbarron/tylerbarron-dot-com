@@ -34,7 +34,7 @@ const ANSWERS = 'answers';
 const BY_REPERTOIRE = 'repertoireId';
 
 /** A repertoire's run and answer log, oldest first. */
-export interface PracticeLog {
+interface PracticeLog {
   runs: RunLog[];
   answers: StoredAnswer[];
 }
@@ -366,18 +366,18 @@ export async function openStore(): Promise<RepertoireStore> {
   }
 }
 
-export interface Prefs {
+interface Prefs {
   activeId: string | null;
   config: DrillConfig;
 }
 
-export interface RunRecord {
+interface RunRecord {
   repertoireId: string;
   score: number;
   at: number;
 }
 
-export interface History {
+interface History {
   best: Record<string, number>;
   /** The latest runs, newest first. */
   runs: RunRecord[];

@@ -8,7 +8,7 @@ export default {
     notCovered: ['the pause before choices appear', 'the engine’s retries and random fallback'],
   },
   reviewed: {
-    'app/utils/multipleChoiceChess/session.ts': '2fe56581a57f',
+    'app/utils/multipleChoiceChess/session.ts': 'f91745dfeced',
   },
   mutations: [
     {

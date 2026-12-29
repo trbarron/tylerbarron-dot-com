@@ -49,13 +49,13 @@ export async function createPoll(input: NewPoll) {
     voters: {},
   };
   const saved = await getRedisClient().set(key(id), JSON.stringify(poll), 'EX', RETENTION_SECONDS, 'NX');
-  if (saved !== 'OK') throw new PollError('Could not create a vote. Please try again.', 503);
+  if (saved !== 'OK') throw new PollError('Could not create a vote. Try again.', 503);
   return { id, hostToken };
 }
 
 // One key and one atomic mutation: concurrent joins, final ballots and closing
 // cannot overwrite each other. KEEPTTL preserves the creation-time 30-day expiry.
-export const MUTATE_SCRIPT = `
+const MUTATE_SCRIPT = `
 local raw = redis.call('GET', KEYS[1])
 if not raw then return 'missing' end
 local p = cjson.decode(raw)

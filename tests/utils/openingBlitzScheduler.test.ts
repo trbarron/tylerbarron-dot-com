@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import { buildRepertoire, parsePgn, positionKey } from '~/features/openingBlitz/lib/pgnTree';
 import {
-  bookEdge,
   buildIndex,
   maiaFactor,
   openingBranches,
@@ -144,17 +143,6 @@ describe('pickOpponentEdge', () => {
       const edge = pickOpponentEdge(filtered, r.nodes[keyAfter(['e4'])], sched(), seq(i / 10));
       expect(edge.san).toBe('c5');
     }
-  });
-});
-
-describe('book moves', () => {
-  it('accepts any of several repertoire moves at one position', () => {
-    const r = rep('1. e4 e5 2. Nf3 (2. Bc4) (2. Nc3) *', 'white');
-    const node = r.nodes[keyAfter(['e4', 'e5'])];
-    expect(bookEdge(node, 'g1f3')?.san).toBe('Nf3');
-    expect(bookEdge(node, 'f1c4')?.san).toBe('Bc4');
-    expect(bookEdge(node, 'b1c3')?.san).toBe('Nc3');
-    expect(bookEdge(node, 'd2d4')).toBeUndefined();
   });
 });
 

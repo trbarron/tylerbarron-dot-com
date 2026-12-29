@@ -35,7 +35,7 @@ Use `sessionStorage` to keep seats separate across independent tabs. Browsers ma
 
 ## Verify
 
-`npm run lint && npm run typecheck && npm run format:check && npm test`, plus `npm run build && npm run build:arc:server && npm run build:arc:deps && npm run check:lambda-deps`. This changes what a page looks like for invited players, so follow the screenshots rule in `CLAUDE.md`. Commits: `fix(multiple-choice-chess): …`. One focused PR.
+`npm run lint && npm run typecheck && npm run format:check && npm test`, plus `npm run test:deploy`. This changes what a page looks like for invited players, so follow the screenshots rule in `CLAUDE.md`. Commits: `fix(multiple-choice-chess): …`. One focused PR.
 
 ## Done when
 

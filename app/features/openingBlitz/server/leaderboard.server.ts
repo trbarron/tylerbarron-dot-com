@@ -6,7 +6,7 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import type Redis from 'ioredis';
-import { RunPost, Token, Username, type Standing, type Standings } from '~/contracts/openingBlitz';
+import { Token, type RunPost, type Standing, type Standings } from '~/contracts/openingBlitz';
 
 export const KEYS = {
   total: 'openingBlitz:total',
@@ -19,19 +19,12 @@ export const KEYS = {
 };
 
 /** How long a run posted before choosing a username can still be credited to it. */
-export const UNCLAIMED_TTL_SECONDS = 60 * 60;
-export { MAX_ATTEMPTS, type RunPost } from '~/contracts/openingBlitz';
-export const LEADERBOARD_SIZE = 20;
+const UNCLAIMED_TTL_SECONDS = 60 * 60;
 
-// The shapes are the contract's (app/contracts/openingBlitz.ts).
-export const validUsername = (u: unknown): u is string => Username.safeParse(u).success;
+const LEADERBOARD_SIZE = 20;
+
 export const validToken = (t: unknown): t is string => Token.safeParse(t).success;
 const validId = (t: unknown): t is string => typeof t === 'string' && /^[A-Za-z0-9_-]{16}$/.test(t);
-
-/** A run's numbers, if a real run could have them. */
-export function parseRun(body: unknown): RunPost | null {
-  return RunPost.safeParse(body).data ?? null;
-}
 
 export async function usernameFor(redis: Redis, token: string): Promise<string | null> {
   return redis.get(KEYS.token(token));

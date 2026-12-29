@@ -55,9 +55,7 @@ export function UsernameModal({
     // The input is the first focusable element, so opening the dialog focuses it.
     <Dialog open onClose={onCancel} title="Enter Your Username">
       <div className="p-6">
-        <p className="font-neo mb-4 text-center text-sm text-black">
-          Your username will appear on the daily leaderboard
-        </p>
+        <p className="font-neo mb-4 text-center text-sm text-black">Shown on the daily leaderboard</p>
 
         <form onSubmit={handleSubmit}>
           <TextField
@@ -72,10 +70,7 @@ export function UsernameModal({
 
           {error && <Notice className="mb-4">{error}</Notice>}
 
-          <div className="font-neo mb-4 text-xs text-gray-600">
-            • Less than 20 characters
-            <br />• Letters, numbers, and underscores only
-          </div>
+          <div className="font-neo mb-4 text-xs text-gray-600">Up to 20 letters, numbers and underscores</div>
 
           <div className="grid grid-cols-2 gap-4">
             <Button onClick={onCancel}>{cancelLabel}</Button>

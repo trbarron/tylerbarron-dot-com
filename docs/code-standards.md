@@ -1,12 +1,10 @@
-# Code Standards: Website Modernization
-
-**Feature**: 001-modernize-website | **Version**: 1.0.0 | **Date**: 2025-12-30
+# Code Standards
 
 Use these patterns for components, styling, and architecture across the site.
 
-## Target Architecture
+## Project Layout
 
-**Reference Implementation**: The ChesserGuesser component suite represents the approved modern pattern. All refactored code should follow similar conventions.
+A project with its own UI, hooks and data access goes in `app/features/<project>/` (`components/`, `hooks/`, `lib/`, `server/`), with a thin route file; follow `app/features/openingBlitz/`. Older projects are split across `app/components/`, `app/hooks/` and `app/utils/`.
 
 ## Component Standards
 
@@ -85,7 +83,7 @@ What's left keeps something outside React in sync, such as a chessground board o
 - **Custom hooks**: Use **named exports** with `use` prefix
   ```typescript
   export function useGameState(): UseGameStateReturn { ... }
-  export function useLocalStorage<T>(key: string, initial: T): [T, Setter<T>] { ... }
+  export function useStoredValue(key: string): string | null { ... }
   ```
 
 ### TypeScript Standards
@@ -114,15 +112,13 @@ export default function Button({ variant, onClick, disabled, children }: ButtonP
 export default function Button(props: any) { ... }
 ```
 
-### File Size Limits
+### File Size
 
 - **Route files**: Target < 200 lines (routing + composition only)
 - **Component files**: Target < 300 lines (single responsibility)
 - **Hook files**: Target < 200 lines (focused logic)
-- **Maximum**: 500 lines (constitutional limit, ESLint warning)
 
-**Decomposition Strategy**:
-If a file exceeds limits:
+Nothing enforces these, and some older files are well over. When a file grows past its target:
 1. Extract feature components to separate files
 2. Extract complex logic to custom hooks
 3. Extract repeated JSX to sub-components
@@ -312,14 +308,17 @@ function Parent() {
 
 ### Persistent State
 
-Use `useLocalStorage` hook for client-side persistence:
+Read localStorage with `useStoredValue` instead of copying it into state in an effect. It returns `null` on the server, then the stored string. After writing, call `storageChanged()` so readers re-render:
 
 ```typescript
-import { useLocalStorage } from '~/hooks/useLocalStorage';
+import { storageChanged, useStoredValue } from '~/hooks/useStoredValue';
 
 function Component() {
-  const [settings, setSettings] = useLocalStorage('app-settings', defaultSettings);
-  // Automatically syncs with localStorage
+  const username = useStoredValue('app:username');
+  const save = (name: string) => {
+    localStorage.setItem('app:username', name);
+    storageChanged();
+  };
 }
 ```
 
@@ -388,24 +387,6 @@ Add JSDoc comments for complex components:
 export default function ArticlePhoto({ photo, index, onOpen, layout = 'start' }: ArticlePhotoProps) { ... }
 ```
 
-## Migration Checklist
-
-Use this checklist when refactoring a route:
-
-- [ ] Read entire route file to understand functionality
-- [ ] Identify inline styles → map to Tailwind classes
-- [ ] Identify hardcoded fonts → replace with theme utilities
-- [ ] Extract repeated JSX → create shared components
-- [ ] Extract complex logic → create custom hooks
-- [ ] Update imports to use new components/hooks
-- [ ] Verify TypeScript interfaces for all props
-- [ ] Run `npm run lint` and `npm run typecheck`
-- [ ] Run `npm run verify -- --route /<path>`
-- [ ] Verify existing functionality works (manual testing)
-- [ ] Verify existing tests pass (`npm test`)
-- [ ] Update route to use Tailwind-only styling
-- [ ] Commit with descriptive message
-
 ## Anti-Patterns to Avoid
 
 ### ❌ Inline Styles
@@ -447,46 +428,7 @@ function process(data: unknown) {
 }
 ```
 
-## Reference Implementations
-
-### ✅ ChesserGuesser Suite
-
-**Files**:
-- `app/routes/chesserGuesser.tsx` - Route file (needs decomposition)
-- `app/components/ChesserGuesser/ModeSwitcher.tsx` - Clean component
-- `app/components/ChesserGuesser/UsernameModal.tsx` - Modal pattern
-- `app/components/ChesserGuesser/DailyProgressTracker.tsx` - Complex component
-- `app/components/ChesserGuesser/Leaderboard.tsx` - Data display
-
-**Why it's good**:
-- Modern Tailwind 4 patterns
-- Proper TypeScript interfaces
-- Component decomposition
-- Clean separation of concerns
-- Theme-based styling
-
-### ✅ Shared Monochrome Primitives
+## Shared Primitives
 
 - `app/components/Button.tsx`, `Dialog.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`
 - `.article` / `.subarticle` and `.prose` rules in `app/styles/index.css`
-
-## Version History
-
-| Version | Date | Changes |
-|---------|------|---------|
-| 1.0.0 | 2025-12-30 | Initial code standards for modernization feature |
-
-## Enforcement
-
-These standards are enforced through:
-1. **ESLint**: Automated linting catches violations
-2. **TypeScript**: Type checking prevents unsafe code
-3. **Code Review**: Human verification of patterns
-4. **Browser checks**: `verify` catches console errors, sideways scrolling and broken server renders
-5. **Pre-Commit Hooks**: Blocks commits that violate standards
-
-## Questions?
-
-Refer to:
-- This document for approved patterns
-- ChesserGuesser suite for reference implementations

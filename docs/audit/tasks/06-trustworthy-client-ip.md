@@ -1,13 +1,13 @@
-# 06 — Verify trusted viewer IP and origin enforcement after merge
+# 06 — Verify rate limits use the trusted viewer IP
 
-PR #141 merged the viewer-IP changes. The CloudFront redirect sets `x-site-viewer-ip` and passed the AWS IPv4, IPv6, and redirect tests. The deployed API origin header matches the secret in Parameter Store and Lambda. Verify enforcement before closing the rollout.
+PR #141 merged the viewer-IP changes. The CloudFront redirect sets `x-site-viewer-ip` and passed the AWS IPv4, IPv6, and redirect tests. The deployed API origin header matches the secret in Parameter Store and Lambda. On 28 December 2026 direct requests to the API origin returned 403 with `Cache-Control: no-store`, with and without a forged `x-origin-verify` header.
 
 See `docs/deployment.md` for resource names, trust model, staging and rollback.
 
-## Remaining after the enforcing PR deploys
+## Remaining
 
-- Confirm the direct `4qklz67ic3.execute-api.us-west-2.amazonaws.com/healthcheck`
-  returns 403 with `Cache-Control: no-store`, including with forged headers.
+This creates games in production, so ask the owner first.
+
 - Confirm CloudFront health, bot rendering, cached pages and live APIs still work.
   Run `node scripts/check-live-site.mjs` and the documented cache checks. Confirm
   the www redirect still preserves paths and repeated/encoded query values.

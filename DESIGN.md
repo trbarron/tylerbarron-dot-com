@@ -26,7 +26,7 @@ Keep related information close together. Use borders to distinguish groups.
 
 ## Typography Rules
 
-**Neo Font — Inter** (`font-neo`): `"Inter", system-ui, -apple-system, Helvetica, Arial, sans-serif`
+**Neo Font — Inter** (`font-neo`): `"Inter", system-ui, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif`
 - Body weight: 500 (medium) — purposeful, not thin
 - Heading weight: 700–800 (bold/extrabold) — heavy, imposing
 - Button/label weight: 700, uppercase, letter-spacing `0.05em`
@@ -127,7 +127,7 @@ Messages about state, such as a failed load, a rejected submission or an inactiv
 - Full width by default
 
 ### Navigation (Navbar)
-- Sticky-ready, solid white background (`bg-white`)
+- Solid white background (`bg-white`); scrolls with the page
 - Bottom border: 4px solid black
 - Branding: "BARRON WASTELAND" in `font-neo` extrabold, `tracking-tighter`
 - Nav links: standard hover inversion (white-on-black)
@@ -167,20 +167,20 @@ Messages about state, such as a failed load, a rejected submission or an inactiv
 
 ## Layout Principles
 
-**Container max-width:** `49rem` (`--spacing-xl`) — a deliberately narrow reading width that forces intentional whitespace on wide screens.
+**Container max-width:** Essays use `49rem` (`--spacing-xl`) — a deliberately narrow reading width that forces intentional whitespace on wide screens. Games and tools go wider.
 
 **Base unit:** 4px (standard Tailwind scale).
 
 **Spacing philosophy:** Generous vertical rhythm within content; tight horizontal containment. Sections are separated by borders, not by whitespace alone.
 
-**Grid:** No multi-column grid system. Content flows single-column. Side-by-side layouts (e.g., game UIs) are handled with flexbox, not a grid framework.
+**Grid:** Prose flows single-column. Side-by-side layouts (game UIs, dashboards, card lists) use Tailwind grid or flex.
 
-**Navigation:** Sticky top, full-width, 4px bottom border — always visible.
+**Navigation:** Top of the page, full-width, 4px bottom border.
 
 **Page structure:**
-1. Navbar (sticky)
+1. Navbar
 2. Hero / page header (full-width, heavy typography)
-3. Content area (max-width `49rem`, centered)
+3. Content area (centered; `49rem` for essays)
 4. Footer (full-width, 4px top border)
 
 ---
@@ -229,13 +229,13 @@ One exception: the homepage's project cards lift on hover with a **hard** shadow
 - `sm`: 640px — not heavily used; single-column holds well
 - `md`: 768px — nav may collapse
 - `lg`: 1024px — typography scales up (prose body 17→18px, headings grow 1 step)
-- `xl`: 1280px+ — max-width container (`49rem`) stays fixed; outer margins grow
+- `xl`: 1280px+ — the essay container (`49rem`) stays fixed; outer margins grow
 
-**Touch targets:** Minimum 48×48px for all interactive elements. Social footer buttons are explicitly sized to 48px.
+**Touch targets:** At least 44px tall. Social footer buttons are 48px.
 
 **Typography scaling:** Headings scale between mobile (`text-4xl`) and desktop (`text-6xl`) using responsive Tailwind prefixes. Body text scales from 17px to 18px at `lg`.
 
-**Layout collapsing:** Single-column always. No hidden nav hamburger menus specified — if added, follow the inversion pattern (white icon on black drawer).
+**Layout collapsing:** Single-column on phones. No hidden nav hamburger menus specified — if added, follow the inversion pattern (white icon on black drawer).
 
 ---
 

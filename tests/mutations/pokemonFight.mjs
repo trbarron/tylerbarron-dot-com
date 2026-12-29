@@ -6,7 +6,7 @@ export default {
     notCovered: ['randomSeed', 'randomSquad'],
   },
   reviewed: {
-    'app/features/pokemonFight/lib/field.ts': '0bd54b298bbf',
+    'app/features/pokemonFight/lib/field.ts': '9135cb8dbc97',
     'app/features/pokemonFight/lib/setup.ts': '1a5eaee1cdb3',
   },
   mutations: [

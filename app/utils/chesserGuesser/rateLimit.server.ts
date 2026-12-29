@@ -1,10 +1,8 @@
 import { getRedisClient } from '../redis.server';
 import { clientIp as getClientIP } from '../rateLimit.server';
 
-export const RATE_LIMITS = {
+const RATE_LIMITS = {
   submission: {
-    maxPerDay: 4,
-    windowSeconds: 86400,
     cooldownSeconds: 2,
   },
 
@@ -19,7 +17,7 @@ export const RATE_LIMITS = {
   },
 } as const;
 
-export interface RateLimitResult {
+interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   resetAt: number; // Unix timestamp (ms)
@@ -79,20 +77,10 @@ async function checkRateLimit(key: string, maxRequests: number, windowSeconds: n
 }
 
 /**
- * Check rate limit for puzzle submissions
- * Enforces maximum 4 submissions per day per user
- */
-export async function checkSubmissionRateLimit(username: string, date: string): Promise<RateLimitResult> {
-  const key = `submission:${date}:${username}`;
-
-  return checkRateLimit(key, RATE_LIMITS.submission.maxPerDay, RATE_LIMITS.submission.windowSeconds);
-}
-
-/**
  * Check cooldown between submissions
  * Prevents rapid-fire submissions
  */
-export async function checkSubmissionCooldown(username: string): Promise<RateLimitResult> {
+async function checkSubmissionCooldown(username: string): Promise<RateLimitResult> {
   const key = `cooldown:${username}`;
 
   return checkRateLimit(key, 1, RATE_LIMITS.submission.cooldownSeconds);
@@ -102,7 +90,7 @@ export async function checkSubmissionCooldown(username: string): Promise<RateLim
  * Check rate limit for leaderboard queries
  * Prevents excessive API calls
  */
-export async function checkLeaderboardRateLimit(request: Request): Promise<RateLimitResult> {
+async function checkLeaderboardRateLimit(request: Request): Promise<RateLimitResult> {
   const ip = getClientIP(request);
   const key = `leaderboard:${ip}`;
 
@@ -113,7 +101,7 @@ export async function checkLeaderboardRateLimit(request: Request): Promise<RateL
  * Check rate limit for puzzle fetches
  * Prevents excessive API calls
  */
-export async function checkPuzzleRateLimit(request: Request): Promise<RateLimitResult> {
+async function checkPuzzleRateLimit(request: Request): Promise<RateLimitResult> {
   const ip = getClientIP(request);
   const key = `puzzles:${ip}`;
 
@@ -124,7 +112,7 @@ export async function checkPuzzleRateLimit(request: Request): Promise<RateLimitR
  * Generate rate limit headers for HTTP response
  * Following standard HTTP rate limiting headers
  */
-export function getRateLimitHeaders(result: RateLimitResult): Record<string, string> {
+function getRateLimitHeaders(result: RateLimitResult): Record<string, string> {
   const headers: Record<string, string> = {
     'X-RateLimit-Remaining': result.remaining.toString(),
     'X-RateLimit-Reset': Math.floor(result.resetAt / 1000).toString(),
@@ -140,13 +128,13 @@ export function getRateLimitHeaders(result: RateLimitResult): Record<string, str
 /**
  * Create rate limit error response
  */
-export function createRateLimitError(result: RateLimitResult): {
+function createRateLimitError(result: RateLimitResult): {
   error: string;
   retryAfter: number;
   resetAt: number;
 } {
   return {
-    error: 'Rate limit exceeded. Please try again later.',
+    error: 'Rate limit exceeded. Try again later.',
     retryAfter: result.retryAfter || 0,
     resetAt: result.resetAt,
   };
@@ -193,52 +181,4 @@ export async function rateLimitMiddleware(
   }
 
   return null;
-}
-
-/**
- * Reset rate limit for a specific key (admin function)
- */
-export async function resetRateLimit(key: string): Promise<void> {
-  const redis = getRedisClient();
-  await redis.del(`ratelimit:${key}`);
-}
-
-/**
- * Get rate limit info without incrementing counter
- * Useful for displaying limits to users
- */
-export async function getRateLimitInfo(
-  key: string,
-  maxRequests: number,
-  windowSeconds: number,
-): Promise<RateLimitResult> {
-  const redis = getRedisClient();
-  const now = Date.now();
-  const windowStart = now - windowSeconds * 1000;
-
-  try {
-    const zKey = `ratelimit:${key}`;
-
-    // Count current requests without modifying
-    const currentCount = await redis.zcount(zKey, windowStart, now);
-
-    const oldestEntry = await redis.zrange(zKey, 0, 0, 'WITHSCORES');
-    const resetAt =
-      oldestEntry.length > 1 ? parseInt(oldestEntry[1], 10) + windowSeconds * 1000 : now + windowSeconds * 1000;
-
-    return {
-      allowed: currentCount < maxRequests,
-      remaining: Math.max(0, maxRequests - currentCount),
-      resetAt,
-      retryAfter: currentCount >= maxRequests ? Math.ceil((resetAt - now) / 1000) : undefined,
-    };
-  } catch (error) {
-    console.error('Rate limit info error:', error);
-
-    return {
-      allowed: true,
-      remaining: maxRequests,
-      resetAt: now + windowSeconds * 1000,
-    };
-  }
 }

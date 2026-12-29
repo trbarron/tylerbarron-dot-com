@@ -10,7 +10,7 @@ export async function bookRequest(body: Record<string, unknown>, token = '') {
     body: JSON.stringify(body),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? 'Could not save. Please try again.');
+  if (!res.ok) throw new Error(data.error ?? 'Could not save. Try again.');
   return data;
 }
 const noSubscription = () => () => {};
@@ -26,7 +26,7 @@ export function useBookClub(id: string, host: boolean) {
   const token = session ?? '';
   const ready = typeof session === 'string';
   const storageError =
-    session === null ? 'Please allow browser storage to keep your host link or voter session, then reload.' : '';
+    session === null ? 'Allow browser storage to keep your host link or voter session, then reload.' : '';
   const [poll, setPoll] = useState<PollView | null>(null);
   const [error, setError] = useState('');
   const [refreshError, setRefreshError] = useState('');

@@ -15,5 +15,5 @@ esbuild checks for unexpected external imports. The smoke test copies the Lambda
 
 For a route outside the smoke test, use a Googlebot request against the Architect
 sandbox or a staged deployment. Confirm both the HTTP status and the rendered
-content. Only the runtime-provided SNS SDK and browser-only dynamic imports are
-exempt from bundling.
+content. Only dynamic imports of browser-only packages and of the AWS SDK clients (SNS,
+SES, DynamoDB), which the Lambda runtime provides, are exempt from bundling.

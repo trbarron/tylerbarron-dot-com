@@ -6,7 +6,7 @@ vi.mock('~/utils/rateLimit.server', () => ({
   checkRateLimit: vi.fn(),
 }));
 
-import { parseAction, parseGameId, parsePlayerId } from '~/utils/collaborativeCheckmate/validate';
+import { PlayerAction, gameCode, playerName } from '~/contracts/collaborativeCheckmate';
 import { publicGame } from '../fixtures/collaborativeCheckmate';
 
 const game = vi.hoisted(() => ({
@@ -38,6 +38,10 @@ beforeEach(() => {
 });
 
 describe('validation', () => {
+  const parseGameId = (raw: unknown) => gameCode().safeParse(raw).data ?? null;
+  const parsePlayerId = (raw: unknown) => playerName().safeParse(raw).data ?? null;
+  const parseAction = (raw: unknown) => PlayerAction.safeParse(raw).data ?? null;
+
   it('normalizes game codes and rejects anything else', () => {
     expect(parseGameId('  Friday-Night_2 ')).toBe('friday-night_2');
     for (const bad of ['', 'has space', 'a/b', 'x'.repeat(33), 'émile', 42, null]) expect(parseGameId(bad)).toBeNull();

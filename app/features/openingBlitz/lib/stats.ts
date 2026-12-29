@@ -19,7 +19,7 @@ export function isForcedAnswer(answer: Pick<AnswerLog, 'moves' | 'book'>): boole
 
 export const RECENT_ANSWERS = 5;
 
-export interface AnswerTotals {
+interface AnswerTotals {
   seen: number;
   missed: number;
   avgMs: number;

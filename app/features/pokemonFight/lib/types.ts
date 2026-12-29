@@ -3,7 +3,7 @@
 
 export type BotId = 'maxdamage' | 'heuristic' | 'search';
 
-export interface Mon {
+interface Mon {
   species: string;
   types: string[];
   fainted: boolean;

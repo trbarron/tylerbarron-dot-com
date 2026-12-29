@@ -19,7 +19,7 @@ export default {
   },
   reviewed: {
     'app/utils/chess/maia/maiaEncoding.ts': '1b90e443bb71',
-    'app/utils/maiaDrills/drill.ts': '28585c56c10c',
+    'app/utils/maiaDrills/drill.ts': 'f3cdad51a138',
   },
   mutations: [
     {

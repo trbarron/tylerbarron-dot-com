@@ -19,8 +19,8 @@ export default {
   },
   reviewed: {
     'app/features/openingBlitz/lib/reviews.ts': 'e6ecf027fa7b',
-    'app/features/openingBlitz/lib/scheduler.ts': 'd561f7d7272f',
-    'app/features/openingBlitz/lib/stats.ts': '4b46ad49b240',
+    'app/features/openingBlitz/lib/scheduler.ts': 'e567d4b9303c',
+    'app/features/openingBlitz/lib/stats.ts': '760699d1f4f7',
   },
   mutations: [
     {

@@ -4,7 +4,7 @@
 
 import { Chess } from 'chess.js';
 
-export type SanInputResult = { ok: true; uci: string; san: string } | { ok: false; reason: 'empty' | 'illegal' };
+type SanInputResult = { ok: true; uci: string; san: string } | { ok: false; reason: 'empty' | 'illegal' };
 
 const bare = (san: string) => san.replace(/[+#]$/, '');
 

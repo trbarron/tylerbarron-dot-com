@@ -62,7 +62,7 @@ export default function PlayerSeats({
                   players.t1p1.ready ? 'bg-green-500' : 'bg-white'
                 }`}
               ></div>
-              <span>{players.t1p1.id || '< Click to Join >'}</span>
+              <span>{players.t1p1.id || 'Join'}</span>
               {players.t1p1.id === playerId && <span className="ml-2 text-xs">(You)</span>}
             </div>
 
@@ -91,7 +91,7 @@ export default function PlayerSeats({
                   players.t1p2.ready ? 'bg-green-500' : 'bg-white'
                 }`}
               ></div>
-              <span>{players.t1p2.id || '<Click to Join>'}</span>
+              <span>{players.t1p2.id || 'Join'}</span>
               {players.t1p2.id === playerId && <span className="ml-2 text-xs">(You)</span>}
             </div>
           </div>
@@ -125,7 +125,7 @@ export default function PlayerSeats({
                   players.t2p1.ready ? 'bg-green-500' : 'bg-white'
                 }`}
               ></div>
-              <span>{players.t2p1.id || '< Click to Join >'}</span>
+              <span>{players.t2p1.id || 'Join'}</span>
               {players.t2p1.id === playerId && <span className="ml-2 text-xs">(You)</span>}
             </div>
 
@@ -154,7 +154,7 @@ export default function PlayerSeats({
                   players.t2p2.ready ? 'bg-green-500' : 'bg-white'
                 }`}
               ></div>
-              <span>{players.t2p2.id || '< Click to Join >'}</span>
+              <span>{players.t2p2.id || 'Join'}</span>
               {players.t2p2.id === playerId && <span className="ml-2 text-xs">(You)</span>}
             </div>
           </div>

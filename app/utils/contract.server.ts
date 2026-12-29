@@ -10,7 +10,7 @@
 import { z } from 'zod';
 import type { Endpoint } from '~/contracts/define';
 
-export type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
+type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
 
 /** Returns the first schema issue's message on failure (schemas set them per field). */
 export function parse<S extends z.ZodType>(schema: S, input: unknown): Parsed<z.output<S>> {
@@ -57,7 +57,7 @@ export function readStored<S extends z.ZodType>(
 }
 
 type StatusOf<E extends Endpoint> = Extract<keyof E['responses'], number>;
-export type ReplyBody<E extends Endpoint, S extends StatusOf<E>> = z.input<E['responses'][S]['schema']>;
+type ReplyBody<E extends Endpoint, S extends StatusOf<E>> = z.input<E['responses'][S]['schema']>;
 
 export function reply<E extends Endpoint, S extends StatusOf<E>>(
   endpoint: E,

@@ -7,7 +7,7 @@ export default {
     notCovered: ['publicView', 'isOpen'],
   },
   reviewed: {
-    'app/utils/collaborativeCheckmate/rules.ts': '10e5e33e449c',
+    'app/utils/collaborativeCheckmate/rules.ts': 'c241ec72a7d6',
   },
   mutations: [
     {

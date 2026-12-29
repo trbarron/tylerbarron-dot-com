@@ -59,7 +59,7 @@ export const MAX_FAVORITES = 50;
  * but ids of cards later dropped by the cap stay, so allow twice that; past it
  * the deck has been written junk, and further completions are refused.
  */
-export const MAX_COMPLETED = LIMITS.cardsPerDeck * 2;
+const MAX_COMPLETED = LIMITS.cardsPerDeck * 2;
 
 export function isValidId(id: string): boolean {
   return ID_RE.test(id);
@@ -73,7 +73,7 @@ function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
+type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
 /** Rebuilds the deck field by field so unknown keys never reach Redis. */
 export function validateDeck(body: unknown): ValidationResult<Deck> {
@@ -157,7 +157,7 @@ export async function loadDeck(id: string): Promise<Deck | null> {
   return readStored(DeckSchema, raw, `maiaDrills: deck at ${DECK_PREFIX}${id}`);
 }
 
-export type FavoriteOutcome = 'ok' | 'not-found' | 'forbidden';
+type FavoriteOutcome = 'ok' | 'not-found' | 'forbidden';
 
 function tokenMatches(storedHash: string, editToken: string): boolean {
   const expected = Buffer.from(storedHash, 'hex');
@@ -288,7 +288,7 @@ export async function listFavorites(): Promise<DeckSummary[]> {
   });
 }
 
-export type AddOutcome =
+type AddOutcome =
   | { outcome: 'ok'; added: number; cardCount: number; newestGameAt?: number }
   | { outcome: 'not-found' }
   | { outcome: 'forbidden' };
@@ -346,7 +346,7 @@ export async function loadCompleted(id: string): Promise<string[] | null> {
   return results[1][1] as string[];
 }
 
-export type ProgressOutcome = { outcome: 'ok'; completed: string[] } | { outcome: 'not-found' } | { outcome: 'full' };
+type ProgressOutcome = { outcome: 'ok'; completed: string[] } | { outcome: 'not-found' } | { outcome: 'full' };
 
 /**
  * Mark cards completed and return every completed id. HSETNX per card: the

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 
-export interface PostListItem {
+interface PostListItem {
   slug: string;
   title: string;
   date: string;

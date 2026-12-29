@@ -34,7 +34,7 @@ const SSBM = () => {
     { src: falco1, alt: 'Falco UW', caption: 'Falco wearing UW colors' },
     { src: fox, alt: 'Fox UW', caption: 'UW Fox' },
     { src: marth, alt: 'Marth UW', caption: 'Marth with a UW sword gradient' },
-    { src: shiek, alt: 'Shiek UW', caption: 'UW Shiek' },
+    { src: shiek, alt: 'Sheik UW', caption: 'UW Sheik' },
     {
       src: stadiumTransformed,
       alt: 'UW Stadium',
@@ -82,7 +82,7 @@ const SSBM = () => {
                 <h3 className="subarticle-title">UW Texture Mod V1.10</h3>
                 <div className="overflow-hidden bg-white break-words">
                   <p>
-                    Super Smash Bros. Melee is a "beautiful accident" because of it's speed, balance and ability for
+                    Super Smash Bros. Melee is a "beautiful accident" because of its speed, balance and ability for
                     self-expression. It came out before the internet so it hasn't had balance patches, DLC or visual
                     updates. This mod was an attempt to give our college's competitive scene a unique skin for the game
                   </p>
@@ -138,8 +138,8 @@ const SSBM = () => {
                   <p>
                     There is a small slice of the world who is still into Super Smash Bros. Melee on the Nintendo
                     Gamecube. Over time players have asked more and more of themselves to reach higher heights. One
-                    roadblock to this is the physical controller and it's inherent flaws. This project aims to solve
-                    some of those drawbacks
+                    roadblock to this is the physical controller and its inherent flaws. This project aims to solve some
+                    of those drawbacks
                   </p>
 
                   <ArticlePhoto
@@ -150,7 +150,7 @@ const SSBM = () => {
                   />
 
                   <p>
-                    This started with someone who need it most, Hax$. He is a top 20 player known for his extreme speed
+                    This started with someone who needs it most, Hax$. He is a top 20 player known for his extreme speed
                     at the game but this speed came at a cost -- his hands. After several surgeries to reconstruct his
                     hands he had to start over. He designed an ergonomic keyboard style controller called the B0XX.
                   </p>

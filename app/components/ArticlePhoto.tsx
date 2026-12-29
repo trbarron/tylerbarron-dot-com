@@ -1,4 +1,4 @@
-export interface ArticlePhotoData {
+interface ArticlePhotoData {
   src: string;
   alt: string;
   caption?: string;

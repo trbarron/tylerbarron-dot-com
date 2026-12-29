@@ -2,7 +2,7 @@
  * update; a null end follows the latest update. */
 export type RlWindow = { size: number | null; end: number | null };
 
-export const defaultWindowSize = 1000;
+const defaultWindowSize = 1000;
 
 /** Reads `?window=N|all&end=N`. Anything else falls back to the latest `defaultWindowSize` updates. */
 export function parseWindow(params: URLSearchParams): RlWindow {

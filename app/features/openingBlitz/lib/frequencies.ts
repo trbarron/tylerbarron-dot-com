@@ -1,7 +1,7 @@
 import { pickWeighted, type DrillIndex, type Rng } from './scheduler';
 import type { PositionKey } from './types';
 
-export type MoveWeights = Record<string, number>;
+type MoveWeights = Record<string, number>;
 export type FrequencyTable = Record<PositionKey, MoveWeights>;
 
 const BANDS = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500];

@@ -1,4 +1,4 @@
-import type { Flag, ScoreResult } from '~/contracts/blunderWatch';
+import type { ScoreResult } from '~/contracts/blunderWatch';
 
 export type { Flag, LeaderboardEntry, ScoreResult, SubmitResponse } from '~/contracts/blunderWatch';
 
@@ -19,9 +19,3 @@ export interface BlunderWatchGame {
 
 export type BlunderResult = ScoreResult['blunderResults'][number];
 export type BlunderOutcome = BlunderResult['outcome'];
-
-export interface SubmitBody {
-  username: string;
-  date: string;
-  flags: Flag[];
-}

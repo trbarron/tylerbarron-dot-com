@@ -132,7 +132,6 @@ export default function MultipleChoiceChessLobby() {
                 <span className="hidden group-open:inline">Hide ↑</span>
               </summary>
               <div className="font-neo mt-3 space-y-2 border-2 border-black bg-gray-50 p-3 text-sm text-black">
-                <p>Each turn you see four moves picked by Stockfish, shuffled so you don't know which is best.</p>
                 <ul className="ml-5 list-disc space-y-1 text-gray-700">
                   <li>
                     <span className="font-bold text-black">#1</span> — best move (4 points)
@@ -148,8 +147,7 @@ export default function MultipleChoiceChessLobby() {
                   </li>
                 </ul>
                 <p className="text-gray-700">
-                  Higher accuracy means you picked the engine's top moves more often. Beat your opponent on the board{' '}
-                  <em>and</em> in the breakdown.
+                  Accuracy is your share of the points available. It doesn't affect who wins.
                 </p>
               </div>
             </details>

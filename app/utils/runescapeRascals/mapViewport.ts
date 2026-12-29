@@ -2,7 +2,7 @@ export interface Point {
   x: number;
   z: number;
 }
-export interface MapBounds {
+interface MapBounds {
   x0: number;
   x1: number;
   z0: number;

@@ -20,7 +20,7 @@ import {
   type RunResult,
 } from './types';
 
-export type DrillStatus =
+type DrillStatus =
   | 'opponent'
   | 'player'
   /** After a miss: the book move is shown; playing it goes on. */
@@ -45,7 +45,7 @@ export interface Feedback {
   comment?: string;
 }
 
-export interface LineState {
+interface LineState {
   label: string;
   startFen: string;
   moves: PlayedMove[];
@@ -335,7 +335,7 @@ function missInBook(state: RunState, rep: Repertoire, played: string, label: str
   };
 }
 
-export interface PlayerMove {
+interface PlayerMove {
   uci: string;
   san: string;
 }

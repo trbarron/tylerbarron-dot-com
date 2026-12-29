@@ -298,7 +298,7 @@ const Riddler = () => {
                     </li>
                     <li>
                       <a href="https://barronwasteland.wordpress.com/2019/11/03/new-sultans-dowry-problem/">
-                        New Sultan's Dowery Problem
+                        New Sultan's Dowry Problem
                       </a>
                     </li>
                     <li>

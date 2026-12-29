@@ -231,7 +231,7 @@ export async function playerAction(
   return { game: publicView(game, player, Date.now()), error };
 }
 
-export interface LobbyGame {
+interface LobbyGame {
   game_id: string;
   created_time: number;
   occupied_seats: number;

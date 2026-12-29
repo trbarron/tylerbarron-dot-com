@@ -12,7 +12,7 @@ function byStanding(board: Leaderboard): LeaderboardBot[] {
   return [...board.bots].sort((a, b) => compareStanding(a, b, hasElo));
 }
 
-export interface HeadToHeadCell {
+interface HeadToHeadCell {
   /** How often the row's bot finished ahead, 0 to 100. */
   pct: number;
   games: number;

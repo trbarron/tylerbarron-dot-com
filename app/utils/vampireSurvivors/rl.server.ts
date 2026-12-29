@@ -16,7 +16,7 @@ const runKeys = (run: string) => ({
   reference: `${run}:reference`,
   traces: `${run}:traces`,
 });
-export const rlKeys = { active: '{vampire-survivors}:rl:active', runs: '{vampire-survivors}:rl:runs' };
+const rlKeys = { active: '{vampire-survivors}:rl:active', runs: '{vampire-survivors}:rl:runs' };
 
 /** Chart points and table rows kept per page load; a run can hold thousands of updates. */
 const chartPoints = 150;
@@ -26,11 +26,9 @@ const maxSeedEvals = 24;
 const maxTraceCurves = 6;
 /** Runs read for the comparison, newest first. */
 const maxRuns = 12;
-/** Game frames per second; a run's game hours per update follow from its games, steps and frames per move. */
-const framesPerSecond = 60;
 
 /** Final outcome on one evaluation seed. */
-export type RlSeedResult = {
+type RlSeedResult = {
   seed: number;
   survived: number;
   level: number;
@@ -52,7 +50,6 @@ export type RlTraceSnapshot = {
   update: number;
   label?: string;
   time: string;
-  medianSurvival: number | null;
   /** Mean survival of the evaluation at this update, the measure training selects by. */
   meanSurvival: number | null;
   isBest: boolean;
@@ -67,21 +64,15 @@ export type RlRunBoundary = {
   update: number;
 };
 
-/** Planner baseline on the 48 evaluation seeds plus trajectories on the 6 showcase seeds. */
-export type RlReference = {
-  eval: RlSeedResult[];
+/** Which 6 seeds are showcased. */
+type RlReference = {
   showcaseSeeds: number[];
-  plannerTraces: Record<string, RlTracePoint[]>;
 };
 
 /** Compact per-seed evaluation checkpoint for the 48-seed scatter plot. */
 export type RlSeedEval = {
   label: string;
   update: number;
-  time: string;
-  medianSurvival: number | null;
-  meanSurvival: number | null;
-  pairedMedian: number | null;
   seeds: RlSeedResult[];
 };
 
@@ -90,34 +81,21 @@ export type RlEval = {
   set: 'eval' | 'heldout';
   update: number;
   time: string;
-  pairs: number;
   /** Mean survival over the seeds: what training selects checkpoints by (paired against its benchmark). */
   meanSurvival: number | null;
-  refMeanSurvival: number | null;
   pairedMean: number | null;
   meanCiLow: number | null;
   meanCiHigh: number | null;
   /** What the paired numbers compare against: a checkpoint name like `v8-u2280`, or `planner`. */
   benchmark: string | null;
-  medianSurvival: number | null;
-  refMedianSurvival: number | null;
-  pairedMedian: number | null;
-  ciLow: number | null;
-  ciHigh: number | null;
   wins: number;
-  ties: number;
   losses: number;
-  reach15: number;
-  refReach15: number;
   seeds: RlSeedResult[] | null;
 };
 
 export type RlUpdate = {
   update: number;
-  time: string;
   games: number;
-  medianSurvival: number | null;
-  meanScore: number | null;
   /** Standard learner diagnostics the loop reports, keyed as in `learnerMetrics`. */
   metrics: Record<string, number>;
 };
@@ -137,9 +115,8 @@ export const learnerMetrics = [
   'decisionsPerSecond',
 ] as const;
 
-export type RlStatus = {
+type RlStatus = {
   phase: string;
-  detail: string;
   update: number;
   time: string;
   startedAt: string;
@@ -152,22 +129,19 @@ export type RlStatus = {
   best: { label: string; update: number | null } | null;
 };
 
-export type RlEvent = { time: string; text: string; version?: string };
+type RlEvent = { time: string; text: string; version?: string };
 
 /** Consecutive updates averaged into one chart point. */
 export type RlUpdateSpan = {
   first: number;
   last: number;
   games: number;
-  medianSurvival: number | null;
   metrics: Record<string, number>;
 };
 
-export type RlDashboard = {
+type RlDashboard = {
   studies: { id: string; title: string; time: string; summary: string }[];
   runTitle: string;
-  /** The run shown, such as `ppo-direct:v4`. */
-  runName: string | null;
   available: boolean;
   status: RlStatus | null;
   /** The updates in the window, at most `chartPoints` spans. */
@@ -176,12 +150,10 @@ export type RlDashboard = {
   evalPoints: RlEval[];
   /** The latest evaluations of both seed sets, newest first. */
   evalRows: RlEval[];
-  /** The evaluation of the checkpoint training keeps as its best (falls back to the highest mean). */
-  best: RlEval | null;
-  /** Its update on the cumulative axis, also when that checkpoint has no evaluation in this run's list. */
+  /** Cumulative update of the checkpoint training keeps as its best (falls back to the highest mean). */
   bestUpdate: number | null;
   events: RlEvent[];
-  /** Planner baseline on the 48 eval seeds and 6 showcase seeds, when reported. */
+  /** The showcase seeds, when reported. */
   reference: RlReference | null;
   /** Milestone, best, and latest trajectories on the 6 showcase seeds, oldest first. */
   traces: RlTraceSnapshot[];
@@ -196,42 +168,12 @@ export type RlDashboard = {
 /** First and latest update of the whole timeline, and the window charted (`from` exclusive, `to` inclusive). */
 export type RlAxis = { first: number; latest: number; from: number; to: number };
 
-/** One greedy evaluation of a run, for the comparison. */
-export type RlRunPoint = {
-  update: number;
-  medianSurvival: number;
-  refMedianSurvival: number | null;
-  pairedMedian: number | null;
-  medianLevel: number | null;
-};
-
-/** A PPO run's settings, progress and greedy evaluations, for the comparison across runs. */
-export type RlRun = {
-  name: string;
-  title: string;
-  phase: string;
-  time: string;
-  startedAt: string;
-  update: number;
-  /** Game hours played in training per update, or null when the run did not report its config. */
-  hoursPerUpdate: number | null;
-  framesPerAction: number | null;
-  levelShaping: number | null;
-  shapingTerm: 'level' | 'upgrades';
-  restartShare: number;
-  /** Greedy evaluations with a median survival time, at most `chartPoints`. */
-  points: RlRunPoint[];
-  best: RlRunPoint | null;
-};
-
 const emptyDashboard = {
   studies: [],
-  runName: null,
   status: null,
   updates: [],
   evalPoints: [],
   evalRows: [],
-  best: null,
   bestUpdate: null,
   events: [],
   reference: null,
@@ -279,7 +221,6 @@ export function parseStatus(raw: string | null): RlStatus | null {
   const expected = num(progress?.expected);
   return {
     phase: text(fields.phase, 40) || 'unknown',
-    detail: text(fields.detail),
     update: int(fields.update),
     time: time(fields.time),
     startedAt: time(fields.startedAt),
@@ -304,10 +245,7 @@ export function parseUpdate(raw: string): RlUpdate | null {
   if (!fields || num(fields.update) === null) return null;
   return {
     update: int(fields.update),
-    time: time(fields.time),
     games: int(fields.games),
-    medianSurvival: num(fields.medianSurvival),
-    meanScore: num(fields.meanScore),
     metrics: updateMetrics(fields),
   };
 }
@@ -343,7 +281,7 @@ export function parseSeedRows(raw: unknown): RlSeedResult[] | null {
   return rows.length ? rows : null;
 }
 
-export function parseTracePoints(raw: unknown): RlTracePoint[] {
+function parseTracePoints(raw: unknown): RlTracePoint[] {
   if (!Array.isArray(raw)) return [];
   const points: RlTracePoint[] = [];
   for (const item of raw) {
@@ -368,24 +306,13 @@ export function parseTracePoints(raw: unknown): RlTracePoint[] {
 export function parseReference(raw: string | null): RlReference | null {
   const fields = parse(raw);
   if (!fields) return null;
-  const evalRows = parseSeedRows(fields.eval) ?? [];
   const showcaseSeeds = Array.isArray(fields.showcaseSeeds)
     ? fields.showcaseSeeds
         .map(num)
         .filter(present)
         .map((s) => Math.round(s))
     : [];
-  const rawTraces =
-    fields.plannerTraces && typeof fields.plannerTraces === 'object' && !Array.isArray(fields.plannerTraces)
-      ? (fields.plannerTraces as Fields)
-      : {};
-  const plannerTraces: Record<string, RlTracePoint[]> = {};
-  for (const [seedKey, rawPts] of Object.entries(rawTraces)) {
-    const pts = parseTracePoints(rawPts);
-    if (pts.length) plannerTraces[seedKey] = pts;
-  }
-  if (!evalRows.length && !showcaseSeeds.length) return null;
-  return { eval: evalRows, showcaseSeeds, plannerTraces };
+  return showcaseSeeds.length ? { showcaseSeeds } : null;
 }
 
 /** Parses `{prefix}:traces` hash entries, merges duplicate updates (`best`/`latest` matching a milestone),
@@ -417,7 +344,6 @@ export function parseTraceSnapshots(
     byUpdate.set(u, {
       update: u,
       time: time(fields?.time) || existing?.time || '',
-      medianSurvival: num(fields?.medianSurvival) ?? existing?.medianSurvival ?? null,
       meanSurvival: num(fields?.meanSurvival) ?? existing?.meanSurvival ?? null,
       isBest,
       isLatest,
@@ -451,10 +377,6 @@ export function thinSeedEvals(evals: RlEval[], limit = maxSeedEvals, best?: RlEv
   return kept.map((entry) => ({
     label: entry.label,
     update: entry.update,
-    time: entry.time,
-    medianSurvival: entry.medianSurvival,
-    meanSurvival: entry.meanSurvival,
-    pairedMedian: entry.pairedMedian,
     seeds: entry.seeds,
   }));
 }
@@ -467,23 +389,13 @@ export function parseEval(raw: string): RlEval | null {
     set: fields.set,
     update: int(fields.update),
     time: time(fields.time),
-    pairs: int(fields.pairs),
     meanSurvival: num(fields.meanSurvival),
-    refMeanSurvival: num(fields.refMeanSurvival),
     pairedMean: num(fields.pairedMean),
     meanCiLow: num(fields.meanCiLow),
     meanCiHigh: num(fields.meanCiHigh),
     benchmark: text(fields.benchmark, 40) || null,
-    medianSurvival: num(fields.medianSurvival),
-    refMedianSurvival: num(fields.refMedianSurvival),
-    pairedMedian: num(fields.pairedMedian),
-    ciLow: num(fields.ciLow),
-    ciHigh: num(fields.ciHigh),
     wins: int(fields.wins),
-    ties: int(fields.ties),
     losses: int(fields.losses),
-    reach15: int(fields.reach15),
-    refReach15: int(fields.refReach15),
     seeds: parseSeedRows(fields.seeds),
   };
 }
@@ -498,7 +410,6 @@ const present = <T>(value: T | null): value is T => value !== null;
 
 const mean = (values: number[]) =>
   values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
-const round = (value: number | null, places: number) => (value === null ? null : Number(value.toFixed(places)));
 
 /** Averages consecutive updates into at most `limit` spans. Spans are counted from the newest update, so the latest
  * point is always a full span. */
@@ -511,7 +422,6 @@ export function spanUpdates(updates: RlUpdate[], limit = chartPoints): RlUpdateS
       first: group[0].update,
       last: group[group.length - 1].update,
       games: group.reduce((sum, update) => sum + update.games, 0),
-      medianSurvival: round(mean(group.flatMap((update) => update.medianSurvival ?? [])), 1),
       metrics: Object.fromEntries(
         learnerMetrics.flatMap((key) => {
           const value = mean(group.flatMap((update) => update.metrics[key] ?? []));
@@ -569,88 +479,6 @@ export function dashboardRunNames(registered: string[], activePrefix: string | n
 /** The prefix for a `?run=` name such as `ppo-direct:v1`, or null if the name is not a PPO run name. */
 export function runPrefix(name: string | null | undefined): string | null {
   return name && /^ppo-[a-z0-9-]{1,56}:v\d{1,4}$/.test(name) ? `{vampire-survivors}:rl:${name}` : null;
-}
-
-/** A run's status report and evaluations as one comparison entry, or null without a status report. */
-export function parseRun(name: string, rawStatus: string | null, rawEvals: string[]): RlRun | null {
-  const status = parse(rawStatus);
-  if (!status || !time(status.time)) return null;
-  const config: Fields =
-    status.config && typeof status.config === 'object' && !Array.isArray(status.config)
-      ? (status.config as Fields)
-      : {};
-  const games = num(config.numEnvs);
-  const steps = num(config.steps);
-  const frames = num(config.framesPerAction);
-  const evals = rawEvals.flatMap((raw) => {
-    const fields = parse(raw);
-    const medianSurvival = num(fields?.medianSurvival);
-    if (!fields || fields.set !== 'eval' || num(fields.update) === null || medianSurvival === null) return [];
-    return [
-      {
-        update: int(fields.update),
-        medianSurvival,
-        refMedianSurvival: num(fields.refMedianSurvival),
-        pairedMedian: num(fields.pairedMedian),
-        medianLevel: num(fields.medianLevel),
-      },
-    ];
-  });
-  const size = Math.max(1, Math.ceil(evals.length / chartPoints));
-  const points = evals.filter((_, index) => (evals.length - 1 - index) % size === 0);
-  const best = evals.reduce<RlRunPoint | null>(
-    (top, point) => (top === null || point.medianSurvival > top.medianSurvival ? point : top),
-    null,
-  );
-  if (best && !points.includes(best)) {
-    const after = points.findIndex((point) => point.update > best.update);
-    points.splice(after < 0 ? points.length : after, 0, best);
-  }
-  return {
-    name,
-    title: text(status.title, 80).trim() || name,
-    phase: text(status.phase, 40) || 'unknown',
-    time: time(status.time),
-    startedAt: time(status.startedAt),
-    update: int(status.update),
-    hoursPerUpdate: games && steps && frames ? (games * steps * frames) / framesPerSecond / 3600 : null,
-    framesPerAction: frames,
-    levelShaping: num(config.levelShaping),
-    shapingTerm: config.shapingTerm === 'upgrades' ? 'upgrades' : 'level',
-    restartShare: num(config.restartShare) ?? 0,
-    points,
-    best,
-  };
-}
-
-/** Every registered PPO run with a status report, oldest first. An unreadable registry gives no runs. */
-export async function readRlRuns(): Promise<RlRun[]> {
-  try {
-    const redis = getRedisClient();
-    const names = Object.keys(await redis.hgetall(rlKeys.runs))
-      .filter((name) => runPrefix(name) !== null)
-      .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
-      .slice(0, maxRuns);
-    if (!names.length) return [];
-    const multi = redis.multi();
-    for (const name of names) {
-      const keys = runKeys(runPrefix(name)!);
-      multi.get(keys.status).lrange(keys.evals, 0, -1);
-    }
-    const replies = ((await multi.exec()) ?? []).map(([error, value]) => (error ? null : value));
-    const strings = (value: unknown) =>
-      Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-    return names
-      .map((name, i) => {
-        const status = replies[2 * i];
-        return parseRun(name, typeof status === 'string' ? status : null, strings(replies[2 * i + 1]));
-      })
-      .filter(present)
-      .sort((a, b) => Date.parse(a.startedAt || a.time) - Date.parse(b.startedAt || b.time));
-  } catch (error) {
-    console.error('Vampire Survivors RL runs read failed:', error);
-    return [];
-  }
 }
 
 export type RlRunBundle = {
@@ -816,14 +644,12 @@ export function combineRlRuns(
   return {
     studies: allStudies.sort((a, b) => Date.parse(b.time) - Date.parse(a.time)),
     runTitle: (activeBundle.name === activeName && active?.title) || activeBundle.status?.title || defaultTitle,
-    runName: activeBundle.name,
     available: true,
     status: combinedStatus,
     updates: spanUpdates(allUpdates.filter((u) => inWindow(u.update))),
     evalPoints: thinEvals(
       allEvals.filter((entry) => inWindow(entry.update)),
       chartPoints,
-      best,
     ).map((entry) => ({
       ...entry,
       seeds: null,
@@ -832,7 +658,6 @@ export function combineRlRuns(
       .slice(-tableRows)
       .reverse()
       .map((entry) => ({ ...entry, seeds: null })),
-    best,
     bestUpdate: bestUpdate ?? best?.update ?? null,
     events: allEvents.sort((a, b) => Date.parse(b.time) - Date.parse(a.time)).slice(0, 40),
     reference,

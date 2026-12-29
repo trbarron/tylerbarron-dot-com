@@ -27,8 +27,7 @@ import MoveControls from '~/components/ChesserGuesser/MoveControls';
 import ScoreDisplay from '~/components/ChesserGuesser/ScoreDisplay';
 
 import type { GameMode, ChessPuzzle, DailyPuzzleSet } from '~/utils/chesserGuesser/types';
-import { calculatePuzzleScore } from '~/utils/chesserGuesser/puzzleSelection';
-import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
+import { calculatePuzzleScore, getTodayDateString } from '~/utils/chesserGuesser/daily';
 import {
   STORAGE_KEYS,
   parseDailyState,
@@ -36,7 +35,6 @@ import {
   saveDailyState,
   incrementEndlessCount,
   shouldShowEndlessPrompt,
-  dismissEndlessPrompt,
   saveMaxStreak,
 } from '~/utils/chesserGuesser/localStorage';
 
@@ -88,7 +86,6 @@ type PuzzleHistoryEntry = {
   fen: string;
   eval: number;
   guess: number;
-  timestamp: number;
   mode: GameMode;
 };
 
@@ -149,7 +146,7 @@ export default function ChesserGuesserUnlimited() {
       console.error('Error loading daily puzzles:', error);
       console.warn('Using fallback puzzles for development');
       setDailyPuzzles(FALLBACK_PUZZLES);
-      setDailyError('⚠️ Using development puzzles (API unavailable)');
+      setDailyError('Couldn’t load today’s puzzles. These are example positions.');
     } finally {
       setIsDailyLoading(false);
     }
@@ -238,7 +235,6 @@ export default function ChesserGuesserUnlimited() {
       fen: loaderData.randomFEN,
       eval: loaderData.evalScore,
       guess: sliderValue,
-      timestamp: Date.now(),
       mode: 'endless' as GameMode,
     };
     setPuzzleHistory((prev) => [entry, ...prev].slice(0, 15));
@@ -273,7 +269,7 @@ export default function ChesserGuesserUnlimited() {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
         if (response.status === 429) {
-          setDailyError(errorData.error || 'Please wait a moment before submitting again.');
+          setDailyError(errorData.error || 'Wait a moment before submitting again.');
           setHeldPuzzle(null);
           return;
         }
@@ -318,7 +314,6 @@ export default function ChesserGuesserUnlimited() {
         fen: puzzle.fen,
         eval: puzzle.eval,
         guess: sliderValue,
-        timestamp: Date.now(),
         mode: 'daily' as GameMode,
       };
       setPuzzleHistory((prev) => {
@@ -341,7 +336,7 @@ export default function ChesserGuesserUnlimited() {
       }
     } catch (error) {
       console.error('Error submitting daily guess:', error);
-      alert(error instanceof Error ? error.message : 'Failed to submit score. Please try again.');
+      alert(error instanceof Error ? error.message : 'Failed to submit score. Try again.');
       setHeldPuzzle(null);
     }
   };
@@ -391,15 +386,12 @@ export default function ChesserGuesserUnlimited() {
               {showEndlessPrompt && gameMode === 'endless' && (
                 <EndlessModePrompt
                   onTryRanked={() => {
-                    dismissEndlessPrompt();
                     setShowEndlessPrompt(false);
                     handleModeChange('daily');
                   }}
                   onDismiss={() => {
-                    dismissEndlessPrompt();
                     setShowEndlessPrompt(false);
                   }}
-                  gamesPlayed={gamesPlayedCount}
                 />
               )}
 
@@ -411,11 +403,7 @@ export default function ChesserGuesserUnlimited() {
               )}
 
               {/* Daily Error State */}
-              {gameMode === 'daily' && dailyError && (
-                <Notice title="Error Loading Puzzles" className="mb-4">
-                  {dailyError}
-                </Notice>
-              )}
+              {gameMode === 'daily' && dailyError && <Notice className="mb-4">{dailyError}</Notice>}
 
               {/* Daily Completion Message */}
               {gameMode === 'daily' && isDailyCompleted && <DailyCompletionMessage totalScore={dailyTotalScore} />}
@@ -438,7 +426,7 @@ export default function ChesserGuesserUnlimited() {
                       onSubmit={submitGuess}
                       isSubmitting={isSubmitting}
                       isDisabled={isDailyCompleted}
-                      submitLabel={isDailyCompleted ? 'Daily Complete!' : undefined}
+                      submitLabel={isDailyCompleted ? 'Daily complete' : undefined}
                     />
                   )}
                 </div>
@@ -512,17 +500,16 @@ export default function ChesserGuesserUnlimited() {
                 <h3 className="subarticle-title">Overview</h3>
                 <div className="overflow-hidden bg-white break-words">
                   <p>
-                    Inspired by GeoGuessr, Chesser Guesser challenges players to estimate the computer&apos;s evaluation
-                    of chess positions. Players try to estimate the value of specific chess positions as accurately as
-                    possible.
+                    Inspired by GeoGuessr. Estimate the computer&apos;s evaluation of a chess position as closely as you
+                    can.
                   </p>
                   <p className="mt-2">
-                    <strong>Endless Mode:</strong> Play and have fun. There are no stakes to this. Your streak gets
-                    extended if you correctly guess who is advantaged.
+                    <strong>Endless:</strong> Random positions, one after another. Your streak grows each time you pick
+                    the side with the advantage.
                   </p>
                   <p className="mt-2">
-                    <strong>Ranked Mode:</strong> Compete on the daily leaderboard! Everyone gets the same 4 puzzles
-                    each day, see how you rank globally.
+                    <strong>Ranked:</strong> Everyone gets the same 4 puzzles each day. The lowest total leads the daily
+                    leaderboard.
                   </p>
                 </div>
               </section>

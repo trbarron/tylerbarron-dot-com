@@ -15,7 +15,7 @@ export interface Act {
   side: 0 | 1;
   kind: 'enter' | 'attack' | 'hit' | 'faint';
 }
-export interface LogLine {
+interface LogLine {
   text: string;
   heading?: boolean;
 }

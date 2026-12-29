@@ -10,7 +10,7 @@ import type { PublicGame } from '~/contracts/multipleChoiceChess';
 import { parseUci } from '~/utils/chess/moves';
 import type { MoveHistoryEntry } from './types';
 
-export type Phase =
+type Phase =
   'loading_engine' | 'waiting_opponent' | 'my_thinking' | 'my_choosing' | 'submitting' | 'opp_turn' | 'game_over';
 
 export interface Session {
@@ -55,7 +55,7 @@ function lastMoveOf(game: PublicGame, fenBefore: string): MoveHistoryEntry {
   } catch {
     // A move we never heard about came in between, so this one can't be replayed.
   }
-  return { color: other(game.turn), san, uci, rank: game.last_move_rank, fenBefore, fenAfter: game.fen };
+  return { color: other(game.turn), san, uci, rank: game.last_move_rank, fenAfter: game.fen };
 }
 
 /** Returns the same session reference when nothing changed. */
@@ -104,7 +104,7 @@ export function submit(session: Session, move: { uci: string; san: string; rank:
     ...session,
     phase: 'submitting',
     game: { ...game, fen: fenAfter, turn: other(game.turn), last_move: move.uci, last_move_rank: move.rank },
-    history: [...session.history, { ...move, color: game.turn, fenBefore: game.fen, fenAfter }],
+    history: [...session.history, { ...move, color: game.turn, fenAfter }],
   };
 }
 

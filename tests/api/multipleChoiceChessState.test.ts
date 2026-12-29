@@ -10,7 +10,8 @@ const redis = vi.hoisted(() => ({ hgetall: vi.fn(), hset: vi.fn(), eval: vi.fn()
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => redis }));
 
 import { loader } from '~/routes/api/multipleChoiceChess/state';
-import { generatePlayerId, normalizeGameId } from '~/utils/multipleChoiceChess/gameState.server';
+import { gameId } from '~/contracts/multipleChoiceChess';
+import { generatePlayerId } from '~/utils/multipleChoiceChess/gameState.server';
 
 const stored = {
   fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
@@ -71,8 +72,8 @@ describe('ids', () => {
   });
 
   it('game codes are normalised once', () => {
-    expect(normalizeGameId(' ABC123 ')).toBe('abc123');
-    expect(normalizeGameId('a b')).toBeNull();
-    expect(normalizeGameId(42)).toBeNull();
+    expect(gameId().parse(' ABC123 ')).toBe('abc123');
+    expect(gameId().safeParse('a b').success).toBe(false);
+    expect(gameId().safeParse(42).success).toBe(false);
   });
 });

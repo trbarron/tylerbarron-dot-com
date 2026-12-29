@@ -45,7 +45,7 @@ export default function CollaborativeCheckmate() {
       setError(null);
     } catch (err) {
       console.error('Failed to fetch available games:', err);
-      setError('Could not load available games. Please try again later.');
+      setError('Could not load available games. Try again later.');
     } finally {
       setIsLoading(false);
     }
@@ -133,9 +133,7 @@ export default function CollaborativeCheckmate() {
           {error && <Notice className="mb-4">{error}</Notice>}
 
           {availableGames.length === 0 && !isLoading && (
-            <div className="font-neo py-8 text-center text-gray-500">
-              No available games found. Create a new game to start playing!
-            </div>
+            <div className="font-neo py-8 text-center text-gray-500">No open games yet</div>
           )}
 
           {availableGames.length > 0 && (
@@ -172,35 +170,17 @@ export default function CollaborativeCheckmate() {
         {/* Game Description Section */}
         <div className="mt-8 w-full max-w-xl border-4 border-black bg-white p-8">
           <div className="mb-6 flex items-center justify-center">
-            <h2 className="font-neo text-center text-2xl font-bold text-black uppercase">
-              What is Collaborative Checkmate?
-            </h2>
+            <h2 className="font-neo text-center text-2xl font-bold text-black uppercase">How to play</h2>
           </div>
 
-          <p className="font-neo mb-4 text-black">
-            A fast-paced 2v2 chess variant where teammates work together to outplay their opponents
-          </p>
-
-          <div className="mb-6">
-            <h3 className="font-neo border-accent mb-2 border-b-2 pb-2 font-bold text-black uppercase">
-              How it works:
-            </h3>
+          <div>
             <ul className="space-y-2">
-              <li className="font-neo text-black">• Teams of two players compete against each other</li>
-              <li className="font-neo text-black">• Each teammate independently selects a move within 15 seconds</li>
-              <li className="font-neo text-black">
-                • The chess engine automatically plays the stronger of the two suggested moves
-              </li>
-              <li className="font-neo text-black">
-                • This passes to the other team, which then has 15 seconds to select a response
-              </li>
+              <li className="font-neo text-black">• Two teams of two</li>
+              <li className="font-neo text-black">• Each teammate picks a move within 15 seconds</li>
+              <li className="font-neo text-black">• The chess engine plays the stronger of the two</li>
+              <li className="font-neo text-black">• The other team then has 15 seconds to reply</li>
             </ul>
           </div>
-
-          <p className="font-neo mb-4 text-black">
-            It's a blend of individual chess skill and teamwork that rewards quick thinking and collaboration. Even when
-            teammates have different skill levels, the format ensures your team always makes betterish moves
-          </p>
         </div>
       </main>
       <Footer />

@@ -5,15 +5,15 @@ import { Link } from 'react-router';
 import { buttonClass } from '~/components/Button';
 import Lightbox from '~/components/Lightbox';
 
-export type GoalStatus = 'done' | 'partial' | 'missed';
+type GoalStatus = 'done' | 'partial' | 'missed';
 
-export interface ReviewItem {
+interface ReviewItem {
   text: ReactNode;
   status: GoalStatus;
   notes?: ReactNode | ReactNode[];
 }
 
-export interface ReviewGroup {
+interface ReviewGroup {
   title?: string;
   items: ReviewItem[];
   groupNote?: ReactNode | ReactNode[];
@@ -24,19 +24,19 @@ export interface ReviewGroup {
   };
 }
 
-export interface ReviewCategory {
+interface ReviewCategory {
   title: string;
   groups: ReviewGroup[];
   sectionNotes?: ReactNode[];
 }
 
-export interface OriginalImage {
+interface OriginalImage {
   src: string;
   alt: string;
   caption?: string;
 }
 
-export interface GoalsReviewProps {
+interface GoalsReviewProps {
   year: string;
   intro?: ReactNode;
   originalImage?: OriginalImage;
@@ -47,22 +47,22 @@ export interface GoalsReviewProps {
   showYearNav?: boolean;
 }
 
-export interface BoardItem {
+interface BoardItem {
   text: ReactNode;
   children?: ReactNode[];
 }
 
-export interface BoardGroup {
+interface BoardGroup {
   title?: string;
   items: BoardItem[];
 }
 
-export interface BoardCategory {
+interface BoardCategory {
   title: string;
   groups: BoardGroup[];
 }
 
-export interface GoalsBoardProps {
+interface GoalsBoardProps {
   year: string;
   intro?: ReactNode;
   categories: BoardCategory[];
@@ -77,7 +77,7 @@ interface GoalYear {
   unlisted?: boolean;
 }
 
-export const GOAL_YEARS: readonly GoalYear[] = [
+const GOAL_YEARS: readonly GoalYear[] = [
   { year: '2022', href: '/blog/2022GoalsReview', title: '2022 Goals Review', kind: 'review' },
   { year: '2023', href: '/blog/2023GoalsReview', title: '2023 Goals Review', kind: 'review' },
   { year: '2024', href: '/blog/2024GoalsReview', title: '2024 Goals Review', kind: 'review' },
@@ -140,7 +140,7 @@ interface GoalsYearNavProps {
   aside?: ReactNode;
 }
 
-export function GoalsYearNav({ currentHref, aside }: GoalsYearNavProps) {
+function GoalsYearNav({ currentHref, aside }: GoalsYearNavProps) {
   const years = visibleGoalYears(currentHref);
   const reviews = years.filter((entry) => entry.kind === 'review');
   // Only the newest year's goals sit beside the reviews; an older goals page
@@ -234,7 +234,7 @@ export function GoalsYearNav({ currentHref, aside }: GoalsYearNavProps) {
   );
 }
 
-export function GoalsSeriesFooter({ currentHref }: { currentHref: string }) {
+function GoalsSeriesFooter({ currentHref }: { currentHref: string }) {
   const years = visibleGoalYears(currentHref);
   const idx = years.findIndex((entry) => entry.href === currentHref);
   if (idx === -1) return null;

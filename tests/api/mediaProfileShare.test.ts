@@ -3,13 +3,11 @@ import { createHash } from 'node:crypto';
 import { createActionArgs, createLoaderArgs } from '../setup';
 import { action, loader } from '~/routes/api/mediaProfile/share';
 import { loader as publicLoader } from '~/routes/api/mediaProfile/public';
-import {
-  generateEditToken,
-  generateId,
-  isValidEditToken,
-  isValidId,
-  validateResult,
-} from '~/utils/mediaProfile/share.server';
+import { generateEditToken, generateId, validateResult } from '~/utils/mediaProfile/share.server';
+import { CardId, EditToken } from '~/contracts/mediaProfile';
+
+const isValidId = (id: string) => CardId.safeParse(id).success;
+const isValidEditToken = (token: string) => EditToken.safeParse(token).success;
 
 function createChain(record: unknown[][]) {
   const chain: Record<string, unknown> = {

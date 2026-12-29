@@ -126,7 +126,7 @@ export default function Ballot({ poll, busy, act }: Props) {
               </p>
             ))}
           <div className="grid grid-cols-2 gap-3">
-            <Button onClick={() => setConfirm(false)}>Keep choosing</Button>
+            <Button onClick={() => setConfirm(false)}>Cancel</Button>
             <Button
               variant="primary"
               disabled={busy}

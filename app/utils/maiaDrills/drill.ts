@@ -91,7 +91,7 @@ export function withSearchEvals(answer: Answer, card: DrillCard, scores: Map<str
   };
 }
 
-export type TryOutcome = { kind: 'retry'; misses: Guess[] } | { kind: 'done'; answer: Answer };
+type TryOutcome = { kind: 'retry'; misses: Guess[] } | { kind: 'done'; answer: Answer };
 
 export function afterTry(misses: Guess[], verdict: Verdict, guess: Guess): TryOutcome {
   const guesses = [...misses, guess];
@@ -107,7 +107,7 @@ export function answeredRight(answer: Answer): boolean {
   return answer.verdict === 'correct' || answer.verdict === 'also-good';
 }
 
-export function shuffle<T>(items: T[], random: () => number = Math.random): T[] {
+function shuffle<T>(items: T[], random: () => number = Math.random): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

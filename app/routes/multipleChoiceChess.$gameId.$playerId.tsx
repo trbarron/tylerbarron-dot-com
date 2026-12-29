@@ -143,7 +143,7 @@ export default function MultipleChoiceChessGame() {
                       className="flex-1 border-2 border-black bg-gray-50 px-3 py-2 font-mono text-sm"
                     />
                     <Button size="sm" onClick={copyLink}>
-                      {copyState === 'copied' ? 'Copied!' : 'Copy'}
+                      {copyState === 'copied' ? 'Copied' : 'Copy'}
                     </Button>
                   </div>
                   {copyState === 'failed' && (

@@ -2,7 +2,6 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { openGames } from '~/utils/multiplayer/openGames.server';
 import { getRedisClient } from '~/utils/redis.server';
 import {
-  gameId as gameIdSchema,
   type AvailableGame,
   type GameRecord as GameState,
   type PublicGame as PublicGameState,
@@ -13,11 +12,7 @@ const TTL = 24 * 60 * 60;
 /** A player can claim a win if their opponent's last_seen is at least this old. */
 export const ABANDONMENT_THRESHOLD_MS = 90_000;
 
-export type {
-  GameRecord as GameState,
-  PublicGame as PublicGameState,
-  AvailableGame,
-} from '~/contracts/multipleChoiceChess';
+export type { GameRecord as GameState, PublicGame as PublicGameState } from '~/contracts/multipleChoiceChess';
 
 export function colorOf(game: GameState, playerId: string | null | undefined): 'white' | 'black' | null {
   if (!playerId) return null;
@@ -30,13 +25,6 @@ export function publicView(game: GameState, playerId: string | null | undefined)
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { white_id, black_id, ...rest } = game;
   return { ...rest, you: colorOf(game, playerId) };
-}
-
-const GAME_ID = gameIdSchema();
-
-/** Game codes are lower-case; every read and write goes through this. */
-export function normalizeGameId(id: unknown): string | null {
-  return GAME_ID.safeParse(id).data ?? null;
 }
 
 export const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';

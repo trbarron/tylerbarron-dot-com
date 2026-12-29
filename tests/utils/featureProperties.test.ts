@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { PlaceRow } from '~/contracts/pizzaRating';
 import { ALLOWED_IMPORTS, MAX_BOT_FILE_BYTES, validateBotCode } from '~/utils/camelUpCup/validation.server';
-import { calculatePuzzleScore, selectDailyPuzzleIndices } from '~/utils/chesserGuesser/puzzleSelection';
+import { calculatePuzzleScore } from '~/utils/chesserGuesser/daily';
 import { percentile, placeSlug, searchPlaces } from '~/utils/pizza/towns';
 import { insideMap, partyViewport, pathInView, type Point } from '~/utils/runescapeRascals/mapViewport';
 
@@ -94,33 +94,9 @@ describe('Pizza Rating towns.ts properties', () => {
   });
 });
 
-// ── Chesser Guesser (puzzleSelection.ts) ────────────────────────────────────
+// ── Chesser Guesser (daily.ts) ────────────────────────────────────
 
-describe('Chesser Guesser puzzleSelection.ts properties', () => {
-  const isoDateArb = fc
-    .tuple(fc.integer({ min: 2020, max: 2035 }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 28 }))
-    .map(([y, m, d]) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
-
-  it('selectDailyPuzzleIndices() is deterministic and picks 4 distinct indices, one per quarter', () => {
-    fc.assert(
-      fc.property(isoDateArb, fc.integer({ min: 4, max: 2000 }), (date, total) => {
-        const first = selectDailyPuzzleIndices(date, total);
-        const second = selectDailyPuzzleIndices(date, total);
-        expect(first).toEqual(second);
-        expect(first.length).toBe(4);
-        expect(new Set(first).size).toBe(4);
-
-        const q = Math.floor(total / 4);
-        for (let i = 0; i < 4; i++) {
-          const start = i * q;
-          const end = i === 3 ? total : (i + 1) * q;
-          expect(first[i]).toBeGreaterThanOrEqual(start);
-          expect(first[i]).toBeLessThan(end);
-        }
-      }),
-    );
-  });
-
+describe('Chesser Guesser daily.ts properties', () => {
   it('calculatePuzzleScore() is a symmetric distance metric', () => {
     fc.assert(
       fc.property(fc.integer({ min: -5000, max: 5000 }), fc.integer({ min: -5000, max: 5000 }), (a, b) => {

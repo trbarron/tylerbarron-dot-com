@@ -2,8 +2,7 @@ import type { ActionFunctionArgs } from 'react-router';
 import { DailyPuzzleSet, submit } from '~/contracts/chesserGuesser';
 import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
-import { calculatePuzzleScore } from '~/utils/chesserGuesser/puzzleSelection';
-import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
+import { calculatePuzzleScore, getTodayDateString } from '~/utils/chesserGuesser/daily';
 import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 import { isRecentPuzzleDate } from '~/utils/dailySubmission';
@@ -46,7 +45,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const puzzleCacheKey = `chesserGuesser:dailyPuzzles:${dateString}`;
     const cachedPuzzles = await redis.get(puzzleCacheKey);
     if (!cachedPuzzles) {
-      return reply(submit, 404, { error: 'Daily puzzles not found. Please refresh and try again.' });
+      return reply(submit, 404, { error: 'Daily puzzles not found. Refresh and try again.' });
     }
 
     const dailyPuzzleSet = readStored(DailyPuzzleSet, cachedPuzzles, puzzleCacheKey);
