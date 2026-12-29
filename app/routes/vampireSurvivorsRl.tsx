@@ -148,8 +148,8 @@ export default function VampireSurvivorsRl() {
 
         <Panel title="Direct-control PPO" aside={<span className="font-mono text-xs">December 4–9, 2026</span>} dark>
           <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 sm:p-5">
-            <Stat label="Best mean survival" value={clock(best.best.mean)} />
-            <Stat label="Best checkpoint" value={checkpoint(best.best.update)} />
+            <Stat label="Highest mean survival" value={clock(best.best.mean)} />
+            <Stat label="Reached by" value={checkpoint(best.best.update)} />
             <Stat label="Games" value={number.format(training.games)} />
             <Stat label="Game hours" value={number.format(training.gameHours)} />
           </div>
@@ -162,7 +162,7 @@ export default function VampireSurvivorsRl() {
           <SurvivalChart />
         </Panel>
 
-        <Panel title="Versions" subtitle="The best checkpoint of each.">
+        <Panel title="Versions" subtitle="The checkpoint with the highest mean in each.">
           <div
             className="overflow-x-auto"
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex

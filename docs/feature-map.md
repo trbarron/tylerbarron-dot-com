@@ -114,7 +114,7 @@ Vampire Survivors Bot Lab: **High scores** table (bots and humans), **Bot run** 
 
 ## /vampire-survivors/rl
 
-Results of the finished PPO training: best checkpoint, **Mean survival time** chart with a **Checkpoint** slider, **Versions** table, **Log**. Data: `app/utils/vampireSurvivors/training.json`, frozen when training ended on December 9, 2026.
+Results of the finished PPO training: highest mean survival, **Mean survival time** chart with a **Checkpoint** slider, **Versions** table, **Log**. Data: `app/utils/vampireSurvivors/training.json`, frozen when training ended on December 9, 2026.
 
 ## /the-riddler
 

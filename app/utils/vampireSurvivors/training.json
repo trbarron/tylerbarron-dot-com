@@ -16,7 +16,7 @@
     },
     {
       "label": "v3",
-      "change": "Level shaping 20 (Mac)",
+      "change": "Level shaping 20",
       "start": 2138,
       "best": { "update": 2418, "mean": 633.1, "gain": -198.7, "interval": null, "against": "planner" }
     },
@@ -28,7 +28,7 @@
     },
     {
       "label": "v5",
-      "change": "Restarts, 10-frame moves (Mac)",
+      "change": "Restarts, 10-frame moves",
       "start": 4112,
       "best": { "update": 4472, "mean": 559.6, "gain": -272.2, "interval": null, "against": "planner" }
     },
@@ -58,13 +58,13 @@
     },
     {
       "label": "v10",
-      "change": "Untethered late-game restarts, balanced frontier",
+      "change": "Untethered late-game restarts from 25:00, balanced frontier",
       "start": 15325,
       "best": { "update": 16165, "mean": 1595, "gain": 49.8, "interval": [12.1, 92.7], "against": "v9 u920" }
     },
     {
       "label": "v11",
-      "change": "Demo restarts at 27:00–29:30",
+      "change": "Demo restarts working back from 29:30 to 27:00, untethered restarts from 25:00",
       "start": 17939,
       "best": { "update": 23419, "mean": 1635.8, "gain": 40.8, "interval": [13.5, 70.7], "against": "v10 u840" }
     },
