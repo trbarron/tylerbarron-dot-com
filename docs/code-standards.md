@@ -61,6 +61,10 @@ The shared hooks cover the common cases: `useStoredValue` (localStorage), `usePo
 
 What's left keeps something outside React in sync, such as a chessground board or a request. Put it in a hook named for what it syncs (`useChessground`, `useDeck`), in the same file when only one component uses it, in the project’s `hooks/` directory when several project components use it, or in `app/hooks/` when multiple projects share it.
 
+### Edit Secrets
+
+There are no accounts. A feature that lets the maker of something change it later hands out a secret and stores only its digest: `newSecret()`, `digest()` and `secretMatches()` in `app/utils/secret.server.ts`.
+
 ### Export Conventions
 
 - **Route files**: Use **default export** (required by React Router 7)

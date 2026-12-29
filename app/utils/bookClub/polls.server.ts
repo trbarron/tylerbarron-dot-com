@@ -1,5 +1,6 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { getRedisClient } from '~/utils/redis.server';
+import { digest } from '~/utils/secret.server';
 import type { NewPoll } from '~/contracts/bookClub';
 import { RETENTION_SECONDS, normalizeBallot, type Ballot, type Book, type PollView } from './types';
 
@@ -23,7 +24,6 @@ interface StoredPoll {
 }
 export const validId = (id: string) => /^[a-f0-9]{24}$/.test(id);
 export const validToken = (token: string) => /^[a-f0-9]{64}$/.test(token);
-const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const key = (id: string) => `bookClub:poll:${id}`;
 export class PollError extends Error {
   constructor(
@@ -45,7 +45,7 @@ export async function createPoll(input: NewPoll) {
     books: input.books.map((title, i) => ({ id: String(i + 1), title })),
     expiresAt: Date.now() + RETENTION_SECONDS * 1000,
     closed: false,
-    hostHash: hash(hostToken),
+    hostHash: digest(hostToken),
     voters: {},
   };
   const saved = await getRedisClient().set(key(id), JSON.stringify(poll), 'EX', RETENTION_SECONDS, 'NX');
@@ -102,7 +102,7 @@ export async function mutatePoll(id: string, token: string, input: Record<string
     key(id),
     JSON.stringify({
       ...input,
-      token: hash(token),
+      token: digest(token),
       joinedAt: Date.now(),
       ballotJson: input.kind === 'vote' ? JSON.stringify(input.ballot) : undefined,
     }),
@@ -126,7 +126,7 @@ export async function readPoll(id: string, token: string): Promise<PollView> {
   const raw = await getRedisClient().get(key(id));
   if (!raw) throw new PollError('This vote has expired or does not exist.', 404);
   const p: StoredPoll = JSON.parse(raw);
-  const tokenHash = hash(token);
+  const tokenHash = digest(token);
   const host = validToken(token) && p.hostHash === tokenHash;
   const self = p.voters[tokenHash];
   const voters = Object.values(p.voters)

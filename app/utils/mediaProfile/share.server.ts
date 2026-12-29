@@ -6,8 +6,9 @@
 // so a shared link cannot be used to rewrite the card it points at — that is
 // what keeps one person's card out of everyone else's hands.
 
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { getRedisClient } from '~/utils/redis.server';
+import { digest, newSecret, secretMatches } from '~/utils/secret.server';
 import { parse, readStored } from '~/utils/contract.server';
 import { MpResult, PUBLIC_PAGE_MAX, ResultInput, type PublicCard as PublicCardShape } from '~/contracts/mediaProfile';
 
@@ -69,37 +70,17 @@ export function generateId(): string {
   return id;
 }
 
-/**
- * The secret that authorises an edit. Long enough not to be guessable at any
- * rate, and never rendered on the page — it lives in the author's localStorage
- * and travels only in the body of their own update request.
- */
-export function generateEditToken(): string {
-  return randomBytes(24).toString('base64url');
-}
-
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
-
-function digestsMatch(a: string, b: string): boolean {
-  const left = Buffer.from(a, 'hex');
-  const right = Buffer.from(b, 'hex');
-  if (left.length !== right.length || left.length === 0) return false;
-  return timingSafeEqual(left, right);
-}
-
 type UpdateOutcome = 'ok' | 'not-found' | 'forbidden';
 
 export async function saveResult(result: MediaProfileResult): Promise<{ id: string; editToken: string }> {
   const redis = getRedisClient();
   const id = generateId();
-  const editToken = generateEditToken();
+  const editToken = newSecret();
 
   await redis
     .multi()
     .set(`${KEY_PREFIX}${id}`, JSON.stringify(result), 'EX', TTL_SECONDS)
-    .set(`${EDIT_KEY_PREFIX}${id}`, hashToken(editToken), 'EX', TTL_SECONDS)
+    .set(`${EDIT_KEY_PREFIX}${id}`, digest(editToken), 'EX', TTL_SECONDS)
     .exec();
 
   if (result.isPublic) await addToPublicIndex(id, result.savedAt);
@@ -120,7 +101,7 @@ export async function updateResult(id: string, editToken: string, result: MediaP
   ]);
 
   if (!storedHash || !existingRaw) return 'not-found';
-  if (!digestsMatch(storedHash, hashToken(editToken))) return 'forbidden';
+  if (!secretMatches(storedHash, editToken)) return 'forbidden';
 
   let savedAt = result.savedAt;
   try {
