@@ -10,8 +10,8 @@ import { RULES } from './rules';
 /** Same list as python/sandbox.py in the cup repository. */
 const IMPORTS = new Set(
   (
-    'math random itertools functools collections heapq bisect statistics operator copy hashlib json re ' +
-    'dataclasses enum typing string array decimal fractions pokemoncup playerinterface __future__'
+    'math random itertools functools collections heapq bisect statistics operator copy hashlib json ' +
+    'dataclasses enum typing string array decimal fractions base64 zlib struct numpy pokemoncup playerinterface __future__'
   ).split(' '),
 );
 
