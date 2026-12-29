@@ -21,6 +21,7 @@ import Scorecard from '~/components/RunescapeRascals/Scorecard';
 import { Board, Routines } from '~/components/RunescapeRascals/Talk';
 import { ago } from '~/components/RunescapeRascals/format';
 import { useIsClient, useNow } from '~/hooks/useNow';
+import { request } from '~/utils/request';
 
 export function meta() {
   return buildMeta({
@@ -51,9 +52,7 @@ export default function RunescapeRascals() {
   const mounted = useIsClient();
 
   usePolling(async () => {
-    const res = await fetch('/api/runescapeRascals/snapshot');
-    if (!res.ok) return;
-    const data = (await res.json()) as { snapshot: Snapshot | null };
+    const data = await request<{ snapshot: Snapshot | null }>('/api/runescapeRascals/snapshot');
     if (data.snapshot) setSnapshot(data.snapshot);
   }, POLL_MS);
 

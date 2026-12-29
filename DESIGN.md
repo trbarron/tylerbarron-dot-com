@@ -71,21 +71,22 @@ All buttons: sharp corners, Inter 700, uppercase, `letter-spacing: 0.05em`, colo
 
 - **Disabled:** `#E5E5E5` background, `#404040` text, `#D4D4D4` border; no hover or press change.
 - **Tap targets:** nothing under 44px tall.
+- **Copying:** `<CopyButton text={link}>Copy link</CopyButton>` reads "Copied" for two seconds, or "Copy failed".
 - **Not buttons, so not `<Button>`:** controls that happen to be clickable but have their own shape. They follow the same rules (black/white, sharp, invert on hover/press, 44px tap target).
   - Game pieces and list rows: Multiple Choice Chess's move tiles and history chips, a lobby's open-game rows, lightbox thumbnails.
-  - Segmented controls, where the selected option is filled black: Chesser Guesser's Endless/Ranked, Marginal Maia Mentor's Lichess/Chess.com.
+  - `<Segmented>` (`app/components/Segmented.tsx`): two or three options in a row, the selected one filled black. `kind="tabs"` when it switches what's below (Chesser Guesser's Endless/Ranked), otherwise a setting.
   - A game's own input, with states a form button doesn't have: Blunder Watch's flag button (feedback flashes, timer bar).
 
 ### Dialogs
 
-Every modal is `<Dialog>` (`app/components/Dialog.tsx`), which wraps the native `<dialog>`.
+Every modal is `<Dialog>` (`app/components/Dialog.tsx`), on the native `<dialog>`.
 
 - **Shape:** a white box with a 4px black border, `max-w-sm` (a yes/no question) or `max-w-md`, over a `black/70` backdrop. No shadow, no blur, no radius.
 - **Header:** the title in uppercase extrabold over a 4px rule, with an optional grey subtitle line. The title is the dialog's accessible name.
 - **Actions:** at the bottom, in a two-column grid when there are two. Cancel or the safe choice goes first, so it gets focus when the dialog opens.
 - **Closing:** Escape and a click on the backdrop call `onClose`. No ✕ in the corner: a dialog closes from its own buttons, Escape, or the backdrop.
 - **Focus:** opening moves focus to the first focusable element and keeps Tab inside the dialog; the page behind can't be clicked.
-- The photo lightbox is the exception. It's a full-screen image viewer with its own keyboard controls, not a dialog.
+- The photo lightbox (`app/components/Lightbox.tsx`) has its own look, a `black/85` backdrop and a Close button. It shares the closing and focus rules through `Modal.tsx`, which `<Dialog>` is built on too.
 
 ### Inputs, Selects, Textareas
 - Border: 2px solid black

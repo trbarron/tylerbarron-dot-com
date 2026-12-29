@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Button from '~/components/Button';
+import CopyButton from '~/components/CopyButton';
 import Panel from '~/components/Panel';
-import Notice from '~/components/Notice';
 import Dialog from '~/components/Dialog';
 import type { PollView } from '~/utils/bookClub/types';
 
@@ -13,22 +13,11 @@ interface Props {
 }
 export default function HostDashboard({ poll, token, busy, act }: Props) {
   const [confirm, setConfirm] = useState(false);
-  const [copied, setCopied] = useState('');
-  const [copyError, setCopyError] = useState('');
   const base = typeof window === 'undefined' ? '' : window.location.origin;
   const invite = `${base}/book-club/${poll.id}`;
   const hostLink = `${invite}/host#host=${token}`;
   const participants = poll.participants ?? [];
   const locked = participants.filter((v) => v.locked).length;
-  async function copy(text: string, label: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(label);
-      setCopyError('');
-    } catch {
-      setCopyError('Copy isn’t available here. Select and copy the link from its field.');
-    }
-  }
   return (
     <div className="space-y-6">
       <Panel title="Invite voters" padded>
@@ -37,9 +26,9 @@ export default function HostDashboard({ poll, token, busy, act }: Props) {
             Voter invite link
           </label>
           <input id="invite-link" className="w-full" readOnly value={invite} onFocus={(e) => e.target.select()} />
-          <Button size="sm" onClick={() => void copy(invite, 'Invite link copied')}>
+          <CopyButton size="sm" text={invite}>
             Copy invite link
-          </Button>
+          </CopyButton>
           <details>
             <summary className="cursor-pointer py-3 text-sm font-bold uppercase">Host link</summary>
             <p className="mb-3 text-sm">this should generally not be shared</p>
@@ -50,16 +39,10 @@ export default function HostDashboard({ poll, token, busy, act }: Props) {
               readOnly
               onFocus={(e) => e.target.select()}
             />
-            <Button className="mt-3" size="sm" onClick={() => void copy(hostLink, 'Host link copied')}>
+            <CopyButton className="mt-3" size="sm" text={hostLink}>
               Copy host link
-            </Button>
+            </CopyButton>
           </details>
-          {copied && (
-            <p role="status" className="text-sm">
-              {copied}.
-            </p>
-          )}
-          {copyError && <Notice tone="info">{copyError}</Notice>}
         </div>
       </Panel>
       <Panel

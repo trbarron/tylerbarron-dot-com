@@ -1,8 +1,7 @@
 // Requires a local Redis (`TEST_REDIS_URL=redis://localhost:6379`).
 
 export default {
-  // Matches multipleChoiceChessGame.test.ts and multipleChoiceChessConformance.test.ts.
-  check: 'tests/integration/multipleChoiceChess',
+  check: 'tests/integration/multipleChoiceChessGame.test.ts',
   needsRedis: true,
   covers: {
     file: 'app/utils/multipleChoiceChess/gameState.server.ts',
@@ -10,7 +9,7 @@ export default {
     notCovered: ['publicView (tests/api/multipleChoiceChessState.test.ts)', 'TTLs'],
   },
   reviewed: {
-    'app/utils/multipleChoiceChess/gameState.server.ts': 'e80545c00aa2',
+    'app/utils/multipleChoiceChess/gameState.server.ts': '7535f0c91b90',
   },
   mutations: [
     {
@@ -47,6 +46,12 @@ export default {
       name: 'move-leaves-mover-absent',
       promise: 'moving counts as being present',
       from: '    [moverSeenField]: String(now),\n',
+      to: '',
+    },
+    {
+      name: 'positions-not-saved',
+      promise: 'a position that comes up a third time ends the game',
+      from: '    positions: JSON.stringify(update.positions),\n',
       to: '',
     },
     {

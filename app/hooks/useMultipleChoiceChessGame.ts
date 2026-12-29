@@ -16,6 +16,7 @@ import {
   submit,
   type Session,
 } from '~/utils/multipleChoiceChess/session';
+import { errorMessage, request } from '~/utils/request';
 
 const MOVE_PAUSE = 800; // delay so opponent's move is visible before choices appear
 const NOW_TICK_INTERVAL = 2000;
@@ -88,11 +89,9 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     try {
       // playerId is passed so the server can refresh our last_seen — that's
       // how the opponent's client detects whether we're still around.
-      const res = await fetch(
+      return await request<GameState>(
         `/api/multipleChoiceChess/state?gameId=${gameId}&playerId=${encodeURIComponent(playerId)}`,
       );
-      if (!res.ok) return null;
-      return (await res.json()) as GameState;
     } catch {
       return null;
     }
@@ -166,21 +165,19 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
       update(sending);
 
       try {
-        const res = await fetch('/api/multipleChoiceChess/move', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        await request('/api/multipleChoiceChess/move', {
+          body: {
             game_id: gameId,
             player_id: playerId,
             move: move.uci,
             rank: move.rank,
             choices: candidates.map((c) => c.uci),
-          }),
+          },
+          failed: 'Failed to submit move',
         });
-        if (!res.ok) throw new Error((await res.json()).error ?? 'Move rejected');
         update(saved(current.current));
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to submit move');
+        setError(errorMessage(err));
         setPickedUci(null);
         update(refused(current.current, before));
       }
@@ -234,33 +231,26 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
   const claimWin = useCallback(async () => {
     if (!gameState) return;
     try {
-      const res = await fetch('/api/multipleChoiceChess/claimWin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ game_id: gameId, player_id: playerId }),
+      await request('/api/multipleChoiceChess/claimWin', {
+        body: { game_id: gameId, player_id: playerId },
+        failed: 'Failed to claim win',
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? 'Failed to claim win');
-      }
       await sync();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to claim win');
+      setError(errorMessage(err));
     }
   }, [gameState, gameId, playerId, sync]);
 
   const resign = useCallback(async () => {
     if (!gameState) return;
     try {
-      const res = await fetch('/api/multipleChoiceChess/resign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ game_id: gameId, player_id: playerId }),
+      await request('/api/multipleChoiceChess/resign', {
+        body: { game_id: gameId, player_id: playerId },
+        failed: 'Failed to resign',
       });
-      if (!res.ok) throw new Error('Failed to resign');
       await sync();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to resign');
+      setError(errorMessage(err));
     }
   }, [gameState, gameId, playerId, sync]);
 

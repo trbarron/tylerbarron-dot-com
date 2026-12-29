@@ -2,9 +2,10 @@ import { useState } from 'react';
 import Button from '~/components/Button';
 import { TextAreaField, TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
-import { useCopy } from '~/hooks/useCopy';
+import CopyButton from '~/components/CopyButton';
 import { getImageUrl } from '~/utils/cdn';
 import { RULES } from '~/utils/pokemonCup/rules';
+import { errorMessage, request } from '~/utils/request';
 
 const SQUAD_PREVIEW = ['venusaur', 'charizard', 'blastoise', 'haunter', 'scyther', 'aggron'] as const;
 
@@ -50,16 +51,14 @@ function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch('/api/pokemonCup/submit', { method: 'POST', body });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? 'Your entry was not saved.');
-        return;
-      }
+      const entry = await request<Parameters<typeof onEntered>[0]>('/api/pokemonCup/submit', {
+        body,
+        failed: 'Your entry was not saved. Try again.',
+      });
       form.reset();
-      onEntered(data);
-    } catch {
-      setError('Your entry was not saved. Check your connection and try again.');
+      onEntered(entry);
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -100,7 +99,6 @@ function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
 export default function EnterCard({ open, onSubmitted }: EnterCardProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [entered, setEntered] = useState<Entered | null>(null);
-  const { state: copyState, copy } = useCopy();
 
   return (
     <section className="border-4 border-black bg-white">
@@ -174,9 +172,9 @@ export default function EnterCard({ open, onSubmitted }: EnterCardProps) {
             tone="info"
             title={`${entered.botName} is ${entered.replaced ? 'replaced' : 'entered'}.`}
             action={
-              <Button size="sm" onClick={() => void copy(entered.code)}>
-                {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy code'}
-              </Button>
+              <CopyButton size="sm" text={entered.code}>
+                Copy code
+              </CopyButton>
             }
             className="mt-4"
           >

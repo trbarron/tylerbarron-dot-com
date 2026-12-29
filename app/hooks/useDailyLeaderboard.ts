@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { request } from '~/utils/request';
 import { usePolling } from './usePolling';
 
 interface DailyStandings<Entry> {
@@ -23,9 +24,7 @@ export function useDailyLeaderboard<Entry>(
       try {
         const params = new URLSearchParams({ date, limit: '50', t: String(Date.now()) });
         if (username) params.set('username', username);
-        const res = await fetch(`${endpoint}?${params}`, { signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const body = await res.json();
+        const body = await request<DailyStandings<Entry>>(`${endpoint}?${params}`, { signal });
         if (signal.aborted) return;
         setStandings(body);
         setFailed(false);

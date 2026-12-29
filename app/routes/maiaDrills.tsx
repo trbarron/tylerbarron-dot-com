@@ -11,15 +11,17 @@ import { buildMeta } from '~/utils/seo';
 import { loadEditToken, loadPending, saveEditToken } from '~/utils/maiaDrills/localStorage';
 import { sendCompleted, withPending } from '~/utils/maiaDrills/progress';
 import { trackDrillStart, trackFavorite } from '~/utils/maiaDrills/tracking';
-import { DEFAULT_SETTINGS, type Deck, type DeckSummary, type GameSource } from '~/utils/maiaDrills/types';
+import { DEFAULT_SETTINGS, SOURCE_NAMES, type Deck, type DeckSummary } from '~/utils/maiaDrills/types';
 
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
-import { useCopy } from '~/hooks/useCopy';
+import CopyButton from '~/components/CopyButton';
 import Notice from '~/components/Notice';
+import { Loading } from '~/components/Spinner';
+import { errorMessage, request } from '~/utils/request';
 
 // This page's document carries a looser Content-Security-Policy than the rest
 // of the site: the Maia engine's WebGPU build needs eval (~/utils/csp.server).
@@ -61,11 +63,6 @@ export function meta() {
   });
 }
 
-const SOURCE_NAMES: Record<GameSource, string> = {
-  lichess: 'Lichess',
-  chesscom: 'Chess.com',
-};
-
 /** The deck's error threshold: win chance, or cp on decks built before win chance. */
 function describeThreshold(settings: Deck['settings']): string {
   return settings.thresholdWin === undefined && settings.thresholdCp !== undefined
@@ -89,12 +86,9 @@ function useFavoriteDecks() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/maiaDrills/decks')
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? 'Could not load decks.');
+    request<{ decks: DeckSummary[] }>('/api/maiaDrills/decks', { failed: 'Could not load decks.' })
+      .then(async ({ decks: listed }) => {
         if (cancelled) return;
-        const listed = data.decks as DeckSummary[];
         setDecks(listed);
         // Completions still queued in this browser (offline, or from before
         // progress moved to the server) go up now, so the counts include them.
@@ -107,7 +101,7 @@ function useFavoriteDecks() {
           }
         }
       })
-      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : 'Could not load decks.'));
+      .catch((err) => !cancelled && setError(errorMessage(err)));
     return () => {
       cancelled = true;
     };
@@ -119,7 +113,7 @@ function FavoritesList() {
   const { decks, error } = useFavoriteDecks();
 
   if (error) return <Notice>{error}</Notice>;
-  if (!decks) return <p className="font-neo text-sm text-gray-600">Loading…</p>;
+  if (!decks) return <Loading className="p-8" />;
   if (decks.length === 0) {
     return <p className="font-neo text-sm text-gray-600">No favorite decks yet.</p>;
   }
@@ -178,28 +172,21 @@ function DeckView({
   const [token] = useState(() => loadEditToken(deckId));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const { state: copyState, copy } = useCopy();
 
   const toggleFavorite = async () => {
     if (!token) return;
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/maiaDrills/decks', {
+      const data = await request<{ favorite: boolean }>('/api/maiaDrills/decks', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: deckId,
-          editToken: token,
-          favorite: !deck.favorite,
-        }),
+        body: { id: deckId, editToken: token, favorite: !deck.favorite },
+        failed: 'Could not update the deck.',
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Could not update the deck.');
       onFavoriteChange(data.favorite);
       trackFavorite(data.favorite);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update the deck.');
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -245,7 +232,7 @@ function DeckView({
           deck.favorite && <span className="self-center px-2 font-bold">★ Favorite</span>
         )}
         {/* If the clipboard is blocked, the URL bar has the link anyway. */}
-        <Button onClick={() => copy(window.location.href)}>{copyState === 'copied' ? 'Copied' : 'Copy link'}</Button>
+        <CopyButton text={() => window.location.href}>Copy link</CopyButton>
       </div>
       {token && !deck.favorite && (
         <p className="text-xs text-gray-600">
@@ -275,10 +262,10 @@ function useDeck(deckId: string | null) {
   useEffect(() => {
     if (!deckId) return;
     let cancelled = false;
-    fetch(`/api/maiaDrills/decks?id=${encodeURIComponent(deckId)}`)
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? 'Could not load the deck.');
+    request<{ deck: Deck; completed?: string[] }>(`/api/maiaDrills/decks?id=${encodeURIComponent(deckId)}`, {
+      failed: 'Could not load the deck.',
+    })
+      .then(async (data) => {
         if (cancelled) return;
         setFailed(null);
         setLoaded({ id: deckId, deck: data.deck });
@@ -287,11 +274,7 @@ function useDeck(deckId: string | null) {
         const sent = await sendCompleted(deckId);
         if (sent && !cancelled) setCompleted(withPending(deckId, sent));
       })
-      .catch(
-        (err) =>
-          !cancelled &&
-          setFailed({ id: deckId, message: err instanceof Error ? err.message : 'Could not load the deck.' }),
-      );
+      .catch((err) => !cancelled && setFailed({ id: deckId, message: errorMessage(err) }));
     return () => {
       cancelled = true;
     };
@@ -309,13 +292,10 @@ export default function MaiaDrills() {
   const drilling = drillingId !== null && drillingId === deckId;
 
   const handleBuilt = async (built: Omit<Deck, 'createdAt'>) => {
-    const res = await fetch('/api/maiaDrills/decks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(built),
+    const data = await request<{ id: string; editToken: string }>('/api/maiaDrills/decks', {
+      body: built,
+      failed: 'Could not save the deck.',
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? 'Could not save the deck.');
     saveEditToken(data.id, data.editToken);
     setSearchParams({ deck: data.id });
   };
@@ -358,7 +338,7 @@ export default function MaiaDrills() {
             </Panel>
           ) : !deck ? (
             <Panel padded className="w-full">
-              <p className="font-neo text-sm text-gray-600">Loading…</p>
+              <Loading className="p-8" />
             </Panel>
           ) : drilling ? (
             <Drill

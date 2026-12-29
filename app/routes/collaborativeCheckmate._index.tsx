@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import Footer from '~/components/Footer';
 import { Navbar } from '~/components/Navbar';
@@ -8,12 +8,12 @@ import { USERNAME_RE, USERNAME_RULE } from '~/utils/username';
 import type { LobbyGame } from '~/contracts/collaborativeCheckmate';
 import type { NewGameOptions } from '~/hooks/useCollaborativeCheckmate';
 import { GAME_ID_RE } from '~/utils/collaborativeCheckmate/types';
-import { MAIA_ELO_RANGE } from '~/utils/chess/maia/build';
 import { buildMeta } from '~/utils/seo';
 import Button from '~/components/Button';
 import { Checkbox, TextField } from '~/components/Field';
 import OpenGames from '~/components/OpenGames';
-import Segmented from '~/features/openingBlitz/components/Segmented';
+import RatingField from '~/components/RatingField';
+import Segmented from '~/components/Segmented';
 import UsernameField from '~/components/UsernameField';
 
 export function meta() {
@@ -34,7 +34,6 @@ export default function CollaborativeCheckmate() {
   const [isPrivate, setIsPrivate] = useState(false);
   const [elo, setElo] = useState(1500);
   const [players, setPlayers] = useState<2 | 4>(2);
-  const eloId = useId();
   const { games, fetchedAt, failed } = useOpenGames<LobbyGame>('/api/collaborativeCheckmate/available');
   const navigate = useNavigate();
 
@@ -101,26 +100,7 @@ export default function CollaborativeCheckmate() {
               />
             </div>
 
-            {players === 2 && (
-              <div>
-                <label
-                  htmlFor={eloId}
-                  className="font-neo mb-1 block text-xs font-bold tracking-wide text-black uppercase"
-                >
-                  Maia rating · <span className="font-mono">{elo}</span>
-                </label>
-                <input
-                  id={eloId}
-                  type="range"
-                  className="w-full"
-                  min={MAIA_ELO_RANGE.min}
-                  max={MAIA_ELO_RANGE.max}
-                  step={100}
-                  value={elo}
-                  onChange={(e) => setElo(Number(e.target.value))}
-                />
-              </div>
-            )}
+            {players === 2 && <RatingField value={elo} onChange={setElo} />}
 
             <Checkbox label="Private game" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
 

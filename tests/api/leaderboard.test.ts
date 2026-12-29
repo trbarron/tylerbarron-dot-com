@@ -2,6 +2,7 @@ import { createLoaderArgs, createActionArgs } from '../setup';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { LeaderboardEntry } from '~/utils/chesserGuesser/types';
 import { loader } from '~/routes/api/chesserGuesser/leaderboard';
+import { checkRateLimit } from '~/utils/rateLimit.server';
 
 const mockRedis = {
   zrange: vi.fn(),
@@ -16,9 +17,8 @@ vi.mock('~/utils/redis.server', () => ({
   getRedisClient: () => mockRedis,
 }));
 
-vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({
-  rateLimitMiddleware: vi.fn().mockResolvedValue(null),
-  getRateLimitHeaders: vi.fn().mockReturnValue({}),
+vi.mock('~/utils/rateLimit.server', () => ({
+  checkRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfter: 0 }),
 }));
 
 describe('Leaderboard API', () => {
@@ -31,6 +31,14 @@ describe('Leaderboard API', () => {
   });
 
   describe('GET /api/chesserGuesser/leaderboard', () => {
+    it('turns away an address over the limit without reading the standings', async () => {
+      vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: false, retryAfter: 60 });
+      const response = await loader(createLoaderArgs('/api/chesserGuesser/leaderboard'));
+      expect(response.status).toBe(429);
+      expect(response.headers.get('Retry-After')).toBe('60');
+      expect(mockRedis.zrange).not.toHaveBeenCalled();
+    });
+
     it('should return top 50 users by default', async () => {
       const mockLeaderboardData = Array.from({ length: 50 }, (_, i) => [
         `user${i}`,

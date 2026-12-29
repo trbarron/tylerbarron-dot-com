@@ -6,6 +6,7 @@ import { parsePlayer, PLAYER_KEY } from '~/features/openingBlitz/lib/leaderboard
 import { newId } from '~/features/openingBlitz/lib/pgnTree';
 import { LOG_CHANGED, openStore, type RepertoireStore } from '~/features/openingBlitz/lib/storage';
 import { combinedLog, type PracticeRow } from '~/features/openingBlitz/lib/practiceLog';
+import { request, RequestError } from '~/utils/request';
 
 const OWNER = 'openingBlitz:sync';
 const DEVICE = 'openingBlitz:device';
@@ -16,20 +17,19 @@ async function post(
   signal?: AbortSignal,
 ): Promise<{ saved?: boolean; rows?: PracticeRow[]; next?: string }> {
   const timeout = AbortSignal.timeout(20000);
-  const res = await fetch('/api/openingBlitz/practice', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...body, token }),
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
-  if (res.status === 413 && 'events' in body && Array.isArray(body.events) && body.events.length > 1) {
+  try {
+    return await request('/api/openingBlitz/practice', {
+      body: { ...body, token },
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+  } catch (err) {
+    const tooLarge = err instanceof RequestError && err.status === 413;
+    if (!tooLarge || !('events' in body) || !Array.isArray(body.events) || body.events.length < 2) throw err;
     const mid = Math.floor(body.events.length / 2);
     const first = await post(token, { ...body, events: body.events.slice(0, mid) }, signal);
     if (!first.saved) throw new Error('Missing receipt');
     return post(token, { ...body, events: body.events.slice(mid) }, signal);
   }
-  if (!res.ok) throw new Error('Practice log unavailable');
-  return res.json();
 }
 
 async function download(token: string, username: string) {

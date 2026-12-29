@@ -52,6 +52,6 @@ Preconditions: baseline (`features/README.md`); `redis-server` installed; the po
 
 - The API refuses a second ranked submission from one user within 2 seconds, and the page waits 2.1 s before showing the next puzzle; the journey waits out the gap rather than retrying.
 - Endless positions come from the live position API (a read-only GET), so the position and its eval vary per run. The streak step derives its expectation from the shown Actual. A repeated position (1 in ~400) would fail **New position**.
-- After an endless guess the button reads "Loading..." until the page reloads its data from the position API. It usually takes well under a second, but a cold API or the dev server's first compile has taken over 5, so waits for the next position allow 20 s.
+- After an endless guess the button reads "Loading…" until the page reloads its data from the position API. It usually takes well under a second, but a cold API or the dev server's first compile has taken over 5, so waits for the next position allow 20 s.
 - "Today" is the UTC date, on both the page and the API; a run across midnight UTC can disagree with its seed.
 - The submit button's accessible name joins its two lines ("Submit+1.50"); match it with `\s*`.

@@ -1,23 +1,28 @@
 import { useState } from 'react';
 import { useIsClient } from '~/hooks/useNow';
 import { loadForm, saveForm } from '~/utils/maiaDrills/localStorage';
-import { DEFAULT_SETTINGS, LIMITS, type AnalysisSettings, type Deck, type GameSource } from '~/utils/maiaDrills/types';
+import {
+  DEFAULT_SETTINGS,
+  LIMITS,
+  SOURCE_NAMES,
+  type AnalysisSettings,
+  type Deck,
+  type GameSource,
+} from '~/utils/maiaDrills/types';
 import { isHandheld } from '~/utils/chess/maia/device';
 import { trackDeckBuilt } from '~/utils/maiaDrills/tracking';
 import RunProgress, { RunMessages } from './RunProgress';
 import { useAnalysisRun } from './useAnalysisRun';
 import Button from '~/components/Button';
 import { Checkbox, TextField } from '~/components/Field';
+import Segmented from '~/components/Segmented';
 
 interface BuildFormProps {
   /** Called with a finished (unsaved) deck. */
   onBuilt: (deck: Omit<Deck, 'createdAt'>) => Promise<void>;
 }
 
-const SOURCE_LABELS: Record<GameSource, string> = {
-  lichess: 'Lichess',
-  chesscom: 'Chess.com',
-};
+const SOURCES = (Object.keys(SOURCE_NAMES) as GameSource[]).map((value) => ({ value, label: SOURCE_NAMES[value] }));
 
 function clampInt(value: string, min: number, max: number, fallback: number): number {
   const n = Math.round(Number(value));
@@ -140,23 +145,14 @@ function BuildFields({ onBuilt, restore }: BuildFormProps & { restore: boolean }
 
   return (
     <div className="space-y-5">
-      <div className="flex border-2 border-black" role="tablist" aria-label="Game source">
-        {(Object.keys(SOURCE_LABELS) as GameSource[]).map((s) => (
-          <button
-            type="button"
-            key={s}
-            role="tab"
-            aria-selected={source === s}
-            disabled={busy}
-            onClick={() => setSource(s)}
-            className={`font-neo flex-1 px-3 py-2 text-sm font-bold tracking-wide uppercase ${
-              source === s ? 'bg-black text-white' : 'bg-white text-black hover:bg-gray-100'
-            }`}
-          >
-            {SOURCE_LABELS[s]}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        kind="tabs"
+        label="Game source"
+        options={SOURCES}
+        value={source}
+        onChange={setSource}
+        disabled={busy}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField

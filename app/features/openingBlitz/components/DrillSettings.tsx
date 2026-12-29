@@ -1,13 +1,13 @@
-import { useId, useMemo } from 'react';
+import { useMemo } from 'react';
 import Button from '~/components/Button';
-import { Checkbox } from '~/components/Field';
+import { Checkbox, LABEL } from '~/components/Field';
 import Panel from '~/components/Panel';
+import RatingField from '~/components/RatingField';
+import Segmented from '~/components/Segmented';
 import { ratingBand } from '../lib/frequencies';
 import { buildIndex, openingBranches } from '../lib/scheduler';
 import {
   CLOCK_SECONDS,
-  ELO_MAX,
-  ELO_MIN,
   MAX_MULTIPLIER,
   STRIKES,
   type DrillConfig,
@@ -17,7 +17,6 @@ import {
 import type { RepertoireStore } from '../lib/storage';
 import type { StudyPlan } from '../lib/study';
 import StudySettings from './StudySettings';
-import Segmented from './Segmented';
 
 interface DrillSettingsProps {
   rep: Repertoire;
@@ -35,7 +34,6 @@ const INPUTS: { value: InputMode; label: string }[] = [
 ];
 
 const SUMMARY = 'font-neo cursor-pointer text-xs font-bold tracking-wide uppercase hover:opacity-70';
-const LABEL = 'font-neo mb-1 block text-xs font-bold tracking-wide uppercase';
 
 export default function DrillSettings({
   rep,
@@ -54,7 +52,6 @@ export default function DrillSettings({
   );
   const index = useMemo(() => buildIndex(rep, chosen), [rep, chosen]);
   const decisions = index.decisions.length;
-  const eloId = useId();
   const lichess = config.replyMode === 'lichess';
   const set = (patch: Partial<DrillConfig>) => onChange({ ...config, ...patch });
 
@@ -163,22 +160,12 @@ export default function DrillSettings({
                     />
                   </>
                 )}
-                <div>
-                  <label htmlFor={eloId} className={LABEL}>
-                    Opponent Elo · <span className="font-mono">{config.elo}</span>
-                  </label>
-                  <input
-                    id={eloId}
-                    type="range"
-                    className="w-full"
-                    min={ELO_MIN}
-                    max={ELO_MAX}
-                    step={100}
-                    value={config.elo}
-                    disabled={!lichess && !config.maiaWeighting}
-                    onChange={(e) => set({ elo: Number(e.target.value) })}
-                  />
-                </div>
+                <RatingField
+                  label="Opponent Elo"
+                  value={config.elo}
+                  disabled={!lichess && !config.maiaWeighting}
+                  onChange={(elo) => set({ elo })}
+                />
                 {lichess && (
                   <p className="font-neo text-xs text-gray-600">
                     {ratingBand(config.elo).label} · Blitz counts adapted from{' '}

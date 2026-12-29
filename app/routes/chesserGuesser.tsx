@@ -14,7 +14,7 @@ export function meta() {
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
 
-import { ModeSwitcher } from '~/components/ChesserGuesser/ModeSwitcher';
+import Segmented from '~/components/Segmented';
 import { Loading } from '~/components/Spinner';
 import { saveUsername, useUsername } from '~/hooks/useUsername';
 import UsernameDialog from '~/components/UsernameDialog';
@@ -44,6 +44,7 @@ import { useCopy } from '~/hooks/useCopy';
 import { useStoredValue } from '~/hooks/useStoredValue';
 import Button from '~/components/Button';
 import Notice from '~/components/Notice';
+import { errorMessage, request } from '~/utils/request';
 
 export const links: LinksFunction = () => [
   { rel: 'stylesheet', href: chessgroundBase },
@@ -70,6 +71,11 @@ export const loader = async () => {
     });
   }
 };
+
+const MODES: { value: GameMode; label: string }[] = [
+  { value: 'endless', label: 'Endless' },
+  { value: 'daily', label: 'Ranked' },
+];
 
 function getCurrentPlayer(fen: string) {
   return fen.split(' ')[1] === 'w' ? 'White' : 'Black';
@@ -130,9 +136,7 @@ export default function ChesserGuesserUnlimited() {
     setIsDailyLoading(true);
     setDailyError(null);
     try {
-      const response = await fetch(`/api/chesserGuesser/puzzles?date=${date}`);
-      if (!response.ok) throw new Error(`Failed to load daily puzzles: ${response.status}`);
-      const data: DailyPuzzleSet = await response.json();
+      const data = await request<DailyPuzzleSet>(`/api/chesserGuesser/puzzles?date=${date}`);
       if (!data.puzzles || data.puzzles.length !== 4) throw new Error('Invalid puzzle data received');
       setDailyPuzzles(data.puzzles);
     } catch (error) {
@@ -245,30 +249,12 @@ export default function ChesserGuesserUnlimited() {
     const score = calculatePuzzleScore(sliderValue, puzzle.eval);
 
     try {
-      const response = await fetch('/api/chesserGuesser/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username,
-          date: day,
-          puzzleIndex,
-          guess: sliderValue,
-          actualEval: puzzle.eval,
-        }),
+      const result = await request<{ totalScore: number }>('/api/chesserGuesser/submit', {
+        body: { username, date: day, puzzleIndex, guess: sliderValue, actualEval: puzzle.eval },
+        failed: 'Couldn’t submit your guess. Try again.',
       });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        if (response.status === 429) {
-          setDailyError(errorData.error || 'Wait a moment before submitting again.');
-          setHeldPuzzle(null);
-          return;
-        }
-        throw new Error(errorData.error || 'Failed to submit score');
-      }
       setDailyError(null);
 
-      const result = await response.json();
       const isLastPuzzle = puzzleIndex === 3;
       const game = dailyGameState ?? { username, date: day, attempts: [], totalScore: 0, completed: false };
       saveDailyState({
@@ -319,15 +305,15 @@ export default function ChesserGuesserUnlimited() {
         setHeldPuzzle(null);
         setShowLeaderboardModal(true);
       } else {
-        // Stay past the server's 2 s submission cooldown so the next guess isn't rate-limited.
+        // Leave the answer up for a moment before the next puzzle.
         setTimeout(() => {
           setHeldPuzzle(null);
           setSliderValue(0);
         }, 2100);
       }
     } catch (error) {
-      console.error('Error submitting daily guess:', error);
-      alert(error instanceof Error ? error.message : 'Failed to submit score. Try again.');
+      console.warn('Error submitting daily guess:', error);
+      setDailyError(errorMessage(error));
       setHeldPuzzle(null);
     }
   };
@@ -373,7 +359,16 @@ export default function ChesserGuesserUnlimited() {
             </header>
             <div className="prose">
               {/* Mode Switcher */}
-              <ModeSwitcher currentMode={gameMode} onModeChange={handleModeChange} disabled={isSubmitting} />
+              <div className="mb-4">
+                <Segmented
+                  kind="tabs"
+                  label="Mode"
+                  options={MODES}
+                  value={gameMode}
+                  onChange={handleModeChange}
+                  disabled={isSubmitting}
+                />
+              </div>
 
               {/* Daily Loading State */}
               {gameMode === 'daily' && isDailyLoading && (

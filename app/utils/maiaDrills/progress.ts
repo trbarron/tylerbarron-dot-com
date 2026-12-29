@@ -5,6 +5,7 @@
 // Sends go through a local queue (loadPending/savePending): a completion made
 // offline, or a send that fails, waits there and rides along with the next one.
 
+import { request, RequestError } from '~/utils/request';
 import { loadPending, savePending } from './localStorage';
 
 const URL = '/api/maiaDrills/progress';
@@ -19,18 +20,7 @@ export async function sendCompleted(deckId: string, cardIds: string[] = []): Pro
   if (ids.length === 0) return null;
   savePending(deckId, ids);
   try {
-    const res = await fetch(URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ deck: deckId, completed: ids }),
-    });
-    // A deck that's gone, or ids it refuses, will never succeed: stop retrying.
-    if (res.status === 404 || res.status === 400 || res.status === 409) {
-      savePending(deckId, []);
-      return null;
-    }
-    if (!res.ok) return null;
-    const data = (await res.json()) as { completed: string[] };
+    const data = await request<{ completed: string[] }>(URL, { body: { deck: deckId, completed: ids } });
     // Only what this request carried: a completion queued meanwhile still needs sending.
     const sent = new Set(ids);
     savePending(
@@ -38,7 +28,9 @@ export async function sendCompleted(deckId: string, cardIds: string[] = []): Pro
       loadPending(deckId).filter((id) => !sent.has(id)),
     );
     return data.completed;
-  } catch {
+  } catch (err) {
+    // A deck that's gone, or ids it refuses, will never succeed: stop retrying.
+    if (err instanceof RequestError && [400, 404, 409].includes(err.status)) savePending(deckId, []);
     return null;
   }
 }
@@ -49,9 +41,7 @@ export function withPending(deckId: string, serverIds: Iterable<string>): Set<st
 
 export async function fetchCompleted(deckId: string): Promise<string[] | null> {
   try {
-    const res = await fetch(`${URL}?deck=${encodeURIComponent(deckId)}`);
-    if (!res.ok) return null;
-    return ((await res.json()) as { completed: string[] }).completed;
+    return (await request<{ completed: string[] }>(`${URL}?deck=${encodeURIComponent(deckId)}`)).completed;
   } catch {
     return null;
   }
@@ -61,8 +51,8 @@ export async function fetchCompleted(deckId: string): Promise<string[] | null> {
 export async function resetCompleted(deckId: string): Promise<boolean> {
   savePending(deckId, []);
   try {
-    const res = await fetch(`${URL}?deck=${encodeURIComponent(deckId)}`, { method: 'DELETE' });
-    return res.ok;
+    await request(`${URL}?deck=${encodeURIComponent(deckId)}`, { method: 'DELETE' });
+    return true;
   } catch {
     return false;
   }

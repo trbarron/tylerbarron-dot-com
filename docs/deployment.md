@@ -78,9 +78,9 @@ The deploy waits for both.
 and a repository owned by a person can't exempt the GitHub Actions app from that rule. A
 pull request can be merged while red, but it won't deploy.
 
-**Formal checks** lint and model-check the multiplayer protocol specs, then run every
-mutation in `tests/mutations/` that a Vitest check must catch. They run unless every
-changed file is one the models can't depend on (posts, images, docs, components, pages).
+**Formal checks** run every mutation in `tests/mutations/` that a Vitest check must catch.
+They run unless every changed file is one those checks can't depend on (posts, images,
+docs, components, pages).
 
 **Journeys** drive features in a browser.
 Known feature paths select the union of their journeys. Shared or unknown code

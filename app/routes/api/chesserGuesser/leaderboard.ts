@@ -3,7 +3,7 @@ import { leaderboard as leaderboardEndpoint, type LeaderboardEntry } from '~/con
 import { parseQuery, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { getTodayDateString } from '~/utils/chesserGuesser/daily';
-import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
+import { checkRateLimit } from '~/utils/rateLimit.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
@@ -13,9 +13,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const limit = query.data.limit ?? 50;
     const usernameParam = query.data.username;
 
-    const rateLimited = await rateLimitMiddleware(request, 'leaderboard');
-    if (rateLimited) {
-      return reply(leaderboardEndpoint, 429, rateLimited.error, rateLimited.headers);
+    const verdict = await checkRateLimit(request, 'chesserGuesser', 'leaderboard', leaderboardEndpoint.rateLimits[0]);
+    if (!verdict.allowed) {
+      return reply(
+        leaderboardEndpoint,
+        429,
+        { error: 'Too many requests. Try again later.' },
+        { 'Retry-After': String(verdict.retryAfter) },
+      );
     }
 
     const redis = getRedisClient();

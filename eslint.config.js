@@ -187,6 +187,12 @@ export default tseslint.config(
         },
         {
           selector:
+            "CallExpression[callee.name='fetch']:matches([arguments.0.value=/^\\x2fapi\\x2f/], [arguments.0.quasis.0.value.raw=/^\\x2fapi\\x2f/])",
+          message:
+            'Call the site’s own API with `request` (app/utils/request.ts): it sends and reads JSON, and its errors have a message to show.',
+        },
+        {
+          selector:
             'JSXOpeningElement[name.name="a"]:has(JSXAttribute[name.name="href"][value.value=/^\\x2f/]):not(:has(JSXAttribute[name.name="download"])):not(:has(JSXAttribute[name.name="target"][value.value="_blank"]))',
           message:
             'Use React Router <Link to="..."> for internal links (add `reloadDocument` on <Link> for non-SPA endpoints, or `download` / `target="_blank"` on <a>).',

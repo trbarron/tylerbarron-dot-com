@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import Lightbox from '~/components/Lightbox';
+import React from 'react';
 import { buildMeta } from '~/utils/seo';
 
 export function meta() {
@@ -24,9 +23,6 @@ import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/ArticlePhoto';
 
 const GenerativeArt = () => {
-  const [open, setOpen] = useState(false);
-  const [photoIndex, setPhotoIndex] = useState(0);
-
   const photos = [
     { src: plotter, alt: 'plotter', caption: 'my HP 7550A pen plotter' },
     { src: pic1, alt: 'Photo 1' },
@@ -35,11 +31,6 @@ const GenerativeArt = () => {
     { src: pic4, alt: 'Photo 4' },
     { src: pic5, alt: 'Photo 5' },
   ];
-
-  const openLightbox = (index: number) => {
-    setPhotoIndex(index);
-    setOpen(true);
-  };
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
@@ -60,7 +51,7 @@ const GenerativeArt = () => {
                     decided to purchase a 1980's pen plotter and get into the world of generative art
                   </p>
 
-                  <ArticlePhoto photo={photos[0]} index={0} onOpen={openLightbox} />
+                  <ArticlePhoto photos={photos} index={0} />
 
                   <p>
                     After taking some online classes I set up an instagram to showcase my art:{' '}
@@ -87,7 +78,7 @@ const GenerativeArt = () => {
                   {photos.slice(1).map((photo, index) => (
                     <React.Fragment key={index + 1}>
                       <p></p>
-                      <ArticlePhoto photo={photo} index={index + 1} onOpen={openLightbox} />
+                      <ArticlePhoto photos={photos} index={index + 1} />
                     </React.Fragment>
                   ))}
                 </div>
@@ -106,7 +97,6 @@ const GenerativeArt = () => {
         </section>
       </main>
       <Footer />
-      <Lightbox open={open} close={() => setOpen(false)} slides={photos} index={photoIndex} />
     </div>
   );
 };

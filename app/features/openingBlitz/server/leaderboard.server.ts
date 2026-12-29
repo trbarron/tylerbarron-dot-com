@@ -4,9 +4,10 @@
 // it, so one name can be used on several devices. There is no rename. Runs are scored in the browser (repertoires never leave
 // it), so the server can only check that a run's numbers are possible.
 
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type Redis from 'ioredis';
 import { Token, type RunPost, type Standing, type Standings } from '~/contracts/openingBlitz';
+import { digest, newSecret } from '~/utils/secret.server';
 
 export const KEYS = {
   total: 'openingBlitz:total',
@@ -14,7 +15,7 @@ export const KEYS = {
   /** ZSET username → points. */
   totals: 'openingBlitz:totals',
   name: (username: string) => `openingBlitz:name:${username.toLowerCase()}`,
-  token: (token: string) => `openingBlitz:token:${createHash('sha256').update(token).digest('hex')}`,
+  token: (token: string) => `openingBlitz:token:${digest(token)}`,
   unclaimed: (id: string) => `openingBlitz:unclaimed:${id}`,
 };
 
@@ -43,7 +44,7 @@ export async function claimUsername(
   const username = (await redis.set(KEYS.name(requested), requested, 'NX'))
     ? requested
     : ((await redis.get(KEYS.name(requested))) ?? requested);
-  const token = randomBytes(24).toString('base64url');
+  const token = newSecret();
   await redis.set(KEYS.token(token), username);
   if (validId(unclaimed)) {
     const points = Number(await redis.getdel(KEYS.unclaimed(unclaimed)));
