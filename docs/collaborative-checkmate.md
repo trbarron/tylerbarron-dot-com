@@ -38,7 +38,7 @@ browser (×4) ── POST /api/collaborativeCheckmate/join     open/create, take
 | `app/utils/collaborativeCheckmate/types.ts` | Shared types and timings |
 | `app/hooks/useCollaborativeCheckmate.ts` | Client: join, poll, actions; keeps only the newest response |
 | `app/hooks/usePolling.ts` | Polling loop shared with Multiple Choice Chess; never overlaps requests |
-| `app/utils/multiplayer/openGames.server.ts` | Lobby list shared with Multiple Choice Chess |
+| `app/utils/multiplayer/openGames.server.ts` | Lobby list shared with Multiple Choice Chess; `useOpenGames` and `<OpenGames>` show it |
 
 ## Redis
 

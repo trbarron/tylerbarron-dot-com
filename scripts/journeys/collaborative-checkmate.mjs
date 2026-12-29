@@ -39,9 +39,10 @@ export default {
         'A second player finds the game in the lobby and joins',
         async () => {
           await pages.bo.goto(`${origin}/collaborative-checkmate`, { waitUntil: 'networkidle' });
-          await expect(pages.bo.getByText(/Players: 1\/4/)).toBeVisible(NEXT_POLL);
+          const game = pages.bo.getByRole('button', { name: new RegExp(`^${GAME} 1/4 players`) });
+          await expect(game).toBeVisible(NEXT_POLL);
           await pages.bo.getByLabel('Username').fill('bo');
-          await pages.bo.getByRole('button', { name: 'Join', exact: true }).click();
+          await game.click();
           await expect(log('bo', 'bo joined White')).toBeVisible(NEXT_POLL);
         },
         { on: pages.bo },
@@ -107,6 +108,19 @@ export default {
         await page.getByLabel('Game Code').fill('hidden-game');
         await page.getByRole('button', { name: 'Create/Join Game' }).click();
         await expect(page.getByText('Use 1–20 letters, numbers or underscores.')).toBeVisible();
+      });
+
+      await step('Submit a code with a space: told what is allowed, until it changes', async () => {
+        const rule = page.getByText('Use a game code of up to 32 letters, numbers, - or _.');
+        await page.getByLabel('Username').fill('ann');
+        await page.getByLabel('Game Code').fill('two words');
+        await page.getByRole('button', { name: 'Create/Join Game' }).click();
+        await expect(rule).toBeVisible();
+        // The games list refreshes every 5 seconds, which used to clear this.
+        await page.waitForResponse('**/api/collaborativeCheckmate/available');
+        await expect(rule).toBeVisible();
+        await page.getByLabel('Game Code').fill('hidden-game');
+        await expect(rule).toBeHidden();
       });
 
       await step('Create a private game', async () => {

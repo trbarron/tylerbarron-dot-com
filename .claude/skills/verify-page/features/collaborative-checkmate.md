@@ -5,7 +5,7 @@ Two teams of two play one chess game: each teammate picks a move within 15 secon
 ## Sub-features
 
 - **Lobby**: **Username**, **Game Code**, **Private game**, **Create/Join Game**. `full-game`, `lobby-rules`.
-- **Available Games** list with "Players: n/4" and **Join**. `full-game`; a private game stays off it, `lobby-rules`.
+- **Open Games**: each row is a button with the code, "n/4 players", its age and **Join**. `full-game`; a private game stays off it, `lobby-rules`.
 - **Seats** and **Ready Up**. `full-game` (changing seats: not covered).
 - **Board** and **Lock In Move**, from both sides. `full-game`.
 - **Game Log**, the result, and a reload that keeps the seat. `full-game`.
@@ -22,7 +22,7 @@ Preconditions: baseline (`features/README.md`). Run `npm run verify -- --journey
 `full-game` (four people, each in their own browser via `newPage`):
 
 - **ann creates** "verify-game" → its page, "ann joined White", "(You)" on a seat.
-- **bo** finds it in the lobby ("Players: 1/4") → **Join** → "bo joined White".
+- **bo** finds it in **Open Games** ("1/4 players") → clicks it → "bo joined White".
 - **cy, di** open the game's link → "… joined Black".
 - **Everyone** → **Ready Up** → "Game on! White to move" on all four pages.
 - **Fool's mate**, four turns: both teammates play the same move and **Lock In Move** → "White agreed: f3" and so on, on all four pages.
@@ -32,6 +32,7 @@ Preconditions: baseline (`features/README.md`). Run `npm run verify -- --journey
 `lobby-rules`:
 
 - **Username with a space** → told which characters are allowed.
+- **Game Code** with a space → the rule appears under the field, and stays until the code changes.
 - **Back in the lobby** after creating a game → **Username** is filled in.
 - **Private game** → created, and missing from another browser's lobby.
 

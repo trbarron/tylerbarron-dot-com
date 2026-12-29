@@ -5,7 +5,7 @@ Two players, no clock: each turn offers four moves the player's own browser engi
 ## Sub-features
 
 - **Create New Game** and the invite link. Every journey.
-- **Open Games** in the lobby, and joining from it: not covered.
+- **Open Games** in the lobby, and joining from it. `join-from-lobby`.
 - **Four choices**, the board, **Your turn** / **Opponent's turn**. Every journey.
 - **Resign**, and the result for both players. `play-and-resign`.
 - Staying present while thinking. `long-think`.
@@ -20,9 +20,10 @@ Homepage → **All projects** → **Chess** → Multiple Choice Chess, `/multipl
 
 Preconditions: baseline (`features/README.md`), and unpkg.com for the engine (the doctor checks it). Run `npm run verify -- --journey multiple-choice-chess`.
 
-Each journey starts with **Create New Game** → an invite link, then **Black** opens it in another browser → "Opponent's turn".
+Each journey but `join-from-lobby` starts with **Create New Game** → an invite link, then **Black** opens it in another browser → "Opponent's turn".
 
 - `play-and-resign`: White picks a move → saved, "Opponent's turn". Black answers. White has four new choices. Black → **Resign** → **Resign** → "You lose". White, still choosing → "You win!" within a poll. Reload → still "You win!".
+- `join-from-lobby`: "No open games yet" → White creates a game → Black clicks it in **Open Games** → "Opponent's turn" → a third player's lobby is empty again.
 - `long-think`: White makes no move → `white_last_seen` in Redis keeps moving.
 - `lost-refetch`: the first state response after White's move is garbage → "Opponent's turn" anyway. Black answers → White has the turn.
 

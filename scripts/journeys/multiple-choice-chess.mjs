@@ -43,6 +43,47 @@ export default {
   redis: true,
   upstreams: [{ label: 'Stockfish download (unpkg)', url: 'https://unpkg.com/stockfish@18.0.7/package.json' }],
   journeys: {
+    /** The lobby lists a waiting game; joining from it seats you as Black and takes it off the list. */
+    'join-from-lobby': async ({ page, newPage, step, open, expect, redis, origin }) => {
+      const lobby = async (player) => {
+        await player.goto(`${origin}/multiple-choice-chess`, { waitUntil: 'load' });
+      };
+      const black = await newPage('black');
+      await step('With no games waiting, the lobby says so', async () => {
+        await open();
+        await expect(page.getByText('No open games yet')).toBeVisible(NEXT_POLL);
+      });
+
+      let id;
+      await step('Create a game', async () => {
+        await page.getByRole('button', { name: 'Create New Game' }).click();
+        await expect(page.getByText('Waiting for opponent to join...')).toBeVisible(ENGINE);
+        id = new URL(page.url()).pathname.split('/')[2];
+      });
+
+      await step(
+        'Another player joins it from Open Games: seated as Black',
+        async () => {
+          await lobby(black);
+          await black.getByRole('button', { name: new RegExp(`^${id} .*Join$`) }).click(NEXT_POLL);
+          await expect(black).toHaveURL(new RegExp(`/multiple-choice-chess/${id}/p_`));
+          await expect(black.getByText("Opponent's turn", { exact: true })).toBeVisible(ENGINE);
+          expect(await redis.hget(gameKey(id), 'status')).toBe('active');
+        },
+        { on: black },
+      );
+
+      const third = await newPage('third');
+      await step(
+        'A third player’s lobby no longer lists it',
+        async () => {
+          await lobby(third);
+          await expect(third.getByText('No open games yet')).toBeVisible(NEXT_POLL);
+        },
+        { on: third },
+      );
+    },
+
     /** Two browsers: create, join by link, trade moves, resign, and both see the result. */
     'play-and-resign': async ({ page, newPage, step, open, expect, redis }) => {
       const black = await newPage('black');
