@@ -68,12 +68,12 @@ export const puzzles = endpoint({
   query: z.object({ date: isoDate().optional().describe('Defaults to today (the server’s date: UTC in production).') }),
   rateLimits: [{ max: 20, windowSeconds: 60, per: 'IP address (sliding window)' }],
   cache: 'public, max-age=3600',
-  notes: ['A puzzle the service fails to give after three tries is the start position, with eval 0.'],
+  notes: ['If the service fails three times for a puzzle, the request fails and nothing is kept.'],
   responses: {
     200: { description: 'The puzzles.', schema: DailyPuzzleSet },
     400: failure('A bad date.'),
     429: slidingTooMany,
-    500: failure('Redis failed.'),
+    500: failure('Redis or the puzzle service failed.'),
   },
 });
 

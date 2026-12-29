@@ -206,6 +206,37 @@ export default {
       });
     },
 
+    /** The day's puzzles don't load: nothing to guess on until a retry gets them. */
+    'ranked-unavailable': async ({ page, step, open, expect, redis }) => {
+      const cg = ui(page);
+      const api = '**/api/chesserGuesser/puzzles*';
+      const failed = page.getByText('Couldn’t load today’s puzzles.');
+      await seedPuzzles(redis, dateKey());
+
+      await step('Choose Ranked while its puzzles fail to load: a message, no board or slider', async () => {
+        // A 200 that isn't a puzzle set: a real error status would count as a problem with the page.
+        await page.route(api, (route) => route.fulfill({ status: 200, body: '{}' }));
+        await open();
+        await cg.ranked.click();
+        const dialog = page.getByRole('dialog', { name: 'Enter Your Username' });
+        await dialog.getByLabel('Username').fill(USERNAME);
+        await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+        await expect(failed).toBeVisible();
+        await expect(cg.slider).toBeHidden();
+        await expect(cg.submit).toBeHidden();
+      });
+
+      await step('Retry once they load: puzzle 1 can be guessed', async () => {
+        await page.unroute(api);
+        await page.getByRole('button', { name: 'Retry', exact: true }).click();
+        await expect(failed).toBeHidden();
+        await expect(page.getByText(`${PUZZLES[0].turn} to move`)).toBeVisible();
+        await guess(page, expect, GUESSES[0]);
+        await expect(page.getByText('1/4 Completed')).toBeVisible();
+        await expect(cg.stat('Total Score')).toHaveText(String(totalAfter(1)));
+      });
+    },
+
     /** Ranked: name yourself, play the day's four puzzles (resuming after a reload), reach the leaderboard. */
     'ranked-day': async ({ page, step, open, expect, redis }) => {
       const cg = ui(page);

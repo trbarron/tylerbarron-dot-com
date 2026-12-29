@@ -10,7 +10,7 @@ import { isRecentPuzzleDate } from '~/utils/dailySubmission';
 import { loader as puzzlesLoader } from '~/routes/api/chesserGuesser/puzzles';
 import { createLoaderArgs } from '../setup';
 
-const mockRedis = { get: vi.fn(), setex: vi.fn() };
+const mockRedis = { get: vi.fn(), set: vi.fn() };
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => mockRedis }));
 vi.mock('~/utils/chesserGuesser/rateLimit.server', () => ({
   rateLimitMiddleware: vi.fn().mockResolvedValue(null),

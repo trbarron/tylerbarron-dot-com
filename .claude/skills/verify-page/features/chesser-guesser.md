@@ -45,6 +45,8 @@ Preconditions: baseline (`features/README.md`); `redis-server` installed; the po
 - **Close** → the page's **Daily Leaderboard** lists verify_bot (you), the **Daily complete** panel shows, the button reads "Daily complete" and is disabled.
 - **Reload, Ranked** → still "Daily complete", disabled.
 
+`ranked-unavailable` breaks the puzzles request: **Ranked** shows **Couldn’t load today’s puzzles.** with no board or slider; **Retry**, with the request working again, deals puzzle 1.
+
 `ranked-over-midnight` moves the browser's clock past midnight UTC between puzzles 1 and 2. Both are stored under the day the game began; leaving Ranked and coming back starts the new day.
 
 ## Gotchas

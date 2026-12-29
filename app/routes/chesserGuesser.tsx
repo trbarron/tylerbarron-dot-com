@@ -44,6 +44,7 @@ import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
 import { useCopy } from '~/hooks/useCopy';
 import { useStoredValue } from '~/hooks/useStoredValue';
+import Button from '~/components/Button';
 import Notice from '~/components/Notice';
 
 export const links: LinksFunction = () => [
@@ -75,13 +76,6 @@ export const loader = async () => {
 function getCurrentPlayer(fen: string) {
   return fen.split(' ')[1] === 'w' ? 'White' : 'Black';
 }
-
-const FALLBACK_PUZZLES: ChessPuzzle[] = [
-  { fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', eval: 50 },
-  { fen: '4r1k1/pp3ppp/2p5/2b5/4PB2/2P2P2/P5PP/3R2K1 w - - 0 1', eval: -125 },
-  { fen: '2r3k1/5ppp/p3p3/1p1pP3/3P4/1P2QP2/P5PP/3q2K1 w - - 0 1', eval: 280 },
-  { fen: '6k1/5ppp/4p3/3pP3/3P4/5P2/6PP/6K1 b - - 0 1', eval: -15 },
-];
 
 type PuzzleHistoryEntry = {
   fen: string;
@@ -146,10 +140,8 @@ export default function ChesserGuesserUnlimited() {
       if (!data.puzzles || data.puzzles.length !== 4) throw new Error('Invalid puzzle data received');
       setDailyPuzzles(data.puzzles);
     } catch (error) {
-      console.error('Error loading daily puzzles:', error);
-      console.warn('Using fallback puzzles for development');
-      setDailyPuzzles(FALLBACK_PUZZLES);
-      setDailyError('Couldn’t load today’s puzzles. These are example positions.');
+      console.warn('Error loading daily puzzles:', error);
+      setDailyError('Couldn’t load today’s puzzles.');
     } finally {
       setIsDailyLoading(false);
     }
@@ -366,6 +358,8 @@ export default function ChesserGuesserUnlimited() {
   const reviewPuzzle = isReviewMode && filteredHistory.length > 0 ? filteredHistory[reviewPuzzleIndex] : null;
   // The day's last puzzle stays on the board once the day is done.
   const dailyFen = dailyPuzzles[Math.min(currentPuzzleIndex, dailyPuzzles.length - 1)]?.fen;
+  const noDailyPuzzles = gameMode === 'daily' && dailyPuzzles.length === 0;
+  const dailyLoadFailed = noDailyPuzzles && !isDailyLoading;
   const playFen = gameMode === 'daily' ? (dailyFen ?? loaderData.randomFEN) : loaderData.randomFEN;
   const displayFen = reviewPuzzle?.fen ?? playFen;
   const displayTurn = getCurrentPlayer(displayFen);
@@ -404,13 +398,26 @@ export default function ChesserGuesserUnlimited() {
               )}
 
               {/* Daily Error State */}
-              {gameMode === 'daily' && dailyError && <Notice className="mb-4">{dailyError}</Notice>}
+              {gameMode === 'daily' && dailyError && (
+                <Notice
+                  className="mb-4"
+                  action={
+                    dailyLoadFailed && (
+                      <Button size="sm" onClick={() => void loadDailyPuzzles(getTodayDateString())}>
+                        Retry
+                      </Button>
+                    )
+                  }
+                >
+                  {dailyError}
+                </Notice>
+              )}
 
               {/* Daily Completion Message */}
               {gameMode === 'daily' && isDailyCompleted && <DailyCompletionMessage totalScore={dailyTotalScore} />}
 
               <div className="grid grid-cols-1 gap-6 pb-6 lg:grid-cols-5">
-                <div className="w-full lg:col-span-4">
+                <div className={dailyLoadFailed && !isReviewMode ? 'hidden' : 'w-full lg:col-span-4'}>
                   <GameBoard
                     mode={gameMode}
                     fen={displayFen}
@@ -426,7 +433,7 @@ export default function ChesserGuesserUnlimited() {
                       onSliderChange={handleSliderChange}
                       onSubmit={submitGuess}
                       isSubmitting={isSubmitting}
-                      isDisabled={isDailyCompleted}
+                      isDisabled={isDailyCompleted || noDailyPuzzles}
                       submitLabel={isDailyCompleted ? 'Daily complete' : undefined}
                     />
                   )}

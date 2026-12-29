@@ -6,7 +6,7 @@ import type { DailyPuzzleSet } from '~/utils/chesserGuesser/types';
 
 const mockRedis = {
   get: vi.fn(),
-  setex: vi.fn(),
+  set: vi.fn(),
 };
 
 vi.mock('~/utils/redis.server', () => ({
@@ -15,9 +15,17 @@ vi.mock('~/utils/redis.server', () => ({
 
 global.fetch = vi.fn();
 
+const position = (fen = 'test', evaluation = '100') => ({
+  ok: true,
+  json: async () => ({ body: JSON.stringify({ fen, eval: evaluation }) }),
+});
+
 describe('Daily Puzzles API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRedis.get.mockReset();
+    mockRedis.set.mockReset().mockResolvedValue('OK');
+    (global.fetch as any).mockReset().mockImplementation(async () => position());
   });
 
   afterEach(() => {
@@ -62,10 +70,13 @@ describe('Daily Puzzles API', () => {
 
       const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
 
-      expect(mockRedis.setex).toHaveBeenCalledWith(
+      expect(response.status).toBe(200);
+      expect(mockRedis.set).toHaveBeenCalledWith(
         'chesserGuesser:dailyPuzzles:2024-01-15',
-        7 * 24 * 60 * 60,
         expect.any(String),
+        'EX',
+        7 * 24 * 60 * 60,
+        'NX',
       );
     });
 
@@ -122,16 +133,43 @@ describe('Daily Puzzles API', () => {
       expect(response.headers.get('Cache-Control')).toBe('public, max-age=3600');
     });
 
-    it('should handle fetch errors gracefully', async () => {
+    it('fails, and keeps nothing, when the puzzle service is down', async () => {
       mockRedis.get.mockResolvedValue(null);
       (global.fetch as any).mockRejectedValue(new Error('Network error'));
 
       const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
 
-      // Should succeed with fallback puzzles instead of returning error
-      expect(response.status).toBe(200);
-      const body = await response.json();
-      expect(body.puzzles).toHaveLength(4);
+      expect(response.status).toBe(500);
+      expect(mockRedis.set).not.toHaveBeenCalled();
+    });
+
+    it('fails, and keeps nothing, when one puzzle never arrives', async () => {
+      mockRedis.get.mockResolvedValue(null);
+      let calls = 0;
+      (global.fetch as any).mockImplementation(async () => {
+        // Only three calls ever answer, and a day needs four puzzles.
+        if (++calls <= 3) return position();
+        throw new Error('Network error');
+      });
+
+      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+
+      expect(response.status).toBe(500);
+      expect(mockRedis.set).not.toHaveBeenCalled();
+    });
+
+    it('deals the stored set when another request stored one first', async () => {
+      const first: DailyPuzzleSet = {
+        date: '2024-01-15',
+        puzzles: Array.from({ length: 4 }, () => ({ fen: 'first', eval: 50 })),
+        seed: 20240115,
+      };
+      mockRedis.get.mockResolvedValueOnce(null).mockResolvedValueOnce(JSON.stringify(first));
+      mockRedis.set.mockResolvedValue(null);
+
+      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+
+      expect(await response.json()).toEqual(first);
     });
 
     it('should generate same puzzles for same date (determinism)', async () => {
@@ -183,7 +221,7 @@ describe('Daily Puzzles API', () => {
       await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
 
       const TTL_7_DAYS = 7 * 24 * 60 * 60;
-      expect(mockRedis.setex).toHaveBeenCalledWith(expect.any(String), TTL_7_DAYS, expect.any(String));
+      expect(mockRedis.set).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'EX', TTL_7_DAYS, 'NX');
     });
 
     it('should return different puzzles for different dates', async () => {
@@ -221,28 +259,15 @@ describe('Daily Puzzles API', () => {
       expect(global.fetch).toHaveBeenCalledTimes(4); // 4 puzzles
     });
 
-    it('should handle partial fetch failures', async () => {
+    it('retries a puzzle that fails once', async () => {
       mockRedis.get.mockResolvedValue(null);
-
-      let callCount = 0;
-      (global.fetch as any).mockImplementation(() => {
-        callCount++;
-        if (callCount === 2) {
-          return Promise.reject(new Error('Network error'));
-        }
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({
-            body: JSON.stringify({ fen: 'test', eval: '100' }),
-          }),
-        });
-      });
+      (global.fetch as any).mockRejectedValueOnce(new Error('Network error'));
 
       const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
-      const data = await response.json();
 
-      // Should use fallback puzzles when fetch fails, always returning 4 puzzles
-      expect(data.puzzles).toHaveLength(4);
+      expect(response.status).toBe(200);
+      expect((await response.json()).puzzles).toHaveLength(4);
+      expect(global.fetch).toHaveBeenCalledTimes(5);
     });
   });
 });

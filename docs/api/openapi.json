@@ -55,7 +55,7 @@
           "Chesser Guesser"
         ],
         "summary": "A day’s four puzzles. The first request for a day fetches them from the puzzle service and keeps them a week.",
-        "description": "Rate limit: 20 per minute per IP address (sliding window).\n\nA puzzle the service fails to give after three tries is the start position, with eval 0.",
+        "description": "Rate limit: 20 per minute per IP address (sliding window).\n\nIf the service fails three times for a puzzle, the request fails and nothing is kept.",
         "parameters": [
           {
             "name": "date",
@@ -152,7 +152,7 @@
             }
           },
           "500": {
-            "description": "Redis failed.",
+            "description": "Redis or the puzzle service failed.",
             "content": {
               "application/json": {
                 "schema": {
