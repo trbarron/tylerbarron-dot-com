@@ -1,6 +1,3 @@
-// The browser's side of the shared leaderboard: this browser's username and
-// token (localStorage), and the API calls. See leaderboard.server.ts.
-
 import { storageChanged } from '~/hooks/useStoredValue';
 import type { Player, RunResult, Standings } from './types';
 

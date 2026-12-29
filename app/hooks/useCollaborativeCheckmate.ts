@@ -10,10 +10,8 @@ export interface LocalError {
 }
 
 /**
- * A Collaborative Checkmate game as this player sees it: joins once, then polls
- * every POLL_MS (also while the tab is hidden, so the seat stays held) and
- * sends the player's actions. Responses can arrive out of order, so only the
- * newest request's state is kept.
+ * Polls while hidden so the seat stays held, and ignores out-of-order responses
+ * by only applying the highest sequence number.
  */
 export function useCollaborativeCheckmate(gameId: string, playerId: string, isPrivate: boolean) {
   const [game, setGame] = useState<PublicGame | null>(null);

@@ -17,11 +17,9 @@ const trophy = getImageUrl('CamelUpCup/trophy.jpg');
 const peoplePlaying = getImageUrl('CamelUpCup/peoplePlaying.jpg');
 const camelUpGame = getImageUrl('CamelUpCup/camelUpGame.jpg');
 
-// Import components
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
 
-// Import assets
 import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/ArticlePhoto';
 
@@ -167,5 +165,4 @@ const CamelUpCup = () => {
 
 export default CamelUpCup;
 
-// Same HTML for everyone until the next deploy, so CloudFront may serve it.
 export { cachedPageHeaders as headers } from '~/utils/cache';

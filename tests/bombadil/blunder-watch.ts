@@ -1,16 +1,4 @@
-// Bombadil specification for Blunder Watch (/blunder-watch).
-//
-//   npm run bombadil -- blunder-watch               (scratch Redis + dev server, 2 minutes)
-//   npm run bombadil -- blunder-watch --time-limit 10m
-//
-// Bombadil explores the page by itself (clicks, typing, Space, waiting,
-// reloads) and checks every state it reaches against the properties below.
-// Journeys (scripts/journeys/blunder-watch.mjs) prove the paths we thought
-// of; this looks for the ones we didn't. Feature notes:
-// .claude/skills/verify-page/features/blunder-watch.md
-//
-// Each property cites its evidence: the page's own text, or the rules of chess.
-// Extractors run inside the page, so they only use what they define.
+// Bombadil spec for /blunder-watch. Extractors run inside the page, so they only use what they define.
 
 import { always, eventually, next } from '@antithesishq/bombadil';
 import { actions, extract, registerCustomAction, weighted } from '@antithesishq/bombadil/browser';
@@ -27,7 +15,7 @@ export {
   noUnhandledPromiseRejections,
 } from './shared.ts';
 
-/** What the playing screen shows; nulls when it isn't on screen. Desktop layout. */
+/** Playing screen state (desktop layout; nulls when off-screen). */
 const game = extract((state) => {
   const doc = state.document;
   const win = state.window;
@@ -60,24 +48,16 @@ const game = extract((state) => {
   };
 });
 
-/** Results or "You already played today": the day's game is over in this browser. */
 const finished = extract((state) => {
   const body = state.document.body?.textContent ?? '';
   return /You already played today|Game #\d+ Complete/.test(body);
 });
 
-// Properties
-
-/**
- * "WHITE TO MOVE" beside "n / 7": after an even number of moves it's White's
- * turn, after an odd number Black's (chess).
- */
 export const sideToMoveMatchesMovesPlayed = always(() => {
   const { turn, played } = game.current;
   return turn === null || played === null || turn === (played % 2 === 0 ? 'white' : 'black');
 });
 
-/** "n / 7": never more moves played than the game has. */
 export const movesPlayedWithinGame = always(() => {
   const { played, total } = game.current;
   return played === null || total === null || (played >= 0 && played <= total);
@@ -146,8 +126,6 @@ export const gameKeepsPlaying = always(() => {
   if (played === null || total === null || played >= total) return true;
   return eventually(() => game.current.played !== played).within(6, 'seconds');
 });
-
-// Actions
 
 /** Space flags the current move, as the page says. */
 const space = actions(() => (game.current.played !== null ? [{ PressKey: { code: 32 } }] : []));

@@ -7,7 +7,7 @@ interface SpriteProps {
   className?: string;
 }
 
-/** A species' picture. Decorative: its name is always next to it or on its button. */
+/** Decorative (`alt=""`): the species name is always rendered beside it. */
 export default function Sprite({ species, flip = false, className = '' }: SpriteProps) {
   const file = species.toLowerCase().replace(/[^a-z0-9]/g, '');
   return (

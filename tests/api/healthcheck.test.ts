@@ -1,8 +1,3 @@
-/**
- * Tests for /healthcheck: it reports on Redis and fetches nothing, whatever
- * the request's Host headers say.
- */
-
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { loader } from '~/routes/healthcheck';
 

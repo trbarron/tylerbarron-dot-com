@@ -1,16 +1,4 @@
-/**
- * Model check of Collaborative Checkmate's rules: fast-check drives random
- * interleavings of players joining, switching seats, readying, submitting and
- * locking moves, dropping out, the clock moving, and the server advancing the
- * game, then checks the invariants below after every step, and what each step
- * may change. A failure prints the shortest sequence of steps that breaks one.
- *
- * tests/mutations/collaborativeCheckmate.mjs breaks the rules on purpose, one
- * bug at a time; `npm run test:mutations` shows this check catches every one.
- *
- * The handwritten cases in collaborativeCheckmateRules.test.ts pin specific
- * behavior; this file checks the properties that should hold in every state.
- */
+/** Model check of Collaborative Checkmate's rules. Covered by tests/mutations/collaborativeCheckmate.mjs (`npm run test:mutations`). */
 
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
@@ -148,18 +136,15 @@ async function run(world: World, s: Step): Promise<World> {
 }
 
 function checkInvariants(game: Game) {
-  // Nobody sits in two seats.
   const seated = SEATS.map((s) => game.seats[s].player).filter(Boolean);
   expect(new Set(seated).size).toBe(seated.length);
 
-  // An empty seat carries no state.
   for (const s of SEATS) {
     const seat = game.seats[s];
     if (!seat.player) expect(seat).toEqual({ player: null, ready: false, selection: null, lockedIn: false });
     if (seat.lockedIn) expect(seat.selection).not.toBeNull();
   }
 
-  // The move list always replays, and whose turn it is matches the phase.
   const chess = position(game.moves);
   if (game.phase === GamePhase.TEAM1_SELECTION || game.phase === GamePhase.TEAM1_COMPUTING) {
     expect(chess.turn()).toBe('w');
@@ -168,14 +153,12 @@ function checkInvariants(game: Game) {
     expect(chess.turn()).toBe('b');
   }
 
-  // A selection is a legal move in the current position.
   const legal = new Set(chess.moves({ verbose: true }).map((m) => m.lan));
   for (const s of SEATS) {
     const sel = game.seats[s].selection;
     if (sel) expect(legal.has(sel)).toBe(true);
   }
 
-  // Only the team to move holds picks.
   const moving =
     game.phase === GamePhase.TEAM1_SELECTION || game.phase === GamePhase.TEAM1_COMPUTING
       ? 't1'

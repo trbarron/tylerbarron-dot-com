@@ -1,11 +1,4 @@
-// Bombadil specification for Chesser Guesser (/chesser-guesser).
-//
-//   npm run bombadil -- chesser-guesser               (scratch Redis + dev server, 2 minutes)
-//   npm run bombadil -- chesser-guesser --time-limit 10m
-//
-// Explores Endless mode, Ranked mode (seeded with 4 daily puzzles in Redis),
-// Review mode, dialogs, slider inputs, and reloads. Feature notes:
-// .claude/skills/verify-page/features/chesser-guesser.md
+// Bombadil spec for /chesser-guesser (Ranked mode seeded with 4 daily puzzles in scratch Redis).
 
 import { always, eventually } from '@antithesishq/bombadil';
 import { actions, extract, registerCustomAction, weighted } from '@antithesishq/bombadil/browser';
@@ -22,7 +15,6 @@ export {
   noUnhandledPromiseRejections,
 } from './shared.ts';
 
-/** Snapshot of Chesser Guesser's visible UI state. */
 const cg = extract((state) => {
   const doc = state.document;
   const win = state.window;
@@ -39,7 +31,6 @@ const cg = extract((state) => {
   const statAbove = (label: string) => text(divs.find((el) => text(el) === label)?.previousElementSibling);
   const valueBeside = (label: string) => text(divs.find((el) => text(el) === label)?.nextElementSibling);
 
-  // Board orientation vs "White to move" / "Black to move" badge.
   const wrap = doc.querySelector('main .cg-wrap');
   const boardOrientation = wrap?.className.includes('orientation-black')
     ? 'black'
@@ -49,7 +40,6 @@ const cg = extract((state) => {
   const turnEl = divs.find((el) => /^(White|Black) to move$/.test(text(el) ?? ''));
   const sideToMove = turnEl ? (text(turnEl)!.split(' ')[0].toLowerCase() as 'white' | 'black') : null;
 
-  // Slider & Submit button.
   const slider = doc.querySelector('main input[type="range"]');
   const sliderVisible = shown(slider);
   const sliderValue = sliderVisible ? Number((slider as HTMLInputElement).value) : null;
@@ -64,19 +54,16 @@ const cg = extract((state) => {
   const submitLabel = submitSpans[0] ?? text(submitBtn);
   const submitEval = submitSpans[1] ?? null;
 
-  // Result / review panel.
   const yourGuess = float(valueBeside('Your Guess'));
   const actual = float(valueBeside('Actual'));
   const difference = float(valueBeside('Difference'));
   const reviewHeader = divs.find((el) => /^Puzzle #\d+ of \d+$/.test(text(el) ?? ''));
   const reviewMatch = text(reviewHeader)?.match(/^Puzzle #(\d+) of (\d+)$/);
 
-  // Endless stats.
   const roundsPlayed = int(statAbove('Rounds Played'));
   const currentStreak = int(statAbove('Current Streak'));
   const bestStreak = int(statAbove('Best Streak'));
 
-  // Ranked stats.
   const totalScore = int(statAbove('Total Score'));
   const completedEl = divs.find((el) => el.children.length === 0 && /^\d+\/4 Completed$/.test(text(el) ?? ''));
   const completedMatch = text(completedEl)?.match(/^(\d+)\/4 Completed$/);
@@ -110,15 +97,11 @@ const cg = extract((state) => {
   };
 });
 
-// Domain properties
-
-/** Board orientation always matches the "White/Black to move" badge. */
 export const boardOrientationMatchesSideToMove = always(() => {
   const { boardOrientation, sideToMove } = cg.current;
   return boardOrientation === null || sideToMove === null || boardOrientation === sideToMove;
 });
 
-/** When the slider is visible and ready, the Submit button displays its exact pawn value. */
 export const sliderMatchesSubmitButton = always(() => {
   const { sliderVisible, sliderValue, submitLabel, submitEval } = cg.current;
   if (!sliderVisible || sliderValue === null || submitLabel !== 'Submit' || submitEval === null) return true;
@@ -126,21 +109,18 @@ export const sliderMatchesSubmitButton = always(() => {
   return Number.isFinite(parsed) && Math.abs(parsed - sliderValue / 100) < 0.005;
 });
 
-/** In Last Round / Review, Difference equals |Actual - Your Guess|. */
 export const differenceMatchesGuessAndActual = always(() => {
   const { yourGuess, actual, difference } = cg.current;
   if (yourGuess === null || actual === null || difference === null) return true;
   return Math.abs(Math.abs(actual - yourGuess) - difference) <= 0.015;
 });
 
-/** Endless counters stay consistent: 0 <= Current Streak <= Best Streak <= Rounds Played. */
 export const endlessStatsConsistent = always(() => {
   const { currentStreak, bestStreak, roundsPlayed } = cg.current;
   if (currentStreak === null || bestStreak === null || roundsPlayed === null) return true;
   return currentStreak >= 0 && currentStreak <= bestStreak && bestStreak <= roundsPlayed;
 });
 
-/** Ranked progress stays in 0..4, score is non-negative, and 4/4 disables Submit. */
 export const rankedProgressConsistent = always(() => {
   const { dailyCompleted, totalScore, dailyComplete, submitDisabled } = cg.current;
   if (dailyCompleted !== null && (dailyCompleted < 0 || dailyCompleted > 4)) return false;
@@ -149,20 +129,16 @@ export const rankedProgressConsistent = always(() => {
   return true;
 });
 
-/** Review mode shows 1 <= k <= m and hides the guess slider. */
 export const reviewStateConsistent = always(() => {
   const { reviewIndex, reviewTotal, sliderVisible } = cg.current;
   if (reviewIndex === null || reviewTotal === null) return true;
   return reviewTotal >= 1 && reviewIndex >= 1 && reviewIndex <= reviewTotal && !sliderVisible;
 });
 
-/** Sending a guess always finishes within 15 seconds. */
 export const submitEventuallySettles = always(() => {
   if (!cg.current.sendingGuess) return true;
   return eventually(() => !cg.current.sendingGuess).within(15, 'seconds');
 });
-
-// Actions
 
 const setSlider = registerCustomAction('setSlider', async (doc, _win, value: number) => {
   const input = doc.querySelector('main input[type="range"]');

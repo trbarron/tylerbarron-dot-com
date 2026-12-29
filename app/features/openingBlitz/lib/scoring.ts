@@ -2,7 +2,6 @@
 
 import { MAX_MULTIPLIER, MULTIPLIER_EVERY } from './types';
 
-/** The multiplier the next right answer scores at: up one every MULTIPLIER_EVERY right in a row. */
 export function multiplier(streak: number): number {
   return Math.min(MAX_MULTIPLIER, 1 + Math.floor(streak / MULTIPLIER_EVERY));
 }

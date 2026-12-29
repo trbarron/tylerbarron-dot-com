@@ -1,7 +1,3 @@
-/**
- * Collaborative Checkmate's API routes and input validation, with the game layer stubbed.
- */
-
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createActionArgs, createLoaderArgs } from '../setup';
 import { checkRateLimit } from '~/utils/rateLimit.server';

@@ -1,6 +1,3 @@
-// Mutations across the Pokémon fight state reducer and setup helpers that
-// tests/unit/pokemonFight.test.ts must catch.
-
 export default {
   check: 'tests/unit/pokemonFight.test.ts',
   covers: {
@@ -9,8 +6,8 @@ export default {
     notCovered: ['randomSeed', 'randomSquad'],
   },
   reviewed: {
-    'app/features/pokemonFight/lib/field.ts': '523e362df2fe',
-    'app/features/pokemonFight/lib/setup.ts': '5068c7d14028',
+    'app/features/pokemonFight/lib/field.ts': '0bd54b298bbf',
+    'app/features/pokemonFight/lib/setup.ts': '1a5eaee1cdb3',
   },
   mutations: [
     {

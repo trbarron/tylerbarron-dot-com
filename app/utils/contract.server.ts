@@ -12,7 +12,7 @@ import type { Endpoint } from '~/contracts/define';
 
 export type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
 
-/** Validate a value; on failure, the first problem's message (the schemas set them per field). */
+/** Returns the first schema issue's message on failure (schemas set them per field). */
 export function parse<S extends z.ZodType>(schema: S, input: unknown): Parsed<z.output<S>> {
   const result = schema.safeParse(input);
   if (result.success) return { ok: true, data: result.data };
@@ -59,7 +59,6 @@ export function readStored<S extends z.ZodType>(
 type StatusOf<E extends Endpoint> = Extract<keyof E['responses'], number>;
 export type ReplyBody<E extends Endpoint, S extends StatusOf<E>> = z.input<E['responses'][S]['schema']>;
 
-/** Answer with JSON, typed against the endpoint's schema for that status. */
 export function reply<E extends Endpoint, S extends StatusOf<E>>(
   endpoint: E,
   status: S,

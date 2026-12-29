@@ -24,13 +24,13 @@ ROOT = Path(__file__).resolve().parent.parent
 
 WIDTH, HEIGHT = 1200, 630
 OUTER_MAT = 8         # thin white outer margin so the black frame reads on dark social feeds
-BORDER = 10           # heavy brutalist black border
-HEADER_H = 74         # <Panel dark>-style top bar
-CONTENT_PAD_X = 48    # horizontal inset inside the card border
+BORDER = 10
+HEADER_H = 74
+CONTENT_PAD_X = 48
 
 BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
-GRAPHITE = (64, 64, 64)       # DESIGN.md Graphite (#404040)
+GRAPHITE = (64, 64, 64)
 HEADER_MUTED = (212, 212, 212)
 
 TITLE = "BARRON WASTELAND"
@@ -81,7 +81,6 @@ def new_card(left_label: str, right_label: str = ""):
     ix1 = WIDTH - OUTER_MAT - BORDER
     iy1 = HEIGHT - OUTER_MAT - BORDER
 
-    # Dark header band echoing <Panel dark>.
     draw.rectangle([ix0, iy0, ix1, iy0 + HEADER_H], fill=BLACK)
     brand_font = load_font(26, "Black")
     draw.text((ix0 + CONTENT_PAD_X, iy0 + 21), left_label, font=brand_font, fill=WHITE)
@@ -165,10 +164,7 @@ def render_post_card(title: str, date_label: str, out: Path) -> None:
     print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 
 
-# --- Project cards -----------------------------------------------------------
-# One card per entry in app/utils/projectCards.json, which buildMeta (seo.ts)
-# also reads to point each project page at its card. `theme` picks the
-# template: "chess", "rascals", "image", or "typography".
+# One card per app/utils/projectCards.json entry, also read by buildMeta (seo.ts).
 
 # cburnett pieces (Colin M.L. Burnett, GPLv2+), the same set the site's boards use,
 # rasterized from chessground.cburnett.css.
@@ -290,10 +286,7 @@ def render_chess_card(card: dict, out: Path) -> None:
     print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 
 
-# The Runescape Rascals card: the grey world map from the page with every route the
-# party has walked, from its travel log (app/utils/runescapeRascals/walked-routes.json, the
-# same paths the page draws; exported by runscape-local's agents/map/export-routes.ts),
-# thicker the more it has been walked.
+# Route paths exported by runscape-local's agents/map/export-routes.ts (same data the page draws).
 RASCALS_MAP = ROOT / "public" / "images" / "runescape-rascals" / "f2p-map.webp"
 RASCALS_ROUTES = ROOT / "app" / "utils" / "runescapeRascals" / "walked-routes.json"
 # The map image covers world x 2880-3360, z 3120-3520 at 4 px per tile, north up.
@@ -363,7 +356,6 @@ def render_rascals_card(card: dict, out: Path) -> None:
     img = img.convert("RGBA")
     draw = ImageDraw.Draw(img)
 
-    # Crop the map to the party's ground and scale it into the panel.
     scale = PANEL_W / ((CROP_X1 - CROP_X0) * MAP_PX)
     crop_h = round(PANEL_H / scale)
     left, top = (CROP_X0 - MAP_X0) * MAP_PX, (MAP_Z1 - CROP_Z1) * MAP_PX
@@ -411,7 +403,6 @@ def render_rascals_card(card: dict, out: Path) -> None:
     for road in ordered:
         pts = road["pts"]
         line_draw.line(pts, fill=BLACK, width=width(road["trips"]), joint="curve")
-    # Keep the lines inside the map panel.
     img.paste(lines.crop((map_x, map_y, map_x + PANEL_W, map_y + PANEL_H)), (map_x, map_y))
 
     draw = ImageDraw.Draw(img)
@@ -467,10 +458,8 @@ def main() -> None:
     img.save(out, "PNG", optimize=True)
     print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 
-    # Per-post cards: /images/og/<slug>.png, picked up by the MDX compile step.
-    # The manifest records the frontmatter each card was rendered from so CI
-    # (scripts/check-og-images.mjs) can detect missing or stale cards without
-    # re-rendering (font availability differs across machines).
+    # Manifest records rendered frontmatter so CI (scripts/check-og-images.mjs)
+    # can detect missing or stale cards without installing Python/Pillow.
     og_dir = ROOT / "public" / "images" / "og"
     manifest = {}
     for mdx in sorted((ROOT / "posts").glob("*.mdx")):

@@ -8,12 +8,8 @@ import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
 
-// Like Marginal Maia Mentor, this page's document is allowed eval so Maia's
-// WebGPU build can run (~/utils/csp.server). A policy is fixed when a document
-// loads, so client-side navigation here would keep the previous page's
-// stricter one: the clientLoader turns every such navigation into a real page
-// load. The empty server loader keeps it from running while hydrating, which
-// would reload forever. See app/routes/maiaDrills.tsx.
+// Force a full page load on client navigation for Maia's WebGPU CSP; empty server
+// loader prevents a hydration reload loop (see app/routes/maiaDrills.tsx).
 export function loader() {
   return null;
 }

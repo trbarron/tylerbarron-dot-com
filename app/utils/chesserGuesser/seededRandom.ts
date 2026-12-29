@@ -1,10 +1,4 @@
-// Seeded Random Number Generator using Mulberry32 algorithm
-// Ensures deterministic puzzle selection based on date
-
-/**
- * Mulberry32 - A simple, fast seeded random number generator
- * Returns a function that generates pseudo-random numbers between 0 and 1
- */
+/** Mulberry32 PRNG returning values in [0, 1). */
 export function createSeededRandom(seed: number): () => number {
   let state = seed;
 
@@ -16,25 +10,16 @@ export function createSeededRandom(seed: number): () => number {
   };
 }
 
-/**
- * Generate a deterministic seed from a date string
- * Same date always produces same seed
- */
 export function dateSeed(dateString: string): number {
-  // Convert YYYY-MM-DD to a simple hash
   const parts = dateString.split('-');
   const year = parseInt(parts[0], 10);
   const month = parseInt(parts[1], 10);
   const day = parseInt(parts[2], 10);
 
-  // Create a unique seed from the date components
-  // Use prime numbers to reduce collision probability
+  // Knuth multiplicative hash constant
   return (year * 10000 + month * 100 + day) * 2654435761;
 }
 
-/**
- * Shuffle an array using Fisher-Yates algorithm with seeded random
- */
 export function seededShuffle<T>(array: T[], rng: () => number): T[] {
   const result = [...array];
 
@@ -46,9 +31,6 @@ export function seededShuffle<T>(array: T[], rng: () => number): T[] {
   return result;
 }
 
-/**
- * Select random elements from an array using seeded random
- */
 export function seededSelect<T>(array: T[], count: number, rng: () => number): T[] {
   const shuffled = seededShuffle(array, rng);
   return shuffled.slice(0, count);

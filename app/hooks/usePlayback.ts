@@ -1,21 +1,18 @@
-// Drives Blunder Watch move playback timing.
-// Manages the state machine: pregame → playing → finished.
-// Uses the pre-computed pacing[] array from the game data for timing,
-// so blunder proximity logic stays server-side.
+// Uses the server-computed pacing[] array so blunder proximity stays server-side.
 
 import { useState, useEffect, useEffectEvent, useRef, useCallback, useMemo } from 'react';
 import type { BlunderWatchGame, Flag, GamePhase } from '~/utils/blunderWatch/types';
 
-const INITIAL_PAUSE_MS = 1500; // How long to show the starting position before move 1
-const FAST_FORWARD_MS = 400; // Speed when fast-forwarding
+const INITIAL_PAUSE_MS = 1500;
+const FAST_FORWARD_MS = 400;
 
 export interface PlaybackState {
   phase: GamePhase;
   currentMoveIndex: number; // -1 = pre-first-move, 0+ = after that move was played
   isFastForward: boolean;
   hasFlaggedCurrentMove: boolean;
-  missedBlunderAt: number; // timestamp of last missed blunder
-  blundersMissed: number; // count of blunders missed
+  missedBlunderAt: number;
+  blundersMissed: number;
   flags: Flag[];
   liveScore: number;
   lastFlagResult: 'correct' | 'false_positive' | null;
@@ -27,7 +24,6 @@ export interface PlaybackControls {
 }
 
 export interface PlaybackOptions {
-  /** Called once when the last move has played, with every flag the player made. */
   onFinish?: (flags: Flag[]) => void;
 }
 
@@ -37,7 +33,6 @@ export function usePlayback(
 ): PlaybackState & PlaybackControls {
   const [phase, setPhase] = useState<GamePhase>('pregame');
   const [currentMoveIndex, setCurrentMoveIndex] = useState(-1);
-  /** The move the player flagged last; they get one flag per move. */
   const [flaggedMove, setFlaggedMove] = useState<number | null>(null);
   const [missedBlunderAt, setMissedBlunderAt] = useState(0);
   const [blundersMissed, setBlundersMissed] = useState(0);
@@ -60,7 +55,6 @@ export function usePlayback(
     }
   };
 
-  // Advance the game one step
   const advance = useCallback(() => {
     setCurrentMoveIndex((prev) => prev + 1);
   }, []);
@@ -72,13 +66,11 @@ export function usePlayback(
 
   const isPostBlunder = game !== null && currentMoveIndex > lastBlunderIndex;
 
-  // Reads the latest flags and callback when the timer fires.
   const finishGame = useEffectEvent(() => {
     setPhase('finished');
     onFinish?.(flags);
   });
 
-  // Drive the timer whenever currentMoveIndex or phase changes
   useEffect(() => {
     if (phase !== 'playing' || !game) return;
     clearTimer();
@@ -94,7 +86,6 @@ export function usePlayback(
           : (game.pacing[currentMoveIndex] ?? 2000);
 
     const onFinish = () => {
-      // If this was a blunder move and it wasn't flagged, mark it as missed
       if (
         currentMoveIndex >= 0 &&
         game.blunderIndices.includes(currentMoveIndex) &&
@@ -116,7 +107,6 @@ export function usePlayback(
     return clearTimer;
   }, [currentMoveIndex, phase, game, advance, isPostBlunder]);
 
-  // Fast-forward only after all blunders are done
   const isFastForward = isPostBlunder;
 
   const startGame = useCallback(() => {
@@ -137,7 +127,6 @@ export function usePlayback(
     // Silently ignore presses during Black's move (odd ply index)
     if (currentMoveIndex % 2 !== 0) return;
 
-    // Silently ignore presses during fast-forward (cutscene)
     const isFF = (game.pacing[currentMoveIndex] ?? 2000) <= 400 || currentMoveIndex > lastBlunderIndex;
     if (isFF) return;
 

@@ -54,7 +54,6 @@ function fromFields(fields: Record<NumberField, string>): { maxGames: number; se
   };
 }
 
-/** The form as this browser last left it, or the defaults when `restore` is false (server render, hydration). */
 function initialForm(restore: boolean) {
   const defaults = {
     source: 'lichess' as GameSource,

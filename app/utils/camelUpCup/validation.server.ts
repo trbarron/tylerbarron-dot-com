@@ -36,7 +36,6 @@ export const ALLOWED_IMPORTS = new Set([
 const BANNED_CALL_RE = /\b(exec|eval|compile|open|input|breakpoint|__import__|globals|locals|vars)\s*\(/;
 const DUNDER_ATTR_RE = /\.\s*__\w+__/;
 
-/** The message for a bad bot name, or null. The rule is the contract's (app/contracts/camelUpCup.ts). */
 export function validateBotName(name: unknown): string | null {
   const result = BotName.safeParse(name);
   return result.success ? null : result.error.issues[0].message;
@@ -47,7 +46,7 @@ export function validateAuthor(author: unknown): string | null {
   return result.success ? null : result.error.issues[0].message;
 }
 
-/** Returns a list of problems (empty = passes the fast checks). The Pokémon Cup passes its own limits. */
+/** Returns validation errors (empty when valid); Pokémon Cup passes its own limits. */
 export function validateBotCode(
   code: unknown,
   { imports = ALLOWED_IMPORTS, maxBytes = MAX_BOT_FILE_BYTES }: { imports?: Set<string>; maxBytes?: number } = {},

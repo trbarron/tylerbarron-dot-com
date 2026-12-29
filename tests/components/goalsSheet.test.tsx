@@ -1,9 +1,3 @@
-/**
- * SSR render tests for GoalsSheet (GoalsReview and GoalsBoard).
- * Verifies collapsed-by-default transcript drawers for image-first years,
- * symbol-only status markers without summary counts, and prev/next series navigation.
- */
-
 import { describe, it, expect } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
@@ -55,9 +49,7 @@ describe('GoalsReview', () => {
     expect(html).toContain('+ Read transcript');
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain('GOALS ·');
-    // Transcript body stays collapsed on initial render
     expect(html).not.toContain('Ship a cool project');
-    // Series footer links adjacent years
     expect(html).toContain('2023 Goals Review');
     expect(html).toContain('2025 Goals Review');
   });

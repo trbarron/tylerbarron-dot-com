@@ -2,16 +2,14 @@ import { Chess } from 'chess.js';
 import { parseUci } from '~/utils/chess/moves';
 
 export interface CandidateMove {
-  uci: string; // "e2e4"
-  san: string; // "e4"
+  uci: string;
+  san: string;
   rank: 0 | 1 | 2 | 4 | 6; // 0 = fallback/unranked (engine unavailable)
 }
 
-// Parse MultiPV lines from Stockfish output.
 // Keeps the latest depth line seen for each multipv rank.
 export function parseMultiPV(lines: string[], fen: string): CandidateMove[] {
-  const chess = new Chess(fen);
-  const best: Map<number, string> = new Map(); // rank → uci
+  const best: Map<number, string> = new Map();
 
   for (const line of lines) {
     // info depth N multipv M score cp V pv MOVE ...
@@ -35,16 +33,14 @@ export function parseMultiPV(lines: string[], fen: string): CandidateMove[] {
       if (!moveResult) continue;
 
       result.push({ uci, san: moveResult.san, rank });
-      chess.load(fen); // reset for next iteration
     } catch {
-      // skip malformed UCI
+      // ignore
     }
   }
 
   return result;
 }
 
-// Shuffle an array in place (Fisher-Yates)
 export function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {

@@ -1,7 +1,4 @@
-// Mutations of Multiple Choice Chess's Redis layer that the real-Redis suites
-// must catch: the race tests and the replayed protocol traces.
-// Run: TEST_REDIS_URL=redis://localhost:6379 \
-//   npm run test:mutations -- tests/mutations/multipleChoiceChessServer.mjs
+// Requires a local Redis (`TEST_REDIS_URL=redis://localhost:6379`).
 
 export default {
   // Matches multipleChoiceChessGame.test.ts and multipleChoiceChessConformance.test.ts.
@@ -13,7 +10,7 @@ export default {
     notCovered: ['publicView (tests/api/multipleChoiceChessState.test.ts)', 'TTLs'],
   },
   reviewed: {
-    'app/utils/multipleChoiceChess/gameState.server.ts': 'b8549b027c8d',
+    'app/utils/multipleChoiceChess/gameState.server.ts': '2d679a33190a',
   },
   mutations: [
     {

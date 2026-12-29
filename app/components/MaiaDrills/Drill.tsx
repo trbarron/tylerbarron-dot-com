@@ -37,19 +37,16 @@ const Chessboard = lazy(() => import('~/components/Chessboard'));
 interface DrillProps {
   deckId: string;
   deck: Deck;
-  /** Completed card ids, shared with the deck view; every device drilling the deck adds to them. */
   completed: ReadonlySet<string>;
   setCompleted: Dispatch<SetStateAction<Set<string>>>;
   onExit: () => void;
 }
 
-// Stable references: Chessboard re-creates the board whenever these change identity.
 const NO_EVENTS = {};
 const NO_SELECTABLE = {};
 const NO_DRAWABLE = {};
 const NO_SHAPES: DrawShape[] = [];
 
-/** Pick up what other devices completed since the deck was opened. */
 function useOtherDevicesProgress(deckId: string, setCompleted: Dispatch<SetStateAction<Set<string>>>) {
   useEffect(() => {
     let cancelled = false;
@@ -62,10 +59,7 @@ function useOtherDevicesProgress(deckId: string, setCompleted: Dispatch<SetState
   }, [deckId, setCompleted]);
 }
 
-/**
- * Score moves with Stockfish at `depth`: null if the engine fails. The engine
- * loads on first use and stops when the drill closes.
- */
+/** Loads Stockfish on first use and terminates it on unmount; returns null on failure. */
 function useMoveScorer(depth: number) {
   const engineRef = useRef<StockfishPool | null>(null);
   useEffect(() => () => engineRef.current?.terminate(), []);
@@ -90,11 +84,9 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
   const [queue, setQueue] = useState(() => initialQueue(deck.cards, completed));
   const [resetFailed, setResetFailed] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
-  /** Wrong moves already tried on the current card. */
   const [misses, setMisses] = useState<Guess[]>([]);
   const [checking, setChecking] = useState(false);
   const [session, setSession] = useState({ attempted: 0, correct: 0 });
-  /** Chose to keep drilling a cleared deck; cleared again by a reset. */
   const [reviewing, setReviewing] = useState(false);
 
   useOtherDevicesProgress(deckId, setCompleted);
@@ -145,7 +137,6 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
     }
 
     const outcome = afterTry(misses, graded.verdict, graded.guess);
-    // A retry gives no hint: the board resets and the card stays up.
     if (outcome.kind === 'retry') setMisses(outcome.misses);
     else record(scores ? withSearchEvals(outcome.answer, card, scores) : outcome.answer);
   };

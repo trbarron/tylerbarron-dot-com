@@ -1,6 +1,4 @@
-// POST /api/pokemonCup/submit — multipart form: botName, author, file (.py), squad, code
-//
-// Checks the entry, stores it in Redis and emails Tyler. Nothing here runs a bot.
+// Stores validated entries in Redis for offline runs; nothing here executes bot code.
 
 import type { ActionFunctionArgs } from 'react-router';
 import { MAX_BOT_BYTES, MAX_SQUAD_CHARS, submit } from '~/contracts/pokemonCup';

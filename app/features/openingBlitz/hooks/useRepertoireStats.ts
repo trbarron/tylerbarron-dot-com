@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import type { RepertoireStore } from '../lib/storage';
 import type { PositionStats } from '../lib/types';
 
-/** A repertoire's per-position practice stats, read when it mounts (null while loading). */
 export function useRepertoireStats(store: RepertoireStore, id: string): PositionStats | null {
   const [loaded, setLoaded] = useState<{ id: string; stats: PositionStats } | null>(null);
   useEffect(() => {

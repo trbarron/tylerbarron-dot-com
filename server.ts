@@ -74,7 +74,6 @@ async function handlerFn(event: any, context: any) {
   // In production all assets are served from the CDN (VITE_CDN_URL baked into
   // the Vite build at compile time), so the Lambda never sees /assets/ requests.
   if (!production && (path?.startsWith('/assets/') || path?.startsWith('/fonts/') || path?.startsWith('/images/'))) {
-    // The client build: hashed assets plus a copy of public/ (fonts, images).
     const clientDir = join(process.cwd(), '..', 'build', 'client');
     const filePath = join(clientDir, path);
 

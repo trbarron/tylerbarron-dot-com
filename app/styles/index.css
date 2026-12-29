@@ -16,26 +16,10 @@
 }
 
 /*
- * Self-hosted from /fonts/*, so no third-party origin for visitors to be
- * exposed to and no extra DNS+TLS handshake. (Browsers partitioned their HTTP
- * caches in 2020, so a shared Google Fonts cache buys nothing any more.) Files
- * live in public/fonts/ and are synced by the "Publish assets + images to CDN
- * bucket" step.
- *
- * These `url()`s look root-relative but Vite rewrites them against `base`
- * (= VITE_CDN_URL) at build time — the shipped CSS says
- * https://tylerbarron.com/fonts/…. They are same-origin only because
- * VITE_CDN_URL currently equals the site origin. Point it at a different host
- * and CSP `font-src 'self'` (app/entry.server.tsx) blocks every webfont
- * silently — widen font-src in the same change.
- *
- * Both families are SIL Open Font License, copied from Fontsource so the CDN
- * serves them like any other static asset.
- *
- * IBM Plex Mono replaced Berkeley Mono, which was a paid licence shipping as a
- * single static Regular — so every `font-mono font-bold` spot rendered as
- * browser-synthesized faux bold. Plex has a real 700 cut, which fixes that.
- * Licence: /fonts/ibm-plex-mono-LICENSE.txt.
+ * Self-hosted from public/fonts/ (SIL OFL; licences alongside the files).
+ * Vite rewrites these root-relative urls against `base` (= VITE_CDN_URL), so
+ * pointing VITE_CDN_URL at another host requires widening `font-src` in
+ * app/utils/csp.server.ts or every webfont is blocked silently.
  */
 @font-face {
   font-family: 'IBM Plex Mono';
@@ -53,10 +37,7 @@
   font-display: swap;
 }
 
-/*
- * Inter, latin subset, weight axis 100-900 in one file each for upright and
- * italic. Licence: /fonts/inter-LICENSE.txt.
- */
+/* Licence: /fonts/inter-LICENSE.txt. */
 @font-face {
   font-family: 'Inter';
   src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
@@ -116,7 +97,6 @@
     }
   }
 
-  /* A quick side-to-side "no", e.g. a typed move that isn't legal. */
   --animate-shake: shake 300ms ease-in-out;
   @keyframes shake {
     0%,
@@ -152,7 +132,6 @@
     border-color: #000000;
   }
 
-  /* Text selection - dark accent */
   ::selection {
     background-color: var(--color-accent);
     color: #ffffff;
@@ -165,9 +144,6 @@
 }
 
 @layer components {
-  /* Project/article page layout primitives. Plain classes for standard
-     <section>/<article>/<h1>/<h3> markup (replaces the old Article/Subarticle
-     wrapper components). Change the shared card/heading look here once. */
   .article {
     @apply font-neo relative container mx-auto my-12 px-4;
   }
@@ -192,7 +168,6 @@
     @apply font-neo mb-6 ml-4 border-l-8 border-black pl-4 text-2xl font-extrabold text-black uppercase lg:ml-8 lg:text-3xl;
   }
 
-  /* Utilitarian button styles */
   button {
     @apply border-4 px-6 py-3;
     font-family: var(--font-neo);
@@ -214,7 +189,6 @@
     @apply cursor-not-allowed border-gray-300 bg-gray-200 text-gray-500;
   }
 
-  /* Input styles */
   input,
   textarea,
   select {
@@ -226,7 +200,6 @@
     border-color: #000000;
   }
 
-  /* The file input's "Choose File" control: a small primary button. */
   input[type='file']::file-selector-button {
     @apply mr-3 border-0 bg-black px-3 py-1 text-xs font-bold tracking-wider text-white uppercase;
     font-family: var(--font-neo);
@@ -241,7 +214,6 @@
     border-color: #000000;
   }
 
-  /* Range slider styles */
   input[type='range'] {
     @apply border-0 bg-transparent p-0;
     -webkit-appearance: none;
@@ -271,7 +243,6 @@
     border-radius: 0;
   }
 
-  /* Radio button styles */
   input[type='radio'] {
     @apply border-2;
     -webkit-appearance: none;
@@ -304,7 +275,6 @@
     transform: translate(-50%, -50%);
   }
 
-  /* Checkbox styles */
   input[type='checkbox'] {
     @apply border-2;
     -webkit-appearance: none;
@@ -337,7 +307,6 @@
     line-height: 1;
   }
 
-  /* Table styles */
   table {
     @apply w-full border-collapse border-4;
     font-family: var(--font-neo);
@@ -360,7 +329,6 @@
     color: #ffffff;
   }
 
-  /* Image styles - show in full color by default */
   img {
     transition: all 0.2s ease;
   }
@@ -390,10 +358,8 @@
     color: #ffffff !important;
   }
 
-  /* Prose utility class for content-rich sections.
-     Elements inside `.not-prose` opt out cleanly (custom interactive MDX blocks). */
+  /* Elements inside `.not-prose` opt out (interactive MDX blocks). */
   .prose {
-    /* Paragraph styles */
     & :where(p):not(:where(.not-prose, .not-prose *)) {
       @apply my-5 leading-relaxed;
       font-family: var(--font-neo);
@@ -409,7 +375,6 @@
       }
     }
 
-    /* List styles */
     & :where(ul, ol):not(:where(.not-prose, .not-prose *)) {
       @apply my-5 pl-6 leading-relaxed;
       font-family: var(--font-neo);
@@ -443,7 +408,6 @@
       font-weight: 700;
     }
 
-    /* Heading styles */
     & :where(h1):not(:where(.not-prose, .not-prose *)) {
       font-family: var(--font-neo);
       @apply mt-8 mb-4 w-full border-b-4 pb-4 text-3xl leading-tight first:mt-0 lg:text-5xl;
@@ -508,12 +472,10 @@
       }
     }
 
-    /* Scrollable Markdown table wrapper */
     & :where(.prose-table-wrap):not(:where(.not-prose, .not-prose *)) {
       @apply my-6 overflow-x-auto;
     }
 
-    /* Display math scroll guard on narrow screens */
     & :where(.katex-display):not(:where(.not-prose, .not-prose *)) {
       @apply my-5 overflow-x-auto overflow-y-hidden py-1;
     }
@@ -524,13 +486,11 @@
       font-weight: 600;
     }
 
-    /* Horizontal rule */
     & :where(hr):not(:where(.not-prose, .not-prose *)) {
       @apply my-8 border-t-4;
       border-color: #000000;
     }
 
-    /* Blockquote */
     & :where(blockquote):not(:where(.not-prose, .not-prose *)) {
       @apply my-5 border-l-4 px-4 py-3 sm:border-l-8 sm:px-5 sm:py-4;
       font-family: var(--font-neo);
@@ -565,7 +525,6 @@
       content: none !important;
     }
 
-    /* Inline code styles */
     & :where(code):not(:where(.not-prose, .not-prose *)) {
       @apply rounded-sm px-1.5 py-0.5;
       font-family: var(--font-mono);
@@ -575,7 +534,6 @@
       color: #000000;
     }
 
-    /* Code block styles */
     & :where(pre):not(:where(.not-prose, .not-prose *)) {
       @apply my-6 overflow-x-auto border-l-4 p-4;
       font-family: var(--font-mono);
@@ -593,7 +551,6 @@
       background-color: transparent;
     }
 
-    /* Link styles within prose */
     & :where(a):not(:where(.not-prose, .not-prose *)) {
       color: #000000;
       text-decoration: none;
@@ -618,7 +575,6 @@
       border-bottom: 3px solid var(--color-accent);
     }
 
-    /* Collapsible sections in prose (e.g. annotated transcripts) */
     & :where(details):not(:where(.not-prose, .not-prose *)) {
       @apply my-6 border-4 border-black bg-white;
     }
@@ -644,7 +600,6 @@
       @apply my-0 py-4 pr-4 pl-10;
     }
 
-    /* Mark element styling for blog posts */
     & :where(mark):not(:where(.not-prose, .not-prose *)) {
       display: block;
       margin-left: 4rem;
@@ -656,7 +611,7 @@
       font-weight: 500;
     }
   }
-  /* Centered, framed blog images with click-to-zoom (handled in blog.$slug.tsx). */
+  /* Click-to-zoom is handled in blog.$slug.tsx. */
   .blog-prose :where(img):not(:where(.not-prose, .not-prose *)):not(:where(a *, button *)) {
     @apply mx-auto my-6 block h-auto max-w-full cursor-zoom-in border-2 border-black;
   }

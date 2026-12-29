@@ -19,7 +19,6 @@ export function usePageViews(enabled: boolean, pathname: string, search: string)
   }, [enabled, pathname, search]);
 }
 
-/** Report a 404 for `path` (default: the address bar) once it is shown. */
 export function useTrackNotFound(enabled: boolean, path?: string) {
   useEffect(() => {
     if (!enabled) return;

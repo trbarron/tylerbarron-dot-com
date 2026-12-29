@@ -1,7 +1,3 @@
-/**
- * The shared chess helpers: eval display, UCI moves, engine score parsing.
- */
-
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { formatEval, formatPawns } from '~/utils/chess/evaluation';

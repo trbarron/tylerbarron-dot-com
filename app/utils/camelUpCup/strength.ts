@@ -1,9 +1,6 @@
-// What the Camel Up Cup page's standings and head-to-head table show, worked out from the board.
-
 import type { Leaderboard, LeaderboardBot } from './types';
 
-/** Standing order: best Elo first, ties broken by win %. Falls back to win %
- *  alone on pre-rating boards where no bot has an Elo yet. */
+/** Best Elo first, ties broken by win %; falls back to win % on pre-rating boards. */
 export function compareStanding(a: LeaderboardBot, b: LeaderboardBot, hasElo: boolean): number {
   if (!hasElo) return b.winPct - a.winPct;
   const eloDiff = (b.elo ?? -Infinity) - (a.elo ?? -Infinity);

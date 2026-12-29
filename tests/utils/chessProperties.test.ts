@@ -1,8 +1,3 @@
-/**
- * Properties of the shared chess helpers that every chess tool relies on,
- * checked over generated inputs rather than a handful of examples.
- */
-
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { formatEval, formatPawns } from '~/utils/chess/evaluation';

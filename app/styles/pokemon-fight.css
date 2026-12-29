@@ -1,9 +1,6 @@
 /*
- * The battle screen of /pokemon-cup/fight: a Gen 3 layout in black and white. Color marks only
- * types and status, which is a deliberate exception to DESIGN.md for a game display.
- *
- * Loaded by that route alone. It is CSS, not utilities, for the stepped pixel corners, the font's
- * palettes and the animations.
+ * Loaded by /pokemon-cup/fight alone. Color marks types and status (a deliberate
+ * exception to DESIGN.md); plain CSS for stepped corners, font palettes and animations.
  */
 
 @font-face {
@@ -37,8 +34,6 @@
   letter-spacing: 0;
   text-transform: none;
 }
-
-/* ── The field ── */
 
 .pf-field {
   position: relative;
@@ -90,7 +85,6 @@
   opacity: 0.45;
 }
 
-/* "Super effective!" and the like, over the Pokémon that was hit. */
 .pf-callouts {
   position: absolute;
   z-index: 1;
@@ -128,8 +122,6 @@
 .pf-skip-hit:hover {
   background: transparent;
 }
-
-/* ── The name boxes: a black frame with stepped corners, and a hard shadow ── */
 
 .pf-box {
   position: absolute;
@@ -221,8 +213,6 @@
   opacity: 0.4;
 }
 
-/* ── Labels ── */
-
 .pf-tag {
   padding: 0 5px;
   background: #000;
@@ -291,8 +281,6 @@
   background: #6b6b5c;
 }
 
-/* ── The message box ── */
-
 .pf-message {
   padding: 5px;
   border-top: 4px solid #000;
@@ -309,8 +297,6 @@
   font-size: 16px;
   line-height: 16px;
 }
-
-/* ── Moves, Switch, Info ── */
 
 .pf-tabs {
   display: grid;
@@ -381,8 +367,6 @@
 .pf-note {
   color: #555;
 }
-
-/* ── Animations ── */
 
 @media (prefers-reduced-motion: no-preference) {
   .pf-enter-foe {

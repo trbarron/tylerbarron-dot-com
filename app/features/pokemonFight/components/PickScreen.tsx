@@ -11,7 +11,6 @@ interface PickScreenProps {
   onPick: (species: string[]) => void;
 }
 
-/** Team preview: both squads are known, and the person picks four in order. */
 export default function PickScreen({ question, foeName, onPick }: PickScreenProps) {
   const [picks, setPicks] = useState<string[]>([]);
   return (

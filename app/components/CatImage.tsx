@@ -1,12 +1,10 @@
 import { useState, useEffect } from 'react';
 
-/** The latest camera frame, fetched once in the browser. */
 function useCameraImage() {
   const [imageData, setImageData] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [timestamp, setTimestamp] = useState('');
   const [error, setError] = useState<string | null>(null);
-  // Effects only run in the browser; the server renders the loading skeleton.
   useEffect(() => {
     let cancelled = false;
     const fetchImage = async () => {

@@ -7,9 +7,7 @@ export interface ArticlePhotoData {
 interface ArticlePhotoProps {
   photo: ArticlePhotoData;
   index: number;
-  /** Opens the page's lightbox at this photo. */
   onOpen: (index: number) => void;
-  /** start: left-aligned; center: centered; narrow: centered at 80% width. */
   layout?: 'start' | 'center' | 'narrow';
 }
 
@@ -19,7 +17,6 @@ const FRAME = {
   narrow: 'mx-auto my-5 max-w-[80%] text-center',
 };
 
-/** A captioned photo in a project write-up that opens the lightbox. */
 export default function ArticlePhoto({ photo, index, onOpen, layout = 'start' }: ArticlePhotoProps) {
   return (
     <div className={FRAME[layout]}>

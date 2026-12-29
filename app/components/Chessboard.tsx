@@ -55,7 +55,6 @@ export interface ChessboardProps {
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const normalizeFen = (fen: string) => (fen === 'start' ? STARTING_FEN : fen);
 
-// Generate chess squares (a1 through h8)
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const SQUARES = FILES.flatMap((file) => RANKS.map((rank) => `${file}${rank}`));

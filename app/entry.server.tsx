@@ -1,9 +1,3 @@
-/**
- * By default, Remix will handle generating the HTTP Response for you.
- * You are free to delete this file if you'd like to, but if you ever want it revealed again, you can run `npx remix reveal` ✨
- * For more information, see https://remix.run/file-conventions/entry.server
- */
-
 import { PassThrough, Readable } from 'node:stream';
 
 import type { AppLoadContext, EntryContext, HandleErrorFunction } from 'react-router';
@@ -25,9 +19,7 @@ export const handleError: HandleErrorFunction = (error, { request }) => {
   console.error(error);
 };
 
-// Security headers for document responses. Static assets are served from the
-// CDN bucket and don't pass through here, but headers only matter on documents.
-// The policy itself, and why each grant is there: ~/utils/csp.server.
+// Document responses only (CDN static assets bypass SSR). Policy details: ~/utils/csp.server.
 function applySecurityHeaders(headers: Headers, request: Request) {
   headers.set('Content-Security-Policy', contentSecurityPolicy(new URL(request.url).pathname));
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -42,8 +34,6 @@ export default function handleRequest(
   responseStatusCode: number,
   responseHeaders: Headers,
   remixContext: EntryContext,
-  // This is ignored so we can keep it in the template for visibility.  Feel
-  // free to delete this parameter in your app if you're not using it!
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   loadContext: AppLoadContext,
 ) {
@@ -83,9 +73,7 @@ function handleBotRequest(
       },
       onError(error: unknown) {
         responseStatusCode = 500;
-        // Log streaming rendering errors from inside the shell.  Don't log
-        // errors encountered during initial shell rendering since they'll
-        // reject and get logged in handleDocumentRequest.
+        // Log streaming errors after the shell has rendered; earlier errors reject via onShellError.
         if (shellRendered) {
           console.error(error);
         }
@@ -127,9 +115,7 @@ function handleBrowserRequest(
       },
       onError(error: unknown) {
         responseStatusCode = 500;
-        // Log streaming rendering errors from inside the shell.  Don't log
-        // errors encountered during initial shell rendering since they'll
-        // reject and get logged in handleDocumentRequest.
+        // Log streaming errors after the shell has rendered; earlier errors reject via onShellError.
         if (shellRendered) {
           console.error(error);
         }

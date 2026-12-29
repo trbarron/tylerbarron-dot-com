@@ -566,7 +566,6 @@ function pointAtTime(points: RlTracePoint[], t: number): RlTracePoint | null {
   return chosen;
 }
 
-/** Six fixed evaluation seeds plotted over in-game survival time across milestone generations. */
 function ShowcaseSeeds({ seeds, traces }: { seeds: number[]; traces: RlTraceSnapshot[] }) {
   const [metric, setMetric] = useState<TraceMetric>('hp');
   const [selectedUpdate, setSelectedUpdate] = useState<number | null>(null);

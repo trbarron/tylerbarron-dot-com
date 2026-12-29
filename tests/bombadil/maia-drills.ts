@@ -1,13 +1,4 @@
-// Bombadil specification for Marginal Maia Mentor (/marginal-maia-mentor).
-//
-//   npm run bombadil -- maia-drills               (scratch Redis + dev server, 2 minutes)
-//   npm run bombadil -- maia-drills --time-limit 10m
-//
-// Explores the deck builder form, favorite decks list, deck overview, active
-// drill session (making legal moves, retries, answer reveal, deck cleared,
-// reset confirmation, review mode), and reloads against a seeded 3-card deck in
-// scratch Redis (no live Lichess/Chess.com API calls). Feature notes:
-// .claude/skills/verify-page/features/maia-drills.md
+// Bombadil spec for /marginal-maia-mentor against a seeded 3-card deck in scratch Redis (no live Lichess/Chess.com calls).
 
 import { always, eventually } from '@antithesishq/bombadil';
 import { isAction } from '@antithesishq/bombadil/actions';
@@ -47,13 +38,11 @@ const SEEDED_MOVES: Record<string, [string, string][]> = {
   ],
 };
 
-/** Snapshot of Marginal Maia Mentor's visible UI state. */
 const md = extract((state) => {
   const doc = state.document;
   const win = state.window;
   const text = (el: Element | null | undefined) => el?.textContent?.trim() ?? null;
 
-  // Build form state.
   const tabs = Array.from(doc.querySelectorAll('main [role="tab"]'));
   const selectedTabs = tabs.filter((t) => t.getAttribute('aria-selected') === 'true').length;
   const usernameInput = doc.querySelector('main #md-username');
@@ -76,7 +65,6 @@ const md = extract((state) => {
     .filter((r) => r.width > 0 && r.height > 0)
     .map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
 
-  // Drill state.
   const drillCounter = Array.from(doc.querySelectorAll('main span'))
     .map(text)
     .find((t) => /^\d+\/\d+ this session · \d+\/\d+ solved$/.test(t ?? ''));
@@ -101,7 +89,6 @@ const md = extract((state) => {
   const showAnswerVisible = Array.from(doc.querySelectorAll('main button')).some((b) => text(b) === 'Show answer');
   const deckCleared = (doc.querySelector('main')?.textContent ?? '').includes('Deck cleared');
 
-  // Deck view progress bar ("Solved ... 2 / 3").
   const deckViewProgress = Array.from(doc.querySelectorAll('main span'))
     .map(text)
     .find((t) => /^\d+\s*\/\s*\d+$/.test(t ?? ''));
@@ -130,15 +117,11 @@ const md = extract((state) => {
   };
 });
 
-// Domain properties
-
-/** Exactly one game-source tab (Lichess or Chess.com) is selected whenever the build form is shown. */
 export const exactlyOneSourceTabSelected = always(() => {
   const { tabCount, selectedTabs } = md.current;
   return tabCount === 0 || selectedTabs === 1;
 });
 
-/** In a drill, session correct <= attempted and solved stays within 0..totalCards. */
 export const drillCountersConsistent = always(() => {
   const { sessionCorrect, sessionAttempted, solved, totalCards } = md.current;
   if (sessionCorrect !== null && sessionAttempted !== null) {
@@ -150,35 +133,28 @@ export const drillCountersConsistent = always(() => {
   return true;
 });
 
-/** On the deck view, progress bar solved count stays within 0..total. */
 export const deckProgressWithinBounds = always(() => {
   const { deckViewSolved, deckViewTotal } = md.current;
   if (deckViewSolved === null || deckViewTotal === null) return true;
   return deckViewSolved >= 0 && deckViewSolved <= deckViewTotal;
 });
 
-/** While drilling a card, board orientation matches the panel's "white/black to play" header. */
 export const drillBoardMatchesSideToMove = always(() => {
   const { drillTurn, boardOrientation } = md.current;
   return drillTurn === null || boardOrientation === null || drillTurn === boardOrientation;
 });
 
-/** "Deck cleared" only appears when every card in the deck is solved. */
 export const deckClearedOnlyWhenAllSolved = always(() => {
   const { deckCleared, solved, totalCards } = md.current;
   if (!deckCleared || solved === null || totalCards === null) return true;
   return totalCards > 0 && solved === totalCards;
 });
 
-/** Move checking never hangs forever. */
 export const moveCheckEventuallySettles = always(() => {
   if (!md.current.checkingMove) return true;
   return eventually(() => !md.current.checkingMove).within(10, 'seconds');
 });
 
-// Actions
-
-/** Click inside <main>, skipping live external Lichess/Chess.com analysis buttons. */
 const safeClicks = inFeature.filter((action) => {
   if (!isAction(action, 'Click')) return true;
   const { x, y } = action.Click.point;
@@ -186,7 +162,6 @@ const safeClicks = inFeature.filter((action) => {
   return !md.current.blockedRects.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
 });
 
-/** Where a square is on screen, given which side the board is seen from. */
 const centerOf = (square: string) => {
   const { board, boardOrientation } = md.current;
   const [file, rank] = [square.charCodeAt(0) - 97, Number(square[1]) - 1];

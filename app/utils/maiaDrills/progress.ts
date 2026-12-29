@@ -43,12 +43,10 @@ export async function sendCompleted(deckId: string, cardIds: string[] = []): Pro
   }
 }
 
-/** The server's completed ids plus any still queued here: what this device should show. */
 export function withPending(deckId: string, serverIds: Iterable<string>): Set<string> {
   return new Set([...serverIds, ...loadPending(deckId)]);
 }
 
-/** Every completed id on the server, or null when it couldn't be reached. */
 export async function fetchCompleted(deckId: string): Promise<string[] | null> {
   try {
     const res = await fetch(`${URL}?deck=${encodeURIComponent(deckId)}`);

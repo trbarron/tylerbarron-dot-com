@@ -32,7 +32,6 @@ const uci = (fen: string, san: string) => {
   const m = new Chess(fen).move(san);
   return m.from + m.to + (m.promotion ?? '');
 };
-/** Play SAN moves alternately from the game's current board, the side to move deciding who plays. */
 function playSans(game: Game, sans: string[]) {
   let g = game;
   for (const san of sans) {
@@ -158,10 +157,8 @@ describe('opponent replies', () => {
     const retry = newGame(declined, 1500, '', 'retry', 1);
     const same = playSans(retry, ['Bc5']);
     expect(knownReply(same, before, false)).toEqual({ uci: uci(replay(same).fen(), 'Nc3'), source: 'retry' });
-    // A different move: no recorded reply fits, so Maia is asked.
     const other = playSans(retry, ['Bb4+']);
     expect(knownReply(other, before, false)).toBeNull();
-    // A first attempt never replays.
     expect(knownReply(playSans(newGame(declined, 1500, '', 'first', 2), ['Bc5']), before, false)).toBeNull();
   });
 
@@ -179,7 +176,6 @@ describe('opponent replies', () => {
 });
 
 describe('review', () => {
-  // Two player moves from the declined position: …Bc5 (good) and …d6.
   const base = playSans(newGame(declined, 1500, '', 'first', 0), ['Bc5', 'Nc3', 'd6']);
   const fens = base.moves.map((m) => m.fen);
   const map = (o: Record<string, number>): Scores => new Map(Object.entries(o));
@@ -234,7 +230,6 @@ describe('review', () => {
     // Black to move at the start, +25 for Black: White's view is −25.
     const r = review(base, [map({ [at(0, 'Bc5')]: 25 }), null, null], map({ x: 40 }));
     expect(r.startEval).toBe(-25);
-    // White to move after …d6: +40 for White.
     expect(r.endEval).toBe(40);
   });
 

@@ -1,6 +1,3 @@
-// GET /api/openingBlitz/leaderboard?username=<name>
-// → Standings: the all-players total, the top players, and that player's row.
-
 import type { LoaderFunctionArgs } from 'react-router';
 import { leaderboard } from '~/contracts/openingBlitz';
 import { parseQuery, reply } from '~/utils/contract.server';

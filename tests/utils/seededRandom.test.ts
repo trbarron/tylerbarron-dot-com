@@ -1,8 +1,3 @@
-/**
- * Tests for seeded random number generation
- * Critical for ensuring daily puzzles are deterministic
- */
-
 import { describe, it, expect } from 'vitest';
 import { createSeededRandom, dateSeed, seededShuffle, seededSelect } from '~/utils/chesserGuesser/seededRandom';
 
@@ -48,7 +43,6 @@ describe('Seeded Random Utils', () => {
         buckets[bucket]++;
       }
 
-      // Each bucket should have roughly 1000 values (±30%)
       buckets.forEach((count) => {
         expect(count).toBeGreaterThan(700);
         expect(count).toBeLessThan(1300);
@@ -113,7 +107,7 @@ describe('Seeded Random Utils', () => {
     });
 
     it('should handle leap years', () => {
-      const seed1 = dateSeed('2024-02-29'); // Leap year
+      const seed1 = dateSeed('2024-02-29');
       const seed2 = dateSeed('2024-03-01');
 
       expect(seed1).not.toBe(seed2);
@@ -123,7 +117,6 @@ describe('Seeded Random Utils', () => {
       const date = '2024-01-15';
       const expectedSeed = dateSeed(date);
 
-      // Run multiple times
       for (let i = 0; i < 10; i++) {
         expect(dateSeed(date)).toBe(expectedSeed);
       }
@@ -192,7 +185,6 @@ describe('Seeded Random Utils', () => {
 
       const shuffled = seededShuffle(array, rng);
 
-      // Very unlikely to be in original order
       expect(shuffled).not.toEqual(array);
     });
   });
@@ -296,7 +288,6 @@ describe('Seeded Random Utils', () => {
       const puzzles = Array.from({ length: 400 }, (_, i) => i);
       const dailySelections = new Set<string>();
 
-      // Generate puzzles for 365 days
       for (let day = 1; day <= 365; day++) {
         const date = `2024-${String(Math.floor((day - 1) / 31) + 1).padStart(2, '0')}-${String(((day - 1) % 31) + 1).padStart(2, '0')}`;
         const seed = dateSeed(date);

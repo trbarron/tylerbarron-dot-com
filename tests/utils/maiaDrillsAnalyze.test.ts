@@ -1,9 +1,3 @@
-/**
- * Maia Drills analysis pipeline, with Maia and Stockfish replaced by fakes:
- * which positions become cards, what ratings Maia is asked to play at, and
- * how missing ratings, failed searches, and cancelling behave.
- */
-
 import { describe, it, expect, vi } from 'vitest';
 import { alreadyLost, analyzeGames, isError, userMoves, type AnalysisProgress } from '~/utils/maiaDrills/analyze';
 import type { MaiaEngine, MaiaQuery } from '~/utils/chess/maia/maiaEngine';
@@ -225,7 +219,6 @@ describe('analyzeGames', () => {
     const stockfish = {
       pending: 0,
       terminate: vi.fn(),
-      // First game: a 200 cp miss; second: 900.
       score: vi.fn(
         async (_f: string, moves: string[]) =>
           new Map([
@@ -281,12 +274,10 @@ describe('analyzeGames', () => {
       },
     );
     await vi.waitFor(() => expect(stockfish.score).toHaveBeenCalled());
-    // Maia is done with the game, but its one Stockfish check isn't.
     expect(reports.at(-1)).toMatchObject({
       gamesDone: 0,
       current: { positions: 3, positionsDone: 3, maiaDone: true, checks: 1, checksDone: 0 },
     });
-    // Before Maia finished, the game showed with no checks known yet.
     expect(reports[0].current).toMatchObject({ positionsDone: 0, maiaDone: false, checks: 0 });
 
     finishSearch(
@@ -296,7 +287,6 @@ describe('analyzeGames', () => {
       ]),
     );
     const { cards } = await run;
-    // Done: the count ticks up and the per-game bars clear.
     expect(reports.at(-1)).toMatchObject({ gamesDone: 1, current: null });
     expect(cards).toHaveLength(1);
   });

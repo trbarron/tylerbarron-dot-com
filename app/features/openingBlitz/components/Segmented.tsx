@@ -1,5 +1,4 @@
-// A row of mutually exclusive options with the selected one filled black (see
-// DESIGN.md, "Not buttons"): import tabs and the drill's settings.
+// Follows DESIGN.md ("Not buttons").
 
 interface SegmentedProps<T extends string | number> {
   label: string;

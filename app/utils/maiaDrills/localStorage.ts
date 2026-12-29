@@ -33,7 +33,7 @@ function remove(key: string) {
   try {
     localStorage.removeItem(key);
   } catch {
-    // As above.
+    // ignore
   }
 }
 
@@ -73,7 +73,7 @@ export function loadPending(deckId: string): string[] {
   return [...new Set([...pending, ...solved])];
 }
 
-/** Replace the queue; an empty one clears it, and with it any legacy progress (now on the server). */
+/** Replaces the queue and clears any legacy local progress (now stored on the server). */
 export function savePending(deckId: string, ids: string[]) {
   remove(LEGACY_PROGRESS_PREFIX + deckId);
   if (ids.length) write(PENDING_PREFIX + deckId, ids);

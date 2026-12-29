@@ -1,7 +1,3 @@
-/**
- * Tests for puzzle selection and scoring logic
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   selectDailyPuzzleIndices,
@@ -45,14 +41,12 @@ describe('Puzzle Selection Utils', () => {
       const indices = selectDailyPuzzleIndices('2024-01-15', 400);
       const quarterSize = 100;
 
-      // Check that we have one from each quarter (roughly)
       const quarters = [0, 0, 0, 0];
       indices.forEach((index) => {
         const quarter = Math.floor(index / quarterSize);
         quarters[quarter]++;
       });
 
-      // Each quarter should have exactly 1 index
       expect(quarters).toEqual([1, 1, 1, 1]);
     });
 
@@ -73,7 +67,6 @@ describe('Puzzle Selection Utils', () => {
 
       const allIndices = dates.map((date) => selectDailyPuzzleIndices(date, 400));
 
-      // Each date should produce unique indices
       for (let i = 0; i < allIndices.length - 1; i++) {
         expect(allIndices[i]).not.toEqual(allIndices[i + 1]);
       }
@@ -179,10 +172,10 @@ describe('Puzzle Selection Utils', () => {
 
     it('should handle realistic game scenarios', () => {
       const scenarios = [
-        { guess: 85, actual: 100, expected: 15 }, // Very close
-        { guess: 150, actual: 200, expected: 50 }, // Moderate
-        { guess: 100, actual: 250, expected: 150 }, // Large difference
-        { guess: 50, actual: 350, expected: 300 }, // Very large difference
+        { guess: 85, actual: 100, expected: 15 },
+        { guess: 150, actual: 200, expected: 50 },
+        { guess: 100, actual: 250, expected: 150 },
+        { guess: 50, actual: 350, expected: 300 },
       ];
 
       scenarios.forEach(({ guess, actual, expected }) => {

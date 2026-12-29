@@ -18,7 +18,6 @@ export interface Scenario {
   id: string;
   kind: 'transition' | 'declined';
   title: string;
-  /** Where the position comes from, for the setup list. */
   source: string;
   side: Side;
   /** The root position; the standard start when absent. */
@@ -27,9 +26,7 @@ export interface Scenario {
   moves: string[];
   /** A scripted first reply for the opponent, when the opponent moves first. */
   firstReply?: string;
-  /** The question the review asks. */
   question: string;
-  /** What a good continuation looks like, shown in the review. */
   note?: string;
 }
 
@@ -79,7 +76,6 @@ export const SCENARIOS: Scenario[] = [
   },
 ];
 
-/** A position from a saved repertoire, where a book line ends. */
 export function lineEnd(id: string, name: string, side: Side, fen: string, moves: string[]): Scenario {
   return {
     id,

@@ -96,7 +96,6 @@ function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
   );
 }
 
-/** Expandable entry card matching the Sample fight card on /pokemon-cup. */
 export default function EnterCard({ open, onSubmitted }: EnterCardProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [entered, setEntered] = useState<Entered | null>(null);

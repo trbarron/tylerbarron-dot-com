@@ -1,7 +1,5 @@
-// Blunder Watch's playback board: the shared Chessboard, view-only, fed the
-// position after `currentMoveIndex`. The board updates in place, so each step
-// animates.
-//
+// Updates the shared Chessboard in place so each step animates.
+
 // design-allow-file: color — the board's border flashes red on a missed blunder and
 // turns yellow while fast-forwarding: game feedback, not UI chrome.
 
@@ -20,7 +18,6 @@ interface GameBoardProps {
   missedBlunderAt?: number;
 }
 
-/** The position after `index` (−1: the start) and the move that led to it. */
 function positionAt(initialFen: string, moves: string[], index: number): { fen: string; lastMove?: [string, string] } {
   const chess = new Chess(initialFen);
   let lastMove: [string, string] | undefined;
@@ -44,7 +41,6 @@ export function GameBoard({
     [initialFen, moves, currentMoveIndex],
   );
 
-  // Flash red on missed blunder
   const isFlashingRed = useFlash(missedBlunderAt && missedBlunderAt > 0 ? missedBlunderAt : null, 500) !== null;
 
   return (

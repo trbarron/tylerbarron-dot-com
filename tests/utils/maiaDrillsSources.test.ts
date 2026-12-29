@@ -1,8 +1,3 @@
-/**
- * Maia Drills game fetchers, with fetch mocked: the Lichess NDJSON stream
- * (including a game split across chunks) and Chess.com's monthly archives.
- */
-
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { fetchChessComGames, fetchLichessGames } from '~/utils/maiaDrills/gameSources';
 
@@ -10,7 +5,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** A streamed response whose body arrives in the given chunks. */
 function streamed(chunks: string[], status = 200) {
   const encoder = new TextEncoder();
   const body = new ReadableStream({

@@ -13,9 +13,7 @@ const TONES: Record<NoticeTone, string> = {
 
 export interface NoticeProps {
   tone?: NoticeTone;
-  /** A bold uppercase first line, for notices that need a heading. */
   title?: ReactNode;
-  /** A control on the right, such as Retry. */
   action?: ReactNode;
   className?: string;
   children?: ReactNode;

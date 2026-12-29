@@ -14,7 +14,6 @@ export function meta() {
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
 
-// Import new components
 import { ModeSwitcher } from '~/components/ChesserGuesser/ModeSwitcher';
 import { UsernameModal } from '~/components/ChesserGuesser/UsernameModal';
 import { DailyProgressTracker } from '~/components/ChesserGuesser/DailyProgressTracker';
@@ -27,7 +26,6 @@ import GameBoard from '~/components/ChesserGuesser/GameBoard';
 import MoveControls from '~/components/ChesserGuesser/MoveControls';
 import ScoreDisplay from '~/components/ChesserGuesser/ScoreDisplay';
 
-// Import utilities
 import type { GameMode, ChessPuzzle, DailyPuzzleSet } from '~/utils/chesserGuesser/types';
 import { calculatePuzzleScore } from '~/utils/chesserGuesser/puzzleSelection';
 import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
@@ -75,7 +73,6 @@ export const loader = async () => {
   }
 };
 
-/** Whose turn it is in a FEN: "White" or "Black". */
 function getCurrentPlayer(fen: string) {
   return fen.split(' ')[1] === 'w' ? 'White' : 'Black';
 }
@@ -107,7 +104,6 @@ export default function ChesserGuesserUnlimited() {
   const [showUsernameModal, setShowUsernameModal] = useState(false);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
 
-  // Kept in localStorage; read as render input (null until hydrated).
   const username = useStoredValue(STORAGE_KEYS.USERNAME) ?? '';
   const maxStreak = Number(useStoredValue(STORAGE_KEYS.MAX_STREAK) ?? 0) || 0;
   const gamesPlayedCount = Number(useStoredValue(STORAGE_KEYS.ENDLESS_COUNT) ?? 0) || 0;
@@ -118,7 +114,6 @@ export default function ChesserGuesserUnlimited() {
   const [lastSlider, setLastSlider] = useState(0);
   const [lastEval, setLastEval] = useState(0);
 
-  // Daily mode
   const [dailyPuzzles, setDailyPuzzles] = useState<ChessPuzzle[]>([]);
   const [lastDailyScore, setLastDailyScore] = useState<number | undefined>(undefined);
   const [isDailyLoading, setIsDailyLoading] = useState(false);
@@ -132,7 +127,6 @@ export default function ChesserGuesserUnlimited() {
 
   const [showEndlessPrompt, setShowEndlessPrompt] = useState(false);
 
-  // Review mode
   const [isReviewMode, setIsReviewMode] = useState(false);
   const [reviewPuzzleIndex, setReviewPuzzleIndex] = useState(0);
   const [puzzleHistory, setPuzzleHistory] = useState<PuzzleHistoryEntry[]>([]);

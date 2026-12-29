@@ -8,7 +8,7 @@ interface AchievementsProps {
   now: number;
 }
 
-/** Everything the party has unlocked, newest first, closed by default so a first visit stays short. */
+/** Collapsed by default so a first visit stays short. */
 export default function Achievements({ achievements, names, now }: AchievementsProps) {
   const newest = [...achievements].sort((a, b) => b.t - a.t);
   const per = names.map((n) => ({ n, count: achievements.filter((a) => a.by === n).length }));

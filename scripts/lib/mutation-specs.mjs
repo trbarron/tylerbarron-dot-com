@@ -9,7 +9,6 @@ import { pathToFileURL } from 'node:url';
 
 export const MUTATIONS_DIR = 'tests/mutations';
 
-/** Every mutation file, relative to the repository root. */
 export const listSpecs = (root) =>
   fs
     .readdirSync(path.join(root, MUTATIONS_DIR))

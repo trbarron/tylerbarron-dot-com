@@ -1,19 +1,7 @@
 /**
- * Spec-driven conformance tests for Collaborative Checkmate's Redis + Lambda
- * coordination (`app/utils/collaborativeCheckmate/game.server.ts`).
- *
- * Replays 30 ITF traces generated from the Wunderspec protocol specification
- * (`tests/specs/collaborative_checkmate.py`) against the real `game.server.ts`,
- * real `rules.ts` / `chess.js`, and a real local Redis, checking that Redis
- * state (`phase`, `ply`, `games_started`, `games_finished`, `finished` list,
- * and `lock` ownership) matches the spec after every step.
- *
- * Regenerate traces after changing the spec:
- *   node scripts/generate-cc-traces.mjs
- *
- * Uses Redis logical DB 1 on TEST_REDIS_URL so global stats keys never race
- * with `collaborativeCheckmateGame.test.ts` (which uses DB 0). Skipped without
- * TEST_REDIS_URL, and refuses any non-local Redis.
+ * Replays Wunderspec traces (`tests/specs/collaborative_checkmate.py`; regenerate with
+ * `node scripts/generate-cc-traces.mjs`). Uses Redis DB 1 so global stats keys never race
+ * with `collaborativeCheckmateGame.test.ts` (DB 0).
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';

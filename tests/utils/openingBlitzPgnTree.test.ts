@@ -14,7 +14,6 @@ import { STARTERS } from '~/features/openingBlitz/lib/starters';
 
 const ROOT = positionKey(START_FEN);
 
-/** The node reached by playing `sans` from the start. */
 function nodeAfter(parsed: ParsedPgn, sans: string[]) {
   const chess = new Chess();
   for (const san of sans) chess.move(san);

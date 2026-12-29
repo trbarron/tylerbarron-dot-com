@@ -23,11 +23,9 @@ const barronSquareFour = getImageUrl('Riddler/barronSquareFour.jpg');
 const pizzaPath = getImageUrl('Riddler/pizza_path.jpg');
 const riddlerLogo = getImageUrl('Riddler/riddlerlogo.gif');
 
-// Import components
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
 
-// Import assets
 import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/ArticlePhoto';
 
@@ -187,8 +185,6 @@ const Riddler = () => {
                       This was featured as a Riddler Express for FiveThirtyEight.
                     </a>
                   </p>
-
-                  {/* Add more submitted problems here */}
                 </div>
               </section>
 
@@ -253,8 +249,6 @@ const Riddler = () => {
                       Districts move their boundaries each iteration
                     </a>
                   </p>
-
-                  {/* Add more problem solutions here */}
                 </div>
               </section>
 
@@ -425,5 +419,4 @@ const Riddler = () => {
 
 export default Riddler;
 
-// Same HTML for everyone until the next deploy, so CloudFront may serve it.
 export { cachedPageHeaders as headers } from '~/utils/cache';

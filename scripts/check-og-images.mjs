@@ -7,8 +7,9 @@
  *    frontmatter it rendered from in public/images/og/manifest.json. This
  *    script cross-checks that manifest (and the PNGs) against the current
  *    posts, failing when a card is missing or was rendered from outdated
- *    title/date frontmatter. Cards can't be re-rendered for comparison in CI
- *    because the generator uses local system fonts.
+ *    title/date frontmatter. CI checks the manifest instead of re-rendering
+ *    cards so this script stays dependency-free (no Python/Pillow); the
+ *    generator itself renders with the checked-in Inter woff2 font.
  *
  * 2. Image references: every /images/... path referenced in an MDX post must
  *    exist under public/images/ with the exact same casing. macOS's

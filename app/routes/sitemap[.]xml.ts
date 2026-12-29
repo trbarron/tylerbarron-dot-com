@@ -1,8 +1,7 @@
 import { SITE_URL } from '~/utils/seo';
 import { PROJECT_PATHS } from '~/utils/projects';
 
-// Indexable static routes: the homepage, the post index, every project page,
-// and project sub-pages. Live-game and legacy-redirect URLs are intentionally excluded.
+// Live-game and legacy-redirect URLs are intentionally excluded.
 const STATIC_PATHS = ['/', '/projects', '/writing', ...PROJECT_PATHS, '/camel-up-cup/2018', '/cat-tracker/blog'];
 
 function isoDate(value: string): string | null {

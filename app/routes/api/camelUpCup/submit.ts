@@ -1,8 +1,4 @@
-// POST /api/camelUpCup/submit — multipart form: botName, author, file (.py)
-//
-// Fast-fails obviously invalid bots, rate-limits by IP, adds the bot to the
-// waiting list in Redis and emails Tyler, who runs tournaments by hand.
-// Nothing submitted here is executed by the site.
+// Submitted bots are never executed by the site; they wait in Redis for manual tournament runs.
 
 import { randomUUID } from 'node:crypto';
 import type { ActionFunctionArgs } from 'react-router';

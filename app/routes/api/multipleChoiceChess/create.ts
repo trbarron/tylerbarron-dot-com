@@ -25,7 +25,6 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   try {
-    // Generate a unique game ID, retrying on collision
     let gameId = generateGameId();
     for (let i = 0; i < 5; i++) {
       const existing = await getGame(gameId);

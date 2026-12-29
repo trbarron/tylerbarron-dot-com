@@ -12,7 +12,6 @@ interface Submission {
   started: number;
 }
 
-/** This browser's player, and the shared leaderboard (refreshed every minute, or on `refresh`). */
 export function useLeaderboard() {
   const playerRaw = useStoredValue(PLAYER_KEY);
   const player = useMemo(() => parsePlayer(playerRaw), [playerRaw]);

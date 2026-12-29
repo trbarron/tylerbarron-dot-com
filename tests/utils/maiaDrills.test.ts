@@ -1,8 +1,4 @@
-/**
- * Maia Drills: the pure pieces of the pipeline. The Maia encoding was also
- * checked against the real ONNX model (see docs/maia-drills.md); these tests
- * pin the parts that model check relied on.
- */
+/** Pins the Maia encoding invariants relied on by the real ONNX model check (see docs/maia-drills.md). */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Chess } from 'chess.js';

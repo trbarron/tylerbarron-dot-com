@@ -13,7 +13,6 @@ export default [
   route('book-club/:pollId/host', 'routes/bookClub.host.tsx'),
   route('api/bookClub/poll', 'routes/api/bookClub/poll.ts'),
 
-  // Kebab-case routes (preferred)
   route('beyond-the-book', 'routes/beyondTheBook.tsx'),
   route('blunder-watch', 'routes/blunderWatch.tsx'),
   route('bouldering-tracker', 'routes/boulderingTracker.tsx'),
@@ -67,36 +66,29 @@ export default [
   // Renamed projects: the old URL keeps working, query string and all.
   { path: 'maia-drills', file: 'routes/legacyRedirect.ts', id: 'legacy-maia-drills' },
 
-  // Other routes. Path matching is case-insensitive, so "set" also serves
-  // "/Set" (its canonical link tag points crawlers at /set).
+  // Path matching is case-insensitive, so "set" also serves "/Set" (canonical link points at /set).
   route('set', 'routes/set.tsx'),
   route('SSBM', 'routes/SSBM.tsx'),
 
-  // SEO resource routes
   route('robots.txt', 'routes/robots[.]txt.ts'),
   route('sitemap.xml', 'routes/sitemap[.]xml.ts'),
   route('feed.xml', 'routes/feed[.]xml.ts'),
   route('giscus-theme.css', 'routes/giscus-theme[.]css.ts'),
 
-  // API routes for Chesser Guesser
   route('api/chesserGuesser/puzzles', 'routes/api/chesserGuesser/puzzles.ts'),
   route('api/chesserGuesser/submit', 'routes/api/chesserGuesser/submit.ts'),
   route('api/chesserGuesser/leaderboard', 'routes/api/chesserGuesser/leaderboard.ts'),
 
-  // API routes for Camel Up Cup bot submissions
   route('api/camelUpCup/submit', 'routes/api/camelUpCup/submit.ts'),
 
-  // API routes for Pokémon Cup entries
   route('api/pokemonCup/submit', 'routes/api/pokemonCup/submit.ts'),
 
-  // API routes for Media Format Appreciation Profile shared results
   route('api/mediaProfile/share', 'routes/api/mediaProfile/share.ts'),
   route('api/mediaProfile/public', 'routes/api/mediaProfile/public.ts'),
 
-  // API routes for Runescape Rascals (read-only; the party's orchestrator publishes to Redis)
+  // Read-only; the party's orchestrator publishes to Redis.
   route('api/runescapeRascals/snapshot', 'routes/api/runescapeRascals/snapshot.ts'),
 
-  // API routes for Blunder Watch
   route('api/blunderWatch/game', 'routes/api/blunderWatch/game.ts'),
   route('api/blunderWatch/submit', 'routes/api/blunderWatch/submit.ts'),
   route('api/blunderWatch/leaderboard', 'routes/api/blunderWatch/leaderboard.ts'),
@@ -105,11 +97,9 @@ export default [
   route('api/openingBlitz/run', 'routes/api/openingBlitz/run.ts'),
   route('api/openingBlitz/leaderboard', 'routes/api/openingBlitz/leaderboard.ts'),
 
-  // API routes for Maia Drills
   route('api/maiaDrills/decks', 'routes/api/maiaDrills/decks.ts'),
   route('api/maiaDrills/progress', 'routes/api/maiaDrills/progress.ts'),
 
-  // Multiple Choice Chess
   route('multiple-choice-chess', 'routes/multipleChoiceChess._index.tsx'),
   route('multiple-choice-chess/:gameId/:playerId', 'routes/multipleChoiceChess.$gameId.$playerId.tsx'),
   route('api/multipleChoiceChess/create', 'routes/api/multipleChoiceChess/create.ts'),
@@ -120,7 +110,6 @@ export default [
   route('api/multipleChoiceChess/claimWin', 'routes/api/multipleChoiceChess/claimWin.ts'),
   route('api/multipleChoiceChess/available', 'routes/api/multipleChoiceChess/available.ts'),
 
-  // Collaborative Checkmate (pages are above with the other projects)
   route('api/collaborativeCheckmate/join', 'routes/api/collaborativeCheckmate/join.ts'),
   route('api/collaborativeCheckmate/state', 'routes/api/collaborativeCheckmate/state.ts'),
   route('api/collaborativeCheckmate/action', 'routes/api/collaborativeCheckmate/action.ts'),

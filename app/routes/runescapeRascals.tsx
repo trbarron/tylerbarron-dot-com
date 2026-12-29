@@ -1,6 +1,4 @@
-// Runescape Rascals: four LLM agents with D&D character sheets playing a RuneScape-style
-// world together. The data is published to Redis by the orchestrator in the runscape-local
-// project; this page only reads.
+// Read-only view of Redis snapshots published by the runscape-local orchestrator.
 
 import { useState } from 'react';
 import { useLoaderData } from 'react-router';
@@ -43,13 +41,12 @@ export async function loader() {
 
 /** The orchestrator publishes every 15 seconds. */
 const POLL_MS = 15000;
-/** Older than this, the party is treated as offline. */
 const STALE_MS = 2 * 60 * 1000;
 
 export default function RunescapeRascals() {
   const initial = useLoaderData<typeof loader>();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(initial.snapshot);
-  // The server renders with the snapshot's own time so the HTML matches, then the clock takes over.
+  // Seed the clock with the loader's timestamp so SSR and hydration HTML match.
   const now = useNow(15_000, initial.loadedAt);
   const mounted = useIsClient();
 

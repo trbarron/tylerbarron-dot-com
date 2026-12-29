@@ -19,7 +19,6 @@ export interface StartOptions {
 
 const LABEL = 'font-neo mb-1 block text-xs font-bold tracking-wide uppercase';
 
-/** A random place where one of the repertoire's lines ends. */
 function randomLineEnd(rep: Repertoire): Scenario | null {
   const index = buildIndex(rep, null);
   const ends = [...index.allowed].filter((k) => !rep.nodes[k].edges.length);

@@ -1,5 +1,3 @@
-// Daily leaderboard for Blunder Watch — adapted from ChesserGuesser/Leaderboard.tsx
-
 import { useState, useCallback } from 'react';
 import { usePolling } from '~/hooks/usePolling';
 import type { LeaderboardEntry } from '~/utils/blunderWatch/types';

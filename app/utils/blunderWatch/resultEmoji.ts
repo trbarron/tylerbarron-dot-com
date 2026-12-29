@@ -1,9 +1,5 @@
-// Wordle-style result emoji builder for Blunder Watch
-
 import type { BlunderResult } from './types';
 
-// One emoji per blunder (ordered by position)
-// 🟩 Great  🟨 Good  🟧 Okay  ⬜ Missed
 export function buildResultEmoji(blunderResults: BlunderResult[]): string {
   const blunderEmojis = blunderResults.map((r) => {
     switch (r.outcome) {

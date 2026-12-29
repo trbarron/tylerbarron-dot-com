@@ -1,8 +1,3 @@
-/**
- * Tests for the legacy URL → canonical path mapping, covering both the
- * camelCase/PascalCase routes and the old static-site `.html` URLs.
- */
-
 import { describe, it, expect } from 'vitest';
 import { legacyRedirectPath } from '~/routes/legacyRedirect';
 

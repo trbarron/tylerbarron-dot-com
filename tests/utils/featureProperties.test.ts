@@ -1,13 +1,4 @@
-/**
- * Property tests across site features:
- *  - National Pizza Ratings (town slugging, search filtering, percentiles)
- *  - Chesser Guesser (deterministic daily quarter selection & score symmetry)
- *  - Camel Up Cup (static Python bot validation rules)
- *  - Runescape Rascals (party map viewport framing & bounds)
- *
- * tests/mutations/features.mjs injects plausible bugs into each module and
- * requires this suite to catch every one.
- */
+/** Covered by tests/mutations/features.mjs (`npm run test:mutations`). */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -16,8 +7,6 @@ import { ALLOWED_IMPORTS, MAX_BOT_FILE_BYTES, validateBotCode } from '~/utils/ca
 import { calculatePuzzleScore, selectDailyPuzzleIndices } from '~/utils/chesserGuesser/puzzleSelection';
 import { percentile, placeSlug, searchPlaces } from '~/utils/pizza/towns';
 import { insideMap, partyViewport, pathInView, type Point } from '~/utils/runescapeRascals/mapViewport';
-
-// ── Pizza Rating (towns.ts) ─────────────────────────────────────────────────
 
 describe('Pizza Rating towns.ts properties', () => {
   const states = ['CA', 'CO', 'CT', 'IL', 'MA', 'NY', 'TX', 'WA'] as const;

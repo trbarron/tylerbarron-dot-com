@@ -49,7 +49,6 @@ export const LeaderboardEntry = named(
 );
 export type LeaderboardEntry = z.infer<typeof LeaderboardEntry>;
 
-/** A sliding-window limit's 429: the generic error plus when to come back. */
 const slidingTooMany = {
   description: 'Over the rate limit.',
   schema: ApiError.extend({ retryAfter: z.number().int().describe('Seconds.'), resetAt: epochMs() }),

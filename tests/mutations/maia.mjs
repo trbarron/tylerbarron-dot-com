@@ -1,6 +1,3 @@
-// Mutations of Maia-3 encoding and Marginal Maia Mentor drill rules that
-// tests/utils/maiaProperties.test.ts must catch.
-
 export default {
   check: 'tests/utils/maiaProperties.test.ts',
   covers: {
@@ -21,8 +18,8 @@ export default {
     notCovered: ['formatEval', 'analysisUrl', 'withSearchEvals'],
   },
   reviewed: {
-    'app/utils/chess/maia/maiaEncoding.ts': 'd1254976de33',
-    'app/utils/maiaDrills/drill.ts': '699bcb1b7d2f',
+    'app/utils/chess/maia/maiaEncoding.ts': '1b90e443bb71',
+    'app/utils/maiaDrills/drill.ts': '28585c56c10c',
   },
   mutations: [
     {

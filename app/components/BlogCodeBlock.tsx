@@ -2,10 +2,7 @@ import { useRef, type ComponentPropsWithoutRef } from 'react';
 import { buttonClass } from '~/components/Button';
 import { useCopy } from '~/hooks/useCopy';
 
-/**
- * Fenced code block wrapper for MDX posts with a monochrome copy button.
- * Reads textContent from the rendered <pre> so Shiki-highlighted spans copy cleanly.
- */
+/** Reads textContent from the rendered <pre> so Shiki-highlighted spans copy cleanly. */
 export default function BlogCodeBlock({ children, className = '', ...props }: ComponentPropsWithoutRef<'pre'>) {
   const preRef = useRef<HTMLPreElement>(null);
   const { state, copy } = useCopy();

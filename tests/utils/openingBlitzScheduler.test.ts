@@ -30,7 +30,6 @@ function sched(patch: Partial<ScheduleState> = {}): ScheduleState {
   return { seenThisRun: new Set(), stats: {}, clockMs: 5000, ...patch };
 }
 
-/** A fixed sequence of "random" numbers, repeating. */
 function seq(...values: number[]) {
   let i = 0;
   return () => values[i++ % values.length];

@@ -60,7 +60,6 @@ interface Road {
   trips: number;
   died: number;
   hurt: number;
-  /** World points along the walking path. */
   path: Pt[];
 }
 
@@ -97,7 +96,6 @@ interface WorldMapProps {
   routes?: Route[];
 }
 
-/** The key to the roads, for under the map. */
 export function RoadKey() {
   return (
     <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 px-4 pb-3 font-mono text-xs text-neutral-700">

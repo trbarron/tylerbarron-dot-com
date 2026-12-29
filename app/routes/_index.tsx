@@ -7,7 +7,6 @@ import { PostRows } from '~/components/PostList';
 export function meta() {
   return [
     ...buildMeta({ path: '/' }),
-    // Person structured data so search engines connect the site to its author.
     {
       'script:ld+json': {
         '@context': 'https://schema.org',
@@ -88,5 +87,4 @@ export default function Index() {
   );
 }
 
-// Same HTML for everyone until the next deploy, so CloudFront may serve it.
 export { cachedPageHeaders as headers } from '~/utils/cache';

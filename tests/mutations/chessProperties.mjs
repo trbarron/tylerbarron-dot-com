@@ -1,6 +1,3 @@
-// Mutations of shared chess helpers (winChance, evaluation, stockfish) that
-// tests/utils/chessProperties.test.ts must catch.
-
 export default {
   check: 'tests/utils/chessProperties.test.ts',
   covers: {
@@ -9,8 +6,8 @@ export default {
     notCovered: ['createStockfishWorker'],
   },
   reviewed: {
-    'app/utils/chess/winChance.ts': '31123af04237',
-    'app/utils/chess/evaluation.ts': 'cbc2265d98b9',
+    'app/utils/chess/winChance.ts': 'cff910f0b038',
+    'app/utils/chess/evaluation.ts': 'ca99892f1ec4',
     'app/utils/chess/stockfish.ts': '27a8613a859c',
   },
   mutations: [

@@ -16,12 +16,9 @@ const pic3 = getImageUrl('GenerativeArt/3.jpg');
 const pic2 = getImageUrl('GenerativeArt/2.jpg');
 const pic1 = getImageUrl('GenerativeArt/1.jpg');
 const plotter = getImageUrl('GenerativeArt/plotter.jpg');
-// Import components
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
 import Riddler from '../components/Riddler.js';
-
-// Import assets
 
 import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/ArticlePhoto';
@@ -116,5 +113,4 @@ const GenerativeArt = () => {
 
 export default GenerativeArt;
 
-// Same HTML for everyone until the next deploy, so CloudFront may serve it.
 export { cachedPageHeaders as headers } from '~/utils/cache';

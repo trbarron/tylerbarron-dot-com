@@ -15,7 +15,6 @@ interface RepertoireListProps {
   onDelete: (id: string) => Promise<void>;
 }
 
-/** A square in the repertoire's color: the side the player has. */
 function ColorBadge({ side }: { side: Repertoire['side'] }) {
   return (
     <span className="font-neo inline-flex items-center gap-1 text-xs font-bold tracking-wide uppercase">

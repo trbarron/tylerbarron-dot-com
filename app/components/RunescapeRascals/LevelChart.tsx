@@ -6,7 +6,6 @@ import { clock } from './format';
 interface LevelChartProps {
   names: string[];
   history: Snapshot['history'];
-  /** Unlocks, drawn as a running count on a second axis at the right. */
   achievements?: Achievement[];
   /** Times are only drawn in the browser, in the reader's timezone. */
   mounted: boolean;
@@ -17,7 +16,6 @@ const M = { l: 36, r: 96, t: 8, b: 22 };
 const ACH = '#737373';
 /** How close, in pixels, the pointer must be to a line to pick it out. */
 const NEAR = 16;
-/** The line under the pointer: a character's, or the achievements count. */
 type Active = { kind: 'bot'; name: string; index: number } | { kind: 'ach' };
 
 function niceTicks(lo: number, hi: number, n: number): number[] {
@@ -30,14 +28,13 @@ function niceTicks(lo: number, hi: number, n: number): number[] {
 
 interface TooltipProps {
   sample: Snapshot['history'][number];
-  /** Achievements unlocked by this sample's time, when the snapshot carries them. */
   unlocked: number | null;
   x: number;
   width: number;
   mounted: boolean;
 }
 
-/** The hovered sample's levels, drawn inside the SVG so it needs no inline style to place it. */
+/** Drawn inside the SVG so positioning needs no inline style. */
 function Tooltip({ sample, unlocked, x, width, mounted }: TooltipProps) {
   const rows = Object.entries(sample.levels).sort((a, b) => b[1] - a[1]);
   const boxW = 112;
@@ -78,7 +75,6 @@ interface FocusTipProps {
   width: number;
 }
 
-/** What the highlighted line is: a title and a few short lines, beside the point it was read at. */
 function FocusTip({ lines, title, x, y, width }: FocusTipProps) {
   const boxW = 188;
   const boxH = 24 + lines.length * 14;
@@ -122,11 +118,6 @@ function useWidth(initial: number) {
   return [ref, width] as const;
 }
 
-/**
- * Total level over time: one line per character, told apart by dash and marker. When the
- * snapshot has achievements, the party's running unlock count is a stepped grey line on a
- * second axis at the right.
- */
 export default function LevelChart({ names, history, achievements = [], mounted }: LevelChartProps) {
   const [box, width] = useWidth(900);
   const [hover, setHover] = useState<number | null>(null);
@@ -148,7 +139,6 @@ export default function LevelChart({ names, history, achievements = [], mounted 
   const X = (t: number) => M.l + ((t - t0) / (t1 - t0 || 1)) * (width - M.l - M.r);
   const Y = (v: number) => M.t + (1 - (v - lo) / (hi - lo)) * (H - M.t - M.b);
 
-  // Achievements: how many were unlocked by time t, on its own right-hand scale.
   const unlockTimes = achievements.map((a) => a.t).sort((a, b) => a - b);
   const countAt = (t: number) => unlockTimes.filter((u) => u <= t).length;
   const hasAch = unlockTimes.length > 0;
@@ -192,7 +182,6 @@ export default function LevelChart({ names, history, achievements = [], mounted 
       if (Math.abs(X(s.t) - px) < Math.abs(X(history[best].t) - px)) best = k;
     });
     setHover(best);
-    // The nearest line at that moment, if the pointer is close enough to mean it.
     const at = history[best];
     const candidates: { a: Active; y: number }[] = names.flatMap((n, i) =>
       at.levels[n] != null ? [{ a: { kind: 'bot', name: n, index: i } as Active, y: Y(at.levels[n]) }] : [],
@@ -202,7 +191,6 @@ export default function LevelChart({ names, history, achievements = [], mounted 
     setActive(near && near.d <= NEAR ? near.a : null);
   };
 
-  // Everything not under the pointer steps back while one line is picked out.
   const isActive = (kind: 'bot' | 'ach', name?: string) =>
     active?.kind === 'ach' ? kind === 'ach' : active?.kind === 'bot' && kind === 'bot' && active.name === name;
   const dim = (on: boolean) => (active && !on ? 0.18 : 1);

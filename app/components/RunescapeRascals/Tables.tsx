@@ -3,7 +3,6 @@ import type { Bot, BotMetrics } from '~/utils/runescapeRascals/types';
 import { Swatch } from '~/components/ChartMarkers';
 import { SkillIcon } from './SkillIcon';
 import { ago, pct } from './format';
-// Desktop tables put the characters in columns, so they read the same way side by side.
 
 export const TH =
   'border-2 border-black bg-black px-1 py-2 text-right text-[10px] font-bold tracking-normal sm:px-2 sm:py-1 sm:text-xs sm:tracking-wider text-white uppercase';

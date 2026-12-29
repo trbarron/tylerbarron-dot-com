@@ -19,7 +19,6 @@ var PROBE = new RegExp(
   [
     // A file type, at the end of a path segment (".php/", ".jsp;" and "x.php" alike).
     '\\.(php\\d?|phtml|aspx?|ashx|asmx|axd|jspx?|cgi|cfml?|cfc|action|dll|env|ini|sql|bak)(/|;|$)',
-    // A whole segment that names software or a directory this site doesn't have.
     '(^|/)(wp-[^/]*|wordpress|cgi-bin|scgi-bin|cfide|phpmyadmin|_ignition|_next|vendor)(/|$)',
     // A dotfile or dot-directory (/.env, /.git/config, "..;"), except /.well-known/.
     '(^|/)\\.(?!well-known(/|$))',

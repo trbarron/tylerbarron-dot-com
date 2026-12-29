@@ -17,7 +17,6 @@ interface ProgressBarProps {
   label: string;
   /** Shown instead of the count, e.g. while the total isn't known yet. */
   note?: string;
-  /** A thinner bar, for the per-game bars under the main one. */
   small?: boolean;
 }
 

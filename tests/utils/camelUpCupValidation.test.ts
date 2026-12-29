@@ -22,10 +22,10 @@ describe('validateBotName', () => {
   });
 
   it('rejects bad names', () => {
-    expect(validateBotName('ab')).not.toBeNull(); // too short
-    expect(validateBotName('1Camel')).not.toBeNull(); // leading digit
+    expect(validateBotName('ab')).not.toBeNull();
+    expect(validateBotName('1Camel')).not.toBeNull();
     expect(validateBotName('has space')).not.toBeNull();
-    expect(validateBotName('x'.repeat(25))).not.toBeNull(); // too long
+    expect(validateBotName('x'.repeat(25))).not.toBeNull();
     expect(validateBotName(undefined)).not.toBeNull();
   });
 });

@@ -14,7 +14,6 @@ export type { RecorderScore };
 // Checked once per cold start: a hand edit that breaks the shape fails loudly, in tests first.
 const snapshot = Snapshot.parse(curated);
 
-/** A run as the local recorder reports it, if it fits the contract. */
 export function parseRecorderScore(value: unknown): RecorderScore | null {
   return RecorderScoreSchema.safeParse(value).data ?? null;
 }

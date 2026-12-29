@@ -25,7 +25,6 @@ import { winDrop } from '~/utils/chess/winChance';
 /** Stockfish jobs allowed in flight before Maia waits for the pool to catch up. */
 const MAX_OUTSTANDING_JOBS = 48;
 
-/** One game's progress through the two engines. */
 export interface GameProgress {
   /** The user's moves Maia predicts for. */
   positions: number;
@@ -71,7 +70,6 @@ function uciOf(move: { from: string; to: string; promotion?: string }): string {
   return move.from + move.to + (move.promotion ?? '');
 }
 
-/** The user's moves in a game, with the position each was played from. */
 export function userMoves(game: SourceGame, skipMoves: number): Candidate[] {
   const chess = game.startFen ? new Chess(game.startFen) : new Chess();
   const out: Candidate[] = [];
@@ -111,7 +109,7 @@ export function isError(evalTarget: number, evalPlayed: number, settings: Analys
   return winDrop(evalTarget, evalPlayed) >= (settings.thresholdWin ?? DEFAULT_SETTINGS.thresholdWin!);
 }
 
-/** Down at least LOST_CP both before (the stronger move) and after (the game move), from the mover's side. */
+/** True when both mover-side evals are already down at least LOST_CP. */
 export function alreadyLost(evalTarget: number, evalPlayed: number): boolean {
   return evalTarget <= -LOST_CP && evalPlayed <= -LOST_CP;
 }
@@ -198,7 +196,7 @@ export async function analyzeGames(
     const gameJobs: Promise<void>[] = [];
     candidates.forEach((c, i) => {
       const top = predictions[i][0];
-      // Only-move positions can't disagree; neither can Maia matching the user.
+      // !top means no Maia prediction (e.g. only-move position).
       if (!top || top.uci === c.played.uci) return;
       stats.disagreements++;
       state.checks++;

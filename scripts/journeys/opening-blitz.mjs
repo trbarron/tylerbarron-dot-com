@@ -1,8 +1,3 @@
-// Opening Blitz journeys. Feature notes: .claude/skills/verify-page/features/opening-blitz.md
-//
-//   npm run verify -- --journey opening-blitz
-//   npm run verify -- --journey opening-blitz/paste-and-drill
-
 import { readFile } from 'node:fs/promises';
 import { movePiece } from '../lib/chessboard.mjs';
 
@@ -16,7 +11,6 @@ async function maiaOff(page) {
   await page.getByLabel('Weight replies by Elo').uncheck();
 }
 
-/** A username no earlier journey in this scratch Redis has taken. */
 const newUsername = () => `j_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 
 export async function startPromotion(page) {

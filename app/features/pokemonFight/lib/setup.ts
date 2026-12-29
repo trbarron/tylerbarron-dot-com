@@ -9,7 +9,7 @@ export const BOTS: { value: BotId; label: string; name: string }[] = [
   { value: 'search', label: 'Hard', name: 'Search Sage' },
 ];
 
-/** The cup's starter squads. A test checks them against the engine's. */
+/** Verified by a test against the engine's starter squads. */
 export const SQUADS: Record<string, string[]> = {
   Kanto: ['Arcanine', 'Pidgeot', 'Blastoise', 'Raichu', 'Pinsir', 'Nidoqueen'],
   Johto: ['Politoed', 'Stantler', 'Misdreavus', 'Gligar', 'Elekid', 'Lanturn'],
@@ -31,20 +31,17 @@ export const INITIAL_DRAFT: SetupDraft = {
   custom: [],
 };
 
-/** Adds a species to a list, or takes it out. A full list stays as it is. */
 export function toggle(list: string[], species: string, max: number): string[] {
   if (list.includes(species)) return list.filter((s) => s !== species);
   return list.length < max ? [...list, species] : list;
 }
 
-/** Case-insensitive substring filter over the species pool. */
 export function filterSpecies(pool: readonly string[], query: string): string[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [...pool];
   return pool.filter((species) => species.toLowerCase().includes(needle));
 }
 
-/** Samples `count` unique species from `pool`. */
 export function sampleSpecies(pool: readonly string[], count = SQUAD_SIZE, random = Math.random): string[] {
   const copy = [...pool];
   const limit = Math.min(count, copy.length);

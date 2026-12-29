@@ -13,22 +13,19 @@ export function isForcedStart(rep: Repertoire, key: PositionKey): boolean {
   return key === rep.rootKey && node?.turn === rep.side && node.edges.length === 1;
 }
 
-/** The same check from an answer alone: no moves played yet and one book move. */
 export function isForcedAnswer(answer: Pick<AnswerLog, 'moves' | 'book'>): boolean {
   return answer.moves.length === 0 && answer.book.length === 1;
 }
 
-/** How many of a position's answers count towards its grade and practice weight. */
 export const RECENT_ANSWERS = 5;
 
-/** Answers, misses and the mean right-answer time over a position's recent answers. */
 export interface AnswerTotals {
   seen: number;
   missed: number;
   avgMs: number;
 }
 
-/** A position's recent answers; stats saved before `recent` existed fall back to the lifetime totals. */
+/** Stats saved before `recent` existed fall back to lifetime totals. */
 export function recentOf(s: PositionStat): AnswerTotals {
   if (!s.recent) return { seen: s.seen, missed: s.missed, avgMs: s.avgMs };
   const hits = s.recent.filter((ms): ms is number => ms !== null);

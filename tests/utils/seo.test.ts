@@ -1,8 +1,3 @@
-/**
- * Share-card selection in buildMeta: a page's generated project card when it
- * has one, the brand card otherwise, and an explicit image over both.
- */
-
 import { describe, it, expect } from 'vitest';
 import { buildMeta } from '~/utils/seo';
 import projectCards from '~/utils/projectCards.json';

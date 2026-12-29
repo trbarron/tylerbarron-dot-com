@@ -19,7 +19,6 @@ function formatPostDate(iso: string) {
 
 const newestFirst = (a: PostListItem, b: PostListItem) => new Date(b.date).getTime() - new Date(a.date).getTime();
 
-/** Date | title | → rows that invert on hover. */
 export function PostRows({ posts }: { posts: PostListItem[] }) {
   return (
     <ul className="bg-white">

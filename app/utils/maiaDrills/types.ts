@@ -1,5 +1,4 @@
-// Shared types for Marginal Maia Mentor. What crosses the API comes from app/contracts/maiaDrills.ts.
-// See docs/maia-drills.md for the design.
+// Design: docs/maia-drills.md.
 
 import type {
   AnalysisSettings,
@@ -14,7 +13,6 @@ import type {
 
 export type { AnalysisSettings, CardMove, Deck, DeckStats, DeckSummary, DrillCard, GameSource, Speed };
 
-/** One of the user's games, normalized across sources. */
 export interface SourceGame {
   id: string;
   url?: string;

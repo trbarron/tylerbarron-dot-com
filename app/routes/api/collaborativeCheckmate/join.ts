@@ -4,7 +4,6 @@ import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
 import { joinGame } from '~/utils/collaborativeCheckmate/game.server';
 import { checkRateLimit } from '~/utils/rateLimit.server';
 
-/** Open a game (creating it if the code is new) and take the first free seat. */
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();
   const body = parse(join.body, await request.json().catch(() => null));

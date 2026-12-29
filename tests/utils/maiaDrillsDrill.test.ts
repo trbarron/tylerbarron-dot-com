@@ -1,9 +1,3 @@
-/**
- * Maia Drills flashcard rules: grading by win chance, the two-try rule (a first miss gives
- * no hint, a second reveals), scoring, and card order (once per round, misses
- * first next round).
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   MAX_TRIES,

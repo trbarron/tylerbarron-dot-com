@@ -1,6 +1,3 @@
-// API Route: Get daily leaderboard
-// GET /api/chesserGuesser/leaderboard?date=YYYY-MM-DD&limit=50
-
 import type { LoaderFunctionArgs } from 'react-router';
 import { leaderboard as leaderboardEndpoint, type LeaderboardEntry } from '~/contracts/chesserGuesser';
 import { parseQuery, reply } from '~/utils/contract.server';
@@ -8,9 +5,6 @@ import { getRedisClient } from '~/utils/redis.server';
 import { getTodayDateString } from '~/utils/chesserGuesser/seededRandom';
 import { rateLimitMiddleware } from '~/utils/chesserGuesser/rateLimit.server';
 
-/**
- * Get leaderboard for a specific date
- */
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
     const query = parseQuery(leaderboardEndpoint.query, request);
@@ -19,7 +13,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const limit = query.data.limit ?? 50;
     const usernameParam = query.data.username;
 
-    // Check rate limit
     const rateLimited = await rateLimitMiddleware(request, 'leaderboard');
     if (rateLimited) {
       return reply(leaderboardEndpoint, 429, rateLimited.error, rateLimited.headers);

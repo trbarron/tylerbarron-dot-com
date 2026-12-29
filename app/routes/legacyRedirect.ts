@@ -21,9 +21,7 @@ const SEGMENT_MAP: Record<string, string> = {
   set: 'set',
 };
 
-/** Canonical path for a legacy URL, or null if it isn't one we know. Also
- * accepts the static-site `.html` URLs (e.g. /CamelUpCup.html, /B0XX.html)
- * that old inbound links still point at. */
+/** Maps legacy paths (including old static-site `.html` URLs) to their canonical path, or null. */
 export function legacyRedirectPath(pathname: string, search = ''): string | null {
   const segments = pathname.split('/').filter(Boolean);
   const last = segments.length - 1;

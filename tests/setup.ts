@@ -1,7 +1,3 @@
-/**
- * Test setup and utilities
- */
-
 import { afterEach, vi } from 'vitest';
 import type { LoaderFunctionArgs, ActionFunctionArgs } from 'react-router';
 
@@ -12,11 +8,7 @@ afterEach(() => {
   if (violations.length > 0) throw new Error(violations.join('\n\n'));
 });
 
-/**
- * Create a mock Request object for testing loaders
- */
 export function createRequest(url: string, init?: RequestInit): Request {
-  // Ensure URL is absolute
   const fullUrl = url.startsWith('http') ? url : `http://localhost${url}`;
   return new Request(fullUrl, init);
 }

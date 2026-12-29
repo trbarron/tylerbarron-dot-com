@@ -1,16 +1,5 @@
-// API Route: Maia Drills decks
-//
-// POST /api/maiaDrills/decks                        -> { id, editToken }  save a deck
-// GET  /api/maiaDrills/decks?id=xx                  -> { deck, completed } read one back, with its progress
-// GET  /api/maiaDrills/decks                        -> { decks }          the global favorites list, each with
-//                                                                        its completed count
-// PUT  /api/maiaDrills/decks  { id, editToken, favorite } -> { id, favorite }
-// PATCH /api/maiaDrills/decks { id, editToken, cards, stats, newestGameAt }
-//                                                   -> { added, cardCount, newestGameAt }
-//      add new games' cards to a deck; the server merges, so a stale client can't drop cards
-//
-// Analysis happens entirely in the browser; this route only stores the cards
-// it produced. Contract: app/contracts/maiaDrills.ts. See docs/maia-drills.md.
+// Analysis runs in the browser; this route stores produced cards, and PATCH
+// merges server-side so a stale client cannot drop cards.
 
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 import {

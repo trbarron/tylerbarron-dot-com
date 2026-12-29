@@ -46,9 +46,6 @@ GRID = "#E5E5E5"
 RECESS = "#F5F5F5"
 
 
-# ── SVG helpers ──────────────────────────────────────────────────────────────
-
-
 def esc(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
@@ -92,9 +89,6 @@ def write(name: str, content: str) -> None:
     print(f"wrote {(OUT / name).relative_to(ROOT)}")
 
 
-# ── Tiers ────────────────────────────────────────────────────────────────────
-
-
 def portrait_data_uri(name: str) -> str:
     raw = (RASCALS / "portraits" / f"{name.lower()}-head.png").read_bytes()
     return "data:image/png;base64," + base64.b64encode(raw).decode()
@@ -136,11 +130,8 @@ def hierarchy_svg(*, company: bool) -> str:
     )
 
 
-# ── Route ledger map ─────────────────────────────────────────────────────────
-# The tallies are the route ledger as the party read it on Oct 20: Bram's
-# reflection at 22:08 UTC ("Mine→west bank has been safe twice, hurt once
-# (10 HP), and killed once (Wren)") and Wren's at 23:11 ("Mine→Varrock east bank
-# has been safe 13/13"). The end-of-run total is the archived Nov 10 snapshot.
+# Oct 20 tallies come from Bram's 22:08 UTC and Wren's 23:11 UTC reflections;
+# the end-of-run total comes from the archived Nov 10 snapshot.
 
 VIEW = {"x0": 3168, "x1": 3302, "z0": 3352, "z1": 3448}
 SCALE = 8  # output pixels per game tile
@@ -186,7 +177,6 @@ def route_ledger_png() -> None:
         if not dashed:
             draw.line(points, fill="black", width=8, joint="curve")
             return
-        # Dash along the path: 28 px on, 18 px off.
         on, off, carry, drawing = 28, 18, 0.0, True
         for (ax, ay), (bx, by) in zip(points, points[1:]):
             seg = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5
@@ -245,7 +235,6 @@ def route_ledger_png() -> None:
     tag(px(3200, 3392)[0], px(3200, 3392)[1], "WEST ROUTE", "2 safe · 1 hurt · 1 died")
     tag(px(3283, 3404)[0], px(3283, 3404)[1], "EAST ROUTE", "13 of 13 safe")
 
-    # Footer strip with the end-of-run total.
     footer = 64
     framed = Image.new("RGB", (width, height + footer), "white")
     framed.paste(base, (0, 0))
@@ -258,8 +247,6 @@ def route_ledger_png() -> None:
     framed.save(OUT / "route-ledger.png", optimize=True)
     print(f"wrote {(OUT / 'route-ledger.png').relative_to(ROOT)}")
 
-
-# ── Busy vs. progress chart ──────────────────────────────────────────────────
 
 # From Oct 27 the game, not the characters, writes the missions and checks their
 # milestones. The window ends before the party went offline on Oct 31; after that
@@ -381,7 +368,6 @@ def busy_vs_progress_svg(runs: Path) -> str:
     body.append(text(L, top[0] - 19, "Party XP earned", size=20, weight=600, family=MONO, caps=True))
     body.append(text(L, bot[0] - 19, "Mission milestones completed", size=20, weight=600, family=MONO, caps=True))
 
-    # XP line, thinned to one point per ten minutes.
     thinned, last_bucket = [], None
     for t, v in xp_points:
         bucket = t // 600_000
@@ -394,7 +380,6 @@ def busy_vs_progress_svg(runs: Path) -> str:
         f"L{X(t):.1f},{Y(v, xp_max, top):.1f}" for t, v in thinned) + f" L{X(t1):.1f},{Y(total, xp_max, top):.1f}"
     body.append(f'<path d="{xp_path}" fill="none" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round"/>')
 
-    # Milestones as a step line.
     steps, count = [f"M{X(t0):.1f},{Y(0, ms_max, bot):.1f}"], 0
     for t in milestones:
         steps.append(f"H{X(t):.1f}")
@@ -405,7 +390,6 @@ def busy_vs_progress_svg(runs: Path) -> str:
     before = count - len(expo_ms)
     hours = (last - first) / 3_600_000
 
-    # Date axis.
     day = START
     while day <= END:
         x = X(day.timestamp() * 1000)

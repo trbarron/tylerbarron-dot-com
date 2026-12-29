@@ -1,10 +1,4 @@
-// Mutations of Blunder Watch that its Bombadil specification must catch.
-// Run: npm run test:mutations -- tests/mutations/blunderWatch.mjs (scripts/mutation-check.mjs).
-// Slow: each one starts a dev server and explores for up to 3 minutes.
-//
-// Each one is a single plausible bug, named by the promise it breaks. When the
-// playback code changes, re-run this; a mutation whose text no longer matches
-// has to be rewritten against the new code, not dropped.
+// Slow: each mutation starts a dev server and explores for up to 3 minutes.
 
 export default {
   // Caught means a property was violated (exit 2), not that the run errored.

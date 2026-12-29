@@ -20,7 +20,6 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 
-/** Rules no comment may disable. */
 export const LOCKED = [
   /^local\//,
   /^react-hooks\/(?!exhaustive-deps$)/,
@@ -29,7 +28,6 @@ export const LOCKED = [
 
 const DIRECTIVE = /(?:\/\/|\/\*)\s*eslint-disable(?:-next-line|-line)?(?=[\s*]|$)([^\n]*)/g;
 
-/** Problems in one file's text: [{ line, message }]. */
 export function findLockedDisables(text) {
   const problems = [];
   for (const match of text.matchAll(DIRECTIVE)) {

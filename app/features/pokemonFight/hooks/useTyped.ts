@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 const LETTER_MS = 16;
 const LETTERS = 2;
 
-/** `text`, a few letters at a time. Give the component a new `key` for each message. */
+/** Remount with a new `key` for each message so typing resets from zero. */
 export function useTyped(text: string): string {
   const [shown, setShown] = useState(0);
   useEffect(() => {

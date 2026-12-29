@@ -1,6 +1,3 @@
-// Daily Progress Tracker Component
-// Shows progress through the 4 daily puzzles
-
 import Panel from '~/components/Panel';
 
 interface DailyProgressTrackerProps {
@@ -20,7 +17,6 @@ export function DailyProgressTracker({
 
   return (
     <Panel title="Progress" dark>
-      {/* Score Display */}
       <div className="border-b-4 border-black p-4 text-center">
         <div className="font-neo text-4xl font-black tracking-tighter text-black">{totalScore}</div>
         <div className="font-neo mt-1 text-[10px] font-extrabold tracking-widest text-black uppercase">Total Score</div>
@@ -31,7 +27,6 @@ export function DailyProgressTracker({
         )}
       </div>
 
-      {/* Progress Boxes */}
       <div className="p-4">
         <div className="grid grid-cols-4 gap-2">
           {puzzles.map((puzzleIndex) => {

@@ -2,7 +2,7 @@ import { useNow } from '~/hooks/useNow';
 
 interface EngineStatusProps {
   phase: 'loading' | 'thinking' | 'opponent';
-  since?: number; // ms timestamp; if provided and phase is 'opponent', show elapsed time after a threshold
+  since?: number; // ms; shows elapsed time during 'opponent' phase once past threshold
 }
 
 const ELAPSED_THRESHOLD_MS = 20_000;

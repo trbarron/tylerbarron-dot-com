@@ -3,10 +3,10 @@
 import type { Flag, BlunderResult, BlunderOutcome, ScoreResult } from './types';
 import { buildResultEmoji } from './resultEmoji';
 
-const POINTS_FAST = 100; // ≤ 500ms
-const POINTS_MEDIUM = 90; // 501–1000ms
-const POINTS_SLOW = 80; // 1001–2000ms
-const PENALTY_FP = 30; // false positive deduction
+const POINTS_FAST = 100;
+const POINTS_MEDIUM = 90;
+const POINTS_SLOW = 80;
+const PENALTY_FP = 30;
 
 function reactionToOutcome(ms: number): BlunderOutcome {
   if (ms <= 500) return 'caught_fast';
@@ -23,7 +23,7 @@ function outcomeToPoints(outcome: BlunderOutcome): number {
 
 export function calculateScore(flags: Flag[], blunderIndices: number[], evals: number[]): ScoreResult {
   const blunderSet = new Set(blunderIndices);
-  const flagMap = new Map<number, number>(); // moveIndex → reactionTimeMs
+  const flagMap = new Map<number, number>();
   for (const flag of flags) {
     // Only the first flag per move index is counted
     if (!flagMap.has(flag.moveIndex)) {
@@ -37,7 +37,6 @@ export function calculateScore(flags: Flag[], blunderIndices: number[], evals: n
   let falsePositives = 0;
   const blunderResults: BlunderResult[] = [];
 
-  // Score each blunder
   for (const idx of blunderIndices) {
     const reactionMs = flagMap.get(idx);
     const evalBefore = evals[idx - 1] ?? 0;
@@ -55,7 +54,6 @@ export function calculateScore(flags: Flag[], blunderIndices: number[], evals: n
     }
   }
 
-  // Penalise false positives
   for (const flag of flags) {
     if (!blunderSet.has(flag.moveIndex)) {
       falsePositives++;

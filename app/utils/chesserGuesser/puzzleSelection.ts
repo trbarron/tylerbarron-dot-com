@@ -1,20 +1,7 @@
-// Daily puzzle selection logic
-
 import type { ChessPuzzle, DailyPuzzleSet } from './types';
 import { createSeededRandom, dateSeed, getTodayDateString } from './seededRandom';
 
-/**
- * Select 4 puzzle indices deterministically based on date
- *
- * This function generates 4 indices (0 to totalPuzzles-1) that are:
- * 1. Deterministic - same date always produces same indices
- * 2. Well-distributed - indices are spread across the puzzle set
- * 3. Balanced - roughly one from each quarter of the puzzle range
- *
- * @param dateString - Date in YYYY-MM-DD format
- * @param totalPuzzles - Total number of puzzles available (default 400)
- * @returns Array of 4 puzzle indices
- */
+/** Deterministically pick 4 puzzle indices (one per quarter) for a YYYY-MM-DD date. */
 export function selectDailyPuzzleIndices(dateString: string, totalPuzzles: number = 400): number[] {
   const seed = dateSeed(dateString);
   const rng = createSeededRandom(seed);
@@ -22,7 +9,6 @@ export function selectDailyPuzzleIndices(dateString: string, totalPuzzles: numbe
   const indices: number[] = [];
   const quarterSize = Math.floor(totalPuzzles / 4);
 
-  // Select one puzzle from each quarter to ensure variety
   for (let quarter = 0; quarter < 4; quarter++) {
     const start = quarter * quarterSize;
     const end = quarter === 3 ? totalPuzzles : (quarter + 1) * quarterSize;
@@ -33,12 +19,7 @@ export function selectDailyPuzzleIndices(dateString: string, totalPuzzles: numbe
   return indices;
 }
 
-/**
- * Select daily puzzles (LEGACY - for when we have all puzzles)
- *
- * This function is kept for reference but is not used in the current implementation
- * since we don't fetch all puzzles. Instead, we use selectDailyPuzzleIndices.
- */
+/** Legacy helper for selecting from a full in-memory puzzle array (unused in production). */
 export function selectDailyPuzzles(
   allPuzzles: ChessPuzzle[],
   dateString: string = getTodayDateString(),
@@ -46,7 +27,6 @@ export function selectDailyPuzzles(
   const seed = dateSeed(dateString);
   const _rng = createSeededRandom(seed);
 
-  // Simple selection: pick 4 random puzzles deterministically
   const indices = selectDailyPuzzleIndices(dateString, allPuzzles.length);
   const selectedPuzzles = indices.map((i) => allPuzzles[i]);
 
@@ -61,16 +41,12 @@ export function calculatePuzzleScore(guess: number, actual: number): number {
   return Math.abs(guess - actual);
 }
 
-/**
- * Validate that daily puzzle selection is deterministic
- */
 export function validateDeterminism(totalPuzzles: number = 400): boolean {
   const date = '2024-01-15';
 
   const indices1 = selectDailyPuzzleIndices(date, totalPuzzles);
   const indices2 = selectDailyPuzzleIndices(date, totalPuzzles);
 
-  // Check that same date produces same indices
   if (indices1.length !== indices2.length) return false;
 
   for (let i = 0; i < indices1.length; i++) {

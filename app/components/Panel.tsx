@@ -1,18 +1,12 @@
 import type { ReactNode } from 'react';
 
-// The site's titled container, as specified in DESIGN.md ("Cards & Containers"):
-// a 4px black box with an optional title bar.
-
 export interface PanelProps {
-  /** The title bar. Without it, the panel is just the box. */
   title?: ReactNode;
-  /** A second, smaller line under the title. */
   subtitle?: ReactNode;
-  /** Right-hand side of the title bar: a legend, a count, a link. */
   aside?: ReactNode;
-  /** A black title bar (game sidebars, leaderboards) instead of white over a rule (page sections). */
+  /** Black title bar instead of white over a rule. */
   dark?: boolean;
-  /** Pad the content (p-6). Leave off for tables and lists that run edge to edge. */
+  /** Adds p-6 padding; omit for edge-to-edge tables and lists. */
   padded?: boolean;
   className?: string;
   children: ReactNode;

@@ -1,8 +1,4 @@
-/**
- * POST /api/pokemonCup/submit: a valid entry is stored and Tyler is emailed
- * through SES. The site never runs the bot. The storage script itself is tested
- * against a real Redis in tests/integration/pokemonCupEntries.test.ts.
- */
+/** The site never runs submitted bots; the Redis storage script is tested against real Redis in tests/integration/pokemonCupEntries.test.ts. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createActionArgs } from '../setup';

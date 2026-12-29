@@ -1,8 +1,4 @@
-// POST /api/blunderWatch/submit
-// Body: { username, date, flags: [{ moveIndex, reactionTimeMs }] }
-//
-// Fetches blunder indices from Redis independently and re-calculates score
-// server-side to prevent client-side score manipulation.
+// Recalculates scores server-side from Redis blunder data so clients cannot spoof scores.
 
 import type { ActionFunctionArgs } from 'react-router';
 import { Flag, StoredGame, submit } from '~/contracts/blunderWatch';
@@ -44,7 +40,6 @@ export async function action({ request }: ActionFunctionArgs) {
 
     const redis = getRedisClient();
 
-    // Prevent duplicate submissions
     const submissionKey = `blunderWatch:submission:${date}:${username}`;
     const existing = await redis.get(submissionKey);
     if (existing) {

@@ -1,8 +1,5 @@
-// A small pool of Stockfish workers that score a handful of candidate moves in
-// a position. Uses the same CDN-hosted lite build as Multiple Choice Chess.
-//
-// Each job is `go depth D searchmoves m1 m2 …` with MultiPV set to the number
-// of candidates, so one search scores every candidate from the mover's side.
+// Pool of Stockfish workers; each job scores all candidate moves in one MultiPV
+// `searchmoves` search from the mover's side.
 
 import { createStockfishWorker, parseScore } from '~/utils/chess/stockfish';
 import { isHandheld } from './maia/device';

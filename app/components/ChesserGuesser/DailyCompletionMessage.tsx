@@ -1,6 +1,3 @@
-// Daily Completion Message Component
-// Shown when user completes all 4 daily puzzles
-
 interface DailyCompletionMessageProps {
   totalScore: number;
   rank?: number;

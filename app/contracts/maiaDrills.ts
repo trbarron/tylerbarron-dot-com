@@ -31,9 +31,7 @@ export const EditToken = z
   .regex(TOKEN_RE)
   .describe('The secret `POST` returned: 32 url-safe base64 characters. Only its SHA-256 is stored.');
 
-// ── What's stored and returned ─────────────────────────────────────────────
-// Shapes only. The rules live on the request schemas below: validation runs on write, so a limit
-// tightened later mustn't make an old deck unreadable.
+// Stored shapes are validated leniently on read so tightening write rules won't break old decks.
 
 const CardMove = z.object({ uci: z.string(), san: z.string() });
 export type CardMove = z.infer<typeof CardMove>;
@@ -134,8 +132,7 @@ export const DeckSummary = named(
 );
 export type DeckSummary = z.infer<typeof DeckSummary>;
 
-// ── Requests ────────────────────────────────────────────────────────────────
-// Each part answers one message whatever is wrong inside it, as the form can't produce a bad value.
+// Request schemas collapse field errors to one message per section since the form prevents invalid values.
 
 const int = (min: number, max: number, error: string) =>
   z.number({ error }).int({ error }).min(min, { error }).max(max, { error });

@@ -6,10 +6,8 @@ import { Chess } from 'chess.js';
 
 export type SanInputResult = { ok: true; uci: string; san: string } | { ok: false; reason: 'empty' | 'illegal' };
 
-/** SAN without the check or mate mark, as people type it. */
 const bare = (san: string) => san.replace(/[+#]$/, '');
 
-/** The legal move `input` names in `fen`, or why there isn't one. Never throws. */
 export function parseSanInput(fen: string, input: string): SanInputResult {
   let text = input.trim().replace(/[+#!?]+$/, '');
   if (!text) return { ok: false, reason: 'empty' };

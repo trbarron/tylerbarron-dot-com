@@ -31,7 +31,6 @@ export type ScaleId = (typeof SCALE_IDS)[number];
 /** Only top-level scales take a note. */
 export const NOTE_IDS = SCALE_IDS.filter((id) => !id.includes('.'));
 
-/** The sliders move in tenths. */
 export const SCORE_STEP = 10;
 export const MAX_NOTE_LENGTH = 280;
 export const MAX_NAME_LENGTH = 40;
@@ -72,7 +71,7 @@ const Score = z
   .max(100)
   .multipleOf(SCORE_STEP);
 
-/** What the post sends. Unknown scales and notes are rejected rather than dropped. */
+/** Unknown scales and notes are rejected rather than stripped. */
 export const ResultInput = z.object(
   {
     scores: z

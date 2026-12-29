@@ -20,19 +20,14 @@ export function jsonSchema(schema: z.ZodType, io: Io): Json {
 
 const refName = (ref: string) => ref.slice(ref.lastIndexOf('/') + 1);
 
-/** The named types a schema uses, by name, as JSON Schema. */
 function defsOf(schema: Json): Record<string, Json> {
   return (schema.$defs as Record<string, Json> | undefined) ?? {};
 }
 
-/** The schema itself, without $schema/$defs; a root that only points into $defs resolves to it. */
 function rootOf(schema: Json): Json {
   const { $schema: _s, $defs: _d, ...root } = schema;
   return root;
 }
-
-// ---------------------------------------------------------------------------------------------
-// TypeScript-style notation for JSON Schema.
 
 function constraints(s: Json): string[] {
   const out: string[] = [];
@@ -133,7 +128,6 @@ function objectType(s: Json, pad: string): string {
   return `{\n${lines.join('\n')}\n${pad}}`;
 }
 
-/** A schema as a code block, with its own description above when it has one. */
 function codeBlock(s: Json): string {
   return '```ts\n' + typeOf(s) + '\n```';
 }
@@ -319,10 +313,6 @@ export function renderMarkdown(features: readonly FeatureContract[]): string {
   return out.join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
-// ---------------------------------------------------------------------------------------------
-// OpenAPI 3.1 and JSON Schema
-
-/** Point $defs references at OpenAPI components, collecting the definitions as it goes. */
 function forOpenApi(json: Json, components: Record<string, Json>): Json {
   for (const [name, def] of Object.entries(defsOf(json))) components[name] = retarget(def);
   return retarget(rootOf(json));

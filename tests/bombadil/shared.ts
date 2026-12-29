@@ -1,8 +1,4 @@
-// Shared Bombadil extractors, invariants, and action helpers used across
-// feature specs (blunder-watch, chesser-guesser, maia-drills, ...).
-//
-// Each spec should re-export properties by name (`export { ... } from './shared'`)
-// so `scripts/bombadil.mjs --no-scroll` picks them up.
+// Re-export shared properties by name in each spec so `scripts/bombadil.mjs --no-scroll` picks them up.
 
 import { always } from '@antithesishq/bombadil';
 import { isAction } from '@antithesishq/bombadil/actions';
@@ -16,12 +12,7 @@ export {
   noUnhandledPromiseRejections,
 } from '@antithesishq/bombadil/browser/defaults/properties';
 
-/**
- * Visible buttons inside <main> or an open [role="dialog"] that are either
- * blank (no text and no icon) or fail WCAG 2.1 AA text contrast (3:1 large
- * text, 4.5:1 normal text). Uses a 1x1 canvas so modern CSS colors
- * (oklch/lab/color(srgb ...)) resolve identically to how Chromium paints them.
- */
+/** Uses a 1×1 canvas so modern CSS colors (oklch/lab/color(srgb ...)) resolve identically to Chromium. */
 export const unreadableButtons = extract((state) => {
   const doc = state.document;
   const win = state.window;
@@ -150,24 +141,16 @@ export const unreadableButtons = extract((state) => {
   return failures;
 });
 
-/** Horizontal overflow in CSS pixels (> 1 px means the page scrolls sideways). */
 export const horizontalOverflow = extract((state) => {
   const scrollWidth = state.document.documentElement?.scrollWidth ?? 0;
   const innerWidth = state.window.innerWidth;
   return { scrollWidth, innerWidth, overflow: Math.max(0, scrollWidth - innerWidth) };
 });
 
-/**
- * Visible buttons inside <main> or an open dialog always have readable content
- * (non-empty text or an icon) and keep WCAG 2.1 AA text contrast (3:1 large
- * text, 4.5:1 normal text) in every reachable state, including disabled and hovered.
- */
 export const buttonsKeepReadableContrast = always(() => unreadableButtons.current.length === 0);
 
-/** No sideways page scrolling in any reachable state. */
 export const noHorizontalOverflow = always(() => horizontalOverflow.current.overflow <= 1);
 
-/** Bounding boxes for <main> and any open [role="dialog"] (excludes navbar/footer). */
 const featureBounds = extract((state) => {
   const toBox = (el: Element | null) => {
     const r = el?.getBoundingClientRect();
@@ -188,7 +171,6 @@ export const inFeature = clicks.filter((action) => {
   return featureBounds.current.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
 });
 
-/** Let timers, animations, and async requests progress. */
 export const wait = actions(() => ['Wait']);
 
 /** React has taken over the server's HTML: it marks the elements it owns. */

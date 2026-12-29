@@ -19,7 +19,6 @@ export async function action({ request }: ActionFunctionArgs) {
 
     let targetGameId = body.data.game_id || undefined;
 
-    // If no game_id supplied, attempt quick match from the available queue
     if (!targetGameId) {
       const available = await getAvailableGames();
       if (available.length === 0) {

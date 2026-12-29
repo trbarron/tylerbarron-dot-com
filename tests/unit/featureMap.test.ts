@@ -12,7 +12,6 @@ const root = path.resolve(import.meta.dirname, '../..');
 
 const featureMap = fs.readFileSync(path.join(root, 'docs/feature-map.md'), 'utf8');
 
-/** Paths of routes rendered by a page component (.tsx), not resource routes, redirects or the 404. */
 function pageRoutes(): string[] {
   const pages = routes.filter((route) => route.file.endsWith('.tsx')).map((route) => '/' + (route.path ?? ''));
   return pages.filter((p) => p !== '/healthcheck' && p !== '/*');

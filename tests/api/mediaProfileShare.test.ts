@@ -1,9 +1,3 @@
-/**
- * Tests for /api/mediaProfile/share and /api/mediaProfile/public
- * Covers payload validation, id round-tripping, edit-token authorisation,
- * the public index, and the failure responses.
- */
-
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { createActionArgs, createLoaderArgs } from '../setup';
@@ -17,11 +11,6 @@ import {
   validateResult,
 } from '~/utils/mediaProfile/share.server';
 
-/**
- * `multi()` and `pipeline()` return a chainable builder; every command on it
- * returns the builder itself and `exec()` resolves. Recording the calls in
- * order lets a test assert what a write actually did.
- */
 function createChain(record: unknown[][]) {
   const chain: Record<string, unknown> = {
     exec: vi.fn().mockResolvedValue([]),
@@ -69,7 +58,6 @@ function putArgs(body: unknown) {
   });
 }
 
-/** What the write for `command` recorded, or undefined if it never ran. */
 function recorded(record: unknown[][], command: string, keyPart: string) {
   return record.find(([name, key]) => name === command && typeof key === 'string' && key.includes(keyPart));
 }

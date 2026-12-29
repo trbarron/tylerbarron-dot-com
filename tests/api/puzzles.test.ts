@@ -1,15 +1,9 @@
 import { createLoaderArgs } from '../setup';
-/**
- * Tests for /api/chesserGuesser/puzzles route
- * Tests daily puzzle generation, caching, and rotation
- */
-
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { loader } from '~/routes/api/chesserGuesser/puzzles';
 
 import type { DailyPuzzleSet } from '~/utils/chesserGuesser/types';
 
-// Mock Redis
 const mockRedis = {
   get: vi.fn(),
   setex: vi.fn(),
@@ -19,7 +13,6 @@ vi.mock('~/utils/redis.server', () => ({
   getRedisClient: () => mockRedis,
 }));
 
-// Mock fetch for puzzle fetching
 global.fetch = vi.fn();
 
 describe('Daily Puzzles API', () => {
@@ -55,7 +48,6 @@ describe('Daily Puzzles API', () => {
     it('should generate and cache new puzzles if not cached', async () => {
       mockRedis.get.mockResolvedValue(null);
 
-      // Mock 4 puzzle fetches
       const mockPuzzleResponse = {
         ok: true,
         json: async () => ({

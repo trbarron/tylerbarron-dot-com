@@ -17,7 +17,6 @@ export interface Guess {
 
 export interface Answer {
   verdict: Verdict;
-  /** Every move tried on this card, in order. */
   guesses: Guess[];
   /** Right or not, whether it came on the first try; shown in the verdict and sent to analytics. */
   firstTry: boolean;
@@ -30,11 +29,7 @@ export interface Answer {
   evals?: { target: number; played: number };
 }
 
-/**
- * A card's eval in the site-wide format (utils/chess/evaluation.ts), labeled
- * "eval" when it's a number. Cards store evals from the mover's side, which is
- * what grading compares, so a Black card's are flipped to White's side.
- */
+/** Formats a mover-perspective eval as White-perspective site eval, prefixed with "eval " when numeric. */
 export function formatEval(moverCp: number, mover: 'w' | 'b'): string {
   const text = formatWhiteEval(mover === 'w' ? moverCp : -moverCp);
   return /^[+-]?\d/.test(text) ? `eval ${text}` : text;
@@ -81,16 +76,11 @@ export function gradeByScores(
   };
 }
 
-/** The moves the grading search scores together: the target, the game move and every try, once each. */
 export function gradingMoves(card: DrillCard, tries: Guess[]): string[] {
   return [...new Set([card.target.uci, card.played.uci, ...tries.map((g) => g.uci)])];
 }
 
-/**
- * Put one search's scores on a finished answer: the target's and game move's
- * evals, and each try's, so everything shown comes from the search that
- * decided the verdict.
- */
+/** Attaches evals from the grading search so displayed numbers match the verdict. */
 export function withSearchEvals(answer: Answer, card: DrillCard, scores: Map<string, number>): Answer {
   const target = scores.get(card.target.uci);
   const played = scores.get(card.played.uci);
@@ -103,7 +93,6 @@ export function withSearchEvals(answer: Answer, card: DrillCard, scores: Map<str
 
 export type TryOutcome = { kind: 'retry'; misses: Guess[] } | { kind: 'done'; answer: Answer };
 
-/** What happens after a graded try, given the misses already made on this card. */
 export function afterTry(misses: Guess[], verdict: Verdict, guess: Guess): TryOutcome {
   const guesses = [...misses, guess];
   if (verdict === 'wrong' && guesses.length < MAX_TRIES) return { kind: 'retry', misses: guesses };
@@ -114,7 +103,6 @@ export function reveal(misses: Guess[]): Answer {
   return { verdict: 'revealed', guesses: misses, firstTry: false };
 }
 
-/** Answered right, on either try: the stronger move, or one Stockfish rates as good. Drives the stats. */
 export function answeredRight(answer: Answer): boolean {
   return answer.verdict === 'correct' || answer.verdict === 'also-good';
 }
@@ -161,7 +149,6 @@ export function extraGuesses(card: DrillCard, answer: Answer): Guess[] {
   });
 }
 
-/** The final guess of an also-good answer is the one Stockfish accepted. */
 export function isAlsoGood(answer: Answer, guess: Guess): boolean {
   return answer.verdict === 'also-good' && guess === answer.guesses[answer.guesses.length - 1];
 }

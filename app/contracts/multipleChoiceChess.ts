@@ -3,7 +3,7 @@ import { ApiError, data, endpoint, epochMs, failure, feature, named, tooMany } f
 
 const Color = named('McColor', z.enum(['white', 'black']), 'A side of the board.');
 
-/** Game codes are lower-case; every read and write goes through this. `error` is the 400's message. */
+/** Normalizes game codes to lowercase; `error` sets the 400 message. */
 export const gameId = (error = 'Invalid game code', { allowEmpty = false } = {}) =>
   z
     .string({ error })
@@ -70,7 +70,6 @@ const Seat = (color: 'white' | 'black') =>
 const Missing = 'Missing required fields';
 const Malformed = 'Malformed move';
 const Uci = z.string({ error: Malformed }).regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/, { error: Malformed });
-/** "Missing" for an absent or empty field, "Malformed" for one that's there but wrong. */
 const moveError = (issue: { input?: unknown }) =>
   issue.input === undefined || issue.input === null || issue.input === '' ? Missing : Malformed;
 

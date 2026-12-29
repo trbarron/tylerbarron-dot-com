@@ -14,18 +14,13 @@ interface GiscusProps {
   term: string;
 }
 
-/**
- * giscus comment thread (GitHub Discussions-backed). The widget renders in a
- * cross-origin iframe; giscus doesn't auto-update on SPA navigation, so we
- * re-create the loader script whenever the post (term) changes.
- */
+/** Recreates the giscus loader script when `term` changes, since the iframe doesn't react to SPA navigation. */
 export default function Giscus({ term }: GiscusProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   useGiscusThread(containerRef, term);
   return <div ref={containerRef} className="giscus" />;
 }
 
-/** Load the giscus script into `container`, again whenever `term` changes. */
 function useGiscusThread(containerRef: RefObject<HTMLDivElement | null>, term: string) {
   useEffect(() => {
     const container = containerRef.current;

@@ -9,7 +9,6 @@ import { mdxPosts, postsIndex } from './scripts/lib/vite-posts.mjs';
 // Local builds use the last published package.json version.
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
 
-// Short commit hash for build traceability; empty when git is unavailable.
 function getGitCommit() {
   try {
     return execSync('git rev-parse --short HEAD').toString().trim();
@@ -18,7 +17,6 @@ function getGitCommit() {
   }
 }
 
-// Strip trailing slash then add one so base is always "https://cdn.example.com/"
 const cdnUrl = process.env.VITE_CDN_URL?.replace(/\/?$/, '/');
 
 export default defineConfig({

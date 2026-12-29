@@ -34,7 +34,6 @@ export default function CollaborativeCheckmate() {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  // Paused while the tab is hidden.
   usePolling(async () => {
     try {
       setIsLoading(true);
@@ -209,5 +208,4 @@ export default function CollaborativeCheckmate() {
   );
 }
 
-// Same HTML for everyone until the next deploy, so CloudFront may serve it.
 export { cachedPageHeaders as headers } from '~/utils/cache';

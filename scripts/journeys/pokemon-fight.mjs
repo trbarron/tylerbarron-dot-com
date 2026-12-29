@@ -1,10 +1,5 @@
-// Pokémon fight journeys. Feature notes: .claude/skills/verify-page/features/pokemon-fight.md
-//
-//   npm run verify -- --journey pokemon-fight
-//
 // The battles are real and random, so the steps check what is true of every battle.
 
-/** Plays the first available choice each time until the battle ends. */
 async function playOut(page, expect) {
   const over = page.getByRole('button', { name: 'Rematch' });
   const skip = page.getByRole('button', { name: 'Skip' });
@@ -12,7 +7,6 @@ async function playOut(page, expect) {
   let turns = 0;
   while (!(await over.isVisible())) {
     expect(turns++).toBeLessThan(250);
-    // Either the battle waits for a choice, or it shows a turn that can be skipped.
     await expect(
       over
         .or(skip.and(page.locator(':enabled')))

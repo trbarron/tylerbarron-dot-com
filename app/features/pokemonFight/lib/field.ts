@@ -1,7 +1,5 @@
 import type { Step } from './types';
 
-// What the battle screen shows, built up one step at a time so a turn can be played back.
-
 export interface Fighter {
   species: string;
   hp: number;
@@ -11,7 +9,7 @@ export interface Fighter {
   /** Fainted, and not on the field any more. */
   gone: boolean;
 }
-/** What a Pokémon does right now. `id` is new for each one, so the same act can play twice. */
+/** `id` increments on each act so the same animation can replay. */
 export interface Act {
   id: number;
   side: 0 | 1;
@@ -47,7 +45,7 @@ export const EMPTY_FIELD: Field = {
   log: [],
 };
 
-/** What happened to a hit. These show over the target while its HP drops, so they add no time. */
+/** Shown over the target while HP drops, so they add no playback delay. */
 const CALLOUTS: Record<string, string> = {
   "It's super effective!": 'Super effective!',
   "It's not very effective.": 'Not very effective',
@@ -55,7 +53,6 @@ const CALLOUTS: Record<string, string> = {
 };
 export const calloutOf = (step: Step) => (step.k === 'say' && step.x ? CALLOUTS[step.x] : undefined);
 
-/** How long each kind of step stays on screen, in ms. */
 const STEP_MS: Record<Step['k'], number> = {
   turn: 0,
   in: 450,

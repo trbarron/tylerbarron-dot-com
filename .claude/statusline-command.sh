@@ -1,12 +1,4 @@
 #!/bin/bash
-# Claude Code statusline: model, directory, git branch.
-#
-# Trimmed from a 176-line claude-flow original. Everything past the branch line
-# read $CWD/.claude-flow (swarm topology, agent counts, task files, hook state)
-# and went dead when that tooling was removed. That code also carried three
-# `printf "…%\033[0m"` calls where the bare % parses as an invalid conversion
-# specifier, so the colour reset never emitted; the shebang was on line 2
-# behind a blank line, so it was never honoured either.
 
 INPUT=$(cat)
 MODEL=$(echo "$INPUT" | jq -r '.model.display_name // "Claude"')

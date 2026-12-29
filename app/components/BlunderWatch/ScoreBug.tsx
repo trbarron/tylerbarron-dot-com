@@ -1,5 +1,3 @@
-// Live score display shown during playback
-
 interface ScoreBugProps {
   score: number;
   blundersCaught: number;
@@ -47,7 +45,6 @@ export function ScoreBug({
         </div>
       </div>
 
-      {/* Desktop: vertical layout */}
       <div className="hidden w-full md:flex md:h-full md:flex-col">
         <div className="mb-4 border-b-4 border-black pb-4 text-center">
           <p className="font-neo mb-1 text-[10px] font-extrabold tracking-widest text-black uppercase opacity-60">

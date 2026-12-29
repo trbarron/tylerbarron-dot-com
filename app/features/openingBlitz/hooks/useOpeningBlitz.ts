@@ -46,14 +46,11 @@ interface Options {
   onFinish: (result: RunResult) => void;
 }
 
-/** Pause before the opponent replies, and before its first move of a line. */
 const REPLY_DELAY_MS = 150;
 const OPENING_DELAY_MS = RESET_ANIMATION_MS + 150;
-/** Pause between lines: longer after a miss, to read the answer. */
 const NEXT_LINE_MS = 500;
 const NEXT_LINE_AFTER_MISS_MS = 1800;
 
-/** The label of the opening family a line belongs to. */
 function familyLabel(branches: { id: string; label: string }[], startFen: string, steps: PathStep[]): string {
   const ucis = steps.map((s) => s.uci).join(' ');
   const branch = branches.find((b) => ucis === b.id || ucis.startsWith(`${b.id} `));

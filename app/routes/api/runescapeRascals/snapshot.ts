@@ -1,7 +1,3 @@
-// API Route: the party's latest snapshot
-// GET /api/runescapeRascals/snapshot
-// Contract: app/contracts/runescapeRascals.ts.
-
 import { getSnapshot } from '~/contracts/runescapeRascals';
 import { reply } from '~/utils/contract.server';
 import { readSnapshot } from '~/utils/runescapeRascals/snapshot.server';

@@ -33,7 +33,6 @@ export async function action({ request }: ActionFunctionArgs) {
       return reply(moveEndpoint, 409, { error: 'Game is not active' });
     }
 
-    // Verify it's this player's turn
     const isWhite = game.white_id === playerId;
     const isBlack = game.black_id === playerId;
     if (!isWhite && !isBlack) {
@@ -44,7 +43,6 @@ export async function action({ request }: ActionFunctionArgs) {
       return reply(moveEndpoint, 409, { error: 'Not your turn' });
     }
 
-    // Apply move and compute new game state
     const chess = new Chess(game.fen);
     try {
       chess.move(parseUci(move));
@@ -77,7 +75,6 @@ export async function action({ request }: ActionFunctionArgs) {
           rank6: game.black_rank_6,
         };
 
-    // Determine game over
     let status: 'active' | 'complete' = 'active';
     let gameResult: 'white' | 'black' | 'draw' | '' = '';
     let resultReason = '';

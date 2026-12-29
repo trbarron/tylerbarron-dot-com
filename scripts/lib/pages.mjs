@@ -1,5 +1,3 @@
-// Every page of the site that a visitor can open without creating anything first.
-
 import fs from 'node:fs';
 import path from 'node:path';
 

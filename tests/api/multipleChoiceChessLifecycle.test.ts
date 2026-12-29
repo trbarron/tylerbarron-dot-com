@@ -1,4 +1,3 @@
-/** Authorization and race refusals for the four previously uncovered game actions. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createActionArgs } from '../setup';
 import type { GameState } from '~/utils/multipleChoiceChess/gameState.server';

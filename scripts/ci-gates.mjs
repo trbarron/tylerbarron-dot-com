@@ -1,26 +1,12 @@
 #!/usr/bin/env node
 /**
- * Decide whether CI has to run the two slow checks the deploy waits on:
+ * Decides whether CI must run 🧭 Journeys and 🧬 Formal checks.
  *
- *   🧭 Journeys        the features a change can reach, in a real browser
- *   🧬 Formal checks   protocol specs, and every mutation the tests must catch
- *
- * Two cases skip one:
- *
- * 1. No changed file can affect it: blog posts, their images, docs. The other
- *    jobs still check those (the Lambda build compiles every post).
- * 2. A push to main whose tree is exactly what a pull request's check already
- *    passed on: the PR's head has the same tree as the pushed commit, and it
- *    already contained main as it stood before the push, so the merge ref CI
- *    tested on the PR was that same tree too.
- *
- * Anything it can't be sure of runs them: a manual run, a new or force-pushed
- * branch, a GitHub API error, a file neither list below knows.
- *
- * Writes `run=true|false` and `features` (space-separated, or all) for the
- * journeys and `formal=true|false` to $GITHUB_OUTPUT, and the reasons to the
- * job summary. Dependency-free. Needs the full history (checkout with
- * fetch-depth: 0; filter: blob:none is enough, since only trees are compared).
+ * Skips a gate only when no changed file can affect it, or on a push to main
+ * whose merged PR head has the exact same tree and already contained prior main
+ * (so the PR's merge-ref check tested that tree). Unknown files, force pushes,
+ * or API errors fail safe to running. Needs `fetch-depth: 0` (`filter: blob:none`
+ * suffices since only trees are compared).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -43,7 +29,6 @@ const UNREACHABLE = [
   /^docs\//,
   /^tests\//,
   /^infra\//,
-  // Markdown outside the app: README, AGENT.md, DESIGN.md, the skills' notes.
   /^(?!app\/|server\/|public\/).*\.md$/,
   // Generators and checks that run outside the dev server.
   /^scripts\/og-assets\//,
@@ -188,11 +173,8 @@ export const JOURNEYS = { check: JOURNEYS_CHECK, byFiles: journeysByFiles };
 export const FORMAL = { check: FORMAL_CHECK, byFiles: formalByFiles };
 
 /**
- * The decision for one gate. `io` does the git and GitHub work so tests can fake it:
- *   changedFiles(from, to) → string[] | null (null: `from` isn't in the history)
- *   mergedPr(sha)          → { number, headSha } | null, the PR merged as `sha`
- *   sameTree(a, b), contains(descendant, ancestor) → boolean
- *   conclusion(sha, check) → the latest conclusion of the named check on `sha`, or null
+ * Gate decision for one check; `io` abstracts git/GitHub calls for tests
+ * (`changedFiles` returns null if `from` is absent; `conclusion` returns `'unfinished'` while pending).
  *
  * @param {{ eventName: string, before?: string, sha?: string }} context
  * @param {any} io
