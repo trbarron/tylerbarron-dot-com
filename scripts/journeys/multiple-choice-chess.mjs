@@ -142,6 +142,18 @@ export default {
       });
     },
 
+    /** The engine's download drops once: the page fetches it again without being asked. */
+    'engine-download-drops': async ({ page, step, open, expect }) => {
+      let requests = 0;
+      await page.route('**/stockfish-*.wasm', (route) => (++requests === 1 ? route.abort('failed') : route.continue()));
+      await step('Create a game while the engine download fails once: the engine still loads', async () => {
+        await open();
+        await page.getByRole('button', { name: 'Create New Game' }).click();
+        await expect(page.getByText('Waiting for opponent to join...')).toBeVisible({ timeout: 30_000 });
+        expect(requests).toBeGreaterThan(1);
+      });
+    },
+
     /** The connection drops right after a move is saved: the page recovers by itself. */
     'lost-refetch': async ({ page, newPage, step, open, expect }) => {
       const black = await newPage('black');

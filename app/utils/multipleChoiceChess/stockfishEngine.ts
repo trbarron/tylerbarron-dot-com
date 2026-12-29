@@ -25,52 +25,43 @@ interface PendingAnalysis {
 const INIT_TIMEOUT_MS = 45000;
 const ANALYZE_TIMEOUT_BUFFER_MS = 8000;
 
-class StockfishEngine {
+export class StockfishEngine {
   private worker: Worker | null = null;
   private cleanupBlob: (() => void) | null = null;
   private state: EngineState = 'uninitialized';
-  private initResolve: (() => void) | null = null;
-  private initReject: ((err: Error) => void) | null = null;
+  /** The start under way or finished. Callers share it: a second worker would mean a second 7 MB download. */
+  private starting: Promise<void> | null = null;
+  private startTimer: ReturnType<typeof setTimeout> | undefined;
+  private onReady: (() => void) | null = null;
   private pending: PendingAnalysis | null = null;
 
-  async init(): Promise<void> {
-    if (this.state === 'ready') return;
+  /** Start the engine, unless it's already started or starting. After a failure, the next call starts afresh. */
+  init(): Promise<void> {
+    if (this.state === 'error') this.starting = null;
+    this.starting ??= this.start();
+    return this.starting;
+  }
 
+  private start(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const timeoutId = setTimeout(() => {
+      const fail = (err: Error) => {
+        this.failPending(err);
+        this.terminate();
         this.state = 'error';
-        this.initResolve = null;
-        this.initReject = null;
-        reject(new EngineTimeoutError('Engine init timed out'));
-      }, INIT_TIMEOUT_MS);
-
-      this.initResolve = () => {
-        clearTimeout(timeoutId);
-        resolve();
-      };
-      this.initReject = (err) => {
-        clearTimeout(timeoutId);
         reject(err);
       };
+      this.startTimer = setTimeout(() => fail(new EngineTimeoutError('Engine init timed out')), INIT_TIMEOUT_MS);
+      this.onReady = resolve;
 
       try {
         const { worker, cleanup } = createStockfishWorker();
         this.worker = worker;
         this.cleanupBlob = cleanup;
-        this.worker.onmessage = this.handleMessage.bind(this);
-        this.worker.onerror = (e) => {
-          this.state = 'error';
-          const err = new Error(`Engine worker error: ${e.message || 'unknown'}`);
-          this.initReject?.(err);
-          this.initReject = null;
-          this.initResolve = null;
-          this.failPending(err);
-        };
-        this.worker.postMessage('uci');
+        worker.onmessage = this.handleMessage.bind(this);
+        worker.onerror = (e) => fail(new Error(`Engine worker error: ${e.message || 'unknown'}`));
+        worker.postMessage('uci');
       } catch (err) {
-        clearTimeout(timeoutId);
-        this.state = 'error';
-        reject(err instanceof Error ? err : new Error(String(err)));
+        fail(err instanceof Error ? err : new Error(String(err)));
       }
     });
   }
@@ -92,9 +83,9 @@ class StockfishEngine {
     }
 
     if (line === 'readyok') {
+      clearTimeout(this.startTimer);
       this.state = 'ready';
-      this.initResolve?.();
-      this.initResolve = null;
+      this.onReady?.();
       return;
     }
 
@@ -137,6 +128,9 @@ class StockfishEngine {
   }
 
   terminate() {
+    clearTimeout(this.startTimer);
+    this.starting = null;
+    this.onReady = null;
     this.worker?.postMessage('quit');
     this.worker?.terminate();
     this.worker = null;

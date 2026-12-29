@@ -29,6 +29,25 @@ export function scoreValue(score: EngineScore): number {
 }
 
 /**
+ * The worker's script: load the engine from the CDN. Stockfish fetches its
+ * 7 MB WASM once and gives up if the connection drops, so its fetch retries.
+ */
+export const workerSource = (script: string) => `
+const once = self.fetch.bind(self);
+self.fetch = async (...request) => {
+  for (const wait of [500, 2000]) {
+    try {
+      return await once(...request);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return once(...request);
+};
+importScripts(${JSON.stringify(script)});
+`;
+
+/**
  * A browser Web Worker running Stockfish. Workers can't be created directly
  * from a cross-origin URL, so this bootstraps a same-origin blob worker that
  * importScripts the CDN-hosted engine. Stockfish reads location.hash for the
@@ -37,8 +56,7 @@ export function scoreValue(score: EngineScore): number {
  * onmessage and instantiates wasm, leaving the worker silent.
  */
 export function createStockfishWorker(): { worker: Worker; cleanup: () => void } {
-  const bootstrapSource = `importScripts(${JSON.stringify(`${STOCKFISH_CDN}/${STOCKFISH_BUILD}.js`)});`;
-  const blob = new Blob([bootstrapSource], { type: 'application/javascript' });
+  const blob = new Blob([workerSource(`${STOCKFISH_CDN}/${STOCKFISH_BUILD}.js`)], { type: 'application/javascript' });
   const blobUrl = URL.createObjectURL(blob);
   const workerUrl = `${blobUrl}#${encodeURIComponent(`${STOCKFISH_CDN}/${STOCKFISH_BUILD}.wasm`)}`;
   const worker = new Worker(workerUrl);
