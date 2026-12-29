@@ -2,11 +2,12 @@
 /**
  * CI guard: the DESIGN.md rules that a class name can break.
  *
- *   radius   no rounded corners (rounded-full is fine: dots, spinners, radios)
+ *   radius   no rounded corners (rounded-full is fine: dots, radios)
  *   shadow   no box shadows; depth comes from borders
  *   italic   no italic text
  *   color    no hues in the UI layer: the palette is black, white and grays
  *   font     font-neo / font-mono, never Tailwind's font-sans
+ *   loading  no spin or pulse animations; loading is <Loading> or <Spinner>
  *
  * It reads every string literal in app/ (class names live in className="…",
  * template literals and class constants alike) and flags those tokens,
@@ -36,6 +37,7 @@ const RULES = {
     `^(?:bg|text|border(?:-[trblxyse])?|ring|outline|fill|stroke|from|via|to|accent|divide|decoration|caret|placeholder)-(?:${HUES})-\\d{2,3}(?:\\/\\d+)?$|^bg-(?:gradient|linear|radial|conic)-`,
   ),
   font: /^font-sans$/,
+  loading: /^animate-(?:spin|pulse)$/,
 };
 
 /** Every .ts/.tsx file under app/. */

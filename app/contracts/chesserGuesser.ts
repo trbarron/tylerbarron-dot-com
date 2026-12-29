@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApiError, data, endpoint, epochMs, failure, feature, intParam, isoDate, named } from './define';
+import { Username } from './username';
 
 /** The puzzle service (API Gateway + Lambda, outside this repository): a random position each call. */
 export const PUZZLE_SOURCE_URL = 'https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser';
@@ -76,14 +77,12 @@ export const puzzles = endpoint({
   },
 });
 
-const USERNAME_MESSAGE = 'Invalid username. Use 1-20 alphanumeric characters or underscores.';
-
 export const submit = endpoint({
   method: 'POST',
   path: '/api/chesserGuesser/submit',
   summary: 'Submit a guess for one of the day’s puzzles, once per puzzle per name.',
   body: z.object({
-    username: z.string({ error: USERNAME_MESSAGE }).regex(/^[a-zA-Z0-9_]{1,20}$/, { error: USERNAME_MESSAGE }),
+    username: Username,
     date: isoDate().optional().describe('Defaults to today; only today or yesterday.'),
     puzzleIndex: z
       .number({ error: 'Invalid puzzle index. Must be 0-3.' })

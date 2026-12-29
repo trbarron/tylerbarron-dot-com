@@ -1,7 +1,8 @@
 // design-allow-file: color — the answer legend's swatches match the board's arrow
 // colors (green: Maia's move, red: yours, blue/yellow: alternatives).
 
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Board from '~/components/Board';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Chess } from 'chess.js';
 import { uciArrow } from '~/utils/chess/moves';
@@ -31,8 +32,6 @@ import DeckCleared from './DeckCleared';
 import type { Deck } from '~/utils/maiaDrills/types';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
-
-const Chessboard = lazy(() => import('~/components/Chessboard'));
 
 interface DrillProps {
   deckId: string;
@@ -234,35 +233,33 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
         subtitle={`What would a ${card.targetElo} play? (You were ${card.userElo}, vs ${card.opponent} ${card.oppElo})`}
       >
         <div className="p-2 sm:p-4">
-          <Suspense fallback={<div className="aspect-square w-full bg-gray-100" />}>
-            {answer ? (
-              <Chessboard
-                key={`${card.id}-answer`}
-                initialFen={card.fen}
-                orientation={orientation}
-                viewOnly
-                movable={false}
-                autoShapes={shapes}
-                events={NO_EVENTS}
-                selectable={NO_SELECTABLE}
-                drawable={NO_DRAWABLE}
-              />
-            ) : (
-              <Chessboard
-                key="drill"
-                initialFen={card.fen}
-                // A miss, or the same card twice in a row, puts the pieces back.
-                resetKey={`${session.attempted}-${misses.length}`}
-                orientation={orientation}
-                playableColor={orientation}
-                onMove={(from, to) => void handleMove(from, to)}
-                autoShapes={NO_SHAPES}
-                events={NO_EVENTS}
-                selectable={NO_SELECTABLE}
-                drawable={NO_DRAWABLE}
-              />
-            )}
-          </Suspense>
+          {answer ? (
+            <Board
+              key={`${card.id}-answer`}
+              initialFen={card.fen}
+              orientation={orientation}
+              viewOnly
+              movable={false}
+              autoShapes={shapes}
+              events={NO_EVENTS}
+              selectable={NO_SELECTABLE}
+              drawable={NO_DRAWABLE}
+            />
+          ) : (
+            <Board
+              key="drill"
+              initialFen={card.fen}
+              // A miss, or the same card twice in a row, puts the pieces back.
+              resetKey={`${session.attempted}-${misses.length}`}
+              orientation={orientation}
+              playableColor={orientation}
+              onMove={(from, to) => void handleMove(from, to)}
+              autoShapes={NO_SHAPES}
+              events={NO_EVENTS}
+              selectable={NO_SELECTABLE}
+              drawable={NO_DRAWABLE}
+            />
+          )}
         </div>
 
         <div className="font-neo space-y-3 border-t-4 border-black p-4 text-black" aria-live="polite">

@@ -1,3 +1,4 @@
+import { Loading } from '~/components/Spinner';
 import { useState, useEffect } from 'react';
 
 function useCameraImage() {
@@ -39,16 +40,9 @@ function useCameraImage() {
 const ImageDisplay = () => {
   const { imageData, isLoading, timestamp, error } = useCameraImage();
 
-  // Skeleton during SSR and while the camera image fetches. The camera
-  // produces 4:3 frames, so the placeholder reserves the same footprint to
-  // avoid layout shift when the image arrives.
+  // The camera's frames are 4:3, so this holds the same space.
   if (isLoading) {
-    return (
-      <div className="mb-4 text-center">
-        <div className="mx-auto aspect-[4/3] w-full animate-pulse border-2 border-black bg-gray-200" />
-        <div className="mx-auto mt-3 h-4 w-40 animate-pulse bg-gray-200" />
-      </div>
-    );
+    return <Loading className="mb-4 aspect-[4/3] w-full border-2 border-black bg-gray-100">Loading photo…</Loading>;
   }
 
   if (error) {

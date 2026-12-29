@@ -32,7 +32,7 @@ All three journeys seed today's game (UTC date) in the scratch Redis: scholar's 
 
 - → **Enter Your Username** dialog opens.
 - **Username** `verify_bot`, **Submit** → "Game #7 Complete", the live score in points, Caught 1 / Missed 1 / False pos. 1, "You ranked #1 of 1 players today"; `blunderWatch:submission:<date>:verify_bot` stored with the same score and counts.
-- → the **Daily Leaderboard** lists VERIFY_BOT.
+- → the **Daily Leaderboard** lists verify_bot (you).
 - **Reload** → "You already played today", no **How to play**, no start button.
 
 `skip-username`, after the game:

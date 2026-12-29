@@ -1,3 +1,4 @@
+import { Loading } from '~/components/Spinner';
 import { lazy, Suspense } from 'react';
 import { Navbar } from '../components/Navbar.js';
 import Footer from '../components/Footer.js';
@@ -26,13 +27,7 @@ const PizzaRating = () => {
             </header>
             <div className="prose">
               <Suspense
-                fallback={
-                  <div className="mt-4 w-full border-4 border-black bg-white p-8 text-center">
-                    <p className="font-neo animate-pulse font-bold tracking-widest text-black uppercase">
-                      Loading map…
-                    </p>
-                  </div>
-                }
+                fallback={<Loading className="mt-4 w-full border-4 border-black bg-white p-8">Loading map…</Loading>}
               >
                 <PizzaScoringMap />
               </Suspense>

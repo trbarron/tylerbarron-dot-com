@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DEFAULT_POSITION } from 'chess.js';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
@@ -7,7 +7,7 @@ import { formatEval } from '~/utils/chess/evaluation';
 import { MAX_LOSS, replay, resultText, toPgn, type Game, type Grade } from '~/utils/beyondTheBook/game';
 import { formatLine } from '~/features/openingBlitz/lib/pgnTree';
 import type { Analysis } from './BeyondTheBookApp';
-import { Chessboard } from './board';
+import Board from '~/components/Board';
 
 interface Props {
   game: Game;
@@ -52,15 +52,13 @@ export default function GameReview({ game, analysis, onRetry, onAnother, onAnaly
     <div className="font-neo grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="min-w-0 space-y-3">
         <div className="mx-auto w-full max-w-[calc(100dvh-12rem)] border-4 border-black bg-white p-1 sm:p-2">
-          <Suspense fallback={<div className="aspect-square" />}>
-            <Chessboard
-              initialFen={board.fen()}
-              orientation={side}
-              movable={false}
-              lastMove={before ? [before.uci.slice(0, 2), before.uci.slice(2, 4)] : undefined}
-              autoShapes={arrows}
-            />
-          </Suspense>
+          <Board
+            initialFen={board.fen()}
+            orientation={side}
+            movable={false}
+            lastMove={before ? [before.uci.slice(0, 2), before.uci.slice(2, 4)] : undefined}
+            autoShapes={arrows}
+          />
         </div>
         <p className="text-sm" aria-live="polite">
           {shown ? (

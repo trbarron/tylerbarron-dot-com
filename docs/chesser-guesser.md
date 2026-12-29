@@ -23,7 +23,7 @@ Not from this site: both modes fetch a random `{ fen, eval }` from a separate AP
 | `POST` | `/api/chesserGuesser/submit` | `{ username, date, puzzleIndex, guess }` → that puzzle's score; on the fourth, adds the total to the leaderboard |
 | `GET` | `/api/chesserGuesser/leaderboard?date=&limit=&username=` | Top scores (ascending), plus your rank if `username` is given |
 
-Usernames: 1–20 letters, digits or underscores. Rate limits (`rateLimit.server.ts`, a sliding window in Redis sorted sets): submissions 2 s apart per user; 30 leaderboard and 20 puzzle requests a minute per address.
+The [username](../DESIGN.md#usernames) is shared with the other games; a day begun under one name is finished under it. Rate limits (`rateLimit.server.ts`, a sliding window in Redis sorted sets): submissions 2 s apart per user; 30 leaderboard and 20 puzzle requests a minute per address.
 
 ## Redis
 

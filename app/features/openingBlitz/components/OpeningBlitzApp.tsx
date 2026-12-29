@@ -1,3 +1,4 @@
+import { Loading } from '~/components/Spinner';
 import { usePracticeSync } from '~/hooks/usePracticeSync';
 import { useState } from 'react';
 import Notice from '~/components/Notice';
@@ -108,7 +109,7 @@ export default function OpeningBlitzApp() {
     if (repertoires === null || !store) {
       return (
         <Panel padded>
-          <p className="font-neo text-sm text-gray-600">Loading…</p>
+          <Loading />
         </Panel>
       );
     }

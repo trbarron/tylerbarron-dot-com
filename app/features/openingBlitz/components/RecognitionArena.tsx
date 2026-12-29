@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import Board from '~/components/Board';
+import { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
@@ -12,7 +13,7 @@ import {
   play,
   seeded,
   summarize,
-  type Board,
+  type Board as Position,
   type CueChoice,
   type RecognitionCard,
   type RoundResult,
@@ -22,7 +23,6 @@ import type { AnswerLog, DrillConfig, Repertoire } from '../lib/types';
 import MoveInput from './MoveInput';
 import Segmented from './Segmented';
 
-const Chessboard = lazy(() => import('~/components/Chessboard'));
 const START = new Chess().fen();
 const scrollToBoard = (el: HTMLDivElement | null) => el?.scrollIntoView({ block: 'start' });
 
@@ -41,7 +41,7 @@ function BoardView({
   typing,
   onMove,
 }: {
-  board: Board;
+  board: Position;
   side: Repertoire['side'];
   movable: boolean;
   typing: boolean;
@@ -50,19 +50,17 @@ function BoardView({
   return (
     <>
       <div className="mx-auto w-full max-w-[calc(100dvh-12rem)] border-4 border-black bg-white p-1 sm:p-2">
-        <Suspense fallback={<div className="aspect-square" />}>
-          <Chessboard
-            initialFen={board.fen}
-            orientation={side}
-            playableColor={side}
-            movable={movable && !typing}
-            lastMove={board.last ? [board.last.from, board.last.to] : undefined}
-            onMove={(from, to) => {
-              const m = new Chess(board.fen).move({ from, to, promotion: 'q' });
-              onMove(from + to + (m.promotion ?? ''), m.san);
-            }}
-          />
-        </Suspense>
+        <Board
+          initialFen={board.fen}
+          orientation={side}
+          playableColor={side}
+          movable={movable && !typing}
+          lastMove={board.last ? [board.last.from, board.last.to] : undefined}
+          onMove={(from, to) => {
+            const m = new Chess(board.fen).move({ from, to, promotion: 'q' });
+            onMove(from + to + (m.promotion ?? ''), m.san);
+          }}
+        />
       </div>
       {movable && typing && <MoveInput key={board.fen} fen={board.fen} accepting onMove={onMove} />}
     </>

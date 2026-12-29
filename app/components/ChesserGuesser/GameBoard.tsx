@@ -1,8 +1,6 @@
-import { Suspense, lazy } from 'react';
+import Board from '~/components/Board';
 import { ModeIndicator } from './ModeIndicator';
 import type { GameMode } from '~/utils/chesserGuesser/types';
-
-const Chessboard = lazy(() => import('~/components/Chessboard'));
 
 interface GameBoardProps {
   mode: GameMode;
@@ -30,15 +28,7 @@ export default function GameBoard({ mode, fen, orientation, currentTurn, isRevie
         </div>
       </div>
 
-      <Suspense
-        fallback={
-          <div className="font-neo flex aspect-square w-full items-center justify-center bg-gray-100 text-black">
-            Loading chessboard...
-          </div>
-        }
-      >
-        <Chessboard key={fen} initialFen={fen} movable={false} allowDrawing={!isReviewMode} orientation={orientation} />
-      </Suspense>
+      <Board key={fen} initialFen={fen} movable={false} allowDrawing={!isReviewMode} orientation={orientation} />
     </>
   );
 }

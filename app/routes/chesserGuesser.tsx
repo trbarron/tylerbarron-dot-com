@@ -15,7 +15,9 @@ import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
 
 import { ModeSwitcher } from '~/components/ChesserGuesser/ModeSwitcher';
-import { UsernameModal } from '~/components/ChesserGuesser/UsernameModal';
+import { Loading } from '~/components/Spinner';
+import { saveUsername, useUsername } from '~/hooks/useUsername';
+import UsernameDialog from '~/components/UsernameDialog';
 import { DailyProgressTracker } from '~/components/ChesserGuesser/DailyProgressTracker';
 import { Leaderboard } from '~/components/ChesserGuesser/Leaderboard';
 import { EndlessModePrompt } from '~/components/ChesserGuesser/EndlessModePrompt';
@@ -31,7 +33,6 @@ import { calculatePuzzleScore, getTodayDateString } from '~/utils/chesserGuesser
 import {
   STORAGE_KEYS,
   parseDailyState,
-  saveUsername,
   saveDailyState,
   incrementEndlessCount,
   shouldShowEndlessPrompt,
@@ -101,10 +102,12 @@ export default function ChesserGuesserUnlimited() {
   const [showUsernameModal, setShowUsernameModal] = useState(false);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
 
-  const username = useStoredValue(STORAGE_KEYS.USERNAME) ?? '';
   const maxStreak = Number(useStoredValue(STORAGE_KEYS.MAX_STREAK) ?? 0) || 0;
   const gamesPlayedCount = Number(useStoredValue(STORAGE_KEYS.ENDLESS_COUNT) ?? 0) || 0;
   const dailyGameState = parseDailyState(useStoredValue(STORAGE_KEYS.DAILY_STATE), day);
+  const savedUsername = useUsername('chesserGuesser');
+  // A day begun under one name is finished under it, even if another game has changed the name since.
+  const username = dailyGameState?.username || savedUsername;
 
   const [sliderValue, setSliderValue] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -397,9 +400,7 @@ export default function ChesserGuesserUnlimited() {
 
               {/* Daily Loading State */}
               {gameMode === 'daily' && isDailyLoading && (
-                <div className="mb-4 border-4 border-black bg-white p-6 text-center">
-                  <div className="font-neo text-black">Loading daily puzzles...</div>
-                </div>
+                <Loading className="mb-4 border-4 border-black bg-white p-6">Loading today’s puzzles…</Loading>
               )}
 
               {/* Daily Error State */}
@@ -481,7 +482,7 @@ export default function ChesserGuesserUnlimited() {
             </header>
             <div className="prose">
               <Leaderboard
-                currentUsername={username}
+                username={username}
                 date={day}
                 refreshKey={dailyGameState?.completed ? 'finished' : 'playing'}
               />
@@ -581,12 +582,9 @@ export default function ChesserGuesserUnlimited() {
       <Footer />
 
       {/* Username Modal */}
-      <UsernameModal
-        isOpen={showUsernameModal}
-        initialUsername={username}
-        onSubmit={handleUsernameSubmit}
-        onCancel={() => setShowUsernameModal(false)}
-      />
+      {showUsernameModal && (
+        <UsernameDialog onSubmit={handleUsernameSubmit} onCancel={() => setShowUsernameModal(false)} />
+      )}
 
       {/* Leaderboard Modal */}
       <LeaderboardModal

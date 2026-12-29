@@ -106,7 +106,7 @@ export default {
         await page.getByLabel('Username').fill('two words');
         await page.getByLabel('Game Code').fill('hidden-game');
         await page.getByRole('button', { name: 'Create/Join Game' }).click();
-        await expect(page.getByText(/Use a game code and username of letters/)).toBeVisible();
+        await expect(page.getByText('Use 1–20 letters, numbers or underscores.')).toBeVisible();
       });
 
       await step('Create a private game', async () => {
@@ -114,6 +114,11 @@ export default {
         await page.getByLabel('Private game').check();
         await page.getByRole('button', { name: 'Create/Join Game' }).click();
         await expect(page.getByText('ann joined White', { exact: true })).toBeVisible(NEXT_POLL);
+      });
+
+      await step('Back in the lobby: the username is remembered', async () => {
+        await open();
+        await expect(page.getByLabel('Username')).toHaveValue('ann');
       });
 
       const stranger = await newPage('stranger');

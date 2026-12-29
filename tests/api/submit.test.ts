@@ -120,7 +120,7 @@ describe('Submit Score API', () => {
 
         expect(response.status).toBe(400);
         const result = await response.json();
-        expect(result.error).toContain('Invalid username');
+        expect(result.error).toContain('Use 1–20 letters');
       }
     });
 

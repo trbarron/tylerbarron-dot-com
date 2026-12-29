@@ -1,9 +1,7 @@
-import { Suspense, lazy } from 'react';
+import Board from '~/components/Board';
 import type { DrawShape } from 'chessground/draw';
 import type { ChessboardProps } from '~/components/Chessboard';
 import { GamePhase, type GamePhaseType } from '~/utils/collaborativeCheckmate/types';
-
-const Chessboard = lazy(() => import('~/components/Chessboard'));
 
 interface ChessBoardProps {
   fen: string;
@@ -43,34 +41,26 @@ export default function ChessBoard({
           {/* Turn indicator banner */}
           {(gamePhase === GamePhase.TEAM1_SELECTION && playerTeam === 1) ||
             (gamePhase === GamePhase.TEAM2_SELECTION && playerTeam === 2)}
-          <Suspense
-            fallback={
-              <div className="font-neo flex aspect-square w-full items-center justify-center bg-gray-100 text-black">
-                Loading chessboard...
-              </div>
+          <Board
+            initialFen={fen}
+            resetKey={resetKey}
+            autoShapes={autoShapes}
+            orientation={orientation}
+            viewOnly={
+              !(
+                (gamePhase === GamePhase.TEAM1_SELECTION && playerTeam === 1) ||
+                (gamePhase === GamePhase.TEAM2_SELECTION && playerTeam === 2)
+              ) || lockedIn
             }
-          >
-            <Chessboard
-              initialFen={fen}
-              resetKey={resetKey}
-              autoShapes={autoShapes}
-              orientation={orientation}
-              viewOnly={
-                !(
-                  (gamePhase === GamePhase.TEAM1_SELECTION && playerTeam === 1) ||
-                  (gamePhase === GamePhase.TEAM2_SELECTION && playerTeam === 2)
-                ) || lockedIn
-              }
-              movable={
-                !!playerTeam &&
-                ((gamePhase === GamePhase.TEAM1_SELECTION && playerTeam === 1) ||
-                  (gamePhase === GamePhase.TEAM2_SELECTION && playerTeam === 2)) &&
-                !lockedIn
-              }
-              events={chessboardEvents}
-              drawable={chessboardDrawable}
-            />
-          </Suspense>
+            movable={
+              !!playerTeam &&
+              ((gamePhase === GamePhase.TEAM1_SELECTION && playerTeam === 1) ||
+                (gamePhase === GamePhase.TEAM2_SELECTION && playerTeam === 2)) &&
+              !lockedIn
+            }
+            events={chessboardEvents}
+            drawable={chessboardDrawable}
+          />
         </div>
       </div>
     </div>

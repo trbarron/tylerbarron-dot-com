@@ -1,3 +1,4 @@
+import Spinner from '~/components/Spinner';
 import { useEffect, useState } from 'react';
 
 // Root-relative on purpose: the CDN is same-origin with the site
@@ -48,7 +49,7 @@ export default function TrophyModel({
   if (!ready) {
     return (
       <div className={`flex items-center justify-center ${className}`} role="img" aria-label={alt}>
-        <span className="animate-pulse text-6xl motion-reduce:animate-none">🏆</span>
+        <Spinner className="size-12" />
       </div>
     );
   }

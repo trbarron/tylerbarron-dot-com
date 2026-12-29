@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import { data, endpoint, epochMs, failure, feature, intParam, isoDate, named, tooMany } from './define';
-
-const USERNAME_MESSAGE = 'Invalid username. Use 1–20 alphanumeric characters or underscores.';
-export const Username = z
-  .string({ error: USERNAME_MESSAGE })
-  .regex(/^[a-zA-Z0-9_]{1,20}$/, { error: USERNAME_MESSAGE });
+import { Username } from './username';
 
 /** Blunder indices and evals stay server-side (only the page loader reads them, never the public API). */
 export const StoredGame = named(

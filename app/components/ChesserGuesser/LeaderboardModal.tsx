@@ -15,7 +15,7 @@ export function LeaderboardModal({ isOpen, onClose, username, date }: Leaderboar
   return (
     <Dialog open onClose={onClose} title="Daily Results">
       <div className="p-6">
-        <Leaderboard currentUsername={username} date={date} />
+        <Leaderboard username={username} date={date} />
 
         <div className="mt-6 flex justify-center">
           <Button variant="primary" onClick={onClose}>

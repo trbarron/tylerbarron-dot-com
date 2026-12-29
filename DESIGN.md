@@ -14,7 +14,7 @@ Keep related information close together. Use borders to distinguish groups.
 
 **Obsidian Accent** (`#171717`) — Text selections, active states, social icon hover fills, prose link hover backgrounds. Softer than pure black but still reads as dark.
 
-**Ash Gray** (`#F5F5F5`) — Skeleton loader backgrounds, blockquote fill, code block surfaces, focused input background. A breath of space without leaving the monochrome world.
+**Ash Gray** (`#F5F5F5`) — Loading placeholders, blockquote fill, code block surfaces, focused input background. A breath of space without leaving the monochrome world.
 
 **Concrete Gray** (`#E5E5E5`) — Disabled button and input backgrounds. Communicates inactivity without color.
 
@@ -137,10 +137,22 @@ Messages about state, such as a failed load, a rejected submission or an inactiv
 - Centered layout
 - Social buttons: 48×48px square, 2px solid black border, 24px icons centered, inverts to black on hover
 
-### Skeleton / Loading States
-- Background: `#F5F5F5` with 2px `black/10` border
-- Animation: `shimmer` at 1.5s — a fast horizontal sweep, not a slow pulse
-- Shapes: sharp rectangles for text/rect variants, full circle only for avatar variant
+### Loading
+- **`<Loading>`** (`app/components/Spinner.tsx`) is the wheel beside a few words: "Loading map…". Give it the space the content will fill (`aspect-square`, `p-8`), so nothing jumps.
+- **`<Spinner>`** is the wheel alone, for a status line or a title bar. `size-6`, or `size-4` in small text.
+- The wheel is the *Interesting Nonsense* "thinking" overlay: five of eight cut-corner tiles, stepping an eighth of a turn on each 16th note at 110 BPM. It takes the text color, and holds still for people who ask for less motion.
+- Use a progress bar instead when the size is known, such as a model download.
+- `npm run check:design` rejects `animate-spin` and `animate-pulse`.
+
+### Leaderboards
+- **`<Leaderboard>`** (`app/components/Leaderboard.tsx`): a dark panel of rank, username and score, with an optional one-line `note` on how scores work. This browser's player is inverted and marked "(you)", and added at the bottom when they're below the top rows.
+- Names appear as typed, since `Bob` and `bob` can be different players. Ranks are numbers, not medals.
+- A daily game uses `<DailyLeaderboard>`, which also fetches the day's standings and refreshes them every minute.
+- Standings with several columns (Camel Up Cup, Vampire Survivors) are tables.
+
+### Usernames
+- One name for every game, 1–20 letters, numbers or underscores (`app/utils/username.ts`). Read it with `useUsername()` and store it with `saveUsername()`.
+- **`<UsernameField>`** is the input; **`<UsernameDialog>`** asks for a name partway through a game.
 
 ### Links (in Prose)
 - Default: `font-weight: 600`, black text, no underline
@@ -209,7 +221,7 @@ One exception: the homepage's project cards lift on hover with a **hard** shadow
 - Use Inter at 700–800 weight for anything that needs to command attention
 - Invert colors (white-on-black) for all hover/active states, background and text together
 - Mark destructive actions with a heavier border (`danger`), never with color
-- Use the `shimmer` animation for loading states, never `pulse`
+- Use `<Loading>` or `<Spinner>` for loading states
 - Use IBM Plex Mono exclusively for code and data
 
 **Don't:**

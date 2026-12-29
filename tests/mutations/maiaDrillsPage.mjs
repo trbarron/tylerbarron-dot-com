@@ -34,8 +34,8 @@ export default {
     {
       name: 'board-always-white',
       promise: 'the board is seen from the side to play',
-      from: 'orientation={orientation}\n                playableColor',
-      to: 'orientation="white"\n                playableColor',
+      from: 'orientation={orientation}\n              playableColor',
+      to: 'orientation="white"\n              playableColor',
     },
     {
       name: 'grading-never-finishes',

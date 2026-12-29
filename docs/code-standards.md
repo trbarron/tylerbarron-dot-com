@@ -205,7 +205,11 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 5. **Panel** - Titled boxes: a 4px border with a light or `dark` title bar, optional `subtitle` / `aside` / `padded` (see `DESIGN.md`)
 6. **Notice** - Error and info messages: `tone`, optional `title` and `action`; monochrome, with errors marked by a 4px border (see `DESIGN.md`)
 7. **GoalsSheet** (`GoalsReview`, `GoalsBoard`, `GoalsYearNav`) - Dense two-column annual goals review and forward-looking goals board for MDX posts
-8. **Page layout primitives** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
+8. **Board** - The chessboard, lazy-loaded with its placeholder (`app/components/Board.tsx`). Don't import `Chessboard.tsx` directly
+9. **Spinner / Loading** - The only loading animation (see `DESIGN.md`)
+10. **Leaderboard / DailyLeaderboard** - Ranked players, and a day's standings fetched and refreshed
+11. **UsernameField / UsernameDialog** - With `useUsername()`, one username for every game
+12. **Page layout primitives** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
 
 **Usage Pattern**:
 ```typescript
@@ -339,7 +343,7 @@ function Component() {
 - **No debug logs:** `no-console` (`error`, allowing `warn` and `error`; relaxed in `scripts/` and `tests/`)
 - **Import hygiene:** `import/no-unresolved` (with `virtual:` ignored for `virtual:posts-index`) and `import/no-cycle`
 - **Disable hygiene:** `reportUnusedDisableDirectives: 'error'` flags stale `eslint-disable` comments, and `scripts/check-lint-disables.mjs` rejects disabling locked rules
-- **Design system rules (`npm run check:design`):** fails on rounded corners (`rounded-*` except `rounded-full`), box shadows, `italic`, Tailwind color hues, and `font-sans` in `app/` unless explicitly exempted with `design-allow:`
+- **Design system rules (`npm run check:design`):** fails on rounded corners (`rounded-*` except `rounded-full`), box shadows, `italic`, Tailwind color hues, `font-sans`, and `animate-spin` / `animate-pulse` in `app/` unless explicitly exempted with `design-allow:`
 
 ### Checks
 
@@ -430,5 +434,5 @@ function process(data: unknown) {
 
 ## Shared Primitives
 
-- `app/components/Button.tsx`, `Dialog.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`
+- `app/components/Button.tsx`, `Dialog.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`, `Board.tsx`, `Spinner.tsx`, `Leaderboard.tsx`, `UsernameField.tsx`
 - `.article` / `.subarticle` and `.prose` rules in `app/styles/index.css`

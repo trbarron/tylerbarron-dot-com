@@ -1,3 +1,4 @@
+import { Loading } from '~/components/Spinner';
 import React, { Suspense } from 'react';
 
 import type { CatDetailedData } from '~/types/catTracker';
@@ -53,7 +54,7 @@ function CatSplitBar({ label, tuni, checo, other }: CatSplitBarProps) {
 
 export default function DetailedStats({ data, isLoading }: DetailedStatsProps) {
   if (isLoading) {
-    return <h2 className="text-xl text-gray-500">loading details</h2>;
+    return <Loading className="mt-8" />;
   }
 
   if (!data) {
@@ -117,7 +118,7 @@ export default function DetailedStats({ data, isLoading }: DetailedStatsProps) {
 
       <h3 className="mt-8 mb-4 text-2xl font-bold">Work Time Distribution (Last 30 Days)</h3>
       {data.work_time_histogram && data.work_time_histogram.length > 0 ? (
-        <Suspense fallback={<div className="flex h-[400px] items-center justify-center">Loading chart...</div>}>
+        <Suspense fallback={<Loading className="h-[400px]" />}>
           <WorkTimeChart data={data.work_time_histogram} />
         </Suspense>
       ) : (

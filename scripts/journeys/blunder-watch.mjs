@@ -133,7 +133,7 @@ export default {
       });
 
       await step('The Daily Leaderboard lists the player', async () => {
-        await expect(page.getByText(USERNAME.toUpperCase(), { exact: false }).first()).toBeVisible();
+        await expect(page.getByText(`${USERNAME} (you)`).first()).toBeVisible();
       });
 
       await step('Reload: already played today, How to play stays dismissed', async () => {

@@ -32,6 +32,7 @@ Preconditions: baseline (`features/README.md`). Run `npm run verify -- --journey
 `lobby-rules`:
 
 - **Username with a space** → told which characters are allowed.
+- **Back in the lobby** after creating a game → **Username** is filled in.
 - **Private game** → created, and missing from another browser's lobby.
 
 ## Gotchas

@@ -40,9 +40,9 @@ describe('RunPost', () => {
 describe('usernames and tokens', () => {
   const validUsername = (name: unknown) => Username.safeParse(name).success;
 
-  it('takes 2–20 letters, numbers or underscores', () => {
-    expect(['ab', 'Tyler_B', 'x'.repeat(20)].every(validUsername)).toBe(true);
-    expect(['a', 'x'.repeat(21), 'two words', 'émile', '', undefined, 42].some(validUsername)).toBe(false);
+  it('takes 1–20 letters, numbers or underscores', () => {
+    expect(['a', 'Tyler_B', 'x'.repeat(20)].every(validUsername)).toBe(true);
+    expect(['x'.repeat(21), 'two words', 'émile', '', undefined, 42].some(validUsername)).toBe(false);
   });
 
   it('only takes tokens shaped like the server makes them', () => {

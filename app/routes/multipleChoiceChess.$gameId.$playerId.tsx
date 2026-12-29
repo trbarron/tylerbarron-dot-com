@@ -1,4 +1,5 @@
-import { useRef, useState, Suspense, lazy } from 'react';
+import Board from '~/components/Board';
+import { useRef, useState } from 'react';
 import { useLoaderData, useNavigate, type LinksFunction } from 'react-router';
 import { Navbar } from '~/components/Navbar';
 import Footer from '~/components/Footer';
@@ -21,8 +22,6 @@ import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
 import Dialog from '~/components/Dialog';
 import { useCopy } from '~/hooks/useCopy';
 import Notice from '~/components/Notice';
-
-const Chessboard = lazy(() => import('~/components/Chessboard'));
 
 export const links: LinksFunction = () => [
   { rel: 'stylesheet', href: chessgroundBase },
@@ -157,23 +156,15 @@ export default function MultipleChoiceChessGame() {
 
               <div className="grid gap-6 pb-6 md:grid-cols-5">
                 <div className="md:col-span-3">
-                  <Suspense
-                    fallback={
-                      <div className="font-neo flex aspect-square w-full items-center justify-center bg-gray-100 text-black">
-                        Loading board...
-                      </div>
-                    }
-                  >
-                    <Chessboard
-                      initialFen={displayedFen}
-                      orientation={color}
-                      viewOnly={true}
-                      lastMove={displayedLastMove}
-                      highlightMoves={true}
-                      movable={false}
-                      autoShapes={hoverShapes}
-                    />
-                  </Suspense>
+                  <Board
+                    initialFen={displayedFen}
+                    orientation={color}
+                    viewOnly={true}
+                    lastMove={displayedLastMove}
+                    highlightMoves={true}
+                    movable={false}
+                    autoShapes={hoverShapes}
+                  />
 
                   {viewingMoveIndex !== null && (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">

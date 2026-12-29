@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import type { usePracticeSync } from '~/hooks/usePracticeSync';
 import Button from '~/components/Button';
-import { TextField } from '~/components/Field';
-import Panel from '~/components/Panel';
+import SharedLeaderboard, { type LeaderboardRow } from '~/components/Leaderboard';
+import UsernameField from '~/components/UsernameField';
+import { useUsername } from '~/hooks/useUsername';
+import { USERNAME_RE, USERNAME_RULE } from '~/utils/username';
 import { claimUsername } from '../lib/leaderboard';
 import type { Player, Standing, Standings } from '../lib/types';
 
@@ -19,28 +21,22 @@ interface LeaderboardProps {
 }
 
 const points = (n: number) => n.toLocaleString('en-US');
-
-function Row({ s, you }: { s: Standing; you: boolean }) {
-  return (
-    <li className={`flex items-baseline gap-3 px-4 py-2 text-sm ${you ? 'bg-black text-white' : ''}`}>
-      <span className="w-8 font-mono">{s.rank}</span>
-      <span className="min-w-0 flex-1 truncate font-bold">{s.username}</span>
-      <span className="font-mono">{points(s.total)}</span>
-    </li>
-  );
-}
+const toRow = ({ rank, username, total }: Standing): LeaderboardRow => ({ rank, username, score: total });
 
 function UsernameForm({ unclaimed, onClaimed }: { unclaimed?: string; onClaimed: () => void }) {
-  const [name, setName] = useState('');
+  const saved = useUsername();
+  const [typed, setTyped] = useState<string>();
+  const name = (typed ?? saved).trim();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!USERNAME_RE.test(name)) return setError(USERNAME_RULE);
     setSaving(true);
     setError(null);
     try {
-      await claimUsername(name.trim(), unclaimed);
+      await claimUsername(name, unclaimed);
       onClaimed();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Couldn’t save the username.');
@@ -50,21 +46,21 @@ function UsernameForm({ unclaimed, onClaimed }: { unclaimed?: string; onClaimed:
   };
 
   return (
-    <form className="space-y-2 border-t-2 border-black p-4" onSubmit={submit}>
-      <TextField
-        label="Username"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={20}
-        autoComplete="nickname"
+    <form className="space-y-2 p-4" onSubmit={submit}>
+      <UsernameField
+        value={typed ?? saved}
+        onChange={(value) => {
+          setTyped(value);
+          setError(null);
+        }}
+        error={error}
         hint={
-          error ??
-          (unclaimed
+          unclaimed
             ? 'Adds this run to your total. Use the same name on other devices.'
-            : 'Use the same name on other devices.')
+            : 'Use the same name on other devices.'
         }
       />
-      <Button type="submit" size="sm" disabled={saving || !name.trim()}>
+      <Button type="submit" size="sm" disabled={saving || !name}>
         Save username
       </Button>
     </form>
@@ -83,29 +79,16 @@ export default function Leaderboard({
   onClaimed,
 }: LeaderboardProps) {
   const [changing, setChanging] = useState(false);
-  const you = standings?.you;
-  const youShown = you && standings.top.some((s) => s.rank === you.rank);
   return (
-    <Panel
-      dark
-      title="Leaderboard"
-      aside={standings && <span className="font-neo text-xs font-bold">All players: {points(standings.total)}</span>}
+    <SharedLeaderboard
+      aside={standings && <span className="shrink-0 text-xs font-bold">All players: {points(standings.total)}</span>}
+      rows={standings?.top.map(toRow)}
+      you={standings?.you && toRow(standings.you)}
+      username={player?.username}
+      failed={failed}
+      empty="No named players yet"
     >
-      <div className="font-neo text-black">
-        {standings ? (
-          standings.top.length ? (
-            <ol className="divide-y divide-black">
-              {standings.top.map((s) => (
-                <Row key={s.username} s={s} you={s.username === player?.username} />
-              ))}
-              {you && !youShown && <Row s={you} you />}
-            </ol>
-          ) : (
-            <p className="p-4 text-sm">No named players yet.</p>
-          )
-        ) : (
-          <p className="p-4 text-sm text-gray-600">{failed ? 'Leaderboard unavailable.' : 'Loading…'}</p>
-        )}
+      <div className="border-t-2 border-black">
         {posting ? (
           <p role="status" className="p-4 text-sm">
             Posting score…
@@ -118,7 +101,7 @@ export default function Leaderboard({
             </Button>
           </div>
         ) : player && !changing ? (
-          <div className="space-y-3 border-t-2 border-black p-4 text-sm">
+          <div className="space-y-3 p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span>
                 Playing as <strong className="break-all">{player.username}</strong>
@@ -181,6 +164,6 @@ export default function Leaderboard({
           </>
         )}
       </div>
-    </Panel>
+    </SharedLeaderboard>
   );
 }

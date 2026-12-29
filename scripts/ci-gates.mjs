@@ -73,9 +73,14 @@ const owners = new Map([
 
 function affected(file) {
   if (file === 'app/utils/bookClub/types.ts') return ['all']; // isBookClubPath in root.tsx
-  if (file === 'app/components/ChesserGuesser/UsernameModal.tsx') return ['blunder-watch', 'chesser-guesser'];
+  if (/^app\/(components\/(UsernameDialog|DailyLeaderboard)\.tsx|hooks\/useDailyLeaderboard\.ts)$/.test(file))
+    return ['blunder-watch', 'chesser-guesser'];
+  if (file === 'app/components/Leaderboard.tsx') return ['blunder-watch', 'chesser-guesser', 'opening-blitz'];
+  if (/^app\/(components\/UsernameField\.tsx|hooks\/useUsername\.ts|(utils|contracts)\/username\.ts)$/.test(file))
+    // Beyond the Book signs in through Opening Blitz's leaderboard.
+    return ['beyond-the-book', 'blunder-watch', 'chesser-guesser', 'collaborative-checkmate', 'opening-blitz'];
   if (file === 'app/components/MaiaDrills/RunProgress.tsx') return ['maia-drills', 'opening-blitz'];
-  if (file === 'app/components/Chessboard.tsx' || file.startsWith('app/utils/chess/'))
+  if (/^app\/components\/(Board|Chessboard)\.tsx$/.test(file) || file.startsWith('app/utils/chess/'))
     return [
       'beyond-the-book',
       'blunder-watch',
