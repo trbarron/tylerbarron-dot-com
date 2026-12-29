@@ -1,6 +1,3 @@
-import { useState } from 'react';
-import Lightbox from '~/components/Lightbox';
-
 const setSetup = getImageUrl('Set/setSetup.jpg');
 const setAnswers = getImageUrl('Set/setAnswers.jpg');
 const setBoard = getImageUrl('Set/setBoard.jpg');
@@ -20,9 +17,6 @@ import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/ArticlePhoto';
 
 const Set = () => {
-  const [open, setOpen] = useState(false);
-  const [photoIndex, setPhotoIndex] = useState(0);
-
   const photos = [
     { src: setBoard, alt: 'Set Board', caption: 'An example Set Board' },
     {
@@ -32,11 +26,6 @@ const Set = () => {
     },
     { src: setSetup, alt: 'Set Setup', caption: 'Hardware setup' },
   ];
-
-  const openLightbox = (index: number) => {
-    setPhotoIndex(index);
-    setOpen(true);
-  };
 
   return (
     <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
@@ -55,21 +44,21 @@ const Set = () => {
                     three cards that fit certain constraints.
                   </p>
 
-                  <ArticlePhoto photo={photos[0]} index={0} onOpen={openLightbox} layout="narrow" />
+                  <ArticlePhoto photos={photos} index={0} layout="narrow" />
 
                   <p>
                     A set is three cards where each individual feature (color, shape, number, and shading) is either all
                     the same or all different. Here are some examples:
                   </p>
 
-                  <ArticlePhoto photo={photos[1]} index={1} onOpen={openLightbox} layout="narrow" />
+                  <ArticlePhoto photos={photos} index={1} layout="narrow" />
 
                   <p>
                     Naturally, this had to be automated. My friends were running a "casual distanced hackathon," and I
                     chose this as my project. Here's the hardware setup I used:
                   </p>
 
-                  <ArticlePhoto photo={photos[2]} index={2} onOpen={openLightbox} layout="narrow" />
+                  <ArticlePhoto photos={photos} index={2} layout="narrow" />
 
                   <p>
                     Using the Kinect as an RGB camera, I was able to capture images and process them in OpenCV and
@@ -101,7 +90,6 @@ const Set = () => {
         </section>
       </main>
       <Footer />
-      <Lightbox open={open} close={() => setOpen(false)} slides={photos} index={photoIndex} />
     </div>
   );
 };

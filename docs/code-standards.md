@@ -198,7 +198,7 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 
 **Approved Shared Components**:
 
-1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip. It is the site's only image viewer; `ArticlePhoto` is the photo that opens it from a project page
+1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip. It is the site's only image viewer. A page of photos doesn't use it directly: `<ArticlePhoto photos={photos} index={0} />` shows one and opens the viewer on it
 2. **Dialog** - Every modal: native `<dialog>` with Escape, backdrop close and a focus trap; `open` / `onClose` / `title` (see `DESIGN.md`)
 3. **Button** - Standardized buttons: `primary` / `secondary` / `danger` in `sm` / `md` / `lg` (see `DESIGN.md`); `buttonClass()` for button-styled links
 4. **TextField / Checkbox** - Labelled form fields (`app/components/Field.tsx`); the input's look comes from the global input rules, so don't style inputs directly
@@ -214,11 +214,12 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 **Usage Pattern**:
 ```typescript
 // app/routes/myRoute.tsx
-import Lightbox from '~/components/Lightbox';
+import ArticlePhoto from '~/components/ArticlePhoto';
+
+const photos = [{ src: getImageUrl('MyRoute/one.jpg'), alt: 'Photo 1', caption: 'The first one' }];
 
 export default function MyRoute() {
-  const slides = [{ src: '/image1.jpg', alt: 'Photo 1' }];
-  return <Lightbox open={open} close={() => setOpen(false)} slides={slides} />;
+  return <ArticlePhoto photos={photos} index={0} />;
 }
 ```
 
@@ -434,5 +435,5 @@ function process(data: unknown) {
 
 ## Shared Primitives
 
-- `app/components/Button.tsx`, `Dialog.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`, `Board.tsx`, `Spinner.tsx`, `Leaderboard.tsx`, `UsernameField.tsx`
+- `app/components/Button.tsx`, `Dialog.tsx`, `Lightbox.tsx`, `ArticlePhoto.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`, `Board.tsx`, `Spinner.tsx`, `Leaderboard.tsx`, `UsernameField.tsx`
 - `.article` / `.subarticle` and `.prose` rules in `app/styles/index.css`
