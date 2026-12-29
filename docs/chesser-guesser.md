@@ -4,7 +4,7 @@ At `/chesser-guesser`, estimate how Stockfish rates a real chess position. The s
 
 ## Modes
 
-- **Endless** (default): one random position per page load. A guess counts when it picks the right side: the eval is over +0.2 and you guessed above 0, under −0.2 and you guessed below 0, or within ±0.2 and you guessed within ±0.2. Right answers build a streak; the best streak, games played and whether the prompt to try Ranked has been shown are kept in localStorage (`chesserGuesser:maxStreak`, `:endlessCount`, `:endlessPrompt`).
+- **Endless** (default): one random position per page load. A guess counts when it picks the right side: the eval is over +0.2 and you guessed above 0, under −0.2 and you guessed below 0, or within ±0.2 and you guessed within ±0.2. Right answers build a streak; the best streak and games played are kept in localStorage (`chesserGuesser:maxStreak`, `:endlessCount`).
 - **Ranked** (daily): the same four positions for everyone, per day. Each guess scores the gap to the eval in centipawns (`|guess − eval|`, `calculatePuzzleScore`), so **lower is better**. After all four, your total goes on the day's leaderboard. One submission per puzzle per user; progress resumes from localStorage (`chesserGuesser:dailyState`). Days are UTC (`daily.ts`).
 
 Evals display with two decimals through the shared `formatEval` (`app/utils/chess/evaluation.ts`), because the ranked score is in hundredths of a pawn.

@@ -9,7 +9,6 @@ Guess the engine's evaluation of a chess position with a slider. **Endless** ser
 - **Review**: **View All**, **Older puzzle** / **Newer puzzle**, **Copy FEN**, **Exit Review**. `review` (Copy FEN not covered).
 - **Ranked day**: username dialog, four puzzles, **Progress** panel (Total Score, Last, n/4 Completed), **Daily Results** dialog, **Daily complete** panel, resume after a reload. `ranked-day`.
 - **Daily Leaderboard** section and the 60-second leaderboard poll. `ranked-day` (after finishing).
-- Endless prompt to try Ranked after several rounds: not covered.
 
 ## How to get to it (user POV)
 
