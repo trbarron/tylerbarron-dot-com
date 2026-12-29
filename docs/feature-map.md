@@ -114,7 +114,7 @@ Vampire Survivors Bot Lab: **High scores** table (bots and humans), **Bot run** 
 
 ## /vampire-survivors/rl
 
-Reinforcement learning results: **Learning curves**, **48-seed distribution**, **Evaluation table**, checkpoint selection, axis controls, **Log**. Data: server-side results (`rl.server`); polls during training.
+Results of the finished PPO training: best checkpoint, **Mean survival time** chart with a **Checkpoint** slider, **Versions** table, **Log**. Data: `app/utils/vampireSurvivors/training.json`, frozen when training ended on December 9, 2026.
 
 ## /the-riddler
 

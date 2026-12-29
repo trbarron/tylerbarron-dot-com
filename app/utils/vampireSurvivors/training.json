@@ -1,0 +1,363 @@
+{
+  "games": 772106,
+  "gameHours": 42598,
+  "versions": [
+    {
+      "label": "v1",
+      "change": "First run",
+      "start": 0,
+      "best": { "update": 160, "mean": 574.1, "gain": -257.7, "interval": null, "against": "planner" }
+    },
+    {
+      "label": "v2",
+      "change": "Level shaping",
+      "start": 191,
+      "best": { "update": 551, "mean": 649.4, "gain": -182.5, "interval": null, "against": "planner" }
+    },
+    {
+      "label": "v3",
+      "change": "Level shaping 20 (Mac)",
+      "start": 2138,
+      "best": { "update": 2418, "mean": 633.1, "gain": -198.7, "interval": null, "against": "planner" }
+    },
+    {
+      "label": "v4",
+      "change": "Restarts from planner games",
+      "start": 2578,
+      "best": { "update": 3218, "mean": 666.6, "gain": -165.2, "interval": null, "against": "planner" }
+    },
+    {
+      "label": "v5",
+      "change": "Restarts, 10-frame moves (Mac)",
+      "start": 4112,
+      "best": { "update": 4472, "mean": 559.6, "gain": -272.2, "interval": null, "against": "planner" }
+    },
+    {
+      "label": "v6",
+      "change": "Imitation warm start",
+      "start": 4546,
+      "best": { "update": 7706, "mean": 1108.8, "gain": 277, "interval": null, "against": "planner" }
+    },
+    {
+      "label": "v7",
+      "change": "Baseline v6 u3160",
+      "start": 8691,
+      "best": { "update": 9051, "mean": 1210.8, "gain": 379, "interval": null, "against": "planner" }
+    },
+    {
+      "label": "v8",
+      "change": "Own-game restarts",
+      "start": 9655,
+      "best": { "update": 12775, "mean": 1538.5, "gain": 43.5, "interval": [-9.3, 96.6], "against": "v8 u2280" }
+    },
+    {
+      "label": "v9",
+      "change": "Late-game restarts from 25:00",
+      "start": 12905,
+      "best": { "update": 13825, "mean": 1566.1, "gain": 27.6, "interval": [-4.2, 62.9], "against": "v8 u3120" }
+    },
+    {
+      "label": "v10",
+      "change": "Untethered late-game restarts, balanced frontier",
+      "start": 15325,
+      "best": { "update": 16165, "mean": 1595, "gain": 49.8, "interval": [12.1, 92.7], "against": "v9 u920" }
+    },
+    {
+      "label": "v11",
+      "change": "Demo restarts at 27:00–29:30",
+      "start": 17939,
+      "best": { "update": 23419, "mean": 1635.8, "gain": 40.8, "interval": [13.5, 70.7], "against": "v10 u840" }
+    },
+    {
+      "label": "v12",
+      "change": "Distilled from v11 u5480, veto search at 25:50–28:00",
+      "start": 26999,
+      "best": { "update": 27239, "mean": 1656.4, "gain": 20.6, "interval": [-16.5, 57.4], "against": "v11 u5480" }
+    }
+  ],
+  "evaluations": [
+    [40, 113.3],
+    [160, 574.1],
+    [271, 315.8],
+    [431, 621.2],
+    [551, 649.4],
+    [631, 583.6],
+    [831, 624.1],
+    [1031, 636.1],
+    [1191, 599.1],
+    [1391, 573.9],
+    [1591, 585.7],
+    [1751, 472.4],
+    [1951, 577],
+    [2178, 203.2],
+    [2378, 600.3],
+    [2418, 633.1],
+    [2538, 536.2],
+    [2738, 488.5],
+    [2938, 617.8],
+    [3098, 640.5],
+    [3218, 666.6],
+    [3298, 638.3],
+    [3498, 627.8],
+    [3658, 624.5],
+    [3858, 638.1],
+    [4058, 646.1],
+    [4272, 355.4],
+    [4432, 558],
+    [4472, 559.6],
+    [4666, 751.9],
+    [4866, 777.3],
+    [5026, 874.1],
+    [5226, 934],
+    [5426, 840.9],
+    [5626, 742.8],
+    [5786, 812.5],
+    [5986, 815],
+    [6186, 824.3],
+    [6346, 779.2],
+    [6546, 831.5],
+    [6746, 944.5],
+    [6946, 932.5],
+    [7106, 953.6],
+    [7306, 1011.6],
+    [7506, 965.4],
+    [7666, 1038.6],
+    [7706, 1108.8],
+    [7866, 1045.3],
+    [8066, 1015.9],
+    [8266, 1016.7],
+    [8426, 1028.3],
+    [8626, 944.5],
+    [8851, 1192.7],
+    [9011, 1162],
+    [9051, 1210.8],
+    [9211, 1195],
+    [9411, 1199],
+    [9571, 1199.6],
+    [9775, 1191.5],
+    [9975, 1208.4],
+    [10175, 1321.9],
+    [10335, 1335.5],
+    [10535, 1362.1],
+    [10735, 1429.7],
+    [10895, 1396.5],
+    [11095, 1424.2],
+    [11295, 1462.3],
+    [11495, 1439.2],
+    [11655, 1436.1],
+    [11855, 1454.9],
+    [12055, 1485.5],
+    [12215, 1498.9],
+    [12415, 1400.7],
+    [12615, 1448.5],
+    [12775, 1538.5],
+    [12815, 1503.6],
+    [12985, 1481],
+    [13185, 1491],
+    [13385, 1509.4],
+    [13545, 1493.2],
+    [13745, 1534.5],
+    [13825, 1566.1],
+    [13945, 1486.6],
+    [14145, 1522.2],
+    [14305, 1550.8],
+    [14505, 1488.4],
+    [14705, 1500.9],
+    [14865, 1547.1],
+    [15065, 1519.4],
+    [15265, 1527.4],
+    [15445, 1552.1],
+    [15645, 1502.9],
+    [15845, 1546.4],
+    [16045, 1535.9],
+    [16165, 1595],
+    [16205, 1546.6],
+    [16405, 1536.5],
+    [16605, 1578.2],
+    [16765, 1547],
+    [16965, 1583.6],
+    [17165, 1527.3],
+    [17365, 1589.8],
+    [17525, 1585.6],
+    [17725, 1553.9],
+    [17925, 1567.7],
+    [18099, 1560.3],
+    [18299, 1551],
+    [18499, 1526.8],
+    [18699, 1574.7],
+    [18859, 1539.5],
+    [19059, 1579.1],
+    [19259, 1536.6],
+    [19419, 1546.9],
+    [19619, 1516],
+    [19819, 1559],
+    [19979, 1553.5],
+    [20179, 1575],
+    [20379, 1514.1],
+    [20579, 1565.7],
+    [20739, 1550.6],
+    [20939, 1549.8],
+    [21139, 1585.9],
+    [21299, 1615.2],
+    [21499, 1591.4],
+    [21699, 1467],
+    [21899, 1608.3],
+    [22059, 1599.7],
+    [22259, 1573.8],
+    [22459, 1587.5],
+    [22619, 1584.1],
+    [22819, 1566.1],
+    [23019, 1601.9],
+    [23219, 1601],
+    [23379, 1610.2],
+    [23419, 1635.8],
+    [23579, 1580.2],
+    [23779, 1608.8],
+    [23939, 1627.4],
+    [24139, 1593.2],
+    [24339, 1580.6],
+    [24539, 1599.5],
+    [24699, 1569],
+    [24899, 1558.3],
+    [25099, 1521.8],
+    [25259, 1578.7],
+    [25459, 1626.5],
+    [25659, 1631.9],
+    [25819, 1573.9],
+    [26019, 1597.2],
+    [26219, 1615.9],
+    [26419, 1533.5],
+    [26579, 1582.9],
+    [26779, 1549.6],
+    [26979, 1594.3],
+    [27159, 1637.5],
+    [27239, 1656.4],
+    [27359, 1575.9],
+    [27559, 1622.8],
+    [27759, 1594.4],
+    [27919, 1626.1],
+    [28119, 1597]
+  ],
+  "log": [
+    { "time": "2026-12-09T06:59Z", "version": "v12", "text": "PPO stopped at u1156" },
+    { "time": "2026-12-09T03:17Z", "version": "v12", "text": "KL anchor moved to the best checkpoint (u240) at u400" },
+    {
+      "time": "2026-12-09T02:29Z",
+      "version": "v12",
+      "text": "new best at u240: mean 27:36, +20.6 s against v11 u5480"
+    },
+    { "time": "2026-12-09T02:15Z", "version": "v12", "text": "KL anchor moved to the best checkpoint (u160) at u200" },
+    { "time": "2026-12-09T02:04Z", "version": "v12", "text": "new best at u160: mean 27:18, +1.7 s against v11 u5480" },
+    {
+      "time": "2026-12-09T01:30Z",
+      "version": "v12",
+      "text": "late-game demo imitation finished at u40; untethered PPO begins"
+    },
+    {
+      "time": "2026-12-09T01:16Z",
+      "version": "v12",
+      "text": "PPO started at u0 (revision cc1298d, 0.45M parameters, 256 games × 128 steps per update, upgrades shaping 20, restarts 0.94, cuda)"
+    },
+    { "time": "2026-12-08T22:59Z", "version": "v11", "text": "PPO stopped at u9060" },
+    {
+      "time": "2026-12-08T05:38Z",
+      "version": "v11",
+      "text": "new best at u5480: mean 27:16, +40.8 s against v10 u840"
+    },
+    {
+      "time": "2026-12-08T05:38Z",
+      "version": "v11",
+      "text": "KL anchor moved to the best checkpoint (u5480) at u5480"
+    },
+    {
+      "time": "2026-12-07T22:46Z",
+      "version": "v11",
+      "text": "KL anchor moved to the best checkpoint (u3920) at u4040"
+    },
+    {
+      "time": "2026-12-07T22:09Z",
+      "version": "v11",
+      "text": "new best at u3920: mean 27:13, +37.5 s against v10 u840"
+    },
+    {
+      "time": "2026-12-07T21:50Z",
+      "version": "v11",
+      "text": "KL anchor moved to the best checkpoint (u3680) at u3840"
+    },
+    {
+      "time": "2026-12-07T21:05Z",
+      "version": "v11",
+      "text": "new best at u3680: mean 27:07, +32.3 s against v10 u840"
+    },
+    {
+      "time": "2026-12-07T20:55Z",
+      "version": "v11",
+      "text": "new best at u3640: mean 27:02, +27.3 s against v10 u840"
+    },
+    {
+      "time": "2026-12-07T20:55Z",
+      "version": "v11",
+      "text": "KL anchor moved to the best checkpoint (u3640) at u3640"
+    },
+    {
+      "time": "2026-12-07T19:34Z",
+      "version": "v11",
+      "text": "new best at u3360: mean 26:55, +20.2 s against v10 u840"
+    },
+    {
+      "time": "2026-12-07T19:34Z",
+      "version": "v11",
+      "text": "KL anchor moved to the best checkpoint (u3360) at u3360"
+    },
+    {
+      "time": "2026-12-07T11:56Z",
+      "version": "v11",
+      "text": "PPO started at u1689 (revision 34b583b, 0.45M parameters, 256 games × 128 steps per update, upgrades shaping 20, restarts 0.94, cuda)"
+    },
+    { "time": "2026-12-07T11:56Z", "version": "v11", "text": "PPO stopped at u1689" },
+    { "time": "2026-12-07T10:05Z", "version": "v11", "text": "new best at u1280: mean 26:38, +2.7 s against v10 u840" },
+    {
+      "time": "2026-12-07T10:05Z",
+      "version": "v11",
+      "text": "KL anchor moved to the best checkpoint (u1280) at u1280"
+    },
+    {
+      "time": "2026-12-07T04:18Z",
+      "version": "v11",
+      "text": "PPO started at u0 (revision 34b583b, 0.45M parameters, 256 games × 128 steps per update, upgrades shaping 20, restarts 0.94, cuda)"
+    },
+    { "time": "2026-12-07T02:57Z", "version": "v10", "text": "PPO stopped at u2614" },
+    { "time": "2026-12-06T19:36Z", "version": "v10", "text": "new best at u840: mean 26:35, +49.8 s against v9 u920" },
+    { "time": "2026-12-06T19:36Z", "version": "v10", "text": "KL anchor moved to the best checkpoint (u840) at u840" },
+    { "time": "2026-12-06T18:34Z", "version": "v10", "text": "new best at u600: mean 26:16, +31.3 s against v9 u920" },
+    { "time": "2026-12-06T18:34Z", "version": "v10", "text": "KL anchor moved to the best checkpoint (u600) at u600" },
+    { "time": "2026-12-06T17:44Z", "version": "v10", "text": "KL anchor moved to the best checkpoint (u360) at u400" },
+    { "time": "2026-12-06T17:34Z", "version": "v10", "text": "new best at u360: mean 26:14, +28.3 s against v9 u920" },
+    { "time": "2026-12-06T16:54Z", "version": "v10", "text": "KL anchor moved to the best checkpoint (u120) at u200" },
+    { "time": "2026-12-06T16:33Z", "version": "v10", "text": "new best at u120: mean 25:52, +6.8 s against v9 u920" },
+    {
+      "time": "2026-12-06T16:02Z",
+      "version": "v10",
+      "text": "PPO started at u0 (revision 09cbd68, 0.45M parameters, 256 games × 128 steps per update, upgrades shaping 20, restarts 0.94, cuda)"
+    },
+    { "time": "2026-12-06T16:01Z", "version": "v9", "text": "PPO stopped at u2420" },
+    {
+      "time": "2026-12-06T14:29Z",
+      "version": "v9",
+      "text": "PPO started at u2062 (revision b40f73c, 0.45M parameters, 256 games × 128 steps per update, upgrades shaping 20, restarts 0.94, cuda)"
+    },
+    { "time": "2026-12-06T13:58Z", "version": "v9", "text": "PPO stopped at u2062" },
+    {
+      "time": "2026-12-06T13:49Z",
+      "version": "v9",
+      "text": "PPO started at u2039 (revision b108147, 0.45M parameters, 256 games × 128 steps per update, upgrades shaping 20, restarts 0.94, cuda)"
+    },
+    { "time": "2026-12-06T13:47Z", "version": "v9", "text": "PPO stopped at u2039" },
+    {
+      "time": "2026-12-06T13:44Z",
+      "version": "v9",
+      "text": "PPO started at u2038 (revision b108147, 0.45M parameters, 256 games × 128 steps per update, upgrades shaping 20, restarts 0.94, cuda)"
+    },
+    { "time": "2026-12-06T13:44Z", "version": "v9", "text": "PPO stopped at u2038" }
+  ]
+}
