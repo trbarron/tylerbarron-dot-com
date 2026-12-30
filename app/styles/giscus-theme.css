@@ -1,12 +1,14 @@
-// Custom giscus theme — brutalist black/white to match the site. giscus fetches
-// this from inside its cross-origin iframe, so it must be served with CORS.
-// Pointed at via Giscus.tsx's data-theme (the page's own origin + this path).
-// Forks Primer's light theme (https://github.com/giscus/giscus styles/themes/light.css),
-// overriding the structural color variables and squaring off borders/shadows.
-const THEME_CSS = `
+/* giscus theme matching the site's black and white. Giscus.tsx gives giscus this
+   file's address, and its frame, on another origin, loads it. Forks Primer's light
+   theme (https://github.com/giscus/giscus styles/themes/light.css), overriding the
+   structural color variables and squaring off borders and shadows. */
+
 /* Force light rendering: iOS Safari paints a cross-origin iframe's backdrop
    dark when color-scheme resolves to dark and the content is transparent. */
-:root, html, body, main {
+:root,
+html,
+body,
+main {
   color-scheme: light;
 }
 
@@ -14,7 +16,8 @@ const THEME_CSS = `
    (see its light.css). Define the palette on BOTH :root and main so our values
    win regardless of whether giscus sets a dark default directly on main (a
    main-scoped declaration beats an inherited :root one for the main element). */
-:root, main {
+:root,
+main {
   /* syntax highlighting — Primer light defaults */
   --color-prettylights-syntax-comment: #6e7781;
   --color-prettylights-syntax-constant: #0550ae;
@@ -105,20 +108,29 @@ const THEME_CSS = `
 
 /* Paint an opaque white surface directly, so the section is light even if
    giscus' own background rule loses the cascade or the iframe backdrop is dark. */
-html, body, main {
+html,
+body,
+main {
   background-color: #ffffff !important;
   color: #171717 !important;
 }
 
 main {
-  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+  font-family:
+    'Inter',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    Helvetica,
+    Arial,
+    sans-serif;
 }
 
 main .pagination-loader-container {
-  background-image: url("https://github.com/images/modules/pulls/progressive-disclosure-line.svg");
+  background-image: url('https://github.com/images/modules/pulls/progressive-disclosure-line.svg');
 }
 main .gsc-loading-image {
-  background-image: url("https://github.githubassets.com/images/mona-loading-default.gif");
+  background-image: url('https://github.githubassets.com/images/mona-loading-default.gif');
 }
 
 /* Brutalist structure: square off corners, hard 2px black borders, no shadows. */
@@ -140,16 +152,4 @@ main .gsc-comment-box,
 main .gsc-comment > div {
   border-width: 2px !important;
   box-shadow: none !important;
-}
-`;
-
-export function loader() {
-  return new Response(THEME_CSS, {
-    headers: {
-      'Content-Type': 'text/css; charset=utf-8',
-      // giscus fetches this from its own (giscus.app) origin.
-      'Access-Control-Allow-Origin': '*',
-      'Cache-Control': 'public, max-age=3600',
-    },
-  });
 }

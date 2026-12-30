@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import themeStyles from '~/styles/giscus-theme.css?url';
 
 // giscus config. The repo + node IDs are public (they ship in the page markup).
 // repo-id and category-id come from https://giscus.app after enabling GitHub
@@ -31,9 +32,11 @@ function useGiscusThread(containerRef: RefObject<HTMLDivElement | null>, term: s
     script.src = GISCUS_SCRIPT;
     script.async = true;
     script.crossOrigin = 'anonymous';
-    // Custom brutalist theme, which the frame fetches from this site. Browsers
-    // don't let another site's frame fetch from localhost, so dev gets a stock theme.
-    const theme = window.location.hostname === 'localhost' ? 'light' : `${window.location.origin}/giscus-theme.css`;
+    // The frame, on another origin, loads this. It has to be under /assets: CloudFront
+    // allows other origins there and strips the CORS headers of everything the Lambda
+    // serves. Browsers don't let it load from localhost, so dev gets a stock theme.
+    const theme =
+      window.location.hostname === 'localhost' ? 'light' : new URL(themeStyles, window.location.origin).href;
     const attrs: Record<string, string> = {
       'data-repo': GISCUS_REPO,
       'data-repo-id': GISCUS_REPO_ID,
