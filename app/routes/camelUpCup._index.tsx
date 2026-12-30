@@ -387,7 +387,8 @@ function UploadForm({ onSubmitted }: { onSubmitted: (botName: string) => void })
           className="flex-1"
           name="botName"
           required
-          pattern="[A-Za-z][A-Za-z0-9_-]{2,23}"
+          // Browsers read this with the `v` flag, which refuses a bare - in brackets.
+          pattern="[A-Za-z][A-Za-z0-9_\-]{2,23}"
           title="3–24 characters: letters, digits, underscores, or dashes; starts with a letter"
           placeholder="MyCamelBot"
         />

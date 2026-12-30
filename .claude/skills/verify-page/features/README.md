@@ -39,9 +39,13 @@ Change the journey file and its feature file in the same commit.
 | [Beyond the Book](beyond-the-book.md) | `/beyond-the-book` | `declined-game` | browser storage only |
 | [Blunder Watch](blunder-watch.md) | `/blunder-watch` | `play-and-submit`, `over-midnight`, `skip-username` | scratch Redis |
 | [Book Club](book-club.md) | `/book-club` | `vote` | scratch Redis |
+| [Camel Up Cup](camel-up-cup.md) | `/camel-up-cup` | `standings`, `enter-bot` | scratch Redis |
 | [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-over-midnight`, `ranked-day` | scratch Redis |
 | [Collaborative Checkmate](collaborative-checkmate.md) | `/collaborative-checkmate` | `full-game`, `against-maia`, `lobby-rules` | scratch Redis |
 | [Marginal Maia Mentor](maia-drills.md) | `/marginal-maia-mentor` | `remembered-form` | scratch Redis |
 | [Multiple Choice Chess](multiple-choice-chess.md) | `/multiple-choice-chess` | `play-and-resign`, `long-think`, `lost-refetch` | scratch Redis |
 | [Opening Blitz](opening-blitz.md) | `/opening-blitz` | `starter-load`, `paste-and-drill`, `type-notation`, `lichess-replies`, `promotion`, `study`, `leaderboard-refresh`, `practice-sync`, `practice-backfill`, `upgrade-progress` | scratch Redis (leaderboard); repertoires in browser storage |
 | [Pokémon fight](pokemon-fight.md) | `/pokemon-cup/fight` | `battle`, `custom-squad` | none |
+| [Pizza Ratings](pizza-rating.md) | `/pizza-rating` | `check-your-town`, `map-layers` | none |
+| [Runescape Rascals](runescape-rascals.md) | `/runescape-rascals` | `live`, `archive`, `offline` | scratch Redis |
+| [Vampire Survivors](vampire-survivors.md) | `/vampire-survivors` | `high-scores`, `training` | scratch Redis |
