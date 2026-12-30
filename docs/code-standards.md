@@ -57,7 +57,7 @@ A component never calls `useEffect` or `useLayoutEffect` itself: the `local/effe
 - An element to measure or set up: a ref callback (it can return a cleanup).
 - Images to fetch ahead: `preload()` from `react-dom`, called while rendering.
 
-The shared hooks cover the common cases: `useStoredValue` (localStorage), `usePolling`, `useNow` (a ticking clock), `useWindowEvent`, `useScrollLock`, and `usePageViews` / `useTrackNotFound` (analytics). A handler that needs the latest props inside an effect is a `useEffectEvent`, not a ref copied in an effect.
+The shared hooks cover the common cases: `useStoredValue` (localStorage), `useJson` (load a JSON file or endpoint in the browser), `usePolling`, `useNow` (a ticking clock), `useWindowEvent`, `useScrollLock`, and `usePageViews` / `useTrackNotFound` (analytics). A handler that needs the latest props inside an effect is a `useEffectEvent`, not a ref copied in an effect.
 
 What's left keeps something outside React in sync, such as a chessground board or a request. Put it in a hook named for what it syncs (`useChessground`, `useDeck`), in the same file when only one component uses it, in the project’s `hooks/` directory when several project components use it, or in `app/hooks/` when multiple projects share it.
 
@@ -218,8 +218,9 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 10. **Leaderboard / DailyLeaderboard** - Ranked players, and a day's standings fetched and refreshed
 11. **UsernameField / UsernameDialog** - With `useUsername()`, one username for every game
 12. **Segmented / RatingField / CopyButton** - A row of options, Maia's rating slider, and a copy button with feedback
-13. **Page** - Navbar, content and footer (`app/components/Page.tsx`). Every page but the homepage uses it; `className` lays out the content
-14. **Article classes** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
+13. **Stat** - A labelled number in a box (`app/components/Stat.tsx`)
+14. **Page** - Navbar, content and footer (`app/components/Page.tsx`). Every page but the homepage uses it; `className` lays out the content
+15. **Article classes** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
 
 **Usage Pattern**:
 ```typescript
