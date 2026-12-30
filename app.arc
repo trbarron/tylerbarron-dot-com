@@ -14,6 +14,13 @@ architecture x86_64
   method any
   src server
 
+# Copies Redis to a private bucket at 3:15 in the morning (docs/deployment.md, Redis backups).
+@scheduled
+redis-backup
+  cron 15 3 * * ? *
+  timezone America/Denver
+  src build/redis-backup
+
 # CloudFront serves /assets, /fonts and /images from the CDN bucket, which the
 # deploy workflow syncs. This folder does not exist, so arc deploy skips
 # uploading to Architect's own static bucket, which nothing reads. Keep the
@@ -34,3 +41,5 @@ production
 @plugins
 practice-log
   src infra/practice-log.mjs
+redis-backup
+  src infra/redis-backup/plugin.mjs

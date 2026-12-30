@@ -232,7 +232,7 @@ export default tseslint.config(
 
   // Browser globals too: Playwright scripts reference them inside page.evaluate().
   {
-    files: ['scripts/**/*.{js,mjs,cjs}', '*.config.{js,ts,cjs,mjs}', 'eslint.config.js'],
+    files: ['scripts/**/*.{js,mjs,cjs}', 'infra/**/*.mjs', '*.config.{js,ts,cjs,mjs}', 'eslint.config.js'],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
     },
