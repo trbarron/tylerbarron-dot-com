@@ -324,7 +324,7 @@ export default function ChesserGuesserUnlimited() {
     else void submitDailyGuess();
   };
 
-  const isDailyCompleted = dailyGameState?.completed || (gameMode === 'daily' && currentPuzzleIndex >= 4);
+  const isDailyCompleted = gameMode === 'daily' && (dailyGameState?.completed || currentPuzzleIndex >= 4);
 
   // Filter history by current game mode
   const allModeHistory = puzzleHistory.filter((p) => p.mode === gameMode);
@@ -392,7 +392,7 @@ export default function ChesserGuesserUnlimited() {
               )}
 
               {/* Daily Completion Message */}
-              {gameMode === 'daily' && isDailyCompleted && <DailyCompletionMessage totalScore={dailyTotalScore} />}
+              {isDailyCompleted && <DailyCompletionMessage totalScore={dailyTotalScore} />}
 
               <div className="grid grid-cols-1 gap-6 pb-6 lg:grid-cols-5">
                 <div className={dailyLoadFailed && !isReviewMode ? 'hidden' : 'w-full lg:col-span-4'}>
