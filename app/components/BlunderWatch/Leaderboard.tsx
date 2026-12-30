@@ -1,7 +1,7 @@
 import DailyLeaderboard from '~/components/DailyLeaderboard';
 import type { LeaderboardEntry } from '~/utils/blunderWatch/types';
 
-export function Leaderboard(props: { username: string; date: string }) {
+export function Leaderboard(props: { username: string; date: string; refreshKey?: string }) {
   return (
     <DailyLeaderboard<LeaderboardEntry>
       endpoint="/api/blunderWatch/leaderboard"

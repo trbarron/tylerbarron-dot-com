@@ -190,6 +190,7 @@ export default {
         await page.getByRole('button', { name: 'Retry', exact: true }).click();
         await expect(page.getByText(/You ranked\s*#1\s*of\s*1\s*players today/)).toBeVisible();
         await expect(page.getByText('Couldn’t submit your score.')).toBeHidden();
+        await expect(page.getByText(`${USERNAME} (you)`).first()).toBeVisible();
         await expectResults(page, expect, score);
         const stored = JSON.parse(await redis.get(`blunderWatch:submission:${today()}:${USERNAME}`));
         expect(stored).toMatchObject({ score, blundersCaught: 1, falsePositives: 1 });
