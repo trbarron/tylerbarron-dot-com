@@ -20,7 +20,7 @@ const STRIPE_BARS = Array.from({ length: 16 }, (_, i) => i);
 const RESOURCES = [
   { label: 'Write a bot', href: `${REPO}/blob/main/docs/writing-a-bot.md` },
   { label: 'Rules', href: `${REPO}/blob/main/RULES.md` },
-  { label: 'Species pool', href: `${REPO}/blob/main/docs/species-pool.md` },
+  { label: 'Mon pool', href: `${REPO}/blob/main/docs/species-pool.md` },
   { label: 'Code', href: REPO },
 ];
 
