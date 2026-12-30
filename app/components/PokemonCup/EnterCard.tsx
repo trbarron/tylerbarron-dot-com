@@ -150,7 +150,7 @@ export default function EnterCard({ open, onSubmitted }: EnterCardProps) {
         {open ? (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="m-0 text-sm leading-relaxed font-medium text-neutral-800">
-              Submit your Python bot and six-Pokémon squad
+              Submit your Python bot and Pokémon squad
             </p>
             <Button
               variant={formOpen ? 'secondary' : 'primary'}

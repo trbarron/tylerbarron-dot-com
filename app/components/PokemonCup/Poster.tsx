@@ -59,7 +59,7 @@ export default function Poster({ repo }: PosterProps) {
         </h1>
         <p className="m-0 mt-2.5 text-sm font-bold">
           <a href={`${RULES_URL}#versions`} className="text-white underline underline-offset-2 hover:no-underline">
-            Rules version {RULES.version}
+            rules v{RULES.version}
           </a>
         </p>
       </header>
@@ -88,7 +88,7 @@ export default function Poster({ repo }: PosterProps) {
           <div>
             <StepHeading num={1}>Build a squad</StepHeading>
             <p className="m-0 text-sm leading-snug">
-              Choose six different Pokémon. You set every move, item, ability and stat spread.
+              Choose six Pokémon. You set the moves, items, abilities and stat spreads.
             </p>
             <div className="mt-3 grid grid-cols-[68px_1fr] items-center border-2 border-black">
               <div className="flex h-full min-h-[68px] items-center justify-center border-r-2 border-black p-1">
@@ -114,7 +114,7 @@ export default function Poster({ repo }: PosterProps) {
           <div>
             <StepHeading num={2}>Write a bot</StepHeading>
             <p className="m-0 text-sm leading-snug">
-              Your bot sees all six opponents, secretly picks four and a lead, then chooses a move or switch each turn.
+              Your bot sees the gamestate and chooses a move or to switch each turn.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-1.5 text-xs font-bold">
               <span className="border-2 border-black bg-black px-2 py-1 text-white">Thunderbolt</span>
@@ -131,9 +131,9 @@ export default function Poster({ repo }: PosterProps) {
       </div>
 
       <section className="border-t-4 border-black p-4 sm:p-5">
-        <StepHeading num={3}>Win the battle</StepHeading>
+        <StepHeading num={3}>Win glory</StepHeading>
         <p className="m-0 text-sm leading-snug">
-          Gen 3 singles at level 100. Knock out all four opponents. Picks, moves and items stay hidden until shown.
+          Play against everyone else’s team and bot. The most winning record takes home the cup.
         </p>
       </section>
 
@@ -144,7 +144,7 @@ export default function Poster({ repo }: PosterProps) {
         <div className="flex items-center justify-between gap-2">
           <h2 className="m-0 text-lg leading-tight font-extrabold tracking-tight uppercase">The pool</h2>
           <span className="border-2 border-black bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-black uppercase group-hover:bg-black group-hover:text-white">
-            Species pool →
+            Mon pool →
           </span>
         </div>
         <div className="mt-2.5 grid grid-cols-8 border-2 border-black bg-white sm:grid-cols-16">
@@ -167,19 +167,12 @@ export default function Poster({ repo }: PosterProps) {
         className="group block border-t-4 border-black bg-white p-4 text-black no-underline hover:bg-neutral-100 sm:p-5"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 text-lg leading-tight font-extrabold tracking-tight uppercase">Key rules</h2>
+          <h2 className="m-0 text-lg leading-tight font-extrabold tracking-tight uppercase">Rules</h2>
           <span className="border-2 border-black bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-black uppercase group-hover:bg-black group-hover:text-white">
             Full rules →
           </span>
         </div>
-        <ul className="m-0 mt-2 list-none space-y-1 p-0 text-sm leading-snug">
-          <li>
-            <strong className="font-extrabold">Gen 3 rules:</strong> no Fairy type; physical or special by type.
-          </li>
-          <li>
-            <strong className="font-extrabold">Item clause:</strong> no duplicate items in a squad.
-          </li>
-        </ul>
+        <p className="m-0 mt-2 text-sm leading-snug">Gen 3, item clause, bring 6 pick 4</p>
       </a>
     </article>
   );
