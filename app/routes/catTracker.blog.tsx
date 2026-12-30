@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import ArticlePhoto from '~/components/ArticlePhoto';
 import { buildMeta } from '~/utils/seo';
 
@@ -39,58 +38,54 @@ export default function CatTrackerBlog() {
   ];
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
-      <Navbar />
-      <main className="flex-grow">
-        <section className="article">
-          <article className="article-card">
-            <header className="article-header">
-              <h1 className="article-title">Cat Tracker</h1>
-            </header>
-            <div className="prose">
-              <section className="subarticle prose">
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    This project started with a simple curiosity: just how much does one of our cats, Checo, work next
-                    to me? He seemed to always be there, clocking in hours by sleeping in his circle next to my desk.
-                    With a free weekend, I decided to turn this into a project to track his effort.
-                  </p>
+    <Page background="black">
+      <section className="article">
+        <article className="article-card">
+          <header className="article-header">
+            <h1 className="article-title">Cat Tracker</h1>
+          </header>
+          <div className="prose">
+            <section className="subarticle prose">
+              <div className="overflow-hidden bg-white break-words">
+                <p>
+                  This project started with a simple curiosity: just how much does one of our cats, Checo, work next to
+                  me? He seemed to always be there, clocking in hours by sleeping in his circle next to my desk. With a
+                  free weekend, I decided to turn this into a project to track his effort.
+                </p>
 
-                  <ArticlePhoto photos={photos} index={0} layout="center" />
+                <ArticlePhoto photos={photos} index={0} layout="center" />
 
-                  <p>
-                    To measure Checo&apos;s presence, I built a system using a Raspberry Pi W Zero 2 and a Raspberry Pi
-                    AI Camera. The software stack includes using DynamoDB, a custom trained ONNX AI Model, API Gateway,
-                    and Python in Lambda functions and on the RPi.
-                  </p>
+                <p>
+                  To measure Checo&apos;s presence, I built a system using a Raspberry Pi W Zero 2 and a Raspberry Pi AI
+                  Camera. The software stack includes using DynamoDB, a custom trained ONNX AI Model, API Gateway, and
+                  Python in Lambda functions and on the RPi.
+                </p>
 
-                  <ArticlePhoto photos={photos} index={1} layout="center" />
+                <ArticlePhoto photos={photos} index={1} layout="center" />
 
-                  <p>
-                    The camera captures photos at ~40 second intervals, which are then processed to determine if
-                    there&apos;s a cat in the image via the custom AI model run on the edge. Based on the results it may
-                    add an entry to our database with details about which cat is in the image.
-                  </p>
+                <p>
+                  The camera captures photos at ~40 second intervals, which are then processed to determine if
+                  there&apos;s a cat in the image via the custom AI model run on the edge. Based on the results it may
+                  add an entry to our database with details about which cat is in the image.
+                </p>
 
-                  <p>
-                    When a user visits the website, we use API Gateway to hit a Lambda function to calculate the time
-                    worked and display that to the user.
-                  </p>
-                  <p>It&apos;s a fun way to keep my manager, the Checo, on task!</p>
+                <p>
+                  When a user visits the website, we use API Gateway to hit a Lambda function to calculate the time
+                  worked and display that to the user.
+                </p>
+                <p>It&apos;s a fun way to keep my manager, the Checo, on task!</p>
 
-                  <ArticlePhoto photos={photos} index={2} layout="center" />
+                <ArticlePhoto photos={photos} index={2} layout="center" />
 
-                  <p>
-                    <Link to="/cat-tracker">See the cat&apos;s current status here</Link>
-                  </p>
-                </div>
-              </section>
-            </div>
-          </article>
-        </section>
-      </main>
-      <Footer />
-    </div>
+                <p>
+                  <Link to="/cat-tracker">See the cat&apos;s current status here</Link>
+                </p>
+              </div>
+            </section>
+          </div>
+        </article>
+      </section>
+    </Page>
   );
 }
 

@@ -15,8 +15,7 @@ export function meta() {
 }
 import { computePacing } from '~/utils/blunderWatch/pacing';
 import { calculateScore } from '~/utils/blunderWatch/scoring';
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import { saveUsername, useUsername } from '~/hooks/useUsername';
 import UsernameDialog from '~/components/UsernameDialog';
 
@@ -227,10 +226,9 @@ export default function BlunderWatch() {
     game && game.moves.length > 0 ? ((game.moves.length - 1) % 2 === 0 ? 'White' : 'Black') : 'White';
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-fixed">
-      <Navbar />
-      <ScrollRestoration getKey={(loc) => loc.pathname} />
-      <main className="flex-grow">
+    <>
+      <Page>
+        <ScrollRestoration getKey={(loc) => loc.pathname} />
         <section className="article">
           <article className="article-card">
             <header className="article-header">
@@ -503,12 +501,11 @@ export default function BlunderWatch() {
             </div>
           </article>
         </section>
-      </main>
-      <Footer />
+      </Page>
 
       {showUsernameModal && (
         <UsernameDialog onSubmit={handleUsernameSubmit} onCancel={handleGuestScore} cancelLabel="Skip" />
       )}
-    </div>
+    </>
   );
 }

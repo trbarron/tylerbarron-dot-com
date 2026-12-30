@@ -1,8 +1,7 @@
 import { useState, type PointerEvent } from 'react';
 import { Link } from 'react-router';
 import { buttonClass } from '~/components/Button';
-import Footer from '~/components/Footer';
-import { Navbar } from '~/components/Navbar';
+import Page from '~/components/Page';
 import Panel from '~/components/Panel';
 import VampireSurvivorsTitle from '~/components/VampireSurvivorsTitle';
 import { buildMeta } from '~/utils/seo';
@@ -129,94 +128,90 @@ const cell = 'border-x-0 border-y border-gray-200 px-3 py-2 tabular-nums';
 
 export default function VampireSurvivorsRl() {
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
-      <Navbar />
-      <main className="font-neo mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4 text-black">
-        <header className="flex flex-col gap-4 border-4 border-black bg-white p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <VampireSurvivorsTitle title={title} />
-          <Link
-            className={buttonClass({
-              variant: 'secondary',
-              size: 'sm',
-              className: 'sm:self-start lg:shrink-0 lg:self-auto',
-            })}
-            to="/vampire-survivors"
-          >
-            Bot Lab
-          </Link>
-        </header>
-
-        <Panel title="Direct-control PPO" aside={<span className="font-mono text-xs">December 4–9, 2026</span>} dark>
-          <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 sm:p-5">
-            <Stat label="Highest mean survival" value={clock(best.best.mean)} />
-            <Stat label="Reached by" value={checkpoint(best.best.update)} />
-            <Stat label="Games" value={number.format(training.games)} />
-            <Stat label="Game hours" value={number.format(training.gameHours)} />
-          </div>
-        </Panel>
-
-        <Panel
-          title="Mean survival time"
-          subtitle="Each checkpoint plays the same 48 seeds using its highest-scoring action at each decision."
+    <Page className="font-neo mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 text-black">
+      <header className="flex flex-col gap-4 border-4 border-black bg-white p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <VampireSurvivorsTitle title={title} />
+        <Link
+          className={buttonClass({
+            variant: 'secondary',
+            size: 'sm',
+            className: 'sm:self-start lg:shrink-0 lg:self-auto',
+          })}
+          to="/vampire-survivors"
         >
-          <SurvivalChart />
-        </Panel>
+          Bot Lab
+        </Link>
+      </header>
 
-        <Panel title="Versions" subtitle="The checkpoint with the highest mean in each.">
-          <div
-            className="overflow-x-auto"
-            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-            tabIndex={0}
-            role="region"
-            aria-label="Versions table"
-          >
-            <table className="w-full border-collapse border-0 text-sm">
-              <thead className="border-b-2 border-black bg-gray-100 text-left font-mono text-xs uppercase">
-                <tr>
-                  {['Checkpoint', 'Change', 'Mean', 'Vs benchmark'].map((column) => (
-                    <th key={column} scope="col" className={cell}>
-                      {column}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {versions.map((v) => (
-                  <tr key={v.label}>
-                    <th
-                      className={`${cell} bg-white text-left font-semibold tracking-normal whitespace-nowrap text-black normal-case`}
-                      scope="row"
-                    >
-                      {checkpoint(v.best.update)}
-                    </th>
-                    <td className={`${cell} min-w-48`}>{v.change}</td>
-                    <td className={cell}>{clock(v.best.mean)}</td>
-                    <td className={`${cell} whitespace-nowrap`}>{versus(v.best)}</td>
-                  </tr>
+      <Panel title="Direct-control PPO" aside={<span className="font-mono text-xs">December 4–9, 2026</span>} dark>
+        <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 sm:p-5">
+          <Stat label="Highest mean survival" value={clock(best.best.mean)} />
+          <Stat label="Reached by" value={checkpoint(best.best.update)} />
+          <Stat label="Games" value={number.format(training.games)} />
+          <Stat label="Game hours" value={number.format(training.gameHours)} />
+        </div>
+      </Panel>
+
+      <Panel
+        title="Mean survival time"
+        subtitle="Each checkpoint plays the same 48 seeds using its highest-scoring action at each decision."
+      >
+        <SurvivalChart />
+      </Panel>
+
+      <Panel title="Versions" subtitle="The checkpoint with the highest mean in each.">
+        <div
+          className="overflow-x-auto"
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          role="region"
+          aria-label="Versions table"
+        >
+          <table className="w-full border-collapse border-0 text-sm">
+            <thead className="border-b-2 border-black bg-gray-100 text-left font-mono text-xs uppercase">
+              <tr>
+                {['Checkpoint', 'Change', 'Mean', 'Vs benchmark'].map((column) => (
+                  <th key={column} scope="col" className={cell}>
+                    {column}
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
+              </tr>
+            </thead>
+            <tbody>
+              {versions.map((v) => (
+                <tr key={v.label}>
+                  <th
+                    className={`${cell} bg-white text-left font-semibold tracking-normal whitespace-nowrap text-black normal-case`}
+                    scope="row"
+                  >
+                    {checkpoint(v.best.update)}
+                  </th>
+                  <td className={`${cell} min-w-48`}>{v.change}</td>
+                  <td className={cell}>{clock(v.best.mean)}</td>
+                  <td className={`${cell} whitespace-nowrap`}>{versus(v.best)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
 
-        <Panel title="Log">
-          <ol className="m-0 max-h-96 list-none overflow-y-auto p-0 text-sm">
-            {log.map((event) => (
-              <li
-                key={`${event.time}:${event.text}`}
-                className="flex gap-3 border-b border-gray-200 px-4 py-2 last:border-b-0"
-              >
-                <time className="shrink-0 font-mono text-xs tabular-nums" dateTime={event.time}>
-                  {event.time.slice(5, 16).replace('T', ' ')}
-                </time>
-                <span className="shrink-0 font-mono text-xs font-bold">{event.version}</span>
-                <span>{event.text}</span>
-              </li>
-            ))}
-          </ol>
-        </Panel>
-      </main>
-      <Footer />
-    </div>
+      <Panel title="Log">
+        <ol className="m-0 max-h-96 list-none overflow-y-auto p-0 text-sm">
+          {log.map((event) => (
+            <li
+              key={`${event.time}:${event.text}`}
+              className="flex gap-3 border-b border-gray-200 px-4 py-2 last:border-b-0"
+            >
+              <time className="shrink-0 font-mono text-xs tabular-nums" dateTime={event.time}>
+                {event.time.slice(5, 16).replace('T', ' ')}
+              </time>
+              <span className="shrink-0 font-mono text-xs font-bold">{event.version}</span>
+              <span>{event.text}</span>
+            </li>
+          ))}
+        </ol>
+      </Panel>
+    </Page>
   );
 }

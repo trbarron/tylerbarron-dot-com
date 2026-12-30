@@ -2,8 +2,7 @@ import { useState, type PointerEvent } from 'react';
 import { data, Link, useLoaderData } from 'react-router';
 import { buttonClass } from '~/components/Button';
 import { ChartPoint, SHAPES, Swatch } from '~/components/ChartMarkers';
-import Footer from '~/components/Footer';
-import { Navbar } from '~/components/Navbar';
+import Page from '~/components/Page';
 import Panel from '~/components/Panel';
 import VampireSurvivorsTitle from '~/components/VampireSurvivorsTitle';
 import { buildMeta } from '~/utils/seo';
@@ -170,102 +169,96 @@ const header = 'border-b-2 border-black bg-gray-100 text-left font-mono text-xs 
 export default function VampireSurvivors() {
   const { scores, leaderboardAvailable } = useLoaderData<typeof loader>();
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
-      <Navbar />
-      <main className="font-neo mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4 text-black">
-        <header className="flex flex-col gap-4 border-4 border-black bg-white p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <VampireSurvivorsTitle title={title} />
-          <div className="grid gap-2 sm:flex sm:flex-wrap lg:shrink-0">
-            <a
-              className={buttonClass({ variant: 'primary', size: 'sm' })}
-              href="https://poncle.itch.io/vampire-survivors"
-            >
-              Play browser demo
-            </a>
-            <Link className={buttonClass({ variant: 'secondary', size: 'sm' })} to="/vampire-survivors/rl">
-              RL training
-            </Link>
-          </div>
-        </header>
+    <Page className="font-neo mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 text-black">
+      <header className="flex flex-col gap-4 border-4 border-black bg-white p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <VampireSurvivorsTitle title={title} />
+        <div className="grid gap-2 sm:flex sm:flex-wrap lg:shrink-0">
+          <a
+            className={buttonClass({ variant: 'primary', size: 'sm' })}
+            href="https://poncle.itch.io/vampire-survivors"
+          >
+            Play browser demo
+          </a>
+          <Link className={buttonClass({ variant: 'secondary', size: 'sm' })} to="/vampire-survivors/rl">
+            RL training
+          </Link>
+        </div>
+      </header>
 
-        <Panel
-          title="High scores"
-          subtitle="Agents: mean over 192 fresh seeds (451001–451192). Humans and older bots: one game."
-          dark
-        >
-          {!leaderboardAvailable && (
-            <p className="m-0 border-b px-4 py-2 text-sm">Live player scores are unavailable.</p>
-          )}
-          <ScorePlot scores={scores} />
-          <details className="border-t-2 border-black">
-            <summary className="cursor-pointer px-4 py-2 text-sm font-semibold">Runs</summary>
-            {/* Allow keyboard users to scroll the table on narrow screens. */}
-            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="High score table">
-              <table className="w-full border-collapse border-0 text-sm">
-                <thead className={header}>
-                  <tr>
-                    {[
-                      'Rank',
-                      'Player',
-                      'Survival',
-                      'Kills',
-                      'Level',
-                      'Measured',
-                      'Seed',
-                      'Seed 81404',
-                      'Reached 21:00',
-                      'Reached 26:00',
-                    ].map((column) => (
-                      <th key={column} scope="col" className={cell}>
-                        {column}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {scores.map((score, index) => (
-                    <tr key={`${score.kind}:${score.name}`} className="border-b border-gray-200 last:border-b-0">
-                      <td className={cell}>{index + 1}</td>
-                      <th
-                        className={`${cell} bg-white text-left font-semibold tracking-normal text-black normal-case`}
-                        scope="row"
-                      >
-                        <span className="block max-w-28 [overflow-wrap:anywhere] whitespace-normal sm:max-w-none sm:whitespace-nowrap">
-                          {score.name}
-                        </span>
-                      </th>
-                      <td className={cell}>{clock(score.time)}</td>
-                      <td className={cell}>{number.format(score.kills)}</td>
-                      <td className={cell}>{score.level}</td>
-                      <td className={cell}>{score.mode}</td>
-                      <td className={cell}>{score.seedGame ? '—' : (score.seed ?? '—')}</td>
-                      <td className={cell}>{score.seedGame ? clock(score.seedGame.time) : '—'}</td>
-                      <td className={cell}>{score.reached21 === null ? '—' : `${score.reached21} of 192`}</td>
-                      <td className={cell}>{score.reached26 === null ? '—' : `${score.reached26} of 192`}</td>
-                    </tr>
+      <Panel
+        title="High scores"
+        subtitle="Agents: mean over 192 fresh seeds (451001–451192). Humans and older bots: one game."
+        dark
+      >
+        {!leaderboardAvailable && <p className="m-0 border-b px-4 py-2 text-sm">Live player scores are unavailable.</p>}
+        <ScorePlot scores={scores} />
+        <details className="border-t-2 border-black">
+          <summary className="cursor-pointer px-4 py-2 text-sm font-semibold">Runs</summary>
+          {/* Allow keyboard users to scroll the table on narrow screens. */}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="High score table">
+            <table className="w-full border-collapse border-0 text-sm">
+              <thead className={header}>
+                <tr>
+                  {[
+                    'Rank',
+                    'Player',
+                    'Survival',
+                    'Kills',
+                    'Level',
+                    'Measured',
+                    'Seed',
+                    'Seed 81404',
+                    'Reached 21:00',
+                    'Reached 26:00',
+                  ].map((column) => (
+                    <th key={column} scope="col" className={cell}>
+                      {column}
+                    </th>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </Panel>
+                </tr>
+              </thead>
+              <tbody>
+                {scores.map((score, index) => (
+                  <tr key={`${score.kind}:${score.name}`} className="border-b border-gray-200 last:border-b-0">
+                    <td className={cell}>{index + 1}</td>
+                    <th
+                      className={`${cell} bg-white text-left font-semibold tracking-normal text-black normal-case`}
+                      scope="row"
+                    >
+                      <span className="block max-w-28 [overflow-wrap:anywhere] whitespace-normal sm:max-w-none sm:whitespace-nowrap">
+                        {score.name}
+                      </span>
+                    </th>
+                    <td className={cell}>{clock(score.time)}</td>
+                    <td className={cell}>{number.format(score.kills)}</td>
+                    <td className={cell}>{score.level}</td>
+                    <td className={cell}>{score.mode}</td>
+                    <td className={cell}>{score.seedGame ? '—' : (score.seed ?? '—')}</td>
+                    <td className={cell}>{score.seedGame ? clock(score.seedGame.time) : '—'}</td>
+                    <td className={cell}>{score.reached21 === null ? '—' : `${score.reached21} of 192`}</td>
+                    <td className={cell}>{score.reached26 === null ? '—' : `${score.reached26} of 192`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </Panel>
 
-        <Panel
-          title="Bot run"
-          subtitle="Four bots on seed 81404. Direct PPO v11 · update 5480: 30:00, level 38, 7,690 kills."
-        >
-          <iframe
-            className="block aspect-video w-full bg-black"
-            src={`https://www.youtube.com/embed/${snapshot.youtubeId}`}
-            title="Vampire Survivors bot run"
-            loading="lazy"
-            allow="encrypted-media; picture-in-picture; fullscreen"
-            allowFullScreen
-          />
-        </Panel>
-      </main>
-      <Footer />
-    </div>
+      <Panel
+        title="Bot run"
+        subtitle="Four bots on seed 81404. Direct PPO v11 · update 5480: 30:00, level 38, 7,690 kills."
+      >
+        <iframe
+          className="block aspect-video w-full bg-black"
+          src={`https://www.youtube.com/embed/${snapshot.youtubeId}`}
+          title="Vampire Survivors bot run"
+          loading="lazy"
+          allow="encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      </Panel>
+    </Page>
   );
 }

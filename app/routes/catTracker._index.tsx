@@ -2,8 +2,7 @@ import { Loading } from '~/components/Spinner';
 import { useState, Suspense, lazy } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import ImageDisplay from '~/components/CatImage';
 import { CatSummaryData as CatSummaryDataSchema } from '~/contracts/catTracker';
 import type { CatSummaryData, CatDetailedData } from '~/types/catTracker';
@@ -119,137 +118,133 @@ export default function ChecoLiveTracker() {
   usePolling(() => (Date.now() - fetchedAt > REFRESH_MS / 2 ? revalidate() : undefined), REFRESH_MS);
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
-      <Navbar />
-      <main className="flex-grow">
-        <section className="article">
-          <article className="article-card">
-            <header className="article-header">
-              <h1 className="article-title">Cat Work Tracker</h1>
-            </header>
-            <div className="prose">
-              <div className="text-center">
-                {!basicData ? (
-                  <Notice title="Error loading data" className="mx-auto my-8 max-w-2xl text-left" />
-                ) : (
-                  <>
-                    <div className="mx-auto my-8 max-w-2xl px-4">
-                      {/* Main Info Card */}
-                      <div className="mb-8 text-center">
-                        {/* Total Time - Hero Element */}
-                        <div className="mb-3 text-sm text-black">Today</div>
-                        <div className="mb-1 font-mono text-5xl font-bold text-black">{getTotalWorkTime()}</div>
+    <Page>
+      <section className="article">
+        <article className="article-card">
+          <header className="article-header">
+            <h1 className="article-title">Cat Work Tracker</h1>
+          </header>
+          <div className="prose">
+            <div className="text-center">
+              {!basicData ? (
+                <Notice title="Error loading data" className="mx-auto my-8 max-w-2xl text-left" />
+              ) : (
+                <>
+                  <div className="mx-auto my-8 max-w-2xl px-4">
+                    {/* Main Info Card */}
+                    <div className="mb-8 text-center">
+                      {/* Total Time - Hero Element */}
+                      <div className="mb-3 text-sm text-black">Today</div>
+                      <div className="mb-1 font-mono text-5xl font-bold text-black">{getTotalWorkTime()}</div>
 
-                        {/* Currently Working - Subtle */}
-                        <div className="my-2 text-sm text-black">
-                          Currently Working:{' '}
-                          <span
-                            className={`px-2 py-1 text-sm font-bold ${
-                              basicData.is_present
-                                ? basicData.cat === 'Tuni'
-                                  ? 'border-2 border-black bg-white text-black'
-                                  : 'border-2 border-black bg-black text-white'
-                                : 'text-gray-700'
-                            }`}
-                          >
-                            {basicData.is_present ? basicData.cat : 'None'}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Horizontal Percentage Bar with integrated legend */}
-                      <div>
-                        <div className="mb-2 flex justify-between px-1 text-xs text-black">
-                          <span>Checo</span>
-                          <span>Tuni</span>
-                        </div>
-
-                        <div className="flex h-10 border-2 border-black">
-                          {(() => {
-                            const parseTime = (timeStr: string) => {
-                              const parts = timeStr.split(':').map(Number);
-                              return parts[0] * 3600 + parts[1] * 60 + parts[2];
-                            };
-
-                            const checoSeconds = parseTime(basicData.checo_time);
-                            const tuniSeconds = parseTime(basicData.tuni_time);
-                            const totalSeconds = checoSeconds + tuniSeconds;
-
-                            const checoPercent = totalSeconds > 0 ? (checoSeconds / totalSeconds) * 100 : 50;
-                            const tuniPercent = totalSeconds > 0 ? (tuniSeconds / totalSeconds) * 100 : 50;
-
-                            return (
-                              <>
-                                {/* eslint-disable react/forbid-dom-props */}
-                                <div
-                                  className="flex items-center justify-center bg-black text-xl font-bold text-white transition-all duration-100"
-                                  style={{ width: `${checoPercent}%` }}
-                                >
-                                  {checoPercent > 15 && `${checoPercent.toFixed(0)}%`}
-                                </div>
-                                <div
-                                  className="flex items-center justify-center border-l-2 border-black bg-white text-xl font-bold text-black transition-all duration-100"
-                                  style={{ width: `${tuniPercent}%` }}
-                                >
-                                  {tuniPercent > 15 && `${tuniPercent.toFixed(0)}%`}
-                                </div>
-                                {/* eslint-enable react/forbid-dom-props */}
-                              </>
-                            );
-                          })()}
-                        </div>
-
-                        {/* Explanation Text */}
-                        <div className="mt-3 text-center text-xs text-gray-700">
-                          {(() => {
-                            const parseTime = (timeStr: string) => {
-                              const parts = timeStr.split(':').map(Number);
-                              return parts[0] * 3600 + parts[1] * 60 + parts[2];
-                            };
-
-                            const checoSeconds = parseTime(basicData.checo_time);
-                            const tuniSeconds = parseTime(basicData.tuni_time);
-                            const totalSeconds = checoSeconds + tuniSeconds;
-
-                            if (totalSeconds === 0) return 'No work time recorded today';
-
-                            const checoPercent = (checoSeconds / totalSeconds) * 100;
-                            const tuniPercent = (tuniSeconds / totalSeconds) * 100;
-
-                            if (checoPercent > tuniPercent) {
-                              return `Checo contributed ${checoPercent.toFixed(0)}% of today's time`;
-                            } else if (tuniPercent > checoPercent) {
-                              return `Tuni contributed ${tuniPercent.toFixed(0)}% of today's time`;
-                            } else {
-                              return 'Both cats worked equally today';
-                            }
-                          })()}
-                        </div>
+                      {/* Currently Working - Subtle */}
+                      <div className="my-2 text-sm text-black">
+                        Currently Working:{' '}
+                        <span
+                          className={`px-2 py-1 text-sm font-bold ${
+                            basicData.is_present
+                              ? basicData.cat === 'Tuni'
+                                ? 'border-2 border-black bg-white text-black'
+                                : 'border-2 border-black bg-black text-white'
+                              : 'text-gray-700'
+                          }`}
+                        >
+                          {basicData.is_present ? basicData.cat : 'None'}
+                        </span>
                       </div>
                     </div>
-                    <ImageDisplay />
 
-                    <Button onClick={toggleDetails}>{showDetails ? 'Hide Details' : 'Show Details'}</Button>
+                    {/* Horizontal Percentage Bar with integrated legend */}
+                    <div>
+                      <div className="mb-2 flex justify-between px-1 text-xs text-black">
+                        <span>Checo</span>
+                        <span>Tuni</span>
+                      </div>
 
-                    {showDetails && (
-                      <Suspense fallback={<Loading className="mt-8" />}>
-                        <DetailedStats data={detailedData} isLoading={isDetailedLoading} />
-                      </Suspense>
-                    )}
-                  </>
-                )}
-                <Link
-                  to="/CatTracker/Blog"
-                  className="hover:bg-accent hover:border-accent mx-auto mt-8 mb-8 block w-fit border-b-[3px] border-black pb-0.5 font-semibold text-black transition-all duration-100 hover:text-white"
-                >
-                  Learn more about the Cat Tracker project
-                </Link>
-              </div>
+                      <div className="flex h-10 border-2 border-black">
+                        {(() => {
+                          const parseTime = (timeStr: string) => {
+                            const parts = timeStr.split(':').map(Number);
+                            return parts[0] * 3600 + parts[1] * 60 + parts[2];
+                          };
+
+                          const checoSeconds = parseTime(basicData.checo_time);
+                          const tuniSeconds = parseTime(basicData.tuni_time);
+                          const totalSeconds = checoSeconds + tuniSeconds;
+
+                          const checoPercent = totalSeconds > 0 ? (checoSeconds / totalSeconds) * 100 : 50;
+                          const tuniPercent = totalSeconds > 0 ? (tuniSeconds / totalSeconds) * 100 : 50;
+
+                          return (
+                            <>
+                              {/* eslint-disable react/forbid-dom-props */}
+                              <div
+                                className="flex items-center justify-center bg-black text-xl font-bold text-white transition-all duration-100"
+                                style={{ width: `${checoPercent}%` }}
+                              >
+                                {checoPercent > 15 && `${checoPercent.toFixed(0)}%`}
+                              </div>
+                              <div
+                                className="flex items-center justify-center border-l-2 border-black bg-white text-xl font-bold text-black transition-all duration-100"
+                                style={{ width: `${tuniPercent}%` }}
+                              >
+                                {tuniPercent > 15 && `${tuniPercent.toFixed(0)}%`}
+                              </div>
+                              {/* eslint-enable react/forbid-dom-props */}
+                            </>
+                          );
+                        })()}
+                      </div>
+
+                      {/* Explanation Text */}
+                      <div className="mt-3 text-center text-xs text-gray-700">
+                        {(() => {
+                          const parseTime = (timeStr: string) => {
+                            const parts = timeStr.split(':').map(Number);
+                            return parts[0] * 3600 + parts[1] * 60 + parts[2];
+                          };
+
+                          const checoSeconds = parseTime(basicData.checo_time);
+                          const tuniSeconds = parseTime(basicData.tuni_time);
+                          const totalSeconds = checoSeconds + tuniSeconds;
+
+                          if (totalSeconds === 0) return 'No work time recorded today';
+
+                          const checoPercent = (checoSeconds / totalSeconds) * 100;
+                          const tuniPercent = (tuniSeconds / totalSeconds) * 100;
+
+                          if (checoPercent > tuniPercent) {
+                            return `Checo contributed ${checoPercent.toFixed(0)}% of today's time`;
+                          } else if (tuniPercent > checoPercent) {
+                            return `Tuni contributed ${tuniPercent.toFixed(0)}% of today's time`;
+                          } else {
+                            return 'Both cats worked equally today';
+                          }
+                        })()}
+                      </div>
+                    </div>
+                  </div>
+                  <ImageDisplay />
+
+                  <Button onClick={toggleDetails}>{showDetails ? 'Hide Details' : 'Show Details'}</Button>
+
+                  {showDetails && (
+                    <Suspense fallback={<Loading className="mt-8" />}>
+                      <DetailedStats data={detailedData} isLoading={isDetailedLoading} />
+                    </Suspense>
+                  )}
+                </>
+              )}
+              <Link
+                to="/CatTracker/Blog"
+                className="hover:bg-accent hover:border-accent mx-auto mt-8 mb-8 block w-fit border-b-[3px] border-black pb-0.5 font-semibold text-black transition-all duration-100 hover:text-white"
+              >
+                Learn more about the Cat Tracker project
+              </Link>
             </div>
-          </article>
-        </section>
-      </main>
-      <Footer />
-    </div>
+          </div>
+        </article>
+      </section>
+    </Page>
   );
 }

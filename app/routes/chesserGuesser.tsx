@@ -11,8 +11,7 @@ export function meta() {
     path: '/chesser-guesser',
   });
 }
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 
 import Segmented from '~/components/Segmented';
 import { Loading } from '~/components/Spinner';
@@ -158,10 +157,9 @@ export default function ChesserGuesser() {
   };
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-fixed">
-      <Navbar />
-      <ScrollRestoration getKey={(location) => location.pathname} />
-      <main className="flex-grow">
+    <>
+      <Page>
+        <ScrollRestoration getKey={(location) => location.pathname} />
         <section className="article">
           <article className="article-card">
             <header className="article-header">
@@ -258,8 +256,7 @@ export default function ChesserGuesser() {
         </section>
 
         <About />
-      </main>
-      <Footer />
+      </Page>
 
       {showUsernameModal && (
         <UsernameDialog onSubmit={handleUsernameSubmit} onCancel={() => setShowUsernameModal(false)} />
@@ -271,6 +268,6 @@ export default function ChesserGuesser() {
         username={ranked.username}
         date={ranked.day}
       />
-    </div>
+    </>
   );
 }

@@ -3,8 +3,7 @@ import { Chess } from 'chess.js';
 import { uciArrow } from '~/utils/chess/moves';
 import type { DrawShape } from 'chessground/draw';
 import { Link, useLoaderData, useLocation, type LinksFunction } from 'react-router';
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import Board from '~/components/Board';
 import GameControls from '~/components/CollaborativeCheckmate/GameControls';
 import PlayerSeats from '~/components/CollaborativeCheckmate/PlayerSeats';
@@ -78,62 +77,54 @@ export default function CollaborativeCheckmate() {
   );
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
-      <Navbar />
-      <main className="flex-grow">
-        <section className="article">
-          <article className="article-card">
-            <header className="article-header">
-              <h1 className="article-title">Collaborative Checkmate</h1>
-            </header>
-            <div className="prose">
-              {notFound ? (
-                <p className="font-neo text-black">
-                  Game <strong>{gameId}</strong> has ended or doesn’t exist.{' '}
-                  <Link to="/collaborative-checkmate">Start or join another</Link>.
-                </p>
-              ) : (
-                <div className="mx-auto grid grid-cols-1 gap-6 pb-6 md:grid-cols-3">
-                  <div className="md:col-span-2">
-                    <div className="mb-4">
-                      <Board
-                        initialFen={fen}
-                        resetKey={`${fen}-${tries}`}
-                        autoShapes={shapes}
-                        orientation={team === 2 ? 'black' : 'white'}
-                        viewOnly={!canMove}
-                        movable={canMove}
-                        events={chessboardEvents}
-                        drawable={chessboardDrawable}
-                      />
-                    </div>
+    <Page background="black">
+      <section className="article">
+        <article className="article-card">
+          <header className="article-header">
+            <h1 className="article-title">Collaborative Checkmate</h1>
+          </header>
+          <div className="prose">
+            {notFound ? (
+              <p className="font-neo text-black">
+                Game <strong>{gameId}</strong> has ended or doesn’t exist.{' '}
+                <Link to="/collaborative-checkmate">Start or join another</Link>.
+              </p>
+            ) : (
+              <div className="mx-auto grid grid-cols-1 gap-6 pb-6 md:grid-cols-3">
+                <div className="md:col-span-2">
+                  <div className="mb-4">
+                    <Board
+                      initialFen={fen}
+                      resetKey={`${fen}-${tries}`}
+                      autoShapes={shapes}
+                      orientation={team === 2 ? 'black' : 'white'}
+                      viewOnly={!canMove}
+                      movable={canMove}
+                      events={chessboardEvents}
+                      drawable={chessboardDrawable}
+                    />
+                  </div>
 
-                    <GameControls
+                  <GameControls game={game} connected={connected} onLockInMove={() => void send({ type: 'lock_in' })} />
+
+                  {game && (
+                    <PlayerSeats
                       game={game}
                       connected={connected}
-                      onLockInMove={() => void send({ type: 'lock_in' })}
+                      onTakeSeat={(s) => void send({ type: 'take_seat', seat: s })}
+                      onReadyUp={() => void send({ type: 'ready' })}
                     />
-
-                    {game && (
-                      <PlayerSeats
-                        game={game}
-                        connected={connected}
-                        onTakeSeat={(s) => void send({ type: 'take_seat', seat: s })}
-                        onReadyUp={() => void send({ type: 'ready' })}
-                      />
-                    )}
-                  </div>
-
-                  <div className="md:col-span-1">
-                    <GameLog gameLog={log} connected={connected} reconnecting={game !== null && !connected} />
-                  </div>
+                  )}
                 </div>
-              )}
-            </div>
-          </article>
-        </section>
-      </main>
-      <Footer />
-    </div>
+
+                <div className="md:col-span-1">
+                  <GameLog gameLog={log} connected={connected} reconnecting={game !== null && !connected} />
+                </div>
+              </div>
+            )}
+          </div>
+        </article>
+      </section>
+    </Page>
   );
 }

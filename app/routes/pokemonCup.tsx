@@ -1,8 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Link, useLoaderData, useRevalidator, type LinksFunction } from 'react-router';
 
-import { Navbar } from '../components/Navbar.js';
-import Footer from '../components/Footer.js';
 import { buttonClass } from '~/components/Button';
 import Panel from '~/components/Panel';
 import EnterCard from '~/components/PokemonCup/EnterCard';
@@ -13,6 +11,7 @@ import { pickEncounter, type Encounter } from '~/utils/pokemonCup/intro';
 import { buildMeta } from '~/utils/seo';
 
 import cupStyles from '../styles/pokemon-cup.css?url';
+import Page from '~/components/Page';
 
 const REPO = 'https://github.com/trbarron/pokemon-cup-2k27';
 const SPIRAL_TILES = Array.from({ length: 64 }, (_, i) => i);
@@ -103,108 +102,107 @@ const PokemonCup = () => {
   const revalidator = useRevalidator();
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-white">
+    <Page
+      className="font-neo mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 text-black sm:py-8"
+      background="white"
+    >
       <Gen1Intro />
-      <Navbar />
-      <main className="font-neo mx-auto flex w-full max-w-2xl flex-grow flex-col gap-6 px-4 py-6 text-black sm:py-8">
-        <Poster repo={REPO} />
+      <Poster repo={REPO} />
 
-        <section className="border-4 border-black bg-white">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b-4 border-black bg-black px-4 py-3 text-white">
-            <h2 className="m-0 text-sm font-extrabold tracking-wider uppercase">Sample fight</h2>
-          </header>
-          <div className="pc-arena" aria-hidden="true">
-            <div className="pc-fighter">
-              <div className="pc-ground" />
-              <img
-                src={getImageUrl('PokemonFight/raichu.png')}
-                alt=""
-                width={64}
-                height={64}
-                className="pc-sprite -scale-x-100"
-              />
-              <span className="mt-1 border-2 border-black bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider uppercase">
-                Raichu
-              </span>
-            </div>
-            <span className="border-2 border-black bg-black px-2.5 py-1 font-mono text-xs font-bold tracking-widest text-white uppercase">
-              VS
+      <section className="border-4 border-black bg-white">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b-4 border-black bg-black px-4 py-3 text-white">
+          <h2 className="m-0 text-sm font-extrabold tracking-wider uppercase">Sample fight</h2>
+        </header>
+        <div className="pc-arena" aria-hidden="true">
+          <div className="pc-fighter">
+            <div className="pc-ground" />
+            <img
+              src={getImageUrl('PokemonFight/raichu.png')}
+              alt=""
+              width={64}
+              height={64}
+              className="pc-sprite -scale-x-100"
+            />
+            <span className="mt-1 border-2 border-black bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider uppercase">
+              Raichu
             </span>
-            <div className="pc-fighter">
-              <div className="pc-ground" />
-              <img src={getImageUrl('PokemonFight/lapras.png')} alt="" width={64} height={64} className="pc-sprite" />
-              <span className="mt-1 border-2 border-black bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider uppercase">
-                Lapras
-              </span>
-            </div>
           </div>
-          <div className="flex flex-col gap-4 border-t-4 border-black bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="m-0 text-sm leading-relaxed font-medium text-neutral-800">
-              Battle against sample bots in your browser
-            </p>
-            <Link
-              to="/pokemon-cup/fight"
-              className={buttonClass({ variant: 'primary', size: 'lg', className: 'w-full shrink-0 sm:w-auto' })}
-            >
-              Fight a bot
-            </Link>
+          <span className="border-2 border-black bg-black px-2.5 py-1 font-mono text-xs font-bold tracking-widest text-white uppercase">
+            VS
+          </span>
+          <div className="pc-fighter">
+            <div className="pc-ground" />
+            <img src={getImageUrl('PokemonFight/lapras.png')} alt="" width={64} height={64} className="pc-sprite" />
+            <span className="mt-1 border-2 border-black bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider uppercase">
+              Lapras
+            </span>
           </div>
-        </section>
+        </div>
+        <div className="flex flex-col gap-4 border-t-4 border-black bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="m-0 text-sm leading-relaxed font-medium text-neutral-800">
+            Battle against sample bots in your browser
+          </p>
+          <Link
+            to="/pokemon-cup/fight"
+            className={buttonClass({ variant: 'primary', size: 'lg', className: 'w-full shrink-0 sm:w-auto' })}
+          >
+            Fight a bot
+          </Link>
+        </div>
+      </section>
 
-        <nav
-          aria-label="Cup documentation"
-          className="grid grid-cols-2 gap-0.5 border-4 border-black bg-black sm:grid-cols-4"
-        >
-          {RESOURCES.map(({ label, href }) => (
-            <a
-              key={label}
-              href={href}
-              className="flex min-h-12 items-center justify-center bg-white px-3 py-2.5 text-center text-xs font-bold tracking-wider text-black uppercase no-underline hover:bg-black hover:text-white"
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
+      <nav
+        aria-label="Cup documentation"
+        className="grid grid-cols-2 gap-0.5 border-4 border-black bg-black sm:grid-cols-4"
+      >
+        {RESOURCES.map(({ label, href }) => (
+          <a
+            key={label}
+            href={href}
+            className="flex min-h-12 items-center justify-center bg-white px-3 py-2.5 text-center text-xs font-bold tracking-wider text-black uppercase no-underline hover:bg-black hover:text-white"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
 
-        <EnterCard open={open} onSubmitted={() => void revalidator.revalidate()} />
+      <EnterCard open={open} onSubmitted={() => void revalidator.revalidate()} />
 
-        <Panel
-          title="Entries"
-          aside={entries.length > 0 ? <span className="font-mono text-xs">{entries.length}</span> : undefined}
-        >
-          {entries.length === 0 ? (
-            <p className="m-0 p-6 text-sm text-neutral-600">No entries yet.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-0 text-sm">
-                <thead>
-                  <tr>
-                    <th className="border-t-0 border-l-0">Bot</th>
-                    <th className="border-t-0">By</th>
-                    <th className="border-t-0 border-r-0">Sent</th>
+      <Panel
+        title="Entries"
+        aside={entries.length > 0 ? <span className="font-mono text-xs">{entries.length}</span> : undefined}
+      >
+        {entries.length === 0 ? (
+          <p className="m-0 p-6 text-sm text-neutral-600">No entries yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-0 text-sm">
+              <thead>
+                <tr>
+                  <th className="border-t-0 border-l-0">Bot</th>
+                  <th className="border-t-0">By</th>
+                  <th className="border-t-0 border-r-0">Sent</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((entry) => (
+                  <tr key={entry.botName}>
+                    <td className="border-b-0 border-l-0 font-mono break-all">{entry.botName}</td>
+                    <td className="border-b-0">{entry.author}</td>
+                    <td className="border-r-0 border-b-0 whitespace-nowrap" suppressHydrationWarning>
+                      {new Date(entry.submitted).toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {entries.map((entry) => (
-                    <tr key={entry.botName}>
-                      <td className="border-b-0 border-l-0 font-mono break-all">{entry.botName}</td>
-                      <td className="border-b-0">{entry.author}</td>
-                      <td className="border-r-0 border-b-0 whitespace-nowrap" suppressHydrationWarning>
-                        {new Date(entry.submitted).toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
-      </main>
-      <Footer />
-    </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+    </Page>
   );
 };
 

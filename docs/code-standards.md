@@ -218,7 +218,8 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 10. **Leaderboard / DailyLeaderboard** - Ranked players, and a day's standings fetched and refreshed
 11. **UsernameField / UsernameDialog** - With `useUsername()`, one username for every game
 12. **Segmented / RatingField / CopyButton** - A row of options, Maia's rating slider, and a copy button with feedback
-13. **Page layout primitives** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
+13. **Page** - Navbar, content and footer (`app/components/Page.tsx`). Every page but the homepage uses it; `className` lays out the content
+14. **Article classes** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
 
 **Usage Pattern**:
 ```typescript

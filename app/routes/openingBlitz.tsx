@@ -1,6 +1,5 @@
 import type { ClientLoaderFunctionArgs, LinksFunction, ShouldRevalidateFunctionArgs } from 'react-router';
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import OpeningBlitzApp from '~/features/openingBlitz/components/OpeningBlitzApp';
 import { buildMeta } from '~/utils/seo';
 
@@ -41,12 +40,8 @@ export function meta() {
 
 export default function OpeningBlitz() {
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
-      <Navbar />
-      <main className="mx-auto flex w-full max-w-5xl flex-grow flex-col gap-4 p-4">
-        <OpeningBlitzApp />
-      </main>
-      <Footer />
-    </div>
+    <Page className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4">
+      <OpeningBlitzApp />
+    </Page>
   );
 }

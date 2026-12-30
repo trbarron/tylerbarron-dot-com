@@ -1,6 +1,5 @@
 import type { LinksFunction } from 'react-router';
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import FightApp from '~/features/pokemonFight/components/FightApp';
 import { buildMeta } from '~/utils/seo';
 
@@ -19,12 +18,11 @@ export function meta() {
 
 export default function PokemonFight() {
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-white">
-      <Navbar />
-      <main className="font-neo mx-auto flex w-full max-w-4xl flex-grow flex-col gap-4 px-4 py-6 text-black sm:py-8">
-        <FightApp />
-      </main>
-      <Footer />
-    </div>
+    <Page
+      className="font-neo mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 text-black sm:py-8"
+      background="white"
+    >
+      <FightApp />
+    </Page>
   );
 }
