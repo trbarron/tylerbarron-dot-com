@@ -457,7 +457,7 @@ export default function BlunderWatch() {
                 <h1 className="article-title">Daily Leaderboard</h1>
               </header>
               <div className="prose">
-                <Leaderboard username={username} date={day} />
+                <Leaderboard username={username} date={day} refreshKey={submitResult?.rank ? 'submitted' : 'playing'} />
               </div>
             </article>
           </section>
