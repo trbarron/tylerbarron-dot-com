@@ -45,7 +45,8 @@
               "aws:SourceArn": [
                 "arn:aws:cloudwatch:us-west-2:027237787789:alarm:site-lambda-errors",
                 "arn:aws:cloudwatch:us-west-2:027237787789:alarm:site-5xx",
-                "arn:aws:cloudwatch:us-west-2:027237787789:alarm:site-lambda-throttles"
+                "arn:aws:cloudwatch:us-west-2:027237787789:alarm:site-lambda-throttles",
+                "arn:aws:cloudwatch:us-west-2:027237787789:alarm:redis-backup-missing"
               ]
             }
           }

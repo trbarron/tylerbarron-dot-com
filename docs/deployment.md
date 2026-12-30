@@ -299,6 +299,38 @@ certificate no public CA signed needs `REDIS_TLS_REJECT_UNAUTHORIZED=0` in `@env
 (`arc env --add --env production REDIS_TLS_REJECT_UNAUTHORIZED 0`); prefer fixing the
 certificate. Commands time out after 5 seconds.
 
+## Redis backups
+
+A second Lambda, `redis-backup` in `app.arc`, copies every Redis key to a private S3 bucket at
+3:15 each morning, Denver time. `infra/redis-backup/` holds its code and the plugin that adds
+the bucket, a role of its own that can only add files, and the alarm. The site's Lambda can't
+reach the bucket. Backups are gzipped JSON under `daily/` (deleted after 35 days), with a copy
+under `monthly/` on the first of the month (deleted after 400). Rate-limit counters are left out:
+their names contain visitors' IP addresses. Deleting the stack leaves the bucket.
+
+The `redis-backup-missing` alarm emails the site alerts topic after two days without a successful
+backup. The topic only accepts alarms named in its policy
+(`infra/monitoring/topic-policies.json`), which is applied by hand.
+
+Opening Blitz practice logs are in DynamoDB and aren't covered.
+
+To restore, from an admin session:
+
+```bash
+BUCKET=$(aws cloudformation describe-stack-resource --region us-west-2 \
+  --stack-name TbWebsiteRemixProduction --logical-resource-id RedisBackups \
+  --query StackResourceDetail.PhysicalResourceId --output text)
+aws s3 ls "s3://$BUCKET/daily/"
+aws s3 cp "s3://$BUCKET/daily/<file>" ~/redis-backups/
+npm run redis:backup -- restore ~/redis-backups/<file>            # lists what it would write
+npm run redis:backup -- restore ~/redis-backups/<file> --write    # writes only the missing keys
+```
+
+Add `--only <prefix>` to restore part of it and `--replace` to overwrite keys that exist. It
+writes to the `REDIS_URL` in `.env`; set `REDIS_URL` to use another database. Keys that have
+expired since the backup are left out. `npm run redis:backup -- save` makes a copy by hand.
+Files in `~/redis-backups/` from before 29 December 2026 use an older format it won't read.
+
 ## Opening Blitz practice logs
 
 The Architect deploy plugin in `infra/practice-log.mjs` adds a retained DynamoDB
@@ -339,10 +371,11 @@ bare npm imports. esbuild resolves those imports when it packages the Lambda and
 checks its output for unexpected external modules. The Lambda has no separate npm
 install. `arc deploy --no-hydrate` preserves the checked artifact.
 
-`@aws-sdk/client-sns`, `@aws-sdk/client-sesv2` and `@aws-sdk/client-dynamodb` are provided
-by Lambda’s Node runtime. Camel Up Cup and Pokémon Cup import the first two only when
-announcing a submission; the practice log imports the third. The 3D viewer also remains external,
-with a dynamic import that only runs in the browser.
+`@aws-sdk/client-sns`, `@aws-sdk/client-sesv2`, `@aws-sdk/client-dynamodb` and
+`@aws-sdk/client-s3` are provided by Lambda’s Node runtime. Camel Up Cup and Pokémon Cup
+import the first two only when announcing a submission, the practice log imports the third
+and the nightly Redis backup the last. The 3D viewer also remains external, with a dynamic
+import that only runs in the browser.
 
 `npm run test:deploy` builds the Lambda and invokes the packaged handler with
 Googlebot requests. It copies the artifact outside the repository so runtime imports
