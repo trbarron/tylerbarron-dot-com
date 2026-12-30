@@ -5,12 +5,12 @@ import type { GameMode } from '~/utils/chesserGuesser/types';
 interface GameBoardProps {
   mode: GameMode;
   fen: string;
-  orientation: 'white' | 'black';
-  currentTurn: string;
   isReviewMode: boolean;
 }
 
-export default function GameBoard({ mode, fen, orientation, currentTurn, isReviewMode }: GameBoardProps) {
+export default function GameBoard({ mode, fen, isReviewMode }: GameBoardProps) {
+  // The board is seen from the side to move.
+  const orientation = fen.split(' ')[1] === 'w' ? 'white' : 'black';
   return (
     <>
       <div className="mb-4 flex items-stretch gap-2">
@@ -19,11 +19,11 @@ export default function GameBoard({ mode, fen, orientation, currentTurn, isRevie
         </div>
         <div
           className={`flex items-center justify-center border-2 border-black px-3 py-1 md:px-4 md:py-2 ${
-            currentTurn === 'White' ? 'bg-white text-black' : 'bg-black text-white'
+            orientation === 'white' ? 'bg-white text-black' : 'bg-black text-white'
           }`}
         >
           <span className="font-neo text-xs font-bold whitespace-nowrap uppercase md:text-sm">
-            {currentTurn} to move
+            {orientation === 'white' ? 'White' : 'Black'} to move
           </span>
         </div>
       </div>

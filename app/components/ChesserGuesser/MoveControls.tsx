@@ -7,7 +7,7 @@ const whiteKingImage = getImageUrl('ChesserGuesser/whiteKing.png');
 
 interface MoveControlsProps {
   sliderValue: number;
-  onSliderChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onSliderChange: (centipawns: number) => void;
   onSubmit: () => void;
   isSubmitting: boolean;
   isDisabled: boolean;
@@ -37,7 +37,7 @@ export default function MoveControls({
           min="-400"
           max="400"
           value={sliderValue}
-          onChange={onSliderChange}
+          onChange={(event) => onSliderChange(Number(event.target.value))}
           className="range my-auto h-2 flex-auto cursor-pointer appearance-none border-2 border-black bg-black"
           disabled={isDisabled}
         />

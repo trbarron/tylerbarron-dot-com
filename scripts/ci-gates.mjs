@@ -122,6 +122,7 @@ function affected(file) {
     ];
   if (file === 'app/components/RatingField.tsx') return ['beyond-the-book', 'collaborative-checkmate', 'opening-blitz'];
   if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
+  if (file === 'app/hooks/useRankedDay.ts') return ['chesser-guesser'];
   if (file === 'app/hooks/useCollaborativeCheckmate.ts') return ['collaborative-checkmate'];
   if (file === 'app/hooks/useMultipleChoiceChessGame.ts') return ['multiple-choice-chess'];
   for (const [key, feature] of owners) {

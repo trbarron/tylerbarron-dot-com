@@ -9,6 +9,10 @@ At `/chesser-guesser`, estimate how Stockfish rates a real chess position. The s
 
 Evals display with two decimals through the shared `formatEval` (`app/utils/chess/evaluation.ts`), because the ranked score is in hundredths of a pawn.
 
+## Code
+
+The page is `app/routes/chesserGuesser.tsx`. Ranked's puzzles, guesses and saved progress are in `app/hooks/useRankedDay.ts`; which side counts as correct and which rounds stay reviewable are in `app/utils/chesserGuesser/rounds.ts`.
+
 ## Where positions come from
 
 Not from this site: both modes fetch a random `{ fen, eval }` from a separate API Gateway endpoint, `https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser` (its own Lambda, deployed outside this repo). Endless calls it from the route loader on every page load. Ranked calls it four times the first time a date is requested, then caches the set in Redis so everyone gets the same four.
@@ -39,4 +43,4 @@ chesserGuesser:summary:{date}:{username}                 JSON totals for the lea
 
 ## Tests
 
-`tests/api/puzzles.test.ts`, `submit.test.ts`, `leaderboard.test.ts`, `tests/integration/dailyMode.test.ts`, `tests/utils/chesserGuesserDaily.test.ts`, `tests/edge-cases/timezone.test.ts`.
+`tests/api/puzzles.test.ts`, `submit.test.ts`, `leaderboard.test.ts`, `tests/integration/dailyMode.test.ts`, `tests/utils/chesserGuesserDaily.test.ts`, `tests/utils/chesserGuesserRounds.test.ts`, `tests/edge-cases/timezone.test.ts`.
