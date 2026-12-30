@@ -72,6 +72,7 @@ The command stops what it started (the dev server's process group, the scratch R
 | `scripts/lib/journeys.mjs` | Loads `scripts/journeys/*.mjs`; `step()`, `open()`, per-step screenshots, `report.json` |
 | `scripts/lib/page-watch.mjs` | What counts as a broken page (errors, failed requests, dialogs) |
 | `scripts/lib/chessboard.mjs` | `movePiece()` for journeys with a board |
+| `scripts/lib/vite-journey-files.mjs` | Answers a journey's `files` in place of the CDN |
 | `scripts/lib/pages.mjs` | The pages and posts `--route all` opens |
 | `scripts/lib/scratch-redis.mjs` | Starts and stops the in-memory Redis (installed, or in Docker) |
 | `scripts/lib/doctor.mjs` | The `--doctor` checks |

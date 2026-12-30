@@ -23,8 +23,8 @@ export const FORMAL_CHECK = '🧬 Formal checks';
 const UNREACHABLE = [
   // Posts are lazily imported chunks only blog routes load (app/utils/postModules.ts).
   /^posts\//,
-  // Post images, share cards (meta tags only), the pizza map's data, Camel Up's models.
-  /^public\/images\/(posts|og|pizza|models)\//,
+  // Post images, share cards (meta tags only), Camel Up's models.
+  /^public\/images\/(posts|og|models)\//,
   /^public\/images\/og-default\.png$/,
   /^docs\//,
   /^tests\//,
@@ -40,10 +40,10 @@ const UNREACHABLE = [
   /^app\/components\/(DirectoryPage|ProjectDirectory)\.tsx$/,
   /^app\/utils\/projects\.ts$/,
   /^app\/components\/GoalsSheet\.tsx$/,
-  /^app\/components\/(PokemonCup|RunescapeRascals)\//,
-  /^app\/contracts\/(camelUpCup|catTracker|mediaProfile|pizzaRating|pokemonCup|runescapeRascals|vampireSurvivors)\.ts$/,
-  /^app\/(utils|routes\/api)\/(camelUpCup|mediaProfile|pokemonCup|runescapeRascals|vampireSurvivors)\//,
-  /^app\/routes\/(camelUpCup|pokemonCup|runescapeRascals|vampireSurvivors|vampireSurvivorsRl|pizzaRating)\./,
+  /^app\/components\/PokemonCup\//,
+  /^app\/contracts\/(catTracker|mediaProfile|pokemonCup)\.ts$/,
+  /^app\/(utils|routes\/api)\/(mediaProfile|pokemonCup)\//,
+  /^app\/routes\/pokemonCup\./,
   /^app\/styles\/pokemon-cup\.css$/,
   /^\.github\/workflows\/(nightly|weekly)\.yml$/,
   // Tooling config the dev server never reads.
@@ -69,6 +69,10 @@ const owners = new Map([
   ['multipleChoiceChess', 'multiple-choice-chess'],
   ['openingBlitz', 'opening-blitz'],
   ['pokemonFight', 'pokemon-fight'],
+  ['camelUpCup', 'camel-up-cup'],
+  ['pizzaRating', 'pizza-rating'],
+  ['runescapeRascals', 'runescape-rascals'],
+  ['vampireSurvivors', 'vampire-survivors'],
 ]);
 
 function affected(file) {
@@ -121,6 +125,16 @@ function affected(file) {
       'pokemon-fight',
     ];
   if (file === 'app/components/RatingField.tsx') return ['beyond-the-book', 'collaborative-checkmate', 'opening-blitz'];
+  if (file === 'app/components/ChartMarkers.tsx') return ['runescape-rascals', 'vampire-survivors'];
+  if (/^app\/(components\/VampireSurvivorsTitle|routes\/vampireSurvivorsRl)\.tsx$/.test(file))
+    return ['vampire-survivors'];
+  if (file === 'app/components/TrophyModel.tsx') return ['camel-up-cup'];
+  if (
+    /^app\/components\/(PizzaScoringMap|PizzaTownSearch|MapControls)\.tsx$/.test(file) ||
+    file.startsWith('app/utils/pizza/') ||
+    file.startsWith('public/images/pizza/')
+  )
+    return ['pizza-rating'];
   if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
   if (file === 'app/hooks/useCollaborativeCheckmate.ts') return ['collaborative-checkmate'];
   if (file === 'app/hooks/useMultipleChoiceChessGame.ts') return ['multiple-choice-chess'];

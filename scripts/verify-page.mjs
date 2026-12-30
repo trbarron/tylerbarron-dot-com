@@ -172,7 +172,19 @@ try {
     // The app reads REDIS_URL before REDIS_TLS_URL; drop the latter so nothing can fall through to production.
     env.REDIS_URL = redis.url;
     delete env.REDIS_TLS_URL;
+    // Nor may a test entry email anyone.
+    delete env.CAMEL_NOTIFY_TOPIC_ARN;
+    delete env.POKEMON_CUP_EMAIL;
     if (!asJson) console.log(`scratch Redis at ${redis.url}`);
+  }
+  const files = Object.assign({}, ...features.map((f) => f.files));
+  fs.mkdirSync(out, { recursive: true });
+  if (Object.keys(files).length) {
+    // Named for the port: CI runs one of these per width into the same folder.
+    env.JOURNEY_FILES = path.join(out, `files-${new URL(local).port}.json`);
+    fs.writeFileSync(env.JOURNEY_FILES, JSON.stringify(files));
+    // Empty beats .env, so the site asks this server for them instead of the CDN.
+    env.VITE_CDN_URL = '';
   }
   await startDevServer({
     root,
@@ -185,7 +197,6 @@ try {
       server = spawned;
     },
   });
-  fs.mkdirSync(out, { recursive: true });
   browser = await chromium.launch();
   for (const route of routes) {
     report.push({ route, check: 'server render', problems: await checkServerRender(route) });
