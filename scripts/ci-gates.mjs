@@ -136,6 +136,7 @@ function affected(file) {
   )
     return ['pizza-rating'];
   if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
+  if (file === 'app/hooks/useRankedDay.ts') return ['chesser-guesser'];
   if (file === 'app/hooks/useCollaborativeCheckmate.ts') return ['collaborative-checkmate'];
   if (file === 'app/hooks/useMultipleChoiceChessGame.ts') return ['multiple-choice-chess'];
   for (const [key, feature] of owners) {

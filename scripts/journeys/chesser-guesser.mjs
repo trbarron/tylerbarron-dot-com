@@ -330,6 +330,13 @@ export default {
         await expect(cg.submit).toHaveText(/^Daily complete/);
         await expect(cg.submit).toBeDisabled();
       });
+
+      await step('Endless can still be played once the day is complete', async () => {
+        await cg.endless.click();
+        await expect(cg.submit).toHaveText(/^Submit/, NEXT_POSITION);
+        await guess(page, expect, 150);
+        await expect(cg.stat('Rounds Played')).toHaveText('1');
+      });
     },
   },
 };
