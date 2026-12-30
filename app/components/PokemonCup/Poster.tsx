@@ -27,20 +27,20 @@ function StepHeading({ num, children }: { num: number; children: string }) {
 
 function SquadStrip({ dimBenched = false }: { dimBenched?: boolean }) {
   return (
-    <div className="mt-3 grid grid-cols-6 divide-x-2 divide-black border-2 border-black bg-white">
+    <div className="mt-3 grid grid-cols-6 gap-0.5 border-2 border-black bg-black">
       {SAMPLE_SQUAD.map((species) => {
         const out = dimBenched && BENCHED.has(species);
         return (
           <div
             key={species}
-            className={`flex aspect-square items-center justify-center p-0.5 ${out ? 'bg-neutral-200 opacity-45' : ''}`}
+            className={`flex aspect-square items-center justify-center p-0.5 ${out ? 'bg-neutral-200' : 'bg-white'}`}
           >
             <img
               src={spriteUrl(species)}
               alt={species}
               width={56}
               height={56}
-              className="m-0 size-full object-contain [image-rendering:pixelated]"
+              className={`m-0 size-full object-contain [image-rendering:pixelated] ${out ? 'opacity-45 grayscale' : ''}`}
             />
           </div>
         );
