@@ -2,9 +2,9 @@ import type { ActionFunctionArgs } from 'react-router';
 import { DailyPuzzleSet, submit } from '~/contracts/chesserGuesser';
 import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
-import { calculatePuzzleScore, getTodayDateString } from '~/utils/chesserGuesser/daily';
+import { calculatePuzzleScore } from '~/utils/chesserGuesser/daily';
 import { checkRateLimit } from '~/utils/rateLimit.server';
-import { isRecentPuzzleDate } from '~/utils/dailySubmission';
+import { getTodayDateString, isRecentPuzzleDate } from '~/utils/dailySubmission';
 
 const TTL_7_DAYS = 7 * 24 * 60 * 60;
 

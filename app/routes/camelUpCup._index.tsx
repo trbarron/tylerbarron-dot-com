@@ -47,6 +47,9 @@ function parseSubmitted(iso: string | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+const formatSubmitted = (date: Date | null) =>
+  date?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) ?? '—';
+
 function filterUnscoredPending(board: Leaderboard | null, pending: PendingBot[]): PendingBot[] {
   if (!board || pending.length === 0) return pending;
   const scored = new Set<string>();
@@ -238,13 +241,7 @@ function LeaderboardTable({ board, pending }: { board: Leaderboard; pending: Pen
                   title={bot.submitted ?? undefined}
                   suppressHydrationWarning
                 >
-                  {submittedDate
-                    ? submittedDate.toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })
-                    : '—'}
+                  {formatSubmitted(submittedDate)}
                 </td>
                 {hasElo && (
                   <td className="py-2 pr-2 text-right">{typeof bot.elo === 'number' ? bot.elo.toFixed(1) : '—'}</td>
@@ -283,13 +280,7 @@ function LeaderboardTable({ board, pending }: { board: Leaderboard; pending: Pen
                     title={bot.submitted}
                     suppressHydrationWarning
                   >
-                    {submittedDate
-                      ? submittedDate.toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })
-                      : '—'}
+                    {formatSubmitted(submittedDate)}
                   </td>
                   {hasElo && <td className="py-2 pr-2 text-right">—</td>}
                   <td className="hidden py-2 pr-2 text-right md:table-cell">—</td>

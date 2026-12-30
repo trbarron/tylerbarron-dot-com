@@ -2,10 +2,7 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { leaderboard as leaderboardEndpoint, type LeaderboardEntry } from '~/contracts/blunderWatch';
 import { parseQuery, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
-
-function getTodayDateString(): string {
-  return new Date().toISOString().split('T')[0];
-}
+import { getTodayDateString } from '~/utils/dailySubmission';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const query = parseQuery(leaderboardEndpoint.query, request);

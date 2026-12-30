@@ -40,6 +40,7 @@ import { request, RequestError } from '~/utils/request';
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
+import { getTodayDateString } from '~/utils/dailySubmission';
 
 export const links: LinksFunction = () => [
   { rel: 'stylesheet', href: chessgroundBase },
@@ -50,7 +51,7 @@ export const links: LinksFunction = () => [
 type LoaderData = { game: BlunderWatchGame; error?: never } | { game: null; error: string };
 
 export const loader = async () => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTodayDateString();
   try {
     const redis = getRedisClient();
     const raw = await redis.get(`blunderWatch:game:${today}`);
@@ -81,10 +82,6 @@ export const loader = async () => {
     return Response.json({ game: null, error: "Failed to load today's game." });
   }
 };
-
-function getTodayDateString(): string {
-  return new Date().toISOString().split('T')[0];
-}
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
