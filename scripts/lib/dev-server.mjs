@@ -32,23 +32,29 @@ export async function startDevServer({
   }
   const [cmd, ...args] = serverCommand(command, origin);
   log(`starting the dev server for ${origin} ...`);
-  const server = spawn(cmd, args, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
-  server.stdout.resume();
-  server.stderr.resume();
-  onSpawn(server);
-  let failed;
-  server.on('error', (error) => {
-    failed = error;
-  });
   const deadline = Date.now() + 120_000;
-  while (!(await answering(origin))) {
-    if (failed) throw failed;
-    if (server.exitCode !== null)
-      throw new Error(`Development server exited ${server.exitCode} before becoming ready.`);
-    if (Date.now() > deadline) throw new Error('the dev server did not come up in 2 minutes');
-    await new Promise((resolve) => setTimeout(resolve, 250));
+  for (let attempt = 1; ; attempt++) {
+    const server = spawn(cmd, args, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    server.stdout.resume();
+    let errors = '';
+    server.stderr.on('data', (chunk) => {
+      errors = (errors + chunk).slice(-2000);
+    });
+    onSpawn(server);
+    let failed;
+    server.on('error', (error) => {
+      failed = error;
+    });
+    while (server.exitCode === null) {
+      if (await answering(origin)) return server;
+      if (failed) throw failed;
+      if (Date.now() > deadline) throw new Error('the dev server did not come up in 2 minutes');
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    // Each server empties .react-router/types as it starts, and crashes if another is writing there.
+    if (attempt < 4 && /ENOTEMPTY.*\.react-router\/types/.test(errors)) continue;
+    throw new Error(`Development server exited ${server.exitCode} before becoming ready.\n${errors.trim()}`);
   }
-  return server;
 }
 
 /** Stop a server from startDevServer (its whole process group). */
