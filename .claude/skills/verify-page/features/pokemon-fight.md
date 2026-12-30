@@ -13,7 +13,7 @@ A person plays one Gen 3 battle against a house bot of the Pokémon Cup: bring s
 
 ## How to get to it (user POV)
 
-`/pokemon-cup` → **Fight a bot** (or `/pokemon-cup/fight`). The cup page is not linked from the home page yet.
+`/pokemon-cup` → **Fight a bot** (or `/pokemon-cup/fight`).
 
 ## Driving it with npm run verify
 
