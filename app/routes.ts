@@ -73,7 +73,6 @@ export default [
   route('robots.txt', 'routes/robots[.]txt.ts'),
   route('sitemap.xml', 'routes/sitemap[.]xml.ts'),
   route('feed.xml', 'routes/feed[.]xml.ts'),
-  route('giscus-theme.css', 'routes/giscus-theme[.]css.ts'),
 
   route('api/chesserGuesser/puzzles', 'routes/api/chesserGuesser/puzzles.ts'),
   route('api/chesserGuesser/submit', 'routes/api/chesserGuesser/submit.ts'),

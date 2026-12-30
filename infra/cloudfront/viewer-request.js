@@ -6,8 +6,8 @@
 //    WordPress, Java and .NET servers, ColdFusion, CGI, dotfiles) with a 404
 //    here, so each one doesn't start the Lambda to render a 404 page. Every
 //    real route is extensionless or a named file (robots.txt, sitemap.xml,
-//    feed.xml, favicon.ico, giscus-theme.css), and any other miss still gets
-//    the site's own 404 page.
+//    feed.xml, favicon.ico), and any other miss still gets the site's own 404
+//    page.
 // 3. 301s www.tylerbarron.com to the bare domain, keeping path and query.
 //    Pages must be served from tylerbarron.com: their assets live there, and
 //    the CSP only allows 'self'.
