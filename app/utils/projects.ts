@@ -44,6 +44,12 @@ export const PROJECTS: Project[] = [
     category: 'tools',
   },
   {
+    title: 'Pokémon Cup 2k27',
+    description: 'Enter a bot in a Gen 3 Pokémon tournament',
+    url: '/pokemon-cup',
+    category: 'tools',
+  },
+  {
     title: 'Camel Up Cup',
     description: 'Enter a bot or check the tournament standings',
     url: '/camel-up-cup',
@@ -160,7 +166,7 @@ export const PROJECTS: Project[] = [
 ];
 
 /** Hand-picked homepage cards, independent of directory order. */
-const FEATURED_URLS = ['/cat-tracker', '/chess', '/pizza-rating', '/camel-up-cup'];
+const FEATURED_URLS = ['/cat-tracker', '/chess', '/pokemon-cup', '/camel-up-cup'];
 
 export const FEATURED_PROJECTS: Project[] = FEATURED_URLS.map((url) => {
   const project = PROJECTS.find((p) => p.url === url);

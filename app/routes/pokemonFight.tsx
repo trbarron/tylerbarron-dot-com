@@ -12,7 +12,6 @@ export function meta() {
     title: 'Pokémon Cup: Fight a Bot',
     description: 'Play a Gen 3 Pokémon battle against one of the cup’s bots. Bring six, pick four.',
     path: '/pokemon-cup/fight',
-    noIndex: true, // unlisted, like /pokemon-cup
   });
 }
 
