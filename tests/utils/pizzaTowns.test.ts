@@ -68,7 +68,7 @@ describe('ZIPs and links', () => {
   it('reopens a shared link', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => ({ ok: true, json: async () => (url.includes('zips') ? zips : places) })),
+      vi.fn(async (url: string) => Response.json(url.includes('zips') ? zips : places)),
     );
     expect((await findBySlug('new-haven-ct'))?.label).toBe('New Haven, CT');
     expect((await findBySlug('06511'))?.label).toBe('06511 · New Haven, CT');

@@ -3,10 +3,7 @@ import { StoredGame, game } from '~/contracts/blunderWatch';
 import { parseQuery, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { computePacing } from '~/utils/blunderWatch/pacing';
-
-function getTodayDateString(): string {
-  return new Date().toISOString().split('T')[0];
-}
+import { getTodayDateString } from '~/utils/dailySubmission';
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const query = parseQuery(game.query, request);

@@ -15,8 +15,7 @@ export function meta() {
 }
 import { computePacing } from '~/utils/blunderWatch/pacing';
 import { calculateScore } from '~/utils/blunderWatch/scoring';
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import { saveUsername, useUsername } from '~/hooks/useUsername';
 import UsernameDialog from '~/components/UsernameDialog';
 
@@ -41,6 +40,7 @@ import { request, RequestError } from '~/utils/request';
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
+import { getTodayDateString } from '~/utils/dailySubmission';
 
 export const links: LinksFunction = () => [
   { rel: 'stylesheet', href: chessgroundBase },
@@ -51,7 +51,7 @@ export const links: LinksFunction = () => [
 type LoaderData = { game: BlunderWatchGame; error?: never } | { game: null; error: string };
 
 export const loader = async () => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTodayDateString();
   try {
     const redis = getRedisClient();
     const raw = await redis.get(`blunderWatch:game:${today}`);
@@ -82,10 +82,6 @@ export const loader = async () => {
     return Response.json({ game: null, error: "Failed to load today's game." });
   }
 };
-
-function getTodayDateString(): string {
-  return new Date().toISOString().split('T')[0];
-}
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -227,10 +223,9 @@ export default function BlunderWatch() {
     game && game.moves.length > 0 ? ((game.moves.length - 1) % 2 === 0 ? 'White' : 'Black') : 'White';
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-fixed">
-      <Navbar />
-      <ScrollRestoration getKey={(loc) => loc.pathname} />
-      <main className="flex-grow">
+    <>
+      <Page>
+        <ScrollRestoration getKey={(loc) => loc.pathname} />
         <section className="article">
           <article className="article-card">
             <header className="article-header">
@@ -462,7 +457,7 @@ export default function BlunderWatch() {
                 <h1 className="article-title">Daily Leaderboard</h1>
               </header>
               <div className="prose">
-                <Leaderboard username={username} date={day} />
+                <Leaderboard username={username} date={day} refreshKey={submitResult?.rank ? 'submitted' : 'playing'} />
               </div>
             </article>
           </section>
@@ -503,12 +498,11 @@ export default function BlunderWatch() {
             </div>
           </article>
         </section>
-      </main>
-      <Footer />
+      </Page>
 
       {showUsernameModal && (
         <UsernameDialog onSubmit={handleUsernameSubmit} onCancel={handleGuestScore} cancelLabel="Skip" />
       )}
-    </div>
+    </>
   );
 }

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { ClientLoaderFunctionArgs, LinksFunction, ShouldRevalidateFunctionArgs } from 'react-router';
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import AddGames from '~/components/MaiaDrills/AddGames';
 import BuildForm from '~/components/MaiaDrills/BuildForm';
 import Drill from '~/components/MaiaDrills/Drill';
@@ -301,84 +300,80 @@ export default function MaiaDrills() {
   };
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
-      <Navbar />
-      <main className="mx-auto flex w-full max-w-2xl flex-grow flex-col gap-6 p-4">
-        <div className="border-4 border-black bg-white">
-          <div className={`bg-black px-6 py-5 text-white ${deckId ? '' : 'border-b-4 border-black'}`}>
-            {/* Back to building a deck from anywhere: a deck, a drill, or the page itself. */}
-            <Link to="/marginal-maia-mentor" className="block hover:opacity-80">
-              <h1 className="font-neo text-3xl leading-none font-extrabold tracking-tight uppercase md:text-4xl">
-                Marginal Maia Mentor
-              </h1>
-            </Link>
-          </div>
-          {/* Only on the build page: on a deck or a drill it would push the board below the fold on a phone. */}
-          {!deckId && (
-            <div className="font-neo space-y-3 p-6 text-black">
-              <p>
-                <a href="https://www.maiachess.com/" className="underline" target="_blank" rel="noopener noreferrer">
-                  Maia
-                </a>{' '}
-                predicts what a slightly stronger player would have played. When that is different from your move and
-                Stockfish says it was clearly better the position becomes a flashcard for you to practice.
-              </p>
-              <p className="text-sm text-gray-600">Runs in your browser after a one-time ~44 MB download.</p>
-            </div>
-          )}
+    <Page className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4">
+      <div className="border-4 border-black bg-white">
+        <div className={`bg-black px-6 py-5 text-white ${deckId ? '' : 'border-b-4 border-black'}`}>
+          {/* Back to building a deck from anywhere: a deck, a drill, or the page itself. */}
+          <Link to="/marginal-maia-mentor" className="block hover:opacity-80">
+            <h1 className="font-neo text-3xl leading-none font-extrabold tracking-tight uppercase md:text-4xl">
+              Marginal Maia Mentor
+            </h1>
+          </Link>
         </div>
+        {/* Only on the build page: on a deck or a drill it would push the board below the fold on a phone. */}
+        {!deckId && (
+          <div className="font-neo space-y-3 p-6 text-black">
+            <p>
+              <a href="https://www.maiachess.com/" className="underline" target="_blank" rel="noopener noreferrer">
+                Maia
+              </a>{' '}
+              predicts what a slightly stronger player would have played. When that is different from your move and
+              Stockfish says it was clearly better the position becomes a flashcard for you to practice.
+            </p>
+            <p className="text-sm text-gray-600">Runs in your browser after a one-time ~44 MB download.</p>
+          </div>
+        )}
+      </div>
 
-        {deckId ? (
-          loadError ? (
-            <Panel padded className="w-full">
-              <Notice>{loadError}</Notice>
-              <Link to="/marginal-maia-mentor" className="font-neo mt-3 inline-block text-sm underline">
-                Build a new deck
-              </Link>
-            </Panel>
-          ) : !deck ? (
-            <Panel padded className="w-full">
-              <Loading className="p-8" />
-            </Panel>
-          ) : drilling ? (
-            <Drill
+      {deckId ? (
+        loadError ? (
+          <Panel padded className="w-full">
+            <Notice>{loadError}</Notice>
+            <Link to="/marginal-maia-mentor" className="font-neo mt-3 inline-block text-sm underline">
+              Build a new deck
+            </Link>
+          </Panel>
+        ) : !deck ? (
+          <Panel padded className="w-full">
+            <Loading className="p-8" />
+          </Panel>
+        ) : drilling ? (
+          <Drill
+            key={deckId}
+            deckId={deckId}
+            deck={deck}
+            completed={completed}
+            setCompleted={setCompleted}
+            onExit={() => setDrillingId(null)}
+          />
+        ) : (
+          // No title bar: the deck's own heading leads it, and the page title
+          // above already links back to building a new deck.
+          <Panel padded className="w-full">
+            <DeckView
               key={deckId}
               deckId={deckId}
               deck={deck}
-              completed={completed}
-              setCompleted={setCompleted}
-              onExit={() => setDrillingId(null)}
+              solved={deck.cards.filter((c) => completed.has(c.id)).length}
+              onDrill={() => {
+                trackDrillStart({ deckCards: deck.cards.length });
+                setDrillingId(deckId);
+              }}
+              onFavoriteChange={(favorite) => setLoaded({ id: deckId, deck: { ...deck, favorite } })}
+              onUpdated={reload}
             />
-          ) : (
-            // No title bar: the deck's own heading leads it, and the page title
-            // above already links back to building a new deck.
-            <Panel padded className="w-full">
-              <DeckView
-                key={deckId}
-                deckId={deckId}
-                deck={deck}
-                solved={deck.cards.filter((c) => completed.has(c.id)).length}
-                onDrill={() => {
-                  trackDrillStart({ deckCards: deck.cards.length });
-                  setDrillingId(deckId);
-                }}
-                onFavoriteChange={(favorite) => setLoaded({ id: deckId, deck: { ...deck, favorite } })}
-                onUpdated={reload}
-              />
-            </Panel>
-          )
-        ) : (
-          <>
-            <Panel padded className="w-full" title="Build a deck">
-              <BuildForm onBuilt={handleBuilt} />
-            </Panel>
-            <Panel padded className="w-full" title="Favorite decks">
-              <FavoritesList />
-            </Panel>
-          </>
-        )}
-      </main>
-      <Footer />
-    </div>
+          </Panel>
+        )
+      ) : (
+        <>
+          <Panel padded className="w-full" title="Build a deck">
+            <BuildForm onBuilt={handleBuilt} />
+          </Panel>
+          <Panel padded className="w-full" title="Favorite decks">
+            <FavoritesList />
+          </Panel>
+        </>
+      )}
+    </Page>
   );
 }

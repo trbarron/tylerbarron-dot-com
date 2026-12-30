@@ -7,7 +7,6 @@ interface PuzzleAttempt {
   guess: number; // centipawns
   actualEval: number; // centipawns
   score: number; // centipawns off (lower is better)
-  timestamp: number;
 }
 
 export interface DailyGameState {

@@ -51,9 +51,9 @@ describe('WorkTimeChart', () => {
   });
 });
 
-describe('DetailedStats', () => {
+describe('CatDetails', () => {
   it('renders per-cat split bars only when per_cat_work_time is present', async () => {
-    const { default: DetailedStats } = await import('~/components/DetailedStats');
+    const { CatDetails } = await import('~/components/DetailedStats');
 
     const base = {
       last_week_work_time: 47.06,
@@ -73,14 +73,14 @@ describe('DetailedStats', () => {
       },
     };
 
-    const newHtml = render(<DetailedStats data={withPerCat} isLoading={false} />);
+    const newHtml = render(<CatDetails data={withPerCat} />);
     expect(newHtml).toContain('Who Did the Work?');
     expect(newHtml).toContain('Lifetime');
     // Lifetime totals include the unattributable "other" bucket
     expect(newHtml).toContain('1914.5 h');
 
-    const oldHtml = render(<DetailedStats data={base} isLoading={false} />);
+    const oldHtml = render(<CatDetails data={base} />);
     expect(oldHtml).not.toContain('Who Did the Work?');
-    expect(oldHtml).toContain('135.07');
+    expect(oldHtml).toContain('135.1 h');
   });
 });

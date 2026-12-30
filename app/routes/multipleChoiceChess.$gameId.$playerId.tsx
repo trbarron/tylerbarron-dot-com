@@ -1,8 +1,7 @@
 import Board from '~/components/Board';
 import { useRef, useState } from 'react';
 import { useLoaderData, useNavigate, type LinksFunction } from 'react-router';
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import Button, { buttonClass } from '~/components/Button';
 import EngineStatus from '~/components/MultipleChoiceChess/EngineStatus';
 import MoveChoices from '~/components/MultipleChoiceChess/MoveChoices';
@@ -85,9 +84,8 @@ export default function MultipleChoiceChessGame() {
   };
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
-      <Navbar />
-      <main className="flex-grow">
+    <>
+      <Page>
         <section className="article">
           <article className="article-card">
             <header className="article-header">
@@ -252,8 +250,7 @@ export default function MultipleChoiceChessGame() {
             </div>
           </article>
         </section>
-      </main>
-      <Footer />
+      </Page>
 
       <Dialog open={confirmingResign} onClose={() => setConfirmingResign(false)} title="Resign this game?" size="sm">
         <div className="grid grid-cols-2 gap-3 p-4">
@@ -295,6 +292,6 @@ export default function MultipleChoiceChessGame() {
           }}
         />
       )}
-    </div>
+    </>
   );
 }

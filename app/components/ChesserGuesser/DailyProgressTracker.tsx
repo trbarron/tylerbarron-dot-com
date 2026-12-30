@@ -20,7 +20,7 @@ export function DailyProgressTracker({
       <div className="border-b-4 border-black p-4 text-center">
         <div className="font-neo text-4xl font-black tracking-tighter text-black">{totalScore}</div>
         <div className="font-neo mt-1 text-[10px] font-extrabold tracking-widest text-black uppercase">Total Score</div>
-        {lastPuzzleScore !== undefined && lastPuzzleScore >= 0 && (
+        {lastPuzzleScore !== undefined && (
           <div className="font-neo mt-2 inline-block border-2 border-black px-2 py-0.5 text-xs font-bold text-black uppercase">
             Last: +{lastPuzzleScore}
           </div>
@@ -32,7 +32,6 @@ export function DailyProgressTracker({
           {puzzles.map((puzzleIndex) => {
             const isCompleted = puzzleIndex < completedPuzzles;
             const isCurrent = puzzleIndex === currentPuzzle && !isCompleted;
-            const _isPending = puzzleIndex > currentPuzzle;
 
             return (
               <div

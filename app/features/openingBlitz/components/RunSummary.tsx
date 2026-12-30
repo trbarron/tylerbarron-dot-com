@@ -1,5 +1,6 @@
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
+import Stat from '~/components/Stat';
 import { accuracy, median } from '../lib/run';
 import type { RunResult } from '../lib/types';
 
@@ -12,15 +13,6 @@ interface RunSummaryProps {
   onDrillAgain: () => void;
   onChangeSettings: () => void;
   onProgress: () => void;
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="border-2 border-black p-3">
-      <div className="text-xs font-bold tracking-wide text-gray-600 uppercase">{label}</div>
-      <div className="font-mono text-2xl">{value}</div>
-    </div>
-  );
 }
 
 export default function RunSummary({

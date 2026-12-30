@@ -2,8 +2,6 @@ import { useCallback, useRef, useState } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 import type { LoaderFunctionArgs } from 'react-router';
 
-import { Navbar } from '../components/Navbar.js';
-import Footer from '../components/Footer.js';
 import Giscus from '~/components/Giscus';
 import TrophyModel from '~/components/TrophyModel';
 import { buildMeta } from '~/utils/seo';
@@ -15,6 +13,7 @@ import HeadToHeadTable from '~/components/CamelUpCup/HeadToHeadTable';
 import { TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 import { errorMessage, request } from '~/utils/request';
+import Page from '~/components/Page';
 
 export function meta() {
   return buildMeta({
@@ -47,6 +46,9 @@ function parseSubmitted(iso: string | null | undefined): Date | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+const formatSubmitted = (date: Date | null) =>
+  date?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) ?? '—';
 
 function filterUnscoredPending(board: Leaderboard | null, pending: PendingBot[]): PendingBot[] {
   if (!board || pending.length === 0) return pending;
@@ -239,13 +241,7 @@ function LeaderboardTable({ board, pending }: { board: Leaderboard; pending: Pen
                   title={bot.submitted ?? undefined}
                   suppressHydrationWarning
                 >
-                  {submittedDate
-                    ? submittedDate.toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })
-                    : '—'}
+                  {formatSubmitted(submittedDate)}
                 </td>
                 {hasElo && (
                   <td className="py-2 pr-2 text-right">{typeof bot.elo === 'number' ? bot.elo.toFixed(1) : '—'}</td>
@@ -284,13 +280,7 @@ function LeaderboardTable({ board, pending }: { board: Leaderboard; pending: Pen
                     title={bot.submitted}
                     suppressHydrationWarning
                   >
-                    {submittedDate
-                      ? submittedDate.toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })
-                      : '—'}
+                    {formatSubmitted(submittedDate)}
                   </td>
                   {hasElo && <td className="py-2 pr-2 text-right">—</td>}
                   <td className="hidden py-2 pr-2 text-right md:table-cell">—</td>
@@ -387,7 +377,8 @@ function UploadForm({ onSubmitted }: { onSubmitted: (botName: string) => void })
           className="flex-1"
           name="botName"
           required
-          pattern="[A-Za-z][A-Za-z0-9_-]{2,23}"
+          // Browsers read this with the `v` flag, which refuses a bare - in brackets.
+          pattern="[A-Za-z][A-Za-z0-9_\-]{2,23}"
           title="3–24 characters: letters, digits, underscores, or dashes; starts with a letter"
           placeholder="MyCamelBot"
         />
@@ -422,94 +413,89 @@ const CamelUpCupLeaderboard = () => {
   );
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
-      <Navbar />
-      <main className="flex-grow">
-        <section className="article">
-          <article className="article-card">
-            <header className="article-header">
-              <h1 className="article-title">Camel Up Cup</h1>
-            </header>
-            <div className="prose">
-              <section className="subarticle prose">
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    Write a Python bot that plays Camel Up and upload it below. It will play in the next tournament
-                    against every bot on this board. The first cup was in <Link to="/camel-up-cup/2018">2018</Link>.
-                  </p>
-                </div>
-              </section>
+    <Page background="black">
+      <section className="article">
+        <article className="article-card">
+          <header className="article-header">
+            <h1 className="article-title">Camel Up Cup</h1>
+          </header>
+          <div className="prose">
+            <section className="subarticle prose">
+              <div className="overflow-hidden bg-white break-words">
+                <p>
+                  Write a Python bot that plays Camel Up and upload it below. It will play in the next tournament
+                  against every bot on this board. The first cup was in <Link to="/camel-up-cup/2018">2018</Link>.
+                </p>
+              </div>
+            </section>
 
-              {board && <ChampionShowcase board={board} />}
+            {board && <ChampionShowcase board={board} />}
 
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">Standings</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  {board ? (
-                    <LeaderboardTable board={board} pending={visiblePending} />
-                  ) : visiblePending.length > 0 ? (
-                    <div className="px-4">
-                      <p>No tournament results yet.</p>
-                      <ul className="mt-2 list-none space-y-1 pl-0 text-sm text-gray-600">
-                        {visiblePending.map((bot) => (
-                          <li key={bot.id} className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-black">{bot.botName}</span>
-                            <span>by {bot.author}</span>
-                            <span className="bg-neutral-200 px-1.5 py-0.5 text-xs whitespace-nowrap text-black">
-                              pending calculation
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : (
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">Standings</h3>
+              <div className="overflow-hidden bg-white break-words">
+                {board ? (
+                  <LeaderboardTable board={board} pending={visiblePending} />
+                ) : visiblePending.length > 0 ? (
+                  <div className="px-4">
                     <p>No tournament results yet.</p>
-                  )}
-                </div>
-              </section>
+                    <ul className="mt-2 list-none space-y-1 pl-0 text-sm text-gray-600">
+                      {visiblePending.map((bot) => (
+                        <li key={bot.id} className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-black">{bot.botName}</span>
+                          <span>by {bot.author}</span>
+                          <span className="bg-neutral-200 px-1.5 py-0.5 text-xs whitespace-nowrap text-black">
+                            pending calculation
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p>No tournament results yet.</p>
+                )}
+              </div>
+            </section>
 
-              {headToHead && (
-                <section className="subarticle prose">
-                  <h3 className="subarticle-title">Head to head</h3>
-                  <HeadToHeadTable table={headToHead} />
-                </section>
-              )}
-
+            {headToHead && (
               <section className="subarticle prose">
-                <h3 className="subarticle-title">Enter your bot</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    One .py file, one class with a <code className="font-mono">move(player, gamestate)</code> method
-                    returning <code className="font-mono">[0]</code> (roll),{' '}
-                    <code className="font-mono">[1, trap_type, pos]</code>,{' '}
-                    <code className="font-mono">[2, camel]</code> (round bet),{' '}
-                    <code className="font-mono">[3, camel]</code> (game winner) or{' '}
-                    <code className="font-mono">[4, camel]</code> (game loser). Standard-library compute only (math,
-                    random, itertools, …) — no network, files, or threads. Max 5 seconds per move: slower bots are
-                    disqualified, crashing moves become dice rolls. Grab the engine and full rules from{' '}
-                    <a href="https://github.com/trbarron/Camel_Up_Cup_2K18">the GitHub repo</a> to test locally first.
-                  </p>
-                  {entered && (
-                    <Notice tone="info" title={`${entered} is entered.`} className="mx-4 mt-4 lg:mx-auto lg:w-11/12">
-                      It will be on the board after the next tournament. Check back in a few days.
-                    </Notice>
-                  )}
-                  <UploadForm onSubmitted={handleSubmitted} />
-                </div>
+                <h3 className="subarticle-title">Head to head</h3>
+                <HeadToHeadTable table={headToHead} />
               </section>
-            </div>
-          </article>
-        </section>
+            )}
 
-        <section className="mx-auto mb-8 max-w-4xl bg-white px-6 py-8 lg:px-12">
-          <h2 className="font-neo mb-6 border-b-4 border-black pb-2 text-2xl font-extrabold tracking-tight text-black uppercase">
-            Comments
-          </h2>
-          <Giscus term="camel-up-cup" />
-        </section>
-      </main>
-      <Footer />
-    </div>
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">Enter your bot</h3>
+              <div className="overflow-hidden bg-white break-words">
+                <p>
+                  One .py file, one class with a <code className="font-mono">move(player, gamestate)</code> method
+                  returning <code className="font-mono">[0]</code> (roll),{' '}
+                  <code className="font-mono">[1, trap_type, pos]</code>, <code className="font-mono">[2, camel]</code>{' '}
+                  (round bet), <code className="font-mono">[3, camel]</code> (game winner) or{' '}
+                  <code className="font-mono">[4, camel]</code> (game loser). Standard-library compute only (math,
+                  random, itertools, …) — no network, files, or threads. Max 5 seconds per move: slower bots are
+                  disqualified, crashing moves become dice rolls. Grab the engine and full rules from{' '}
+                  <a href="https://github.com/trbarron/Camel_Up_Cup_2K18">the GitHub repo</a> to test locally first.
+                </p>
+                {entered && (
+                  <Notice tone="info" title={`${entered} is entered.`} className="mx-4 mt-4 lg:mx-auto lg:w-11/12">
+                    It will be on the board after the next tournament. Check back in a few days.
+                  </Notice>
+                )}
+                <UploadForm onSubmitted={handleSubmitted} />
+              </div>
+            </section>
+          </div>
+        </article>
+      </section>
+
+      <section className="mx-auto mb-8 max-w-4xl bg-white px-6 py-8 lg:px-12">
+        <h2 className="font-neo mb-6 border-b-4 border-black pb-2 text-2xl font-extrabold tracking-tight text-black uppercase">
+          Comments
+        </h2>
+        <Giscus term="camel-up-cup" />
+      </section>
+    </Page>
   );
 };
 

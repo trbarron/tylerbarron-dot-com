@@ -5,6 +5,7 @@
 //   {
 //     route: '/chesser-guesser',          // where open() goes by default
 //     redis: true,                          // writes data: run against a scratch Redis
+//     files: { '/images/a.json': {…} },     // JSON the dev server answers in place of the CDN
 //     upstreams: [{ label, url }],          // outside services the doctor GETs (read-only)
 //     journeys: {
 //       'endless-guess': async ({ page, newPage, step, open, expect, redis, origin, width }) => { … },

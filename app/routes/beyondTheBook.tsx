@@ -1,6 +1,5 @@
 import type { ClientLoaderFunctionArgs, LinksFunction, ShouldRevalidateFunctionArgs } from 'react-router';
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import BeyondTheBookApp from '~/components/BeyondTheBook/BeyondTheBookApp';
 import { buildMeta } from '~/utils/seo';
 
@@ -41,20 +40,14 @@ export function meta() {
 
 export default function BeyondTheBook() {
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
-      <Navbar />
-      <main className="mx-auto flex w-full max-w-5xl flex-grow flex-col gap-4 p-4">
-        <header className="border-4 border-black bg-black px-6 py-5 text-white">
-          <h1 className="font-neo text-3xl leading-none font-extrabold tracking-tight uppercase md:text-4xl">
-            Beyond the Book
-          </h1>
-          <p className="font-neo mt-2 text-sm text-white/80">
-            Play five moves against Maia where your preparation ends.
-          </p>
-        </header>
-        <BeyondTheBookApp />
-      </main>
-      <Footer />
-    </div>
+    <Page className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4">
+      <header className="border-4 border-black bg-black px-6 py-5 text-white">
+        <h1 className="font-neo text-3xl leading-none font-extrabold tracking-tight uppercase md:text-4xl">
+          Beyond the Book
+        </h1>
+        <p className="font-neo mt-2 text-sm text-white/80">Play five moves against Maia where your preparation ends.</p>
+      </header>
+      <BeyondTheBookApp />
+    </Page>
   );
 }

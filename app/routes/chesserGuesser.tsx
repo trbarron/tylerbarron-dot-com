@@ -11,13 +11,14 @@ export function meta() {
     path: '/chesser-guesser',
   });
 }
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 
 import Segmented from '~/components/Segmented';
 import { Loading } from '~/components/Spinner';
-import { saveUsername, useUsername } from '~/hooks/useUsername';
+import { useRankedDay } from '~/hooks/useRankedDay';
+import { saveUsername } from '~/hooks/useUsername';
 import UsernameDialog from '~/components/UsernameDialog';
+import About from '~/components/ChesserGuesser/About';
 import { DailyProgressTracker } from '~/components/ChesserGuesser/DailyProgressTracker';
 import { Leaderboard } from '~/components/ChesserGuesser/Leaderboard';
 import { DailyCompletionMessage } from '~/components/ChesserGuesser/DailyCompletionMessage';
@@ -27,24 +28,16 @@ import GameBoard from '~/components/ChesserGuesser/GameBoard';
 import MoveControls from '~/components/ChesserGuesser/MoveControls';
 import ScoreDisplay from '~/components/ChesserGuesser/ScoreDisplay';
 
-import type { GameMode, ChessPuzzle, DailyPuzzleSet } from '~/utils/chesserGuesser/types';
-import { calculatePuzzleScore, getTodayDateString } from '~/utils/chesserGuesser/daily';
-import {
-  STORAGE_KEYS,
-  parseDailyState,
-  saveDailyState,
-  incrementEndlessCount,
-  saveMaxStreak,
-} from '~/utils/chesserGuesser/localStorage';
+import type { GameMode } from '~/utils/chesserGuesser/types';
+import { addRound, isCorrectSide, type Round } from '~/utils/chesserGuesser/rounds';
+import { STORAGE_KEYS, incrementEndlessCount, saveMaxStreak } from '~/utils/chesserGuesser/localStorage';
 
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
-import { useCopy } from '~/hooks/useCopy';
 import { useStoredValue } from '~/hooks/useStoredValue';
 import Button from '~/components/Button';
 import Notice from '~/components/Notice';
-import { errorMessage, request } from '~/utils/request';
 
 export const links: LinksFunction = () => [
   { rel: 'stylesheet', href: chessgroundBase },
@@ -77,140 +70,64 @@ const MODES: { value: GameMode; label: string }[] = [
   { value: 'daily', label: 'Ranked' },
 ];
 
-function getCurrentPlayer(fen: string) {
-  return fen.split(' ')[1] === 'w' ? 'White' : 'Black';
-}
-
-type PuzzleHistoryEntry = {
-  fen: string;
-  eval: number;
-  guess: number;
-  mode: GameMode;
-};
-
-export default function ChesserGuesserUnlimited() {
+export default function ChesserGuesser() {
   const loaderData = useLoaderData<LoaderData>();
   const navigate = useNavigate();
   // Endless asks the loader for the next position; it is busy until that lands.
   const loadingNextPosition = useNavigation().state !== 'idle';
-  // Whose puzzles these are. Set on choosing Ranked, so a game begun before midnight UTC ends on its own day.
-  const [day, setDay] = useState(getTodayDateString);
+  const ranked = useRankedDay();
+  const maxStreak = Number(useStoredValue(STORAGE_KEYS.MAX_STREAK) ?? 0) || 0;
+  const gamesPlayedCount = Number(useStoredValue(STORAGE_KEYS.ENDLESS_COUNT) ?? 0) || 0;
 
   const [gameMode, setGameMode] = useState<GameMode>('endless');
   const [showUsernameModal, setShowUsernameModal] = useState(false);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
-
-  const maxStreak = Number(useStoredValue(STORAGE_KEYS.MAX_STREAK) ?? 0) || 0;
-  const gamesPlayedCount = Number(useStoredValue(STORAGE_KEYS.ENDLESS_COUNT) ?? 0) || 0;
-  const dailyGameState = parseDailyState(useStoredValue(STORAGE_KEYS.DAILY_STATE), day);
-  const savedUsername = useUsername('chesserGuesser');
-  // A day begun under one name is finished under it, even if another game has changed the name since.
-  const username = dailyGameState?.username || savedUsername;
-
   const [sliderValue, setSliderValue] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [lastSlider, setLastSlider] = useState(0);
-  const [lastEval, setLastEval] = useState(0);
+  const [rounds, setRounds] = useState<Round[]>([]);
+  // The guess just made in this mode, until the mode changes.
+  const [lastRound, setLastRound] = useState<Round | null>(null);
+  // Which of this mode's rounds is on the board, newest first; null while playing.
+  const [reviewIndex, setReviewIndex] = useState<number | null>(null);
 
-  const [dailyPuzzles, setDailyPuzzles] = useState<ChessPuzzle[]>([]);
-  const [lastDailyScore, setLastDailyScore] = useState<number | undefined>(undefined);
-  const [isDailyLoading, setIsDailyLoading] = useState(false);
-  const [dailyError, setDailyError] = useState<string | null>(null);
-  // The puzzle a guess was just made on: it stays on the board while the
-  // guess is sent and for a moment after, then the next puzzle shows.
-  const [heldPuzzle, setHeldPuzzle] = useState<number | null>(null);
-  const completedPuzzles = dailyGameState?.attempts.length ?? 0;
-  const currentPuzzleIndex = heldPuzzle ?? completedPuzzles;
-  const dailyTotalScore = dailyGameState?.totalScore ?? 0;
+  const isRanked = gameMode === 'daily';
+  const isSubmitting = isRanked ? ranked.sending : loadingNextPosition;
+  const isDailyCompleted = isRanked && ranked.finished;
+  const noDailyPuzzles = isRanked && !ranked.puzzle;
+  const dailyLoadFailed = noDailyPuzzles && !ranked.loading;
 
-  const [isReviewMode, setIsReviewMode] = useState(false);
-  const [reviewPuzzleIndex, setReviewPuzzleIndex] = useState(0);
-  const [puzzleHistory, setPuzzleHistory] = useState<PuzzleHistoryEntry[]>([]);
-  const { state: copyState, copy } = useCopy();
+  const modeRounds = rounds.filter((round) => round.mode === gameMode);
+  const isReviewMode = reviewIndex !== null;
+  const playFen = (isRanked && ranked.puzzle?.fen) || loaderData.randomFEN;
+  const displayFen = isReviewMode ? modeRounds[reviewIndex].fen : playFen;
 
-  const isSubmitting = gameMode === 'endless' ? loadingNextPosition : heldPuzzle !== null;
-
-  const loadDailyPuzzles = async (date: string) => {
-    setDay(date);
-    setDailyPuzzles([]);
-    setIsDailyLoading(true);
-    setDailyError(null);
-    try {
-      const data = await request<DailyPuzzleSet>(`/api/chesserGuesser/puzzles?date=${date}`);
-      if (!data.puzzles || data.puzzles.length !== 4) throw new Error('Invalid puzzle data received');
-      setDailyPuzzles(data.puzzles);
-    } catch (error) {
-      console.warn('Error loading daily puzzles:', error);
-      setDailyError('Couldn’t load today’s puzzles.');
-    } finally {
-      setIsDailyLoading(false);
-    }
-  };
-
-  const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setSliderValue(Number(event.target.value));
-  };
-
-  // Switching modes leaves review mode, and Ranked loads the day's puzzles
-  // the first time it opens each day.
   const switchMode = (mode: GameMode) => {
     setGameMode(mode);
-    setIsReviewMode(false);
-    setReviewPuzzleIndex(0);
-    const today = getTodayDateString();
-    if (mode === 'daily' && !isDailyLoading && (dailyPuzzles.length === 0 || day !== today))
-      void loadDailyPuzzles(today);
-  };
-
-  const handleModeChange = (newMode: GameMode) => {
-    if (newMode === 'daily' && !username) {
-      setShowUsernameModal(true);
-      return;
-    }
-    switchMode(newMode);
+    setReviewIndex(null);
+    setLastRound(null);
     setSliderValue(0);
-    setLastSlider(0);
-    setLastEval(0);
+    if (mode === 'daily') ranked.open();
   };
 
-  const handleUsernameSubmit = (newUsername: string) => {
-    saveUsername(newUsername);
+  const handleModeChange = (mode: GameMode) => {
+    if (mode === 'daily' && !ranked.username) setShowUsernameModal(true);
+    else switchMode(mode);
+  };
+
+  const handleUsernameSubmit = (username: string) => {
+    saveUsername(username);
     setShowUsernameModal(false);
     switchMode('daily');
   };
 
-  const toggleReviewMode = () => {
-    const currentModeHistory = puzzleHistory.filter((p) => p.mode === gameMode);
-    if (currentModeHistory.length === 0) return;
-    if (!isReviewMode) trackEvent('review_opened', { game: 'chesser_guesser', mode: gameMode });
-    // Entering starts at the most recent round (index 0).
-    setReviewPuzzleIndex(0);
-    setIsReviewMode(!isReviewMode);
-  };
-
-  const navigateReviewPuzzle = (direction: 'prev' | 'next', filteredHistory: PuzzleHistoryEntry[]) => {
-    if (direction === 'prev' && reviewPuzzleIndex > 0) {
-      setReviewPuzzleIndex(reviewPuzzleIndex - 1);
-    } else if (direction === 'next' && reviewPuzzleIndex < filteredHistory.length - 1) {
-      setReviewPuzzleIndex(reviewPuzzleIndex + 1);
-    }
-  };
-
-  const copyFEN = async (fen: string) => {
-    // Fallback: show the FEN so it can be copied by hand.
-    if (!(await copy(fen))) alert(`Could not copy. FEN: ${fen}`);
+  const recordRound = (round: Round) => {
+    setLastRound(round);
+    setRounds((prev) => addRound(prev, round));
   };
 
   const submitEndlessGuess = () => {
-    let correctSide = false;
-    if (loaderData.evalScore > 20 && sliderValue > 0) {
-      correctSide = true;
-    } else if (loaderData.evalScore < -20 && sliderValue < 0) {
-      correctSide = true;
-    } else if (loaderData.evalScore < 20 && loaderData.evalScore > -20 && sliderValue < 20 && sliderValue > -20) {
-      correctSide = true;
-    }
-
+    const actual = loaderData.evalScore;
+    const correctSide = isCorrectSide(sliderValue, actual);
     const newStreak = correctSide ? streak + 1 : 0;
     setStreak(newStreak);
     if (newStreak > maxStreak) saveMaxStreak(newStreak);
@@ -218,147 +135,37 @@ export default function ChesserGuesserUnlimited() {
     trackEvent('guess_submitted', {
       game: 'chesser_guesser',
       mode: 'endless',
-      error_cp: Math.abs(sliderValue - loaderData.evalScore),
+      error_cp: Math.abs(sliderValue - actual),
       correct_side: correctSide,
       streak: newStreak,
     });
-
-    setLastEval(loaderData.evalScore / 100);
-    setLastSlider(sliderValue / 100);
-
-    // Keep the last 15 endless rounds.
-    const entry = {
-      fen: loaderData.randomFEN,
-      eval: loaderData.evalScore,
-      guess: sliderValue,
-      mode: 'endless' as GameMode,
-    };
-    setPuzzleHistory((prev) => [entry, ...prev].slice(0, 15));
-
+    recordRound({ fen: loaderData.randomFEN, eval: actual, guess: sliderValue, mode: 'endless' });
     incrementEndlessCount();
-
     void navigate('.', { replace: true });
-  };
-
-  const submitDailyGuess = async () => {
-    const puzzleIndex = currentPuzzleIndex;
-    const puzzle = dailyPuzzles[puzzleIndex];
-    if (!puzzle || dailyGameState?.completed) return;
-
-    setHeldPuzzle(puzzleIndex);
-    const score = calculatePuzzleScore(sliderValue, puzzle.eval);
-
-    try {
-      const result = await request<{ totalScore: number }>('/api/chesserGuesser/submit', {
-        body: { username, date: day, puzzleIndex, guess: sliderValue, actualEval: puzzle.eval },
-        failed: 'Couldn’t submit your guess. Try again.',
-      });
-      setDailyError(null);
-
-      const isLastPuzzle = puzzleIndex === 3;
-      const game = dailyGameState ?? { username, date: day, attempts: [], totalScore: 0, completed: false };
-      saveDailyState({
-        ...game,
-        attempts: [
-          ...game.attempts,
-          { puzzleIndex, guess: sliderValue, actualEval: puzzle.eval, score, timestamp: Date.now() },
-        ],
-        totalScore: result.totalScore,
-        completed: isLastPuzzle,
-      });
-
-      trackEvent('guess_submitted', {
-        game: 'chesser_guesser',
-        mode: 'daily',
-        error_cp: Math.abs(sliderValue - puzzle.eval),
-        puzzle_index: puzzleIndex,
-        score,
-      });
-      if (isLastPuzzle) {
-        trackEvent('game_complete', {
-          game: 'chesser_guesser',
-          mode: 'daily',
-          score: result.totalScore,
-        });
-      }
-
-      setLastDailyScore(score);
-      setLastEval(puzzle.eval / 100);
-      setLastSlider(sliderValue / 100);
-
-      // Keep today's four daily rounds alongside the endless ones.
-      const entry = {
-        fen: puzzle.fen,
-        eval: puzzle.eval,
-        guess: sliderValue,
-        mode: 'daily' as GameMode,
-      };
-      setPuzzleHistory((prev) => {
-        const updated = [entry, ...prev];
-        return [
-          ...updated.filter((p) => p.mode === 'daily').slice(0, 4),
-          ...updated.filter((p) => p.mode === 'endless'),
-        ];
-      });
-
-      if (isLastPuzzle) {
-        setHeldPuzzle(null);
-        setShowLeaderboardModal(true);
-      } else {
-        // Leave the answer up for a moment before the next puzzle.
-        setTimeout(() => {
-          setHeldPuzzle(null);
-          setSliderValue(0);
-        }, 2100);
-      }
-    } catch (error) {
-      console.warn('Error submitting daily guess:', error);
-      setDailyError(errorMessage(error));
-      setHeldPuzzle(null);
-    }
   };
 
   const submitGuess = () => {
     if (isSubmitting) return;
-    if (gameMode === 'endless') submitEndlessGuess();
-    else void submitDailyGuess();
+    if (!isRanked) return submitEndlessGuess();
+    void ranked.submitGuess(sliderValue, {
+      onScored: (round, finished) => {
+        recordRound(round);
+        if (finished) setShowLeaderboardModal(true);
+      },
+      onNextPuzzle: () => setSliderValue(0),
+    });
   };
 
-  const isDailyCompleted = dailyGameState?.completed || (gameMode === 'daily' && currentPuzzleIndex >= 4);
-
-  // Filter history by current game mode
-  const allModeHistory = puzzleHistory.filter((p) => p.mode === gameMode);
-  const totalCount = allModeHistory.length;
-
-  // For display, limit to most recent 15 (for endless) or 4 (for daily)
-  const displayLimit = gameMode === 'endless' ? 15 : 4;
-  const filteredHistory = allModeHistory.slice(0, displayLimit);
-
-  // Calculate display number (most recent = highest number)
-  const displayPuzzleNumber = totalCount - reviewPuzzleIndex;
-
-  const reviewPuzzle = isReviewMode && filteredHistory.length > 0 ? filteredHistory[reviewPuzzleIndex] : null;
-  // The day's last puzzle stays on the board once the day is done.
-  const dailyFen = dailyPuzzles[Math.min(currentPuzzleIndex, dailyPuzzles.length - 1)]?.fen;
-  const noDailyPuzzles = gameMode === 'daily' && dailyPuzzles.length === 0;
-  const dailyLoadFailed = noDailyPuzzles && !isDailyLoading;
-  const playFen = gameMode === 'daily' ? (dailyFen ?? loaderData.randomFEN) : loaderData.randomFEN;
-  const displayFen = reviewPuzzle?.fen ?? playFen;
-  const displayTurn = getCurrentPlayer(displayFen);
-  const displayOrientation = displayTurn.toLowerCase() as 'white' | 'black';
-
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-fixed">
-      <Navbar />
-      <ScrollRestoration getKey={(location) => location.pathname} />
-      <main className="flex-grow">
+    <>
+      <Page>
+        <ScrollRestoration getKey={(location) => location.pathname} />
         <section className="article">
           <article className="article-card">
             <header className="article-header">
               <h1 className="article-title">Chesser Guesser</h1>
             </header>
             <div className="prose">
-              {/* Mode Switcher */}
               <div className="mb-4">
                 <Segmented
                   kind="tabs"
@@ -370,45 +177,35 @@ export default function ChesserGuesserUnlimited() {
                 />
               </div>
 
-              {/* Daily Loading State */}
-              {gameMode === 'daily' && isDailyLoading && (
+              {isRanked && ranked.loading && (
                 <Loading className="mb-4 border-4 border-black bg-white p-6">Loading today’s puzzles…</Loading>
               )}
 
-              {/* Daily Error State */}
-              {gameMode === 'daily' && dailyError && (
+              {isRanked && ranked.error && (
                 <Notice
                   className="mb-4"
                   action={
                     dailyLoadFailed && (
-                      <Button size="sm" onClick={() => void loadDailyPuzzles(getTodayDateString())}>
+                      <Button size="sm" onClick={() => void ranked.load()}>
                         Retry
                       </Button>
                     )
                   }
                 >
-                  {dailyError}
+                  {ranked.error}
                 </Notice>
               )}
 
-              {/* Daily Completion Message */}
-              {gameMode === 'daily' && isDailyCompleted && <DailyCompletionMessage totalScore={dailyTotalScore} />}
+              {isDailyCompleted && <DailyCompletionMessage totalScore={ranked.totalScore} />}
 
               <div className="grid grid-cols-1 gap-6 pb-6 lg:grid-cols-5">
                 <div className={dailyLoadFailed && !isReviewMode ? 'hidden' : 'w-full lg:col-span-4'}>
-                  <GameBoard
-                    mode={gameMode}
-                    fen={displayFen}
-                    orientation={displayOrientation}
-                    currentTurn={displayTurn}
-                    isReviewMode={isReviewMode}
-                  />
+                  <GameBoard mode={gameMode} fen={displayFen} isReviewMode={isReviewMode} />
 
-                  {/* Move Controls - Hidden in review mode */}
                   {!isReviewMode && (
                     <MoveControls
                       sliderValue={sliderValue}
-                      onSliderChange={handleSliderChange}
+                      onSliderChange={setSliderValue}
                       onSubmit={submitGuess}
                       isSubmitting={isSubmitting}
                       isDisabled={isDailyCompleted || noDailyPuzzles}
@@ -417,40 +214,24 @@ export default function ChesserGuesserUnlimited() {
                   )}
                 </div>
 
-                {/* Sidebar */}
                 <div className="space-y-4 lg:col-span-1">
                   {/* Last Round Info / Review Puzzle Info - First on mobile */}
                   <ScoreDisplay
-                    gameMode={gameMode}
-                    isReviewMode={isReviewMode}
-                    lastEval={lastEval}
-                    lastSlider={lastSlider}
-                    lastDailyScore={lastDailyScore}
-                    completedPuzzles={completedPuzzles}
-                    displayPuzzleNumber={displayPuzzleNumber}
-                    totalCount={totalCount}
-                    displayLimit={displayLimit}
-                    reviewPuzzle={reviewPuzzle}
-                    reviewPuzzleIndex={reviewPuzzleIndex}
-                    filteredHistory={filteredHistory}
-                    copyFeedback={copyState === 'copied'}
-                    onNavigateReview={navigateReviewPuzzle}
-                    onCopyFEN={copyFEN}
-                    onToggleReview={toggleReviewMode}
+                    rounds={modeRounds}
+                    lastRound={lastRound}
+                    completedPuzzles={ranked.completed}
+                    reviewIndex={reviewIndex}
+                    onReview={setReviewIndex}
                   />
 
-                  {/* Daily Progress Tracker (only in daily mode) */}
-                  {gameMode === 'daily' && (
+                  {isRanked ? (
                     <DailyProgressTracker
-                      currentPuzzle={currentPuzzleIndex}
-                      completedPuzzles={completedPuzzles}
-                      totalScore={dailyTotalScore}
-                      lastPuzzleScore={lastDailyScore}
+                      currentPuzzle={ranked.current}
+                      completedPuzzles={ranked.completed}
+                      totalScore={ranked.totalScore}
+                      lastPuzzleScore={ranked.lastScore}
                     />
-                  )}
-
-                  {/* Endless Progress Tracker (only in endless mode) */}
-                  {gameMode === 'endless' && (
+                  ) : (
                     <EndlessProgressTracker streak={streak} gamesPlayed={gamesPlayedCount} maxStreak={maxStreak} />
                   )}
                 </div>
@@ -459,7 +240,6 @@ export default function ChesserGuesserUnlimited() {
           </article>
         </section>
 
-        {/* Leaderboard Section */}
         <section className="article">
           <article className="article-card">
             <header className="article-header">
@@ -467,117 +247,27 @@ export default function ChesserGuesserUnlimited() {
             </header>
             <div className="prose">
               <Leaderboard
-                username={username}
-                date={day}
-                refreshKey={dailyGameState?.completed ? 'finished' : 'playing'}
+                username={ranked.username}
+                date={ranked.day}
+                refreshKey={ranked.finished ? 'finished' : 'playing'}
               />
             </div>
           </article>
         </section>
 
-        {/* About Section */}
-        <section className="article">
-          <article className="article-card">
-            <header className="article-header">
-              <h1 className="article-title">About Chesser Guesser</h1>
-            </header>
-            <div className="prose">
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">Overview</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    Inspired by GeoGuessr. Estimate the computer&apos;s evaluation of a chess position as closely as you
-                    can.
-                  </p>
-                  <p className="mt-2">
-                    <strong>Endless:</strong> Random positions, one after another. Your streak grows each time you pick
-                    the side with the advantage.
-                  </p>
-                  <p className="mt-2">
-                    <strong>Ranked:</strong> Everyone gets the same 4 puzzles each day. The lowest total leads the daily
-                    leaderboard.
-                  </p>
-                </div>
-              </section>
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">The Analysis</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    The game integrates with the{' '}
-                    <a href="https://lichess.org/@/lichess/blog/thousands-of-stockfish-analysers/WN-gLzAA">
-                      Lichess Cloud Analysis
-                    </a>{' '}
-                    to fetch position evaluations at scale, giving access to all the positions and their evaluations
-                    without me having to do any work. Having this resource made the tough part of this project
-                    incredibly easy.
-                  </p>
+        <About />
+      </Page>
 
-                  <p>
-                    Chesser Guesser uses Python connected to several Amazon DynamoDB instances for data storage. Lichess
-                    gives us a huge number of analyzed positions – we get to parse those down and only insert the
-                    interesting ones for our game. The criteria used was:{' '}
-                  </p>
-                  <p className="pl-8">
-                    - The evaluation is not above 400 centipawns (a centipawn is a unit of advantage, with 100 ~= 1
-                    pawn&apos;s advantage) in either direction or between -50 and 50 centipawns
-                  </p>
-                  <p className="pl-8">- The same number of entries must be given for both the black and white side</p>
-                  <p className="pl-8">
-                    - There are less than 5 pawns on any rank, to remove most analysis being on openings
-                  </p>
-                  <p>
-                    A total of 400 evaluations were added, although thousands meet the criteria and there are over a
-                    million with saved analysis
-                  </p>
-                </div>
-              </section>
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">The UI</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    For the chess board I used the open source{' '}
-                    <a href="https://github.com/lichess-org/chessground/tree/master">Chessground</a>. I&apos;ve used it
-                    before and gotta say, its the best. Again, thank you to Lichess for providing these resources!{' '}
-                  </p>
-                  <p>
-                    Sliders and such were able to be reused from another, now defunct project. I made a few improvements
-                    to help with it on mobile (75+% of users are mobile users) which is always great.
-                  </p>
-                </div>
-              </section>
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">Reception</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    This was released on the afternoon of March 17th 2024. It did really well on /r/chess, getting 40+k
-                    views, 50+ comments and a 95+% upvote rate. This spurred me to rush to implement Google Analytics
-                    where I could see the global engagement. Over one thousand people have since played, including a few
-                    titled players.
-                  </p>
-                  <p>
-                    Overall I would consider this experiment a success, hosting a lot of traffic and some fun
-                    conversations.
-                  </p>
-                </div>
-              </section>
-            </div>
-          </article>
-        </section>
-      </main>
-      <Footer />
-
-      {/* Username Modal */}
       {showUsernameModal && (
         <UsernameDialog onSubmit={handleUsernameSubmit} onCancel={() => setShowUsernameModal(false)} />
       )}
 
-      {/* Leaderboard Modal */}
       <LeaderboardModal
         isOpen={showLeaderboardModal}
         onClose={() => setShowLeaderboardModal(false)}
-        username={username}
-        date={day}
+        username={ranked.username}
+        date={ranked.day}
       />
-    </div>
+    </>
   );
 }

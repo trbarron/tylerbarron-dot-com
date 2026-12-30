@@ -1,7 +1,6 @@
 import { Link, data, redirect, useLocation } from 'react-router';
 import type { LoaderFunctionArgs } from 'react-router';
-import { Navbar } from '~/components/Navbar';
-import Footer from '~/components/Footer';
+import Page from '~/components/Page';
 import { buildMeta } from '~/utils/seo';
 import { useTrackNotFound } from '~/hooks/useAnalytics';
 import { legacyRedirectPath } from './legacyRedirect';
@@ -32,29 +31,25 @@ export default function NotFound() {
   useTrackNotFound(true, location.pathname + location.search);
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col">
-      <Navbar />
-      <main className="flex flex-grow items-center justify-center px-4 py-16">
-        <div className="w-full max-w-lg border-4 border-black bg-white">
-          <div className="border-b-4 border-black px-8 pt-8 pb-6">
-            <p className="font-neo text-[10rem] leading-none font-black tracking-tighter text-black select-none">404</p>
-          </div>
-
-          <div className="border-b-4 border-black px-8 py-6">
-            <p className="font-neo mb-3 text-xl font-black tracking-tight text-black uppercase">Page Not Found</p>
-            <p className="font-neo text-base leading-relaxed font-medium text-black">
-              Whatever you were looking for isn&apos;t here
-            </p>
-          </div>
-
-          <div className="px-8 py-6">
-            <Link to="/" className={buttonClass({ variant: 'primary' })}>
-              Back to Home
-            </Link>
-          </div>
+    <Page className="flex items-center justify-center px-4 py-16">
+      <div className="w-full max-w-lg border-4 border-black bg-white">
+        <div className="border-b-4 border-black px-8 pt-8 pb-6">
+          <p className="font-neo text-[10rem] leading-none font-black tracking-tighter text-black select-none">404</p>
         </div>
-      </main>
-      <Footer />
-    </div>
+
+        <div className="border-b-4 border-black px-8 py-6">
+          <p className="font-neo mb-3 text-xl font-black tracking-tight text-black uppercase">Page Not Found</p>
+          <p className="font-neo text-base leading-relaxed font-medium text-black">
+            Whatever you were looking for isn&apos;t here
+          </p>
+        </div>
+
+        <div className="px-8 py-6">
+          <Link to="/" className={buttonClass({ variant: 'primary' })}>
+            Back to Home
+          </Link>
+        </div>
+      </div>
+    </Page>
   );
 }
