@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { buttonClass } from '~/components/Button';
 import Page from '~/components/Page';
 import Panel from '~/components/Panel';
+import Stat from '~/components/Stat';
 import VampireSurvivorsTitle from '~/components/VampireSurvivorsTitle';
 import { buildMeta } from '~/utils/seo';
 import training from '~/utils/vampireSurvivors/training.json';
@@ -111,15 +112,6 @@ function SurvivalChart() {
         />
       </label>
       <p className="m-0 mt-2 border-2 border-black bg-gray-50 p-2 font-mono text-xs">{reading}</p>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="border-2 border-black p-3">
-      <p className="m-0 font-mono text-[10px] uppercase">{label}</p>
-      <p className="m-0 mt-1 text-xl font-extrabold tabular-nums sm:text-2xl">{value}</p>
     </div>
   );
 }

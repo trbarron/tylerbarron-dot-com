@@ -2,6 +2,7 @@ import { Loading } from '~/components/Spinner';
 import { useMemo } from 'react';
 import Button from '~/components/Button';
 import Panel from '~/components/Panel';
+import Stat from '~/components/Stat';
 import { useOpeningNames } from '../hooks/useOpeningNames';
 import { useRecallReport } from '../hooks/useStudy';
 import { useRepertoireStats } from '../hooks/useRepertoireStats';
@@ -39,15 +40,6 @@ const pct = (t: Totals) => {
   return a === null ? '–' : `${Math.round(a * 100)}%`;
 };
 const secs = (ms: number | null) => (ms === null ? '–' : `${(ms / 1000).toFixed(1)}s`);
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="border-2 border-black p-3">
-      <div className="text-xs font-bold tracking-wide text-gray-600 uppercase">{label}</div>
-      <div className="font-mono text-2xl">{value}</div>
-    </div>
-  );
-}
 
 /** Where the player is strong and weak in a repertoire, from the drill's practice stats. */
 export default function ProgressView({ rep, store, onPractice, onBack }: ProgressViewProps) {
