@@ -50,8 +50,8 @@ export default {
     {
       name: 'guess-while-reviewing',
       promise: 'review mode has no guess slider',
-      from: '{!isReviewMode && (\n                    <MoveControls',
-      to: '{gameMode && (\n                    <MoveControls',
+      from: '{!isReviewMode && (',
+      to: '{gameMode && (',
     },
     {
       name: 'ranked-guess-never-settles',

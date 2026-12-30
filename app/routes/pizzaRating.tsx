@@ -1,10 +1,9 @@
 import { Loading } from '~/components/Spinner';
 import { lazy, Suspense } from 'react';
-import { Navbar } from '../components/Navbar.js';
-import Footer from '../components/Footer.js';
 
 const PizzaScoringMap = lazy(() => import('~/components/PizzaScoringMap'));
 import { buildMeta } from '~/utils/seo';
+import Page from '~/components/Page';
 
 export function meta() {
   return buildMeta({
@@ -17,26 +16,22 @@ export function meta() {
 
 const PizzaRating = () => {
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-fixed">
-      <Navbar />
-      <main className="flex-grow">
-        <section className="article">
-          <article className="article-card">
-            <header className="article-header">
-              <h1 className="article-title">Pizza Ratings</h1>
-            </header>
-            <div className="prose">
-              <Suspense
-                fallback={<Loading className="mt-4 w-full border-4 border-black bg-white p-8">Loading map…</Loading>}
-              >
-                <PizzaScoringMap />
-              </Suspense>
-            </div>
-          </article>
-        </section>
-      </main>
-      <Footer />
-    </div>
+    <Page>
+      <section className="article">
+        <article className="article-card">
+          <header className="article-header">
+            <h1 className="article-title">Pizza Ratings</h1>
+          </header>
+          <div className="prose">
+            <Suspense
+              fallback={<Loading className="mt-4 w-full border-4 border-black bg-white p-8">Loading map…</Loading>}
+            >
+              <PizzaScoringMap />
+            </Suspense>
+          </div>
+        </article>
+      </section>
+    </Page>
   );
 };
 

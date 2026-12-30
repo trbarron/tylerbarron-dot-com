@@ -1,14 +1,13 @@
+import Notice from '~/components/Notice';
 import { Loading } from '~/components/Spinner';
 import React, { Suspense } from 'react';
 
+import Stat from '~/components/Stat';
+import { useJson } from '~/hooks/useJson';
 import type { CatDetailedData } from '~/types/catTracker';
+import { CAT_TRACKER_API, unwrap } from '~/utils/catTracker';
 
 const WorkTimeChart = React.lazy(() => import('./WorkTimeChart'));
-
-interface DetailedStatsProps {
-  data: CatDetailedData | null;
-  isLoading: boolean;
-}
 
 interface CatSplitBarProps {
   label: string;
@@ -33,7 +32,7 @@ function CatSplitBar({ label, tuni, checo, other }: CatSplitBarProps) {
     <div className="mb-4">
       <div className="mb-1 flex justify-between text-xs text-gray-600">
         <span className="font-semibold">{label}</span>
-        <span>{total.toFixed(1)} h</span>
+        <span>{hours(total)}</span>
       </div>
       <div className="flex h-8 border-2 border-black">
         {/* eslint-disable react/forbid-dom-props */}
@@ -52,33 +51,31 @@ function CatSplitBar({ label, tuni, checo, other }: CatSplitBarProps) {
   );
 }
 
-export default function DetailedStats({ data, isLoading }: DetailedStatsProps) {
-  if (isLoading) {
-    return <Loading className="mt-8" />;
-  }
+function parseDetails(answer: unknown): CatDetailedData {
+  const data = unwrap<CatDetailedData>(answer);
+  const totals = [data.last_week_work_time, data.thirty_days_work_time, data.lifetime_work_time];
+  if (!totals.every((total) => typeof total === 'number') || !Array.isArray(data.work_time_histogram))
+    throw new Error('Invalid data format received');
+  return data;
+}
 
-  if (!data) {
-    return <h2 className="text-xl text-gray-500">Error loading detailed stats</h2>;
-  }
+const hours = (value: number) => `${value.toFixed(1)} h`;
 
+export default function DetailedStats() {
+  const { data, loading } = useJson(`${CAT_TRACKER_API}/details`, parseDetails);
+
+  if (loading) return <Loading className="mt-8" />;
+  if (!data) return <Notice className="mt-8 text-left">Couldn’t load the details.</Notice>;
+  return <CatDetails data={data} />;
+}
+
+export function CatDetails({ data }: { data: CatDetailedData }) {
   return (
     <div className="mt-8">
-      <div className="mx-auto mb-8 grid max-w-xl grid-cols-3 gap-3">
-        <div className="border-2 border-gray-200 bg-gray-50 p-3">
-          <p className="mb-1 text-xs text-gray-600">Last Week</p>
-          <p className="text-xl font-bold text-black">{data.last_week_work_time.toFixed(2)}</p>
-          <p className="mt-0.5 text-[10px] text-gray-500">hours</p>
-        </div>
-        <div className="border-2 border-gray-200 bg-gray-50 p-3">
-          <p className="mb-1 text-xs text-gray-600">Last 30 Days</p>
-          <p className="text-xl font-bold text-black">{data.thirty_days_work_time.toFixed(2)}</p>
-          <p className="mt-0.5 text-[10px] text-gray-500">hours</p>
-        </div>
-        <div className="border-2 border-gray-200 bg-gray-50 p-3">
-          <p className="mb-1 text-xs text-gray-600">Lifetime</p>
-          <p className="text-xl font-bold text-black">{data.lifetime_work_time.toFixed(2)}</p>
-          <p className="mt-0.5 text-[10px] text-gray-500">hours</p>
-        </div>
+      <div className="mx-auto mb-8 grid max-w-xl gap-3 sm:grid-cols-3">
+        <Stat label="Last Week" value={hours(data.last_week_work_time)} />
+        <Stat label="Last 30 Days" value={hours(data.thirty_days_work_time)} />
+        <Stat label="Lifetime" value={hours(data.lifetime_work_time)} />
       </div>
 
       {data.per_cat_work_time && (

@@ -28,7 +28,7 @@ interface RequestOptions {
 }
 
 /**
- * Call one of the site's own JSON endpoints. Throws a RequestError unless it
+ * Fetch JSON, from the site's own endpoints or elsewhere. Throws a RequestError unless it
  * answers with success and JSON; aborting `signal` throws the abort instead.
  */
 export async function request<T>(url: string, options: RequestOptions = {}): Promise<T> {

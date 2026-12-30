@@ -6,13 +6,9 @@ import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.ser
 import { getRedisClient } from '~/utils/redis.server';
 import { calculateScore } from '~/utils/blunderWatch/scoring';
 import { checkRateLimit } from '~/utils/rateLimit.server';
-import { isRecentPuzzleDate } from '~/utils/dailySubmission';
+import { getTodayDateString, isRecentPuzzleDate } from '~/utils/dailySubmission';
 
 const TTL_7_DAYS = 7 * 24 * 60 * 60;
-
-function getTodayDateString(): string {
-  return new Date().toISOString().split('T')[0];
-}
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();

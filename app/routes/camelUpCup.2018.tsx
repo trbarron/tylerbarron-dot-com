@@ -15,11 +15,9 @@ const trophy = getImageUrl('CamelUpCup/trophy.jpg');
 const peoplePlaying = getImageUrl('CamelUpCup/peoplePlaying.jpg');
 const camelUpGame = getImageUrl('CamelUpCup/camelUpGame.jpg');
 
-import { Navbar } from '../components/Navbar.js';
-import Footer from '../components/Footer.js';
-
 import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/ArticlePhoto';
+import Page from '~/components/Page';
 
 const CamelUpCup = () => {
   const photos = [
@@ -51,104 +49,100 @@ const CamelUpCup = () => {
   ];
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-black bg-fixed">
-      <Navbar />
-      <main className="flex-grow">
-        <section className="article">
-          <article className="article-card">
-            <header className="article-header">
-              <h1 className="article-title">Camel Up Cup 2K18</h1>
-            </header>
-            <div className="prose">
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">Wait, what?</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    <a href="https://www.boardgamegeek.com/boardgame/153938/camel">Camel Up</a> is a board game I was
-                    playing with some buddies. While arguing about what move should have been made someone remarked
-                    "someone should write a program to play this game". That sparked the idea that became Camel Up Cup
-                    2K18 - the premier bot creation tournament of the year. The idea is simple, make a digital bot that
-                    is able to play the game Camel Up better than all competitors.
-                  </p>
+    <Page background="black">
+      <section className="article">
+        <article className="article-card">
+          <header className="article-header">
+            <h1 className="article-title">Camel Up Cup 2K18</h1>
+          </header>
+          <div className="prose">
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">Wait, what?</h3>
+              <div className="overflow-hidden bg-white break-words">
+                <p>
+                  <a href="https://www.boardgamegeek.com/boardgame/153938/camel">Camel Up</a> is a board game I was
+                  playing with some buddies. While arguing about what move should have been made someone remarked
+                  "someone should write a program to play this game". That sparked the idea that became Camel Up Cup
+                  2K18 - the premier bot creation tournament of the year. The idea is simple, make a digital bot that is
+                  able to play the game Camel Up better than all competitors.
+                </p>
 
-                  <ArticlePhoto photos={photos} index={0} />
+                <ArticlePhoto photos={photos} index={0} />
 
-                  <p>
-                    The game was chosen for several reasons: it has a relatively small pool of options to select from
-                    (roughly 20 choices per turn, easily narrowed down to usually about 3-4), games are short and there
-                    is an element of luck (so even bad bots have a chance to win). After seeing some interest I made the
-                    game and a few basic examples of bots and sent out invitations.
-                  </p>
+                <p>
+                  The game was chosen for several reasons: it has a relatively small pool of options to select from
+                  (roughly 20 choices per turn, easily narrowed down to usually about 3-4), games are short and there is
+                  an element of luck (so even bad bots have a chance to win). After seeing some interest I made the game
+                  and a few basic examples of bots and sent out invitations.
+                </p>
 
-                  <ArticlePhoto photos={photos} index={1} />
-                </div>
-              </section>
+                <ArticlePhoto photos={photos} index={1} />
+              </div>
+            </section>
 
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">The Details</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    The bots would be written in a language that interfaces with Python. They would take in the
-                    gamestate (camel positions, current bets, player money values, etc) and return their move. Bot
-                    creators had access to the game's code so could test their bots locally.
-                  </p>
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">The Details</h3>
+              <div className="overflow-hidden bg-white break-words">
+                <p>
+                  The bots would be written in a language that interfaces with Python. They would take in the gamestate
+                  (camel positions, current bets, player money values, etc) and return their move. Bot creators had
+                  access to the game's code so could test their bots locally.
+                </p>
 
-                  <ArticlePhoto photos={photos} index={2} />
-                </div>
-              </section>
+                <ArticlePhoto photos={photos} index={2} />
+              </div>
+            </section>
 
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">The Event Itself</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    On the day of the event plenty of people showed up... but not many bots. There were two serious bots
-                    and two joke bots, along with a bot that was supposed to be a joke but was accidentally a jpeg
-                    image. We agreed to a best of four with a rotating player order.
-                  </p>
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">The Event Itself</h3>
+              <div className="overflow-hidden bg-white break-words">
+                <p>
+                  On the day of the event plenty of people showed up... but not many bots. There were two serious bots
+                  and two joke bots, along with a bot that was supposed to be a joke but was accidentally a jpeg image.
+                  We agreed to a best of four with a rotating player order.
+                </p>
 
-                  <ArticlePhoto photos={photos} index={3} />
+                <ArticlePhoto photos={photos} index={3} />
 
-                  <p>
-                    Initially the game was accidentally in a debugging mode that resulted in "trashbot", one of the joke
-                    bots, absolutely crushing the other bots.
-                  </p>
-                  <p>
-                    The bug was corrected and we found the two competitive bots{' '}
-                    <a href="https://github.com/DingusaurusRex/TimeCamel">TimeCamel [made by Libby and Jack]</a> and{' '}
-                    <a href="https://github.com/trbarron/Camel_Up_Cup_2K18">Sir_Humpfree_Bogart [made by myself]</a>{' '}
-                    well ahead of trashbot [made by Charles] and randobot [made by Sean]. TimeCamel took the first game
-                    but Sir_Humpfree_Bogart took the next three games to pull home the win.
-                  </p>
+                <p>
+                  Initially the game was accidentally in a debugging mode that resulted in "trashbot", one of the joke
+                  bots, absolutely crushing the other bots.
+                </p>
+                <p>
+                  The bug was corrected and we found the two competitive bots{' '}
+                  <a href="https://github.com/DingusaurusRex/TimeCamel">TimeCamel [made by Libby and Jack]</a> and{' '}
+                  <a href="https://github.com/trbarron/Camel_Up_Cup_2K18">Sir_Humpfree_Bogart [made by myself]</a> well
+                  ahead of trashbot [made by Charles] and randobot [made by Sean]. TimeCamel took the first game but
+                  Sir_Humpfree_Bogart took the next three games to pull home the win.
+                </p>
 
-                  <ArticlePhoto photos={photos} index={4} />
-                </div>
-              </section>
-              <section className="subarticle prose">
-                <h3 className="subarticle-title">The Aftermath</h3>
-                <div className="overflow-hidden bg-white break-words">
-                  <p>
-                    The Cup lives on. Write a bot, upload it on the{' '}
-                    <Link to="/camel-up-cup">live leaderboard page</Link> and it'll battle every bot submitted so far.
-                  </p>
-                  <p>
-                    Thanks for reading! It was a quirky experiment that led to a fun day with buddies -- can't ask for
-                    much more.{' '}
-                    <a href="https://github.com/trbarron/Camel_Up_Cup_2K18">See my github for the game and my bot</a>{' '}
-                    and <a href="https://github.com/DingusaurusRex/TimeCamel">here for TimeCamel's code.</a>
-                  </p>
-                  <p>
-                    <a href="https://codegolf.stackexchange.com/questions/167101/camel-up-cup-an-ai-board-game-tournament">
-                      Check here for how you can make a bot and interface with the competition
-                    </a>
-                  </p>
-                </div>
-              </section>
-            </div>
-          </article>
-        </section>
-      </main>
-      <Footer />
-    </div>
+                <ArticlePhoto photos={photos} index={4} />
+              </div>
+            </section>
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">The Aftermath</h3>
+              <div className="overflow-hidden bg-white break-words">
+                <p>
+                  The Cup lives on. Write a bot, upload it on the <Link to="/camel-up-cup">live leaderboard page</Link>{' '}
+                  and it'll battle every bot submitted so far.
+                </p>
+                <p>
+                  Thanks for reading! It was a quirky experiment that led to a fun day with buddies -- can't ask for
+                  much more.{' '}
+                  <a href="https://github.com/trbarron/Camel_Up_Cup_2K18">See my github for the game and my bot</a> and{' '}
+                  <a href="https://github.com/DingusaurusRex/TimeCamel">here for TimeCamel's code.</a>
+                </p>
+                <p>
+                  <a href="https://codegolf.stackexchange.com/questions/167101/camel-up-cup-an-ai-board-game-tournament">
+                    Check here for how you can make a bot and interface with the competition
+                  </a>
+                </p>
+              </div>
+            </section>
+          </div>
+        </article>
+      </section>
+    </Page>
   );
 };
 

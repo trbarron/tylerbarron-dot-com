@@ -15,8 +15,8 @@ export default {
     notCovered: ['loadPlaces', 'loadZips', 'findBySlug'],
   },
   reviewed: {
-    'app/utils/pizza/towns.ts': '84362814dfe6',
-    'app/utils/chesserGuesser/daily.ts': '03d3dca23c39',
+    'app/utils/pizza/towns.ts': '1dc586e84b2b',
+    'app/utils/chesserGuesser/daily.ts': '16a664baf244',
     'app/utils/camelUpCup/validation.server.ts': 'f0f957a123e3',
     'app/utils/runescapeRascals/mapViewport.ts': 'df8f729be7c8',
   },

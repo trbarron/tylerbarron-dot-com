@@ -10,6 +10,7 @@ const PLACES_URL = '/images/pizza/pizza-places.json';
 const ZIPS_URL = '/images/pizza/pizza-zips.json';
 
 import type { PlaceRow, ZipRows } from '~/contracts/pizzaRating';
+import { request } from '~/utils/request';
 
 export interface Town {
   /** "New Haven, CT", or "06511 · New Haven, CT" for a ZIP. */
@@ -50,16 +51,9 @@ function zipTown(zip: string, [label, lat, lng, score, stores]: ZipRows[string])
 
 const cache: { places?: Promise<PlaceRow[]>; zips?: Promise<ZipRows> } = {};
 
-function fetchJson<T>(url: string): Promise<T> {
-  return fetch(url).then((res) => {
-    if (!res.ok) throw new Error(`Couldn't load ${url}`);
-    return res.json() as Promise<T>;
-  });
-}
-
 /** The places index, fetched once. A failed fetch isn't cached, so a retry can work. */
 export function loadPlaces(): Promise<PlaceRow[]> {
-  cache.places ??= fetchJson<PlaceRow[]>(PLACES_URL).catch((error) => {
+  cache.places ??= request<PlaceRow[]>(PLACES_URL).catch((error) => {
     delete cache.places;
     throw error;
   });
@@ -67,7 +61,7 @@ export function loadPlaces(): Promise<PlaceRow[]> {
 }
 
 export function loadZips(): Promise<ZipRows> {
-  cache.zips ??= fetchJson<ZipRows>(ZIPS_URL).catch((error) => {
+  cache.zips ??= request<ZipRows>(ZIPS_URL).catch((error) => {
     delete cache.zips;
     throw error;
   });

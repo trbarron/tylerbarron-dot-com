@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useStoredValue } from '~/hooks/useStoredValue';
 import { useUsername } from '~/hooks/useUsername';
 import { trackEvent } from '~/utils/analytics';
-import { calculatePuzzleScore, getTodayDateString } from '~/utils/chesserGuesser/daily';
+import { calculatePuzzleScore } from '~/utils/chesserGuesser/daily';
 import { STORAGE_KEYS, parseDailyState, saveDailyState } from '~/utils/chesserGuesser/localStorage';
 import type { Round } from '~/utils/chesserGuesser/rounds';
 import type { ChessPuzzle, DailyPuzzleSet } from '~/utils/chesserGuesser/types';
+import { getTodayDateString } from '~/utils/dailySubmission';
 import { errorMessage, request } from '~/utils/request';
 
 const PUZZLES_A_DAY = 4;
