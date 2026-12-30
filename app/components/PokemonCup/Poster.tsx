@@ -31,16 +31,13 @@ function SquadStrip({ dimBenched = false }: { dimBenched?: boolean }) {
       {SAMPLE_SQUAD.map((species) => {
         const out = dimBenched && BENCHED.has(species);
         return (
-          <div
-            key={species}
-            className={`flex aspect-square items-center justify-center p-0.5 ${out ? 'bg-neutral-200' : 'bg-white'}`}
-          >
+          <div key={species} className={`p-0.5 ${out ? 'bg-neutral-200' : 'bg-white'}`}>
             <img
               src={spriteUrl(species)}
               alt={species}
               width={56}
               height={56}
-              className={`m-0 size-full object-contain [image-rendering:pixelated] ${out ? 'opacity-45 grayscale' : ''}`}
+              className={`m-0 block aspect-square h-auto w-full object-contain [image-rendering:pixelated] ${out ? 'opacity-45 grayscale' : ''}`}
             />
           </div>
         );
