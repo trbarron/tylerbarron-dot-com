@@ -13,7 +13,11 @@ export function meta() {
         '@type': 'Person',
         name: 'Tyler Barron',
         url: 'https://tylerbarron.com',
-        sameAs: ['https://github.com/trbarron', 'https://www.linkedin.com/in/tyler-barron-61972855/'],
+        sameAs: [
+          'https://github.com/trbarron',
+          'https://bsky.app/profile/tbarron.bsky.social',
+          'https://www.linkedin.com/in/tyler-barron-61972855/',
+        ],
       },
     },
   ];
