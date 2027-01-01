@@ -1,11 +1,12 @@
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { planRelease } from '../../scripts/plan-release.mjs';
 import { checkLiveSite, ROUTES } from '../../scripts/check-live-site.mjs';
+import { latestVersion } from '../../scripts/lib/version.mjs';
 
 describe('asset publication', () => {
   const steps = parse(readFileSync('.github/workflows/deploy.yml', 'utf8')).jobs.deploy.steps;
@@ -40,8 +41,8 @@ describe('asset publication', () => {
 
 describe('release planning', () => {
   it('uses the next version without publishing', async () => {
-    const release = vi.fn().mockResolvedValue({ nextRelease: { version: '5.63.0' } });
-    expect(await planRelease('5.62.0', release)).toEqual({ version: '5.63.0', release: true });
+    const release = vi.fn().mockResolvedValue({ nextRelease: { version: '5.63.0', notes: '### Fixes' } });
+    expect(await planRelease('5.62.0', release)).toEqual({ version: '5.63.0', release: true, notes: '### Fixes' });
     expect(release).toHaveBeenCalledWith({ dryRun: true });
   });
 
@@ -74,6 +75,63 @@ describe('release planning', () => {
     }
     expect(steps[index('npm run build:arc')].env.APP_VERSION).toBe('${{ steps.version.outputs.version }}');
     expect(workflow.env.HUSKY).toBe(0);
+  });
+});
+
+describe('tag-only releases', () => {
+  const { steps } = parse(readFileSync('.github/workflows/deploy.yml', 'utf8')).jobs.deploy;
+  const script = (command: string) => steps.find((step: { run?: string }) => step.run?.includes(command)).run;
+
+  /** A repository whose one commit carries the given tags. */
+  function withRepo(tags: string[], check: (cwd: string) => void) {
+    const cwd = mkdtempSync(join(tmpdir(), 'release-'));
+    const git = (...args: string[]) => execFileSync('git', args, { cwd });
+    try {
+      git('init', '-q');
+      git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'fix: one');
+      for (const tag of tags) git('tag', tag);
+      check(cwd);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  }
+
+  const run = (cwd: string, body: string, env = {}) =>
+    spawnSync('bash', ['-eo', 'pipefail', '-c', body], {
+      cwd,
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, RUNNER_TEMP: cwd, ...env },
+    });
+
+  it('never commits to main, which has required checks', () => {
+    const { release } = JSON.parse(readFileSync('package.json', 'utf8'));
+    expect(release.plugins).toEqual(['@semantic-release/commit-analyzer', '@semantic-release/release-notes-generator']);
+  });
+
+  it('reads the version from the newest release tag', () => {
+    withRepo(['5.9.0', '5.10.0', 'v9.0.0', '6.0.0-beta.1'], (cwd) => expect(latestVersion(cwd)).toBe('5.10.0'));
+    withRepo([], (cwd) => expect(latestVersion(cwd)).toBeUndefined());
+  });
+
+  it('fails the deploy when the deployed version got no tag', () => {
+    const body = `npx() { :; }\n${script('npx semantic-release')}`;
+    withRepo(['5.63.0'], (cwd) => {
+      expect(run(cwd, body, { APP_VERSION: '5.63.0' }).status).toBe(0);
+      expect(run(cwd, body, { APP_VERSION: '5.64.0' }).status).not.toBe(0);
+    });
+  });
+
+  it('creates the GitHub Release once, with the planned notes when there are any', () => {
+    const body = `gh() { [[ "$2" == view ]] && return "$VIEW"; echo "$@"; }\n${script('gh release create')}`;
+    withRepo(['5.63.0'], (cwd) => {
+      expect(run(cwd, body, { VIEW: '1' }).stdout).toContain(
+        'create 5.63.0 --title 5.63.0 --verify-tag --generate-notes',
+      );
+      writeFileSync(join(cwd, 'release-notes.md'), '### Fixes');
+      expect(run(cwd, body, { VIEW: '1' }).stdout).toContain(`--verify-tag --notes-file ${cwd}/release-notes.md`);
+      expect(run(cwd, body, { VIEW: '0' }).stdout).toBe('');
+    });
+    withRepo([], (cwd) => expect(run(cwd, body, { VIEW: '1' })).toMatchObject({ status: 0, stdout: '' }));
   });
 });
 

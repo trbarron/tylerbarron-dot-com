@@ -74,9 +74,12 @@ The Deploy workflow runs `scripts/ci-gates.mjs` first, to decide which of its tw
 checks a change needs. The job summary lists the selected features or explains a skip.
 The deploy waits for both.
 
-`main` has no required checks: semantic-release pushes the version commit straight to it,
-and a repository owned by a person can't exempt the GitHub Actions app from that rule. A
-pull request can be merged while red, but it won't deploy.
+The repository rule **Require CI on main** blocks a merge until every check but 🚀 Deploy has
+passed. A skipped slow check counts as passed. The rule lists the checks by name, so renaming a
+job in `deploy.yml` means changing the rule too, or every pull request waits for a check that
+never reports. Nothing may push straight to `main`, the release included: a repository owned by
+a person can't exempt the GitHub Actions app, so releases push only a tag. (The rule goes on
+once the first tag-only release has worked.)
 
 **Formal checks** run every mutation in `tests/mutations/` that a Vitest check must catch.
 They run unless every changed file is one those checks can't depend on (posts, images,
@@ -409,25 +412,23 @@ Other types (`chore:`, `ci:`, `docs:`, `refactor:`, `test:`) don't release.
 
 Each push to `main` starts this sequence.
 
-1. **Plan the version.** `scripts/plan-release.mjs` calls the semantic-release JavaScript API with `dryRun: true`. The build uses the planned version as `APP_VERSION`. If the commits do not require a release, the build uses the version in `package.json`.
+1. **Plan the version.** `scripts/plan-release.mjs` calls the semantic-release JavaScript API with `dryRun: true`. The build uses the planned version as `APP_VERSION`. If the commits do not require a release, the build uses the newest release tag. The step also saves the release notes for step 4.
 2. **Deploy the site.** The workflow builds the site, publishes the assets, and deploys the Lambda.
 3. **Check the live site.** `scripts/check-live-site.mjs` requests the homepage, a blog post, the chess lobby, the pizza map, and the Redis healthcheck as Googlebot. Each request has a timeout and a retry limit. A deployment query parameter gives the check its own CloudFront cache key. Keep the query string in the HTML cache policy. The page footers must show the planned version and source commit.
-4. **Publish the version.** After the live checks pass, `npx semantic-release` updates `package.json` if a release is due. It creates a release commit with `[skip ci]` and a tag such as `5.62.1` (`tagFormat: "${version}"`). The commit body and GitHub Release contain the release notes.
+4. **Publish the version.** After the live checks pass, `npx semantic-release` tags the deployed commit, for example `5.62.1` (`tagFormat: "${version}"`), if a release is due. It commits nothing: `package.json` has no version, and the tags are the only record of it. The GitHub Release contains the release notes.
 
 If the build, upload, deployment, or live check fails, the workflow stops before tagging. If publication fails after deployment, check the workflow run to see whether it created a tag.
 
 The first deployment using this order was verified in [run 43265605861](https://github.com/trbarron/tylerbarron-dot-com/actions/runs/43265605861):
 bot checks finished at 17:07:41 UTC, then tag `5.62.1` was created at 17:07:49.
-The live footer showed `v5.62.1 · 1f2e2be`, matching the deployed merge commit and
-released `package.json`; independent live checks passed. Workflow-dispatch run
+The live footer showed `v5.62.1 · 1f2e2be`, matching the deployed merge commit;
+independent live checks passed. Workflow-dispatch run
 `43294486638` subsequently verified the no-release path: it built and deployed
 `5.62.1` unchanged, passed bot checks, and semantic-release reported no relevant
 changes in both planning and publication steps.
 
-Because that release commit lands on `main` near the end of a deploy, a local push made while a
-deploy is running gets rejected as non-fast-forward. Rebase onto `origin/main` and
-push again — `pull.rebase` is already true, and release commits only touch
-`package.json` and `package-lock.json`, so conflicts are unlikely.
+Releases up to `5.126.3` also pushed a `chore(release)` commit that bumped `package.json`, so
+those tags point at that commit instead of the deployed one.
 
 The GitHub Release object is created by a separate **non-blocking** `gh release create`
 step in `deploy.yml` (not `@semantic-release/github`), after deployment and tagging.
@@ -437,10 +438,10 @@ tagged-but-undeployed state (2026-06-10 outage); it remains non-blocking. If tha
 with:
 
 ```bash
-git log -1 --format=%b <tag> | gh release create <tag> --title <tag> --verify-tag --notes-file -
+gh release create <tag> --title <tag> --verify-tag --generate-notes
 ```
 
-`vite.config.ts` injects `APP_VERSION` (falling back to `package.json` `version`) as
+`vite.config.ts` injects `APP_VERSION` (falling back to the newest release tag) as
 `__APP_VERSION__` (and the short commit hash as `__GIT_COMMIT__`); `Footer.tsx` renders
 `v<version> · <hash>`. The deploy checkout uses `fetch-depth: 0` so semantic-release can
 see all tags/history. To cut a release you just push conventional commits — no manual
@@ -453,8 +454,7 @@ GITHUB_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci
 Commit messages are enforced locally: a **Husky** `commit-msg` hook (`.husky/commit-msg`)
 runs **commitlint** (`commitlint.config.js`, extends `@commitlint/config-conventional`) and
 rejects non-conventional messages. The hook installs via the `prepare` script on
-`npm install`; CI sets `HUSKY=0` so it never runs against semantic-release's own release
-commit.
+`npm install`; CI sets `HUSKY=0`.
 
 ## Running the live check manually
 

@@ -28,7 +28,6 @@ export const SHARED = {
   site: 'the site shell: navbar, footer, shared components, copy, favicon, layout',
   blog: 'blog posts and their pipeline (/blog)',
   og: 'OG share cards and their generator',
-  release: 'semantic-release commits (written by the release bot)',
   deps: 'dependency updates',
   misc: 'developer tooling and scripts that serve no single project (PR screenshots, CI helpers)',
 };
