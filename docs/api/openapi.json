@@ -5137,6 +5137,19 @@
               "maximum": 9007199254740991
             },
             "description": "ms to show each ply before the next, at normal speed."
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "ms since the epoch; when Redis drops the game, even if its day hasn’t come. Null if it never does."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5145,7 +5158,8 @@
           "blackElo",
           "moves",
           "blunderCount",
-          "pacing"
+          "pacing",
+          "expiresAt"
         ],
         "additionalProperties": false,
         "description": "A daily game without its answers: which plies were blunders stays on the server."

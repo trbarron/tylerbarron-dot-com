@@ -11,12 +11,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const date = query.data.date ?? getTodayDateString();
 
   try {
-    const raw = await getRedisClient().get(`blunderWatch:game:${date}`);
+    const redis = getRedisClient();
+    const key = `blunderWatch:game:${date}`;
+    const [raw, expiresAt] = await Promise.all([redis.get(key), redis.pexpiretime(key)]);
     if (!raw) {
       return reply(game, 404, { error: `No game scheduled for ${date}.` });
     }
 
-    const stored = readStored(StoredGame, raw, `blunderWatch:game:${date}`);
+    const stored = readStored(StoredGame, raw, key);
     if (!stored) return reply(game, 500, { error: 'Failed to fetch game' });
 
     return reply(
@@ -33,6 +35,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
         // this public endpoint to prevent cheating. The submit endpoint
         // looks them up server-side from Redis.
         pacing: computePacing(stored.moves.length),
+        // Negative when the key has no expiry.
+        expiresAt: expiresAt > 0 ? expiresAt : null,
       },
       { 'Cache-Control': 'public, max-age=3600' },
     );

@@ -35,13 +35,15 @@ Schemas are in `app/contracts/blunderWatch.ts` and [the API docs](api.md#blunder
 
 | Method | Path | Does |
 |---|---|---|
-| `GET` | `/api/blunderWatch/game` | The day's game without its blunders and evals. The page's own loader reads Redis directly |
+| `GET` | `/api/blunderWatch/game` | The day's game without its blunders and evals, and when it expires. The page's own loader reads Redis directly |
 | `POST` | `/api/blunderWatch/submit` | Scores `{ username, date, flags }`; today or yesterday, once per name, 10 an hour per address |
 | `GET` | `/api/blunderWatch/leaderboard` | Top scores, plus `userRank` for a named player below them |
 
 ## Redis
 
-Days are UTC. The pipeline that writes the games is outside this repository.
+Days are UTC. The pipeline that writes the games is outside this repository: `load_games.py` in [blunder-tagger](https://github.com/trbarron/blunder-tagger), run by hand. It gives each game 90 days from when it's loaded, so one dated later than that expires before its day.
+
+Every Monday `scripts/check-blunder-watch-games.mjs` asks the live API for the next 14 days' games, and the Weekly workflow fails if one is missing or expires before its day ends.
 
 ```
 blunderWatch:game:{date}                    JSON game, written by the pipeline
@@ -53,6 +55,7 @@ blunderWatch:leaderboard:{date}             ZSET username → score × 1e9 plus 
 ## Tests
 
 - `tests/utils/contractProperties.test.ts`: scoring properties.
+- `tests/api/blunderWatchGame.test.ts`, `tests/scripts/blunderWatchGames.test.ts`: the public game and the weekly check on it.
 - `tests/api/dailySubmissionLimits.test.ts`: submission dates and rate limits.
 - `npm run verify -- --journey blunder-watch`: plays a seeded game in a browser.
 - `npm run bombadil -- blunder-watch`, with its mutations in `tests/mutations/blunderWatch.mjs`.

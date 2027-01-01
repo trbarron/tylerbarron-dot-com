@@ -41,7 +41,7 @@ Pages and API handlers live in `app/routes/`. For a project with its own UI, hoo
 | Before a deploy | The same checks, or the pull request's results for the same code |
 | After a deploy | The live site, requested as a bot |
 | Nightly | Every journey, every page and post, every link, and the contracts against live data |
-| Weekly | Bombadil's random exploration and its mutations |
+| Weekly | Bombadil's random exploration and its mutations, and that Blunder Watch has two weeks of games left |
 
 
 ## Publish a blog post
