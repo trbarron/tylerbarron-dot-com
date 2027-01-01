@@ -2,13 +2,13 @@ import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { execSync } from 'child_process';
-import { readFileSync } from 'fs';
+import { latestVersion } from './scripts/lib/version.mjs';
 import { journeyFiles } from './scripts/lib/vite-journey-files.mjs';
 import { mdxPosts, postsIndex } from './scripts/lib/vite-posts.mjs';
 
 // CI plans the release before building and publishes it only after deployment.
-// Local builds use the last published package.json version.
-const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
+// Local builds use the newest release tag.
+const appVersion = process.env.APP_VERSION ?? latestVersion(import.meta.dirname) ?? '0.0.0-dev';
 
 function getGitCommit() {
   try {
@@ -27,7 +27,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [mdxPosts(), postsIndex(), tailwindcss(), reactRouter(), journeyFiles()],
   define: {
-    __APP_VERSION__: JSON.stringify(process.env.APP_VERSION ?? pkg.version),
+    __APP_VERSION__: JSON.stringify(appVersion),
     __GIT_COMMIT__: JSON.stringify(getGitCommit()),
   },
   ssr: {

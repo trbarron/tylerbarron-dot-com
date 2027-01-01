@@ -17,8 +17,7 @@ concurrency:
 permissions:
   contents: read
 
-# Husky git hooks are a local-dev guardrail; skip installing them in CI so they
-# never run against semantic-release's automated release commit.
+# Husky git hooks are a local-dev guardrail; skip installing them in CI.
 env:
   HUSKY: 0
   # The tylerbarron.com distribution (docs/deployment.md).
@@ -244,8 +243,8 @@ jobs:
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
       && (needs.journeys.result == 'success' || needs.gates.outputs.run == 'false')
       && (needs.formal.result == 'success' || needs.gates.outputs.formal == 'false')
-    # semantic-release pushes the version bump commit and tag; the step after it
-    # creates the GitHub Release.
+    # semantic-release pushes the version tag; the step after it creates the
+    # GitHub Release. Nothing here pushes to main, which has required checks.
     permissions:
       contents: write
 
@@ -360,11 +359,12 @@ jobs:
         run: |
           npx semantic-release
           # A skipped release (for example, main advancing during deployment)
-          # must not silently leave package.json behind the deployed footer.
-          test "$(node -p 'JSON.parse(require("fs").readFileSync("package.json", "utf8")).version')" = "$APP_VERSION"
+          # must not silently leave the deployed footer without its tag.
+          git rev-parse --quiet --verify "refs/tags/$APP_VERSION"
 
       # A GitHub API outage must not turn a successful deployment into a failure.
-      # Idempotent: skips when HEAD isn't a fresh release or the Release exists.
+      # Idempotent: skips when HEAD has no tag or the Release exists. A rerun plans
+      # no release, so it has no notes file and GitHub writes the notes.
       - name: 🏷 GitHub Release (non-blocking)
         continue-on-error: true
         env:
@@ -372,7 +372,9 @@ jobs:
         run: |
           TAG=$(git tag --points-at HEAD | head -n1)
           if [ -n "$TAG" ] && ! gh release view "$TAG" --json id >/dev/null 2>&1; then
-            git log -1 --format=%b | gh release create "$TAG" --title "$TAG" --verify-tag --notes-file -
+            NOTES="$RUNNER_TEMP/release-notes.md"
+            if [ -s "$NOTES" ]; then set -- --notes-file "$NOTES"; else set -- --generate-notes; fi
+            gh release create "$TAG" --title "$TAG" --verify-tag "$@"
           fi
 
       # Cached HTML (routes that export `headers` from ~/utils/cache) would
