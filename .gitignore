@@ -52,3 +52,6 @@ Thumbs.db
 
 # Bots pulled from the Camel Up Cup waiting list (npm run camel:queue -- pull).
 /camel-bots
+
+# A link to the owner's to-do list, which lives in their notes.
+/TODO.md
