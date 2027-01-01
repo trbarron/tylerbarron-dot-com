@@ -78,8 +78,8 @@ The repository rule **Require CI on main** blocks a merge until every check but 
 passed. A skipped slow check counts as passed. The rule lists the checks by name, so renaming a
 job in `deploy.yml` means changing the rule too, or every pull request waits for a check that
 never reports. Nothing may push straight to `main`, the release included: a repository owned by
-a person can't exempt the GitHub Actions app, so releases push only a tag. (The rule goes on
-once the first tag-only release has worked.)
+a person can't exempt the GitHub Actions app, so releases push only a tag. An admin can override
+the rule on a pull request.
 
 **Formal checks** run every mutation in `tests/mutations/` that a Vitest check must catch.
 They run unless every changed file is one those checks can't depend on (posts, images,
