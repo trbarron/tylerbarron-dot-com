@@ -87,6 +87,13 @@ describe('buildPostsIndex', () => {
     expect(JSON.stringify(index).length).toBeLessThan(slugs.length * 600);
   });
 
+  it('gives every listed post from 2027 on a one-line subtitle for its link preview', () => {
+    const missing = Object.entries(buildPostsIndex() as Record<string, Record<string, unknown>>)
+      .filter(([, { date, unlisted }]) => (date as string) >= '2027' && !unlisted)
+      .filter(([, { subtitle }]) => typeof subtitle !== 'string' || !subtitle.trim() || subtitle.includes('\n'));
+    expect(missing.map(([slug]) => slug)).toEqual([]);
+  });
+
   it('flags only posts that contain math syntax', () => {
     expect(containsMath('---\ntitle: Math\n---\n$$x^2 + 1$$')).toBe(true);
     expect(containsMath('---\ntitle: Inline\n---\nFor $n$ students')).toBe(true);

@@ -47,13 +47,21 @@ Pages and API handlers live in `app/routes/`. For a project with its own UI, hoo
 ## Publish a blog post
 
 1. Create `posts/<slug>.mdx`. The filename sets the URL. For example, `posts/triple-bypass.mdx` appears at `/blog/triple-bypass`.
-2. Add the title, date, and description to the frontmatter. Set `comments: false` to hide comments or `ai: no` to show the “not written with AI” note.
+2. Add `title`, `date` and `subtitle` to the frontmatter. The subtitle is one line that appears under the title, in search results and in link previews. CI requires it on posts from 2027 on. Set `comments: false` to hide comments or `ai: no` to show the “not written with AI” note.
 3. Write the post in MDX. Posts support React components, GitHub Flavored Markdown, KaTeX, and syntax highlighting.
 4. Put images in `public/images/posts/<slug>/`. Use `/images/posts/<slug>/<file>` in the post. Match the filename exactly. CI checks the path because S3 treats letter case as significant.
 5. Run `python3 scripts/generate-og-image.py` and then `npm run check:og`. CI requires a share card that matches the current frontmatter.
 6. Commit the post, its images, and `public/images/og/<slug>.png`.
 
 The site updates the homepage, sitemap, RSS feed, and previous/next links automatically.
+
+### Launch a project
+
+A project launches with a post about how it was built. The post is what's new, so it gets the homepage, the RSS feed and the announcement. The project page is the long-lived part, and stays listed in `app/utils/projects.ts`.
+
+1. Link to the project page from the post, near the top.
+2. Link back to the post from the project page.
+3. After the post is live, announce it on [Bluesky](https://bsky.app/profile/tbarron.bsky.social) with the post's link, 300 characters at most. Say what's interesting about it, and use a picture or video if there is a good one. An agent can draft this, but never posts it.
 
 ## Work on a project
 
