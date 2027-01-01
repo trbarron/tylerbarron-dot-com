@@ -6,8 +6,8 @@
  *   node scripts/check-blunder-watch-games.mjs http://localhost:5173
  *
  * Asks the public API for each of the next two weeks' games. A game counts only
- * if Redis keeps it until its day ends: a batch's expiry runs from the day it
- * was loaded, so games can be scheduled and still vanish first.
+ * if Redis keeps it until its day ends: the site ran out in 2026 because games
+ * loaded far ahead expired before their day.
  */
 
 import { setTimeout } from 'node:timers/promises';

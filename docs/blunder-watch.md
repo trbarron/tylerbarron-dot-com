@@ -41,7 +41,7 @@ Schemas are in `app/contracts/blunderWatch.ts` and [the API docs](api.md#blunder
 
 ## Redis
 
-Days are UTC. The pipeline that writes the games is outside this repository: `load_games.py` in [blunder-tagger](https://github.com/trbarron/blunder-tagger), run by hand. It gives each game 90 days from when it's loaded, so one dated later than that expires before its day.
+Days are UTC. The pipeline that writes the games is outside this repository: `load_games.py` in [blunder-tagger](https://github.com/trbarron/blunder-tagger), run by hand. Each game expires 90 days after its own date.
 
 Every Monday `scripts/check-blunder-watch-games.mjs` asks the live API for the next 14 days' games, and the Weekly workflow fails if one is missing or expires before its day ends.
 
