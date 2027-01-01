@@ -11,6 +11,8 @@ npm ci
 npm run dev
 ```
 
+In [Paseo](https://paseo.sh), `paseo.json` installs the packages in each new worktree and adds three scripts: `dev` (on a port of its own), `check` (lint, types, formatting and unit tests) and `verify` (every page in a browser). Run `verify` in one worktree at a time, since it always uses port 5199.
+
 Pages and API handlers live in `app/routes/`. For a project with its own UI, hooks and data access, follow `app/features/openingBlitz/`. Other projects still use the older layout under `app/components/`, `app/hooks/` and `app/utils/`. Keep shared code in those directories. The site uses React Router 7, React 19, TypeScript, and Vite 8. Chessground renders chessboards, and D3 draws maps and charts.
 
 ## Check a change

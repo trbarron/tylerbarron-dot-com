@@ -34,6 +34,7 @@ describe('unreachable paths', () => {
     'tests/utils/foo.test.ts',
     'scripts/generate-og-image.py',
     'commitlint.config.js',
+    'paseo.json',
   ])('skips %s', (file) => expect(unreachable(file)).toBe(true));
 
   it.each([

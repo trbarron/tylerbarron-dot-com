@@ -48,7 +48,7 @@ const UNREACHABLE = [
   /^\.github\/workflows\/(nightly|weekly)\.yml$/,
   // Tooling config the dev server never reads.
   /^\.husky\//,
-  /^(\.prettierignore|\.gitignore|\.git-blame-ignore-revs|commitlint\.config\.js|eslint\.config\.js|vitest\.config\.ts)$/,
+  /^(paseo\.json|\.prettierignore|\.gitignore|\.git-blame-ignore-revs|commitlint\.config\.js|eslint\.config\.js|vitest\.config\.ts)$/,
 ];
 
 // This integration test runs alongside Opening Blitz journeys.

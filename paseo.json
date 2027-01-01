@@ -1,0 +1,17 @@
+{
+  "worktree": {
+    "setup": ["npm ci"]
+  },
+  "scripts": {
+    "dev": {
+      "type": "service",
+      "command": "npm run dev -- --host 127.0.0.1 --port $PASEO_PORT --strictPort"
+    },
+    "check": {
+      "command": "npm run lint && npm run typecheck && npm run format:check && npm test"
+    },
+    "verify": {
+      "command": "npm run verify -- --route all"
+    }
+  }
+}
