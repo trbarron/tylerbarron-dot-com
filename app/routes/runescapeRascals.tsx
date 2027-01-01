@@ -21,6 +21,7 @@ import { ago } from '~/components/RunescapeRascals/format';
 import { useIsClient, useNow } from '~/hooks/useNow';
 import { request } from '~/utils/request';
 import Page from '~/components/Page';
+import PostLink from '~/components/PostLink';
 
 export function meta() {
   return buildMeta({
@@ -176,6 +177,7 @@ export default function RunescapeRascals() {
           </details>
         </>
       )}
+      <PostLink slug="runescape-rascals" />
     </Page>
   );
 }
