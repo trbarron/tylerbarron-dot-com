@@ -105,7 +105,8 @@ The Nightly workflow runs at 09:23 UTC: the full suite with screenshots of every
 and `npm run verify -- --route all`, which opens every page and post at both widths. It also follows every link on the live
 site (`npm run check:links`) and checks third-party APIs, CDN files and public endpoints
 against their contracts (`npm run check:live`).
-The Weekly exploration workflow runs Bombadil and its mutations on Mondays. Both can be
+The Weekly exploration workflow runs Bombadil and its mutations on Mondays, and fails when
+Blunder Watch has less than two weeks of games left. Both can be
 dispatched manually, and neither deploys. A failure of either emails the owner.
 
 ## Pages cached at the edge

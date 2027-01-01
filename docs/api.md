@@ -718,6 +718,7 @@ A daily game without its answers: which plies were blunders stays on the server.
   moves: string[]
   blunderCount: integer
   pacing: integer[] // ms to show each ply before the next, at normal speed.
+  expiresAt: integer | null
 }
 ```
 

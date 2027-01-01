@@ -32,6 +32,7 @@ export const PublicGame = named(
     moves: z.array(z.string()),
     blunderCount: z.number().int(),
     pacing: z.array(z.number().int()).describe('ms to show each ply before the next, at normal speed.'),
+    expiresAt: epochMs('when Redis drops the game, even if its day hasn’t come. Null if it never does.').nullable(),
   }),
   'A daily game without its answers: which plies were blunders stays on the server.',
 );

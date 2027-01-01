@@ -2,7 +2,8 @@ name: 🔭 Weekly exploration
 
 # Bombadil wanders through each feature checking properties in every state it
 # reaches, then each mutation shows it can still tell when one is broken. Too
-# slow for a pull request. GitHub emails the owner on failure.
+# slow for a pull request. Also warns two weeks before Blunder Watch runs out
+# of games. GitHub emails the owner on failure.
 
 on:
   schedule:
@@ -51,3 +52,15 @@ jobs:
           name: bombadil-${{ matrix.feature }}
           path: ${{ runner.temp }}/bombadil
           retention-days: 14
+
+  games:
+    name: Blunder Watch games left
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 📅 Require two weeks of games
+        run: node scripts/check-blunder-watch-games.mjs
