@@ -20,6 +20,7 @@ import Panel from '~/components/Panel';
 import CopyButton from '~/components/CopyButton';
 import Notice from '~/components/Notice';
 import { Loading } from '~/components/Spinner';
+import PostLink from '~/components/PostLink';
 import { errorMessage, request } from '~/utils/request';
 
 // This page's document carries a looser Content-Security-Policy than the rest
@@ -374,6 +375,7 @@ export default function MaiaDrills() {
           </Panel>
         </>
       )}
+      {!drilling && <PostLink slug="marginalMaiaMentor" />}
     </Page>
   );
 }

@@ -14,6 +14,7 @@ import { TextField } from '~/components/Field';
 import Notice from '~/components/Notice';
 import { errorMessage, request } from '~/utils/request';
 import Page from '~/components/Page';
+import PostLink from '~/components/PostLink';
 
 export function meta() {
   return buildMeta({
@@ -494,6 +495,7 @@ const CamelUpCupLeaderboard = () => {
           Comments
         </h2>
         <Giscus term="camel-up-cup" />
+        <PostLink slug="making-a-podcast" />
       </section>
     </Page>
   );
