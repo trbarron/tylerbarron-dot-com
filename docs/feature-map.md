@@ -20,9 +20,9 @@ Linked from `/pokemon-cup` (**Fight a bot**). A person plays one battle against 
 
 ## /projects
 
-Project directory. **Tools & games** includes the chess collection. **Experiments** links directly to the Rascals and Vampire Survivors dashboards until their articles are published. **Archive** collects earlier projects. Data: static project index.
+Project directory. **Tools & games** includes the chess collection. **Experiments** links to the Rascals and Vampire Survivors dashboards. **Archive** collects earlier projects. Data: static project index.
 
-When an article becomes the way to find a dashboard, link to it in the post and set `category: 'article'` and `article: '/blog/<slug>'` on the dashboard entry in `app/utils/projects.ts`. Remove it from `FEATURED_URLS` if featured. Its route and sitemap entry stay intact.
+A project launches with a post and stays listed here afterwards (see "Launch a project" in the README). For a dashboard that only makes sense inside its article, link to it in the post and set `category: 'article'` and `article: '/blog/<slug>'` on the dashboard entry in `app/utils/projects.ts`. Remove it from `FEATURED_URLS` if featured. Its route and sitemap entry stay intact.
 
 ## /chess
 
