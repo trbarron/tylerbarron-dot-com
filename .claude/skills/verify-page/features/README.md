@@ -30,20 +30,29 @@ Each `<feature>.md`: an H1, one paragraph saying what the feature is for, then e
 - `## Driving it with npm run verify`: starts with `Preconditions:`; then one bullet per journey step, pairing the action, the exact command (or the step in the journey file) and the observable result.
 - `## Gotchas`: timing, data and known open findings.
 
-Change the journey file and its feature file in the same commit.
+Change the journey file, its feature file and the table below in the same commit. `tests/unit/feature-map.test.ts` fails when a journey is missing from either, or when the page's section in `docs/feature-map.md` doesn't say how to run them.
+
+## Journeys across features
+
+Some features hand something to another: a username, a saved repertoire. A journey for that lives with the feature that receives it, and its journey file lists the other page in `visits`. The runner refuses to `open()` a page that isn't listed. Add the pair to `VISITED_BY` in `scripts/ci-gates.mjs` too, so a change to either feature runs the journey; `tests/scripts/ci-gates.test.ts` fails without it.
+
+| From | To | Journey |
+|---|---|---|
+| Chesser Guesser's username | Blunder Watch | `blunder-watch/shared-username` |
+| Opening Blitz's repertoires | Beyond the Book | `beyond-the-book/saved-repertoire` |
 
 ## Features
 
 | Feature | Route | Journeys | Writes data |
 |---|---|---|---|
-| [Beyond the Book](beyond-the-book.md) | `/beyond-the-book` | `declined-game` | browser storage only |
-| [Blunder Watch](blunder-watch.md) | `/blunder-watch` | `play-and-submit`, `over-midnight`, `skip-username` | scratch Redis |
+| [Beyond the Book](beyond-the-book.md) | `/beyond-the-book` | `declined-game`, `saved-repertoire` | scratch Redis (Opening Blitz's leaderboard); games in browser storage |
+| [Blunder Watch](blunder-watch.md) | `/blunder-watch` | `play-and-submit`, `over-midnight`, `failed-submit`, `shared-username`, `skip-username` | scratch Redis |
 | [Book Club](book-club.md) | `/book-club` | `vote` | scratch Redis |
 | [Camel Up Cup](camel-up-cup.md) | `/camel-up-cup` | `standings`, `enter-bot` | scratch Redis |
-| [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-over-midnight`, `ranked-day` | scratch Redis |
+| [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-over-midnight`, `ranked-unavailable`, `ranked-day` | scratch Redis |
 | [Collaborative Checkmate](collaborative-checkmate.md) | `/collaborative-checkmate` | `full-game`, `against-maia`, `lobby-rules` | scratch Redis |
 | [Marginal Maia Mentor](marginal-maia-mentor.md) | `/marginal-maia-mentor` | `remembered-form` | scratch Redis |
-| [Multiple Choice Chess](multiple-choice-chess.md) | `/multiple-choice-chess` | `play-and-resign`, `long-think`, `lost-refetch` | scratch Redis |
+| [Multiple Choice Chess](multiple-choice-chess.md) | `/multiple-choice-chess` | `join-from-lobby`, `play-and-resign`, `long-think`, `engine-download-drops`, `lost-refetch` | scratch Redis |
 | [Opening Blitz](opening-blitz.md) | `/opening-blitz` | `starter-load`, `paste-and-drill`, `type-notation`, `lichess-replies`, `promotion`, `study`, `leaderboard-refresh`, `practice-sync`, `practice-backfill`, `upgrade-progress` | scratch Redis (leaderboard); repertoires in browser storage |
 | [Pokémon fight](pokemon-fight.md) | `/pokemon-cup/fight` | `battle`, `custom-squad` | none |
 | [Pizza Ratings](pizza-rating.md) | `/pizza-rating` | `check-your-town`, `map-layers` | none |

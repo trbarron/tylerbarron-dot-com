@@ -14,9 +14,10 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions** and **Practice these**. `paste-and-drill`.
 - `leaderboard-refresh` checks that a late anonymous response cannot replace standings after choosing a username.
 - **Leaderboard**: the all-players total, top totals, and **Username** (no rename; right after a run it credits that run; another browser can enter the same name, in any case, and shares its total). `paste-and-drill`.
+- **Sync practice**: one log for a username across browsers, a lost upload receipt retried without duplicates, **Download combined log**. `practice-sync`. History from before sync existed, with Beyond the Book's games. `practice-backfill`. Both keep the log in the scratch Redis; `scripts/test-practice-log.sh` checks the DynamoDB one.
 - **Study** (start at a move, try again, **Show move**, **Review line**, **Retry position**) and **Due review** the next day (a faked clock): `study`. Scheduling rules, starting moves in the starter books, transpositions and time zones: `tests/unit/opening-blitz-study.test.ts`.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
-- Lichess Study import, rename, replace PGN, delete of an imported PGN: not covered. Migration from the previous database and deleting and reloading a starter are covered by `upgrade-progress`.
+- Lichess Study import, rename, replace PGN: not covered. Delete of an imported PGN is covered by `beyond-the-book/saved-repertoire`. Migration from the previous database and deleting and reloading a starter are covered by `upgrade-progress`.
 - **Maia** (fallback probabilities, adaptive Elo weighting) is only covered through settings because it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.
 
 ## How to get to it (user POV)
@@ -72,6 +73,17 @@ Preconditions: baseline (`features/README.md`). Scratch Redis for the leaderboar
 - **Previous**, **Retry position** → "Your move · 2"; play the line again → **Line complete**, still "1 / 2".
 - **End study** → "Due today · 0". Move the clock a day on and reload → Study is still picked, "Due today · 2".
 - **Review due** → "Position 1 of 2" asks for Nf3 (the miss first); play it → **Position complete** and **Continue line**; **Next position**, play Bb5, **Finish review** → "Due today · 0".
+
+`practice-sync` (two browsers, a "phone" and the laptop; a one-move promotion PGN, `a8=N`):
+
+- Phone: **Save username**, drill the line, **End run**, then **Change username** → the first name keeps its total of 1 in Redis and the new one has none.
+- **Sync practice** with the upload's reply lost → **Retry sync** → "Practice synced".
+- Laptop: the same username, **Sync practice**, drill the line, **Download combined log** → two finished runs and two answers, from two devices, with no duplicates.
+
+`practice-backfill` starts from an IndexedDB of an earlier version (one unfinished run, 52 answers) and a saved Beyond the Book game:
+
+- **Save username**, **Sync practice** → "Practice synced".
+- **Download combined log** → the run, all 52 answers in order, and the Beyond the Book game.
 
 ## Gotchas
 

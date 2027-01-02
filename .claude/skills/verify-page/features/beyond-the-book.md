@@ -10,9 +10,10 @@ Five moves against Maia from where opening preparation ends, then a Stockfish re
 - **Export PGN** (legal, with the whole game). `declined-game`.
 - **Retry position** replays Maia's earlier replies while the position matches. `declined-game`.
 - Maia failing on an unscripted position, **Try again** offered. `declined-game`.
-- **Resign** and **Recent games**. `declined-game`.
+- **Resign** and **Recent games**. `declined-game`, `saved-repertoire`.
 - Grading rules (exactly 5 points qualifies, Black's signs, Maia's gifts, missing scores, terminal results), PGN setup headers, the Scotch scripted reply and saved-game parsing: `tests/unit/beyond-the-book.test.ts`.
-- **Transition · <repertoire>** from Opening Blitz's IndexedDB, **Play another defense**, the Maia rating slider: not covered.
+- **Transition · <repertoire>** for each repertoire saved in Opening Blitz, gone once it is deleted there; Maia moving first. `saved-repertoire`. Which line end is picked when a repertoire has several: not covered.
+- **Play another defense**, the Maia rating slider: not covered.
 - The real Maia-3 and Stockfish: not covered. The journey replaces both with a fixture.
 
 ## How to get to it (user POV)
@@ -21,7 +22,7 @@ Five moves against Maia from where opening preparation ends, then a Stockfish re
 
 ## Driving it with npm run verify
 
-Preconditions: baseline (`features/README.md`). No Redis or network: the journey sets `window.__beyondTheBookFixture` (scripted Maia replies and Stockfish scores keyed by position), which only a dev build reads. Run `npm run verify -- --journey beyond-the-book`.
+Preconditions: baseline (`features/README.md`); `redis-server` installed, for Opening Blitz's leaderboard. No outside network: the journeys set `window.__beyondTheBookFixture` (scripted Maia replies and Stockfish scores keyed by position), which only a dev build reads. Run `npm run verify -- --journey beyond-the-book`.
 
 `declined-game`:
 
@@ -33,8 +34,17 @@ Preconditions: baseline (`features/README.md`). No Redis or network: the journey
 - Play …a5 (not in the first game) → "Maia couldn't move" and **Try again**.
 - **Resign** → "Resigned"; **New game** → **Recent games** lists both games, the first with "4 / 5 · 5 moves played".
 
+`saved-repertoire`:
+
+- In **Opening Blitz**, import `1. e4 e5 2. Nf3 {Develop} Nc6 3. Bb5` twice as White, named "Ruy line" and "Old line" → each is listed with "1 lines · 3 positions".
+- Open **Beyond the Book** → **Transition · Ruy line** and **Transition · Old line**, each "A random line end, as White".
+- Choose **Transition · Ruy line**, **Start** → "Move 1 of 5 · White · Maia 1500", the moves read `1. e4 e5 2. Nf3 Nc6 3. Bb5 a6` (Maia moved first) and "Your move".
+- Play Ba4 → Maia answers Nf6. **Resign**, wait for "Acceptable moves · 1 / 1", **New game** → **Recent games** lists "Transition · Ruy line" with "1 / 1 · Resigned".
+- In **Opening Blitz**, **Delete** "Old line" and confirm → it leaves the list. Back in **Beyond the Book**, only **Transition · Ruy line** is offered.
+
 ## Gotchas
 
+- A game is saved to **Recent games** only when its review finishes; **New game** before that drops it.
 - Maia replies only after a short delay, so a click straight after a move can land as a premove. Wait for "Your move".
 - Boards are lazy-loaded. The play and review screens share one lazy instance (`app/components/board.tsx`); separate instances flashed an empty board after the last move, and quick steps screenshotted it. The journey asserts the pieces are visible.
 - Evaluations use `formatEval`, which writes a plain hyphen ("-0.2"); the per-move list uses a minus sign ("−15").

@@ -3,41 +3,109 @@
 
 import { readFile } from 'node:fs/promises';
 import { movePiece } from '../lib/chessboard.mjs';
+import { importLine } from './opening-blitz.mjs';
 import { Chess } from 'chess.js';
 
 const ROUTE = ['d4', 'Nf6', 'c4', 'e5', 'd5'];
 // Black's five moves and Maia's replies between them.
 const GAME = ['Bc5', 'Nc3', 'd6', 'e3', 'O-O', 'Nf3', 'Bg4', 'Be2', 'Nbd7'];
+// Opening Blitz's importLine() saves this line as White, so Maia moves first after 3.Bb5.
+const SAVED_ROUTE = ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'];
+const SAVED_GAME = ['a6', 'Ba4', 'Nf6'];
 const key = (fen) => fen.split(' ').slice(0, 4).join(' ');
 
 /** Scripted replies for every Maia turn, and scores that make …Bg4 the one bad move. */
-function fixture() {
+function fixture(route = ROUTE, game = GAME, you = 'b') {
   const chess = new Chess();
-  for (const san of ROUTE) chess.move(san);
+  for (const san of route) chess.move(san);
   const replies = {};
   const scores = {};
-  for (const [i, san] of GAME.entries()) {
+  for (const san of game) {
     const fen = chess.fen();
+    const yours = chess.turn() === you;
     const move = chess.move(san);
     const uci = move.from + move.to;
-    if (i % 2) replies[key(fen)] = uci;
-    else scores[key(fen)] = san === 'Bg4' ? { [uci]: -150, a7a5: 20 } : { [uci]: 20, a7a5: 10 };
+    if (!yours) replies[key(fen)] = uci;
+    else scores[key(fen)] = san === 'Bg4' ? { [uci]: -150, a7a5: 20 } : { [uci]: 20 };
   }
   scores[key(chess.fen())] = { h2h3: 30 };
   return { replies, scores, final: chess.fen() };
 }
 
+const useFixture = (page, { replies, scores }) =>
+  page.addInitScript(
+    (f) => {
+      window.__beyondTheBookFixture = f;
+    },
+    { replies, scores },
+  );
+
 export default {
   route: '/beyond-the-book',
+  redis: true, // Opening Blitz's page loads its leaderboard.
+  visits: ['/opening-blitz'],
   journeys: {
+    /** A repertoire saved in Opening Blitz is a position to play here, until it is deleted there. */
+    'saved-repertoire': async ({ page, step, open, expect }) => {
+      await useFixture(page, fixture(SAVED_ROUTE, SAVED_GAME, 'w'));
+      const moves = page.locator('[aria-label="Moves"]:visible');
+      const position = (name) => page.getByRole('radio', { name: `Transition · ${name}` });
+      const saved = (name) => page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) });
+
+      await step('Opening Blitz: save the same line as two repertoires', async () => {
+        await open('/opening-blitz');
+        for (const name of ['Ruy line', 'Old line']) {
+          await importLine(page, name);
+          await expect(saved(name)).toContainText('1 lines · 3 positions');
+        }
+      });
+
+      await step('Beyond the Book offers both as positions', async () => {
+        await open();
+        await expect(position('Ruy line')).toBeVisible();
+        await expect(position('Old line')).toBeVisible();
+        await expect(page.getByText('A random line end, as White')).toHaveCount(2);
+      });
+
+      await step('Start from one: the saved line is played out and Maia moves first', async () => {
+        await position('Ruy line').check();
+        await page.getByRole('button', { name: 'Start' }).click();
+        await expect(page.getByText('Move 1 of 5 · White · Maia 1500')).toBeVisible();
+        await expect(moves).toHaveText('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6');
+        await expect(page.getByText('Your move', { exact: true })).toBeVisible();
+        await expect(page.locator('cg-board piece:not(.ghost)')).toHaveCount(32);
+      });
+
+      await step('Play a move and resign: the game is listed under the repertoire’s name', async () => {
+        await movePiece(page, 'b5', 'a4');
+        await expect(moves).toHaveText('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6');
+        await page.getByRole('button', { name: 'Resign' }).click();
+        await expect(page.getByText('Acceptable moves · 1 / 1')).toBeVisible();
+        await page.getByRole('button', { name: 'New game' }).click();
+        const recent = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Recent games' }) });
+        await expect(recent.getByRole('listitem')).toHaveText(/^Transition · Ruy line\s*1 \/ 1 · Resigned$/);
+      });
+
+      await step('Opening Blitz: delete the other repertoire', async () => {
+        await open('/opening-blitz');
+        await saved('Old line').getByRole('button', { name: 'Delete' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Delete repertoire?' });
+        await dialog.getByRole('button', { name: 'Delete' }).click();
+        await expect(saved('Old line')).toHaveCount(0);
+      });
+
+      await step('Beyond the Book offers only the one that is left', async () => {
+        await open();
+        // Both come from one read, so once this one shows the other would too.
+        await expect(position('Ruy line')).toBeVisible();
+        await expect(position('Old line')).toHaveCount(0);
+      });
+    },
+
     'declined-game': async ({ page, step, open, expect }) => {
-      const { replies, scores, final } = fixture();
-      await page.addInitScript(
-        (f) => {
-          window.__beyondTheBookFixture = f;
-        },
-        { replies, scores },
-      );
+      const script = fixture();
+      const { final } = script;
+      await useFixture(page, script);
       const moves = page.locator('[aria-label="Moves"]:visible');
       const yourMove = page.getByText('Your move', { exact: true });
       const pieces = page.locator('cg-board piece:not(.ghost)');

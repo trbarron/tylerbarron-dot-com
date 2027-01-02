@@ -1,3 +1,5 @@
+import { chooseRanked, seed as seedPuzzles } from './chesser-guesser.mjs';
+
 /** The page and the API key the day's game by UTC date. */
 const today = () => new Date().toISOString().split('T')[0];
 
@@ -93,6 +95,7 @@ async function expectResults(page, expect, score) {
 export default {
   route: '/blunder-watch',
   redis: true,
+  visits: ['/chesser-guesser'],
   journeys: {
     /** Play, name yourself at the end, land on the leaderboard; a reload says you already played. */
     'play-and-submit': async ({ page, step, open, expect, redis }) => {
@@ -194,6 +197,29 @@ export default {
         await expectResults(page, expect, score);
         const stored = JSON.parse(await redis.get(`blunderWatch:submission:${today()}:${USERNAME}`));
         expect(stored).toMatchObject({ score, blundersCaught: 1, falsePositives: 1 });
+      });
+    },
+
+    /** One username per browser: a name given to Chesser Guesser is the one Blunder Watch plays under. */
+    'shared-username': async ({ page, step, open, expect, redis }) => {
+      await seed(redis);
+      await seedPuzzles(redis);
+      await step('Chesser Guesser: enter a username to play Ranked', async () => {
+        await open('/chesser-guesser');
+        await chooseRanked(page, USERNAME);
+        await expect(page.getByText('0/4 Completed')).toBeVisible();
+      });
+      await step('Open Blunder Watch', () => open());
+      const score = await play(page, step, expect);
+
+      await step('The score is submitted under that name without asking for one', async () => {
+        await expect(page.getByText(/You ranked\s*#1\s*of\s*1\s*players today/)).toBeVisible();
+        await expect(page.getByRole('dialog', { name: 'Enter Your Username' })).toHaveCount(0);
+        await expectResults(page, expect, score);
+        await expect(page.getByText(`${USERNAME} (you)`).first()).toBeVisible();
+        expect(await redis.keys('blunderWatch:submission:*')).toEqual([
+          `blunderWatch:submission:${today()}:${USERNAME}`,
+        ]);
       });
     },
 

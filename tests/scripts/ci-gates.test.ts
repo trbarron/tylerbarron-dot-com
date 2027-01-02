@@ -1,4 +1,6 @@
 import { globSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { describe, it, expect } from 'vitest';
 import { parse } from 'yaml';
@@ -122,19 +124,22 @@ describe('journey selection', () => {
     ['app/features/camel-up-cup/lib/strength.ts', 'camel-up-cup'],
     ['public/images/pizza-rating/pizza-places.json', 'pizza-rating'],
     ['app/routes/book-club.$pollId.tsx', 'book-club'],
-    ['app/features/opening-blitz/components/drill-arena.tsx', 'opening-blitz'],
-    ['app/features/opening-blitz/lib/repertoires/black-starter.pgn', 'opening-blitz'],
-    ['app/features/opening-blitz/hooks/use-blitz-run-log.ts', 'opening-blitz'],
+    ['app/features/opening-blitz/components/drill-arena.tsx', 'beyond-the-book opening-blitz'],
+    ['app/features/opening-blitz/lib/repertoires/black-starter.pgn', 'beyond-the-book opening-blitz'],
+    ['app/features/opening-blitz/hooks/use-blitz-run-log.ts', 'beyond-the-book opening-blitz'],
     ['app/routes/api/blunder-watch/game.ts', 'blunder-watch'],
     ['app/features/marginal-maia-mentor/lib/progress.ts', 'marginal-maia-mentor'],
-    ['scripts/journeys/chesser-guesser.mjs', 'chesser-guesser'],
+    ['scripts/journeys/chesser-guesser.mjs', 'blunder-watch chesser-guesser'],
     ['app/components/username-dialog.tsx', 'blunder-watch chesser-guesser'],
-    ['app/components/leaderboard.tsx', 'blunder-watch chesser-guesser opening-blitz'],
+    ['app/components/leaderboard.tsx', 'beyond-the-book blunder-watch chesser-guesser opening-blitz'],
     [
       'app/hooks/use-username.ts',
       'beyond-the-book blunder-watch chesser-guesser collaborative-checkmate opening-blitz',
     ],
-    ['app/features/marginal-maia-mentor/components/run-progress.tsx', 'marginal-maia-mentor opening-blitz'],
+    [
+      'app/features/marginal-maia-mentor/components/run-progress.tsx',
+      'beyond-the-book marginal-maia-mentor opening-blitz',
+    ],
     ['tests/integration/opening-blitz-practice.test.ts', 'beyond-the-book opening-blitz'],
     ['scripts/test-practice-log.sh', 'beyond-the-book opening-blitz'],
     ['app/features/opening-blitz/lib/storage.ts', 'beyond-the-book opening-blitz'],
@@ -167,7 +172,7 @@ describe('journey selection', () => {
       'app/routes/book-club.tsx',
     ];
     const io = fakeIo({ changedFiles: async () => files, mergedPr: async () => null });
-    expect((await decide(push, io)).features).toBe('book-club opening-blitz');
+    expect((await decide(push, io)).features).toBe('beyond-the-book book-club opening-blitz');
     files.push('app/root.tsx');
     expect((await decide(push, io)).features).toBe('all');
   });
@@ -266,15 +271,21 @@ describe('deploy.yml', () => {
 
 // Guard against a component moving into another feature's import graph. The
 // gate itself runs before npm ci, so check its ownership rules here with esbuild.
+// A journey that opens other features' pages (`visits`) depends on those too.
 it.each(globSync('scripts/journeys/*.mjs'))('covers the runtime imports of %s', async (journey) => {
   const feature = journey
     .split('/')
     .at(-1)!
     .replace(/\.mjs$/, '');
-  const pages = globSync(`app/routes/${feature}.*`);
-  expect(pages.length).toBeGreaterThan(0);
+  const { visits = [] } = (await import(pathToFileURL(path.resolve(journey)).href)).default;
+  const opened = [feature, ...visits.map((route: string) => route.slice(1))];
+  const pages = opened.flatMap((name) => {
+    const files = globSync(`app/routes/${name}.*`);
+    expect(files, `no route file for ${name}`).not.toEqual([]);
+    return files;
+  });
   const { metafile } = await build({
-    entryPoints: ['app/root.tsx', ...pages, ...globSync(`app/routes/api/${feature}/**/*.ts`)],
+    entryPoints: ['app/root.tsx', ...pages, ...opened.flatMap((name) => globSync(`app/routes/api/${name}/**/*.ts`))],
     bundle: true,
     packages: 'external',
     // Match Vite's ?raw imports and keep repertoire files in the dependency graph.
@@ -285,7 +296,7 @@ it.each(globSync('scripts/journeys/*.mjs'))('covers the runtime imports of %s', 
     write: false,
     metafile: true,
   });
-  for (const file of Object.keys(metafile.inputs)) {
+  for (const file of [...Object.keys(metafile.inputs), ...opened.map((name) => `scripts/journeys/${name}.mjs`)]) {
     const { features } = await decide({ eventName: 'pull_request' }, fakeIo({ changedFiles: async () => [file] }));
     expect(features === 'all' || features.split(' ').includes(feature), `${file} must run ${feature}`).toBe(true);
   }

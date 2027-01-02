@@ -5,6 +5,7 @@
 //   {
 //     route: '/chesser-guesser',          // where open() goes by default
 //     redis: true,                          // writes data: run against a scratch Redis
+//     visits: ['/opening-blitz'],           // other features' pages a journey also opens
 //     files: { '/images/a.json': {…} },     // JSON the dev server answers in place of the CDN
 //     upstreams: [{ label, url }],          // outside services the doctor GETs (read-only)
 //     journeys: {
@@ -48,21 +49,23 @@ export async function loadFeature(root, spec) {
 }
 
 /**
- * Load a feature's page once before its journeys. On a fresh dev server Vite
+ * Load a feature's pages once before its journeys. On a fresh dev server Vite
  * finds lazily imported dependencies only when a page asks for them, then
  * re-bundles and reloads the page, which would land in the middle of a step.
  */
 export async function warmUp(browser, origin, feature) {
-  const page = await browser.newPage();
-  try {
-    await page.goto(origin + feature.route, { waitUntil: 'load', timeout: 60_000 });
-    await settle(page);
-    await page.waitForTimeout(1_000);
-    await settle(page);
-  } catch {
-    // The journey itself reports anything that is really broken.
-  } finally {
-    await page.close();
+  for (const route of [feature.route, ...(feature.visits ?? [])]) {
+    const page = await browser.newPage();
+    try {
+      await page.goto(origin + route, { waitUntil: 'load', timeout: 60_000 });
+      await settle(page);
+      await page.waitForTimeout(1_000);
+      await settle(page);
+    } catch {
+      // The journey itself reports anything that is really broken.
+    } finally {
+      await page.close();
+    }
   }
 }
 
@@ -124,6 +127,9 @@ export async function runJourney({ browser, origin, feature, name, width, out, r
     }
   };
   const open = async (route = feature.route) => {
+    // CI picks journeys by the pages they declare (scripts/ci-gates.mjs), so an undeclared one would go untested.
+    if (![feature.route, ...(feature.visits ?? [])].some((page) => route.startsWith(page)))
+      throw new Error(`${route} is another feature's page: list it in this journey file's \`visits\``);
     const response = await page.goto(origin + route, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     if (!response?.ok()) throw new Error(`${route} returned HTTP ${response?.status() ?? 'unknown'}`);
     // Hydration has to finish before clicks do anything.

@@ -74,6 +74,15 @@ const owners = [
   'vampire-survivors',
 ];
 
+/**
+ * Features whose journeys also open another feature's page (`visits` in the
+ * journey file), by the page they open: changing it runs them too.
+ */
+const VISITED_BY = {
+  'chesser-guesser': ['blunder-watch'],
+  'opening-blitz': ['beyond-the-book'],
+};
+
 function affected(file) {
   if (file === 'app/features/book-club/lib/types.ts') return ['all']; // isBookClubPath in root.tsx
   if (/^app\/(components\/(username-dialog|daily-leaderboard)\.tsx|hooks\/use-daily-leaderboard\.ts)$/.test(file))
@@ -100,19 +109,12 @@ function affected(file) {
     ['app/components/open-games.tsx', 'app/hooks/use-open-games.ts', 'app/utils/time-ago.ts'].includes(file)
   )
     return ['collaborative-checkmate', 'multiple-choice-chess'];
-  // Beyond the Book reads Opening Blitz's repertoires and reuses its move pickers.
+  // The practice log both book games write, and the saved games it uploads.
   if (
     file === practiceTest ||
     file === 'scripts/test-practice-log.sh' ||
     file === 'app/hooks/use-practice-sync.ts' ||
-    file === 'app/features/beyond-the-book/lib/game.ts' ||
-    file === 'app/contracts/opening-blitz.ts' ||
-    file === 'app/routes/api/opening-blitz/practice.ts' ||
-    /^app\/features\/opening-blitz\/lib\/(practice-log|leaderboard|pgn-tree|reviews|scheduler|stats|storage|types)\.ts$/.test(
-      file,
-    ) ||
-    /^app\/features\/opening-blitz\/server\/(practice-log|leaderboard)\.server\.ts$/.test(file) ||
-    /^app\/features\/opening-blitz\/components\/promotions\.tsx$/.test(file)
+    file === 'app/features/beyond-the-book/lib/game.ts'
   )
     return ['beyond-the-book', 'opening-blitz'];
   if (file === 'app/components/segmented.tsx')
@@ -177,7 +179,7 @@ function journeysByFiles(files) {
   if (files.length === 0) return skip('No files changed.');
   const reachable = files.filter((f) => !unreachable(f));
   if (reachable.length === 0) return skip(`None of the ${files.length} changed file(s) can reach a journey.`);
-  const selected = new Set(reachable.flatMap(affected));
+  const selected = new Set(reachable.flatMap(affected).flatMap((feature) => [feature, ...(VISITED_BY[feature] ?? [])]));
   const features = selected.has('all') ? 'all' : [...selected].sort().join(' ');
   const shown = reachable.slice(0, 5).join(', ');
   return run(
