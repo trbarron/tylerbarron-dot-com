@@ -43,4 +43,4 @@ chesserGuesser:summary:{date}:{username}                 JSON totals for the lea
 
 ## Tests
 
-`tests/api/puzzles.test.ts`, `submit.test.ts`, `leaderboard.test.ts`, `tests/integration/daily-mode.test.ts`, `tests/unit/chesser-guesser-daily.test.ts`, `tests/unit/chesser-guesser-rounds.test.ts`, `tests/unit/chesser-guesser-send-guess.test.ts`, `tests/edge-cases/timezone.test.ts`.
+`tests/api/puzzles.test.ts`, `submit.test.ts`, `leaderboard.test.ts`, `tests/integration/daily-mode.test.ts`, `tests/unit/chesser-guesser-daily.test.ts`, `tests/unit/chesser-guesser-rounds.test.ts`, `tests/unit/chesser-guesser-send-guess.test.ts`, `tests/unit/timezone.test.ts`.

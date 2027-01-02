@@ -27,7 +27,7 @@ function positionAt(initialFen: string, moves: string[], index: number): { fen: 
   return { fen: chess.fen(), lastMove };
 }
 
-export function GameBoard({
+export default function GameBoard({
   initialFen,
   moves,
   currentMoveIndex,

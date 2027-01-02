@@ -19,20 +19,16 @@ import Page from '~/components/page';
 import { saveUsername, useUsername } from '~/hooks/use-username';
 import UsernameDialog from '~/components/username-dialog';
 
-const GameBoard = lazy(() =>
-  import('~/features/blunder-watch/components/game-board').then((m) => ({
-    default: m.GameBoard,
-  })),
-);
-import { BlunderButton } from '~/features/blunder-watch/components/blunder-button';
-import { ScoreBug } from '~/features/blunder-watch/components/score-bug';
-import { ResultsScreen } from '~/features/blunder-watch/components/results-screen';
-import { BlunderReplay } from '~/features/blunder-watch/components/blunder-replay';
-import { Leaderboard } from '~/features/blunder-watch/components/leaderboard';
+const GameBoard = lazy(() => import('~/features/blunder-watch/components/game-board'));
+import BlunderButton from '~/features/blunder-watch/components/blunder-button';
+import ScoreBug from '~/features/blunder-watch/components/score-bug';
+import ResultsScreen from '~/features/blunder-watch/components/results-screen';
+import BlunderReplay from '~/features/blunder-watch/components/blunder-replay';
+import Leaderboard from '~/features/blunder-watch/components/leaderboard';
 
 import { usePlayback } from '~/features/blunder-watch/hooks/use-playback';
 import type { BlunderWatchGame, Flag, SubmitResponse } from '~/features/blunder-watch/lib/types';
-import { KEYS, parseResult, saveResult, dismissHowToPlay } from '~/features/blunder-watch/lib/local-storage';
+import { KEYS, parseResult, saveResult, dismissHowToPlay } from '~/features/blunder-watch/lib/storage';
 import { useStoredValue } from '~/hooks/use-stored-value';
 import { useIsClient } from '~/hooks/use-now';
 import { request, RequestError } from '~/utils/request';
@@ -50,19 +46,19 @@ export const links: LinksFunction = () => [
 
 type LoaderData = { game: BlunderWatchGame; error?: never } | { game: null; error: string };
 
-export const loader = async () => {
+export const loader = async (): Promise<LoaderData> => {
   const today = getTodayDateString();
   try {
     const redis = getRedisClient();
     const raw = await redis.get(`blunderWatch:game:${today}`);
     if (!raw) {
-      return Response.json({
+      return {
         game: null,
         error: `No game scheduled for ${today}.`,
-      });
+      };
     }
     const stored = readStored(StoredGame, raw, `blunderWatch:game:${today}`);
-    if (!stored) return Response.json({ game: null, error: "Failed to load today's game." });
+    if (!stored) return { game: null, error: "Failed to load today's game." };
     const pacing = computePacing(stored.moves.length);
     const game: BlunderWatchGame = {
       gameNumber: parseInt(stored.gameId.replace('bw-', ''), 10),
@@ -76,10 +72,10 @@ export const loader = async () => {
       pacing,
       ...(stored.gameUrl ? { gameUrl: stored.gameUrl } : {}),
     };
-    return Response.json({ game });
+    return { game };
   } catch (err) {
     console.error('BlunderWatch loader error:', err);
-    return Response.json({ game: null, error: "Failed to load today's game." });
+    return { game: null, error: "Failed to load today's game." };
   }
 };
 
@@ -93,7 +89,7 @@ function getOrientation(game: BlunderWatchGame | null): 'white' | 'black' {
 }
 
 export default function BlunderWatch() {
-  const { game, error } = useLoaderData<LoaderData>();
+  const { game, error } = useLoaderData<typeof loader>();
   // The game's own day, so one finished after midnight UTC still counts for the day it was played.
   const day = game?.date ?? getTodayDateString();
 

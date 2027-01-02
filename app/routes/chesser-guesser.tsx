@@ -19,18 +19,18 @@ import { useRankedDay } from '~/features/chesser-guesser/hooks/use-ranked-day';
 import { saveUsername } from '~/hooks/use-username';
 import UsernameDialog from '~/components/username-dialog';
 import About from '~/features/chesser-guesser/components/about';
-import { DailyProgressTracker } from '~/features/chesser-guesser/components/daily-progress-tracker';
-import { Leaderboard } from '~/features/chesser-guesser/components/leaderboard';
-import { DailyCompletionMessage } from '~/features/chesser-guesser/components/daily-completion-message';
-import { LeaderboardModal } from '~/features/chesser-guesser/components/leaderboard-modal';
-import { EndlessProgressTracker } from '~/features/chesser-guesser/components/endless-progress-tracker';
+import DailyProgressTracker from '~/features/chesser-guesser/components/daily-progress-tracker';
+import Leaderboard from '~/features/chesser-guesser/components/leaderboard';
+import DailyCompletionMessage from '~/features/chesser-guesser/components/daily-completion-message';
+import LeaderboardModal from '~/features/chesser-guesser/components/leaderboard-modal';
+import EndlessProgressTracker from '~/features/chesser-guesser/components/endless-progress-tracker';
 import GameBoard from '~/features/chesser-guesser/components/game-board';
 import MoveControls from '~/features/chesser-guesser/components/move-controls';
 import ScoreDisplay from '~/features/chesser-guesser/components/score-display';
 
 import type { GameMode } from '~/features/chesser-guesser/lib/types';
 import { addRound, isCorrectSide, type Round } from '~/features/chesser-guesser/lib/rounds';
-import { STORAGE_KEYS, incrementEndlessCount, saveMaxStreak } from '~/features/chesser-guesser/lib/local-storage';
+import { STORAGE_KEYS, incrementEndlessCount, saveMaxStreak } from '~/features/chesser-guesser/lib/storage';
 
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
@@ -51,17 +51,17 @@ type LoaderData = {
   error?: string;
 };
 
-export const loader = async () => {
+export const loader = async (): Promise<LoaderData> => {
   try {
     const position = await fetchPosition(AbortSignal.timeout(5000));
-    return Response.json({ randomFEN: position.fen, evalScore: position.eval });
+    return { randomFEN: position.fen, evalScore: position.eval };
   } catch (error) {
     console.error('Error fetching position:', error);
-    return Response.json({
+    return {
       randomFEN: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
       evalScore: 0,
       error: 'Failed to fetch position',
-    });
+    };
   }
 };
 
@@ -71,7 +71,7 @@ const MODES: { value: GameMode; label: string }[] = [
 ];
 
 export default function ChesserGuesser() {
-  const loaderData = useLoaderData<LoaderData>();
+  const loaderData = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   // Endless asks the loader for the next position; it is busy until that lands.
   const loadingNextPosition = useNavigation().state !== 'idle';

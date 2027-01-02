@@ -30,7 +30,7 @@ export const links: LinksFunction = () => [
 ];
 
 export const loader = async ({ params }: { params: { gameId?: string; playerId?: string } }) => {
-  return Response.json({ gameId: params.gameId ?? '', playerId: params.playerId ?? '' });
+  return { gameId: params.gameId ?? '', playerId: params.playerId ?? '' };
 };
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';

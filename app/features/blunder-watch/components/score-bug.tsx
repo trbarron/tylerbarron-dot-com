@@ -8,7 +8,7 @@ interface ScoreBugProps {
   totalMoves: number;
 }
 
-export function ScoreBug({
+export default function ScoreBug({
   score,
   blundersCaught,
   blundersTotal,

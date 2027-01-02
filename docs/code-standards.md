@@ -19,10 +19,11 @@ Every file and folder is kebab-case: `game-board.tsx` exports `GameBoard`, `use-
 
 ## Other Names
 
-A project has one name everywhere, its URL slug: folders, tests, docs, the API folder, the contract `id`, the journey and the commit scope. `/marginal-maia-mentor` is never `maia` or `maia-drills`.
+A project has one name everywhere, its URL slug: folders, tests, docs, the API folder, the contract `id`, the journey and the commit scope. `/marginal-maia-mentor` is never `maia` or `maia-drills`. Three features don't have their own top-level URL and keep a feature name and commit scope of their own: `pokemon-fight` (under `/pokemon-cup/fight`), `media-profile` (embedded in `/blog/media-format-appreciation-profile`), and `critical-d4` (embedded in `/blog/archimedean-d4`).
 
 - **URLs**, pages and API alike, are kebab-case: `/api/blunder-watch/submit`. A URL that changes keeps its old address: a page or post redirects, and an API route answers at both (`LEGACY_API` in `app/routes.ts`), since an open tab still calls the old one.
 - **JSON fields** are camelCase, in requests, responses and Redis values. Data that arrives from outside keeps the names it comes with (Cat Tracker, the pizza scrape).
+- **Dates and timestamps**: calendar days use `YYYY-MM-DD` (`isoDate()` in `app/contracts/define.ts`). New timestamp fields in APIs and storage use integer milliseconds since the Unix epoch (`epochMs()`). Existing ISO-8601 fields and external payloads stay as they are.
 - **Redis and localStorage keys** start with the project's name in camelCase: `blunderWatch:game:{date}`. Never rename a key or a field that holds data, so a few older ones differ (`maiaDrills:*`, `camelup:pending`, `pokemoncup:entries`, the counters in `collaborativeCheckmate:stats`). Their contracts are in `app/contracts/`.
 
 ## Component Standards

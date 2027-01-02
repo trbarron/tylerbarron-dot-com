@@ -1,4 +1,4 @@
-import { Leaderboard } from './leaderboard';
+import Leaderboard from './leaderboard';
 import Button from '~/components/button';
 import Dialog from '~/components/dialog';
 
@@ -9,7 +9,7 @@ interface LeaderboardModalProps {
   date: string;
 }
 
-export function LeaderboardModal({ isOpen, onClose, username, date }: LeaderboardModalProps) {
+export default function LeaderboardModal({ isOpen, onClose, username, date }: LeaderboardModalProps) {
   if (!isOpen) return null;
 
   return (

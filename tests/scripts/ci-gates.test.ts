@@ -111,6 +111,7 @@ describe('journey selection', () => {
   it.each([
     ['app/components/goals-sheet.tsx', ''],
     ['.github/workflows/weekly.yml', ''],
+    ['.github/workflows/pr-title.yml', ''],
     ['app/routes/api/multiple-choice-chess/create.ts', 'multiple-choice-chess'],
     ['app/features/collaborative-checkmate/server/game.server.ts', 'collaborative-checkmate'],
     ['app/features/multiple-choice-chess/hooks/use-multiple-choice-chess-game.ts', 'multiple-choice-chess'],

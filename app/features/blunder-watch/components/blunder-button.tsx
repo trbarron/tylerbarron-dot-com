@@ -28,7 +28,7 @@ function TimerBar({ durationMs, moveKey }: { durationMs: number; moveKey: number
   );
 }
 
-export function BlunderButton({
+export default function BlunderButton({
   onFlag,
   disabled,
   lastFlagResult,

@@ -7,7 +7,7 @@ import BuildForm from '~/features/marginal-maia-mentor/components/build-form';
 import Drill from '~/features/marginal-maia-mentor/components/drill';
 import { ProgressBar } from '~/features/marginal-maia-mentor/components/run-progress';
 import { buildMeta } from '~/utils/seo';
-import { loadEditToken, loadPending, saveEditToken } from '~/features/marginal-maia-mentor/lib/local-storage';
+import { loadEditToken, loadPending, saveEditToken } from '~/features/marginal-maia-mentor/lib/storage';
 import { sendCompleted, withPending } from '~/features/marginal-maia-mentor/lib/progress';
 import { trackDrillStart, trackFavorite } from '~/features/marginal-maia-mentor/lib/tracking';
 import { DEFAULT_SETTINGS, SOURCE_NAMES, type Deck, type DeckSummary } from '~/features/marginal-maia-mentor/lib/types';

@@ -44,7 +44,7 @@ const UNREACHABLE = [
   /^app\/(features|routes\/api)\/(media-profile|pokemon-cup)\//,
   /^app\/routes\/pokemon-cup\./,
   /^app\/styles\/pokemon-cup\.css$/,
-  /^\.github\/workflows\/(nightly|weekly)\.yml$/,
+  /^\.github\/workflows\/(nightly|weekly|pr-title)\.yml$/,
   // Tooling config the dev server never reads.
   /^\.husky\//,
   /^(paseo\.json|\.prettierignore|\.gitignore|\.git-blame-ignore-revs|commitlint\.config\.js|eslint\.config\.js|vitest\.config\.ts)$/,
@@ -163,7 +163,7 @@ const INFORMAL = [
   /^tests\/(bombadil|components)\//,
   /^scripts\/(journeys|og-assets)\//,
   /^\.(husky|claude)\//,
-  /^\.github\/(actions\/journeys|workflows\/(nightly|weekly))\b/,
+  /^\.github\/(actions\/journeys|workflows\/(nightly|weekly|pr-title))\b/,
 ];
 
 const run = (reason, features = 'all') => ({ run: true, reason, features });

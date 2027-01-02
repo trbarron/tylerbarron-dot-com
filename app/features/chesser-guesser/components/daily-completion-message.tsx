@@ -2,7 +2,7 @@ interface DailyCompletionMessageProps {
   totalScore: number;
 }
 
-export function DailyCompletionMessage({ totalScore }: DailyCompletionMessageProps) {
+export default function DailyCompletionMessage({ totalScore }: DailyCompletionMessageProps) {
   return (
     <div className="bg-accent mb-4 border-4 border-black p-6">
       <div className="text-center">

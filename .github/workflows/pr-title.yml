@@ -1,0 +1,33 @@
+name: 🏷 PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0
+
+jobs:
+  pr-title:
+    name: 🏷 Conventional PR title
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+
+      - name: ⎔ Setup node + deps
+        uses: ./.github/actions/setup
+
+      # Pull requests are squash-merged, so the PR title becomes the commit
+      # message that semantic-release reads on main.
+      - name: 🏷 Validate PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | npx --no-install commitlint

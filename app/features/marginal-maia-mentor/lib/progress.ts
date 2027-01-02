@@ -6,7 +6,7 @@
 // offline, or a send that fails, waits there and rides along with the next one.
 
 import { request, RequestError } from '~/utils/request';
-import { loadPending, savePending } from './local-storage';
+import { loadPending, savePending } from './storage';
 
 const URL = '/api/marginal-maia-mentor/progress';
 

@@ -22,7 +22,7 @@ Work in order within each section. Keep the current deployment model and asset r
 - [x] Require a failed Vitest test before counting a mutation as caught. Run Opening Blitz mutations on relevant changes.
 - [x] Schedule the slower Bombadil mutation checks.
 - [x] Add local check commands and document Redis, browser and journey setup in the README.
-- [ ] Validate PR titles against release conventions when using squash merges.
+- [x] Validate PR titles against release conventions when using squash merges.
 - [ ] Measure CI duration and runner usage before grouping static checks. Keep expensive independent checks parallel.
 - [ ] Establish bundle budgets for shared assets, major routes and the Lambda from a measured baseline.
 - [ ] Separate current operating guides from completed audits and implementation notes.
