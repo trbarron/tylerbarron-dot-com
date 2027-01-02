@@ -52,7 +52,7 @@ export async function startDevServer({
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
     // Each server empties .react-router/types as it starts, and crashes if another is writing there.
-    if (attempt < 4 && /ENOTEMPTY.*\.react-router\/types/.test(errors)) continue;
+    if (attempt < 4 && /\bE[A-Z]+: .*\.react-router\/types/.test(errors)) continue;
     throw new Error(`Development server exited ${server.exitCode} before becoming ready.\n${errors.trim()}`);
   }
 }
