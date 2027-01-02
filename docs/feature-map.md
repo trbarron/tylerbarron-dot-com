@@ -132,6 +132,10 @@ Super Smash Bros. Melee hardware and software mods, custom GameCube controllers.
 
 Lobby: create a game or join one of the **Open Games**. Journeys: `npm run verify -- --journey multiple-choice-chess`. Data: Redis; polls open games.
 
+## /multiple-choice-chess/:gameId
+
+Pick the best move from four engine-generated options against an opponent. Board, four move choices, **Share this link:** invite, engine status, **Opponent inactive** and **Resign this game?** dialogs. Someone who isn't playing gets **Join Game** while the second seat is open, then a read-only board. Data: Redis, Stockfish in the browser; create a game from the lobby to get a URL. Docs: `docs/multiple-choice-chess.md`.
+
 ## /multiple-choice-chess/:gameId/:playerId
 
-Pick the best move from four engine-generated options against an opponent. Board, four move choices, **Share this link:** invite, engine status, **Opponent inactive** and **Resign this game?** dialogs. Data: Redis, Stockfish in the browser; create a game from the lobby to get a URL. Docs: `docs/multiple-choice-chess.md`.
+Old game links. Saves the player id in the browser and goes to `/multiple-choice-chess/:gameId`.

@@ -7,7 +7,8 @@ import Dialog from '~/components/dialog';
 interface GameOverModalProps {
   result: 'white' | 'black' | 'draw';
   reason: string;
-  myColor: 'white' | 'black';
+  /** Null when watching: White's side is then shown first. */
+  myColor: 'white' | 'black' | null;
   whiteRank1: number;
   whiteRank2: number;
   whiteRank4: number;
@@ -58,17 +59,9 @@ export default function GameOverModal({
   onReview,
   onClose,
 }: GameOverModalProps) {
-  const didWin = result === myColor;
-  const isDraw = result === 'draw';
-
-  const myRanks =
-    myColor === 'white'
-      ? { rank1: whiteRank1, rank2: whiteRank2, rank4: whiteRank4, rank6: whiteRank6 }
-      : { rank1: blackRank1, rank2: blackRank2, rank4: blackRank4, rank6: blackRank6 };
-  const oppRanks =
-    myColor === 'white'
-      ? { rank1: blackRank1, rank2: blackRank2, rank4: blackRank4, rank6: blackRank6 }
-      : { rank1: whiteRank1, rank2: whiteRank2, rank4: whiteRank4, rank6: whiteRank6 };
+  const whiteRanks = { rank1: whiteRank1, rank2: whiteRank2, rank4: whiteRank4, rank6: whiteRank6 };
+  const blackRanks = { rank1: blackRank1, rank2: blackRank2, rank4: blackRank4, rank6: blackRank6 };
+  const [myRanks, oppRanks] = myColor === 'black' ? [blackRanks, whiteRanks] : [whiteRanks, blackRanks];
 
   // Accuracy is computed from ranked moves only; fallback (rank 0) moves
   // are excluded by construction since they aren't in any rank counter.
@@ -82,7 +75,14 @@ export default function GameOverModal({
   const myAccuracy = computeAccuracy(myRanks);
   const oppAccuracy = computeAccuracy(oppRanks);
 
-  const headline = isDraw ? 'Draw' : didWin ? 'You win!' : 'You lose';
+  const headline =
+    result === 'draw'
+      ? 'Draw'
+      : myColor === null
+        ? `${result === 'white' ? 'White' : 'Black'} wins`
+        : result === myColor
+          ? 'You win!'
+          : 'You lose';
 
   return (
     <Dialog open onClose={onClose} title={headline} subtitle={REASON_LABELS[reason] ?? reason}>
@@ -92,7 +92,7 @@ export default function GameOverModal({
 
       <div className="grid grid-cols-2 divide-x-4 divide-black">
         <div className="p-5">
-          <div className="text-xs font-bold text-gray-500 uppercase">You ({myColor})</div>
+          <div className="text-xs font-bold text-gray-500 uppercase">{myColor ? `You (${myColor})` : 'White'}</div>
           <div className="mt-1 text-2xl leading-none font-extrabold text-black">{myAccuracy}%</div>
           <div className="text-[10px] tracking-wide text-gray-400 uppercase">accuracy</div>
           <div className="mt-3 space-y-1">
@@ -104,7 +104,7 @@ export default function GameOverModal({
         </div>
         <div className="p-5">
           <div className="text-xs font-bold text-gray-500 uppercase">
-            Opponent ({myColor === 'white' ? 'black' : 'white'})
+            {myColor ? `Opponent (${myColor === 'white' ? 'black' : 'white'})` : 'Black'}
           </div>
           <div className="mt-1 text-2xl leading-none font-extrabold text-black">{oppAccuracy}%</div>
           <div className="text-[10px] tracking-wide text-gray-400 uppercase">accuracy</div>
@@ -126,7 +126,7 @@ export default function GameOverModal({
           <div />
         )}
         <Button variant="primary" className="w-full" onClick={onPlayAgain}>
-          Play Again
+          {myColor ? 'Play Again' : 'New Game'}
         </Button>
       </div>
     </Dialog>

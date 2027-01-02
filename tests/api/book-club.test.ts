@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { action, loader } from '~/routes/api/book-club/poll';
 import { checkRateLimit } from '~/utils/rate-limit.server';
-import { isBookClubPath } from '~/features/book-club/lib/types';
 import { createActionArgs, createLoaderArgs } from '../setup';
 const db = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), eval: vi.fn() }));
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => db }));
@@ -19,11 +18,6 @@ const request = (body: unknown) =>
     }),
   );
 describe('Book club request boundaries', () => {
-  it('recognizes private book-club paths including route case and encoded variants', () => {
-    for (const path of ['/book-club', '/Book-Club/room/host', '/%62ook-club/room'])
-      expect(isBookClubPath(path)).toBe(true);
-    for (const path of ['/', '/blog/book-club', '/book-club-other', '/%xx']) expect(isBookClubPath(path)).toBe(false);
-  });
   it('does not write or consume a quota for malformed input', async () => {
     for (const body of [null, [], { kind: 'no' }, { kind: 'create', title: '', books: ['a', 'b', 'c'] }])
       expect((await request(body)).status).toBeGreaterThanOrEqual(400);

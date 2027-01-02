@@ -75,6 +75,7 @@ Last updated 28 December 2026.
 | A1              | Blog posts are ordinary modules, one chunk each, with a build-time index                                                                                                                                                                                                                                                                                 | PR #128                                                                  |
 | Task 13         | All project images deploy through CI. All 32 images on the six affected pages returned 200 on 28 Dec. | `../deployment.md` |
 | Task 14         | Duplicate image upload skipped; the Architect deploy step now takes 23 s. | Deploy run 52433041994 |
+| S1 (rest); task 12 | Chess player ids moved from the URL to browser storage. Old links save the id and redirect, without analytics. | `../multiple-choice-chess.md` |
 | —               | `/the-riddler` hydration mismatch fixed                                                                                                                                                                                                                                                                                                                  | PR #128                                                                  |
 
 ### Remaining work
@@ -83,7 +84,6 @@ These are useful improvements, not release blockers. Prefer making games and pos
 
 | #                                             | Task                                     | Why keep it                                                                                                         | Priority             |
 | --------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| [12](tasks/12-mcc-player-id-and-choices.md)   | Remove chess player secrets from URLs    | Ordinary link sharing and analytics should not expose a player's seat. No anti-cheating system.                     | Soon                 |
 | [09](tasks/09-deploy-oidc.md)                 | Replace long-lived deploy keys with OIDC | Protects the AWS account and its bill, rather than toy game scores. Current deploy works; schedule when convenient. | Soon                 |
 | [07](tasks/07-cost-guardrails.md)             | Check budget-alert delivery              | Existing throttle and USD 5 budget are enough for now; confirm the budget can reach the owner.                      | Small follow-up      |
 | [20](tasks/20-images-and-dead-code.md)        | Lazy-load below-the-fold images          | Small improvement for long posts; no image-conversion pipeline.                                                     | When touching images |

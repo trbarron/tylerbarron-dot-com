@@ -126,6 +126,8 @@ export default withLegacyApi([
   route('api/marginal-maia-mentor/progress', 'routes/api/marginal-maia-mentor/progress.ts'),
 
   route('multiple-choice-chess', 'routes/multiple-choice-chess._index.tsx'),
+  route('multiple-choice-chess/:gameId', 'routes/multiple-choice-chess.$gameId.tsx'),
+  // Old links. They end in a player's id, which the page saves and removes.
   route('multiple-choice-chess/:gameId/:playerId', 'routes/multiple-choice-chess.$gameId.$playerId.tsx'),
   route('api/multiple-choice-chess/create', 'routes/api/multiple-choice-chess/create.ts'),
   route('api/multiple-choice-chess/join', 'routes/api/multiple-choice-chess/join.ts'),

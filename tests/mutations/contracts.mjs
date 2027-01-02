@@ -19,7 +19,7 @@ export default {
     'app/features/marginal-maia-mentor/server/decks.server.ts': 'fe1493ff359e',
     'app/features/blunder-watch/lib/scoring.ts': '7c15db4849bd',
     'app/features/media-profile/server/share.server.ts': '81728af8fb32',
-    'app/features/book-club/lib/types.ts': 'bb3136a92e1e',
+    'app/features/book-club/lib/types.ts': '59f513766ab5',
   },
   mutations: [
     {

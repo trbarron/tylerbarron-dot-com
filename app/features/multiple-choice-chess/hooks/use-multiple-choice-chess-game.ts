@@ -35,7 +35,8 @@ function fallbackMovesFromFen(fen: string): CandidateMove[] {
 
 interface UseMultipleChoiceChessGameOptions {
   gameId: string;
-  playerId: string;
+  /** Null to watch. Undefined until the browser has been asked, when nothing loads. */
+  playerId: string | null | undefined;
 }
 
 export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoiceChessGameOptions) {
@@ -73,16 +74,16 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
   }, [initEngine]);
 
   useEffect(() => {
-    initEngine();
-  }, [initEngine]);
+    if (playerId) initEngine();
+  }, [playerId, initEngine]);
 
   const fetchState = useCallback(async (): Promise<GameState | null> => {
     try {
-      // playerId is passed so the server can refresh our lastSeen — that's
-      // how the opponent's client detects whether we're still around.
-      return await request<GameState>(
-        `/api/multiple-choice-chess/state?gameId=${gameId}&playerId=${encodeURIComponent(playerId)}`,
-      );
+      const query = new URLSearchParams({ gameId });
+      // So the server can refresh our lastSeen — that's how the opponent's
+      // client detects whether we're still around.
+      if (playerId) query.set('playerId', playerId);
+      return await request<GameState>(`/api/multiple-choice-chess/state?${query}`);
     } catch {
       return null;
     }
@@ -177,20 +178,21 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     [gameId, playerId, candidates, update],
   );
 
-  // Kept up while the tab is hidden: our polls are our lastSeen, and an
+  // Kept up while a player's tab is hidden: our polls are our lastSeen, and an
   // opponent can claim a win once they stop.
-  usePolling((signal) => sync(signal), pollInterval(phase), { whileHidden: true });
+  usePolling((signal) => sync(signal), pollInterval(phase), { whileHidden: Boolean(playerId) });
 
-  // Boot once engine is ready
+  // Boot once the engine is ready. Watching needs none.
+  const ready = playerId === null || engineReady;
   useEffect(() => {
-    if (!engineReady) return;
+    if (!ready) return;
     const controller = new AbortController();
     void sync(controller.signal).then((found) => {
       if (!found && !controller.signal.aborted)
         setError('Game not found. The link may be invalid or the game expired.');
     });
     return () => controller.abort();
-  }, [engineReady, sync]);
+  }, [ready, sync]);
 
   // Keyboard navigation through history
   useEffect(() => {
@@ -245,12 +247,14 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     }
   }, [gameState, gameId, playerId, sync]);
 
+  // The server decides: an id it doesn't know is no seat.
+  const watching = gameState ? gameState.you === null : !playerId;
   const color: 'white' | 'black' = gameState?.you ?? 'white';
 
-  // Opponent inactivity: null when not applicable (no opponent yet, game over,
-  // or it's our turn). Otherwise ms since their last poll.
+  // Opponent inactivity: null when not applicable (watching, no opponent yet,
+  // game over, or it's our turn). Otherwise ms since their last poll.
   const opponentInactiveMs = (() => {
-    if (!gameState) return null;
+    if (!gameState || watching) return null;
     if (gameState.status !== 'active') return null;
     if (gameState.turn === color) return null; // our turn — they can be idle
     const oppLastSeen = color === 'white' ? gameState.blackLastSeen : gameState.whiteLastSeen;
@@ -283,6 +287,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     moveHistory,
     viewingMoveIndex,
     modalDismissed,
+    watching,
     color,
     displayedFen,
     displayedLastMove,

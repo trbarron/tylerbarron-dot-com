@@ -12,7 +12,9 @@ Because the engine runs locally in the browser, no server-side computation is ne
 
 The chess engine runs entirely client-side via WebAssembly. Game state is stored in the existing Redis instance and accessed through React Router resource routes — no separate game server is needed. The server trusts each client's engine: it stores the rank a client reports without checking it against an engine of its own. It does check everything else: that the move is legal, is one of the choices sent with it, and comes from the player whose turn it is.
 
-A player id is a secret. It is the only thing `move`, `resign` and `claimWin` check, so the `state` endpoint returns a public view of the game with both ids removed and a `you` field (`"white"`, `"black"` or `null`) in their place. Joining, moving, resigning, claiming a win by abandonment, and presence touches are each atomic Redis Lua scripts, so two joins can't both take a seat, a move sent twice applies once, a stale resignation or abandonment claim can never overwrite a completed game or beat a live reconnect, and every move refreshes the mover's `lastSeen`.
+A player id is a secret. It is the only thing `move`, `resign` and `claim-win` check, so the `state` endpoint returns a public view of the game with both ids removed and a `you` field (`"white"`, `"black"` or `null`) in their place. It is never in a URL either: `lib/seat.ts` saves it in the browser, once for the tab (so two tabs can hold the two sides) and once for the browser (so closing the tab doesn't lose the seat). Links from before that ended in the id. They still work: the page saves the id and replaces the address, and `app/utils/private-paths.ts` keeps analytics off it.
+
+Joining, moving, resigning, claiming a win by abandonment, and presence touches are each atomic Redis Lua scripts, so two joins can't both take a seat, a move sent twice applies once, a stale resignation or abandonment claim can never overwrite a completed game or beat a live reconnect, and every move refreshes the mover's `lastSeen`.
 
 ---
 
@@ -35,12 +37,15 @@ Each player's device runs Stockfish only on their own turn. The server never tou
 
 **Lobby** (`app/routes/multiple-choice-chess._index.tsx`): **Create New Game**, and **Open Games** waiting for a second player, polled every 5 s. An invite link is `/multiple-choice-chess?join=<code>` and joins on arrival. There are no usernames.
 
-**Game** (`app/routes/multiple-choice-chess.$gameId.$playerId.tsx`): the board from your side, the four choices, whose turn it is, **Resign**, and the move history. Pointing at a choice shows its arrow on the board. The history shows the rank of each move and can step back through the game.
+**Game** (`app/routes/multiple-choice-chess.$gameId.tsx`): the board from your side, the four choices, whose turn it is, **Resign**, and the move history. Pointing at a choice shows its arrow on the board. The history shows the rank of each move and can step back through the game.
 
-Components are in `app/features/multiple-choice-chess/components/` (`MoveChoices`, `MoveHistory`, `RankBadge`, `EngineStatus`, `GameOverModal`, `SanText`). `app/features/multiple-choice-chess/hooks/use-multiple-choice-chess-game.ts` fetches, waits and draws. The rest is in `lib/` and `server/` beside them:
+Anyone else who opens a game's address can **Join Game** while it waits for a second player. After that they watch: the board from White's side and the history, with no engine download.
+
+Components are in `app/features/multiple-choice-chess/components/` (`MoveChoices`, `MoveHistory`, `RankBadge`, `EngineStatus`, `GameOverModal`, `SanText`). `app/features/multiple-choice-chess/hooks/use-multiple-choice-chess-game.ts` fetches, waits and draws; `use-seat.ts` knows which side you play. The rest is in `lib/` and `server/` beside them:
 
 | File | What |
 |---|---|
+| `seat.ts` | The player ids saved in this browser |
 | `session.ts` | What each response or pick changes, and how often to poll; pure |
 | `stockfish-engine.ts` | MultiPV analysis on the shared worker (`app/utils/chess/stockfish.ts`) |
 | `move-parser.ts` | MultiPV output to ranked moves |
@@ -85,7 +90,7 @@ Every field is in [the API docs](api.md#multiple-choice-chess).
 
 ### Initialization
 
-The worker starts when the game page opens. The engine (18 lite, single-threaded, ~7 MB) comes from unpkg and is cached by the browser.
+The worker starts when a player opens the game page. The engine (18 lite, single-threaded, ~7 MB) comes from unpkg and is cached by the browser.
 
 ### Analysis
 
@@ -121,7 +126,7 @@ The game page polls with the shared `usePolling` hook (`app/hooks/use-polling.ts
 | Your turn: engine analyzing, or choosing | `/state` every 10 s |
 | Sending a move, game over | Off |
 
-Polling continues on your own turn and while the tab is hidden, because polls are how the player shows they're still there (below), and how they hear that the opponent resigned. On each response, `lastUpdated` is compared with the last value seen; only a change updates the board, scores and history, and an older response is ignored.
+Someone watching polls at the first two rates, and not while the tab is hidden. For a player, polling continues on your own turn and while the tab is hidden, because polls are how the player shows they're still there (below), and how they hear that the opponent resigned. On each response, `lastUpdated` is compared with the last value seen; only a change updates the board, scores and history, and an older response is ignored.
 
 What each response changes is decided in `app/features/multiple-choice-chess/lib/session.ts`, which is pure. `useMultipleChoiceChessGame` does the fetching, waiting and drawing.
 
@@ -174,9 +179,9 @@ Until: checkmate / draw / resignation → status set to "complete"
 
 Because the transport is polling rather than WebSockets, there's no connection to lose:
 
-- A player who closes the tab and comes back resumes from the game URL; the state comes from Redis.
+- A player who closes the tab and comes back resumes from the game URL, in the same browser; the state comes from Redis.
 - A lost response needs no recovery of its own: the next poll puts the page right.
-- Each `/state` poll records the player's `whiteLastSeen` / `blackLastSeen`, at most every 3 s. After 45 s without the opponent polling, the page shows an "opponent inactive" banner; after 90 s the player can claim the win (`/claimWin`, which re-checks the 90 s on the server).
+- Each `/state` poll records the player's `whiteLastSeen` / `blackLastSeen`, at most every 3 s. After 45 s without the opponent polling, the page shows an "opponent inactive" banner; after 90 s the player can claim the win (`/claim-win`, which re-checks the 90 s on the server).
 
 ---
 
@@ -184,6 +189,7 @@ Because the transport is polling rather than WebSockets, there's no connection t
 
 - `tests/api/multiple-choice-chess-lifecycle.test.ts`, `tests/api/multiple-choice-chess-move.test.ts`, `tests/api/multiple-choice-chess-state.test.ts`: route validation, auth, turn order, and race `409` responses (Redis stubbed).
 - `tests/integration/multiple-choice-chess-game.test.ts`: `game-state.server.ts` and the API routes against a **real** Redis (since `JOIN_SCRIPT`, `MOVE_SCRIPT`, `RESIGN_SCRIPT`, `CLAIM_WIN_SCRIPT`, and `TOUCH_SCRIPT` are Lua scripts), including concurrent joiners, duplicate moves, double-resign, resign racing checkmate, abandonment claim racing reconnect/move, expired-key presence touches, and each side's score and rank counts through a game. Skipped without `TEST_REDIS_URL`; `npm run test:redis` starts a throwaway Redis.
+- `tests/unit/multiple-choice-chess-seat.test.ts`: saving and finding a seat, and old links.
 - `tests/unit/multiple-choice-chess-session-model.test.ts`: one player's page against a server over a network that loses, delays and reorders answers.
 - `tests/mutations/multiple-choice-chess-server.mjs` and `multiple-choice-chess-session.mjs`: bugs those tests must catch.
 - `npm run verify -- --journey multiple-choice-chess`: two browsers play each other.
