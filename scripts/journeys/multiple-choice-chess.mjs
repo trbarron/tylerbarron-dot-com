@@ -92,8 +92,8 @@ export default {
       await step('White picks one of four moves: saved, and Black’s turn', async () => {
         await pickMove(page, expect);
         const game = await redis.hgetall(gameKey(id));
-        expect(game).toMatchObject({ turn: 'black', white_moves: '1', status: 'active' });
-        expect(JSON.parse(game.last_move_choices)).toHaveLength(4);
+        expect(game).toMatchObject({ turn: 'black', whiteMoves: '1', status: 'active' });
+        expect(JSON.parse(game.lastMoveChoices)).toHaveLength(4);
       });
 
       await step('Black sees the move and answers', () => pickMove(black, expect), { on: black });
@@ -112,7 +112,7 @@ export default {
             .getByRole('button', { name: 'Resign' })
             .click();
           await expect(black.getByRole('dialog', { name: 'You lose' })).toBeVisible();
-          expect(await redis.hgetall(gameKey(id))).toMatchObject({ result: 'white', result_reason: 'resignation' });
+          expect(await redis.hgetall(gameKey(id))).toMatchObject({ result: 'white', resultReason: 'resignation' });
         },
         { on: black },
       );
@@ -134,9 +134,9 @@ export default {
       await step('White’s choices appear', () => expect(choices(page)).toHaveCount(4, ENGINE));
 
       await step('White thinks without moving: the server still hears from them', async () => {
-        const before = Number(await redis.hget(gameKey(id), 'white_last_seen'));
+        const before = Number(await redis.hget(gameKey(id), 'whiteLastSeen'));
         await expect
-          .poll(async () => Number(await redis.hget(gameKey(id), 'white_last_seen')), { timeout: 40_000 })
+          .poll(async () => Number(await redis.hget(gameKey(id), 'whiteLastSeen')), { timeout: 40_000 })
           .toBeGreaterThan(before);
         await expect(choices(page)).toHaveCount(4);
       });

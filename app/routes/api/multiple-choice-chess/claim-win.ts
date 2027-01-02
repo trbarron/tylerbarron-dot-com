@@ -13,7 +13,7 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     const body = parse(claimWin.body, await request.json().catch(() => null));
     if (!body.ok) return reply(claimWin, 400, { error: body.error });
-    const { game_id: gameId, player_id: playerId } = body.data;
+    const { gameId, playerId } = body.data;
 
     const game = await getGame(gameId);
     if (!game) {
@@ -23,14 +23,14 @@ export async function action({ request }: ActionFunctionArgs) {
       return reply(claimWin, 409, { error: 'Game is not active' });
     }
 
-    const isWhite = game.white_id === playerId;
-    const isBlack = game.black_id === playerId;
+    const isWhite = game.whiteId === playerId;
+    const isBlack = game.blackId === playerId;
     if (!isWhite && !isBlack) {
       return reply(claimWin, 403, { error: 'Not a player in this game' });
     }
 
     const claimingColor: 'white' | 'black' = isWhite ? 'white' : 'black';
-    const opponentLastSeen = isWhite ? game.black_last_seen : game.white_last_seen;
+    const opponentLastSeen = isWhite ? game.blackLastSeen : game.whiteLastSeen;
     const inactiveFor = Date.now() - opponentLastSeen;
 
     if (opponentLastSeen === 0 || inactiveFor < ABANDONMENT_THRESHOLD_MS) {

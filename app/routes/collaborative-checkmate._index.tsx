@@ -109,9 +109,9 @@ export default function CollaborativeCheckmate() {
 
       <OpenGames
         games={games?.map((game) => ({
-          id: game.game_id,
-          openedAt: game.created_time,
-          detail: game.elo ? `${game.occupied_seats}/2 players · Maia ${game.elo}` : `${game.occupied_seats}/4 players`,
+          id: game.gameId,
+          openedAt: game.createdAt,
+          detail: game.elo ? `${game.occupiedSeats}/2 players · Maia ${game.elo}` : `${game.occupiedSeats}/4 players`,
         }))}
         fetchedAt={fetchedAt}
         failed={failed}

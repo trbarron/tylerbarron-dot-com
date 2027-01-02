@@ -34,8 +34,8 @@ function useJoinFromLink(join: (code: string) => void) {
 }
 
 interface Seat {
-  game_id: string;
-  player_id: string;
+  gameId: string;
+  playerId: string;
 }
 
 export default function MultipleChoiceChessLobby() {
@@ -52,7 +52,7 @@ export default function MultipleChoiceChessLobby() {
         method: 'POST',
         failed: 'Failed to create game',
       });
-      await navigate(`/multiple-choice-chess/${data.game_id}/${data.player_id}`);
+      await navigate(`/multiple-choice-chess/${data.gameId}/${data.playerId}`);
     } catch (err) {
       setError(errorMessage(err));
       setIsJoining(false);
@@ -67,10 +67,10 @@ export default function MultipleChoiceChessLobby() {
       setError(null);
       try {
         const data = await request<Seat>('/api/multiple-choice-chess/join', {
-          body: { game_id: trimmed },
+          body: { gameId: trimmed },
           failed: 'Failed to join game',
         });
-        await navigate(`/multiple-choice-chess/${data.game_id}/${data.player_id}`);
+        await navigate(`/multiple-choice-chess/${data.gameId}/${data.playerId}`);
       } catch (err) {
         setError(errorMessage(err));
         setIsJoining(false);
@@ -133,7 +133,7 @@ export default function MultipleChoiceChessLobby() {
       </div>
 
       <OpenGames
-        games={games?.map((game) => ({ id: game.game_id, openedAt: game.created_at }))}
+        games={games?.map((game) => ({ id: game.gameId, openedAt: game.createdAt }))}
         fetchedAt={fetchedAt}
         failed={failed}
         disabled={isJoining}

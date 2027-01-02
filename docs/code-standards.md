@@ -15,8 +15,8 @@ Every file and folder is kebab-case: `game-board.tsx` exports `GameBoard`, `use-
 A project has one name everywhere, its URL slug: folders, tests, docs, the API folder, the contract `id`, the journey and the commit scope. `/marginal-maia-mentor` is never `maia` or `maia-drills`.
 
 - **URLs**, pages and API alike, are kebab-case: `/api/blunder-watch/submit`. A URL that changes keeps its old address: a page or post redirects, and an API route answers at both (`LEGACY_API` in `app/routes.ts`), since an open tab still calls the old one.
-- **JSON fields** are camelCase, in requests, responses and Redis values. Multiple Choice Chess still uses snake_case (`game_id`), because its stored games share the names.
-- **Redis and localStorage keys** start with the project's name in camelCase: `blunderWatch:game:{date}`. Never rename a key that holds data, so a few older ones differ (`maiaDrills:*`, `camelup:pending`, `pokemoncup:entries`). Their contracts are in `app/contracts/`.
+- **JSON fields** are camelCase, in requests, responses and Redis values. Data that arrives from outside keeps the names it comes with (Cat Tracker, the pizza scrape).
+- **Redis and localStorage keys** start with the project's name in camelCase: `blunderWatch:game:{date}`. Never rename a key or a field that holds data, so a few older ones differ (`maiaDrills:*`, `camelup:pending`, `pokemoncup:entries`, the counters in `collaborativeCheckmate:stats`). Their contracts are in `app/contracts/`.
 
 ## Component Standards
 

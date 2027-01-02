@@ -30,27 +30,27 @@ function newGame(you: Color): PublicGame {
   return {
     fen: new Chess().fen(),
     turn: 'white',
-    white_score: 0,
-    black_score: 0,
-    white_moves: 0,
-    black_moves: 0,
+    whiteScore: 0,
+    blackScore: 0,
+    whiteMoves: 0,
+    blackMoves: 0,
     ...side('white'),
     ...side('black'),
     status: 'waiting',
     result: '',
-    result_reason: '',
-    last_move: '',
-    last_move_rank: 0,
-    last_move_choices: '[]',
-    created_at: 1,
-    last_updated: 1,
-    white_last_seen: 1,
-    black_last_seen: 0,
+    resultReason: '',
+    lastMove: '',
+    lastMoveRank: 0,
+    lastMoveChoices: '[]',
+    createdAt: 1,
+    lastUpdated: 1,
+    whiteLastSeen: 1,
+    blackLastSeen: 0,
     you,
   } as PublicGame;
 }
 
-/** The server's rules, as far as a page can tell. Every write gets a later `last_updated`. */
+/** The server's rules, as far as a page can tell. Every write gets a later `lastUpdated`. */
 class Server {
   game: PublicGame;
   moves: string[] = [];
@@ -59,7 +59,7 @@ class Server {
     this.game = newGame(you);
   }
   private write(change: Partial<PublicGame>) {
-    this.game = { ...this.game, ...change, last_updated: ++this.clock };
+    this.game = { ...this.game, ...change, lastUpdated: ++this.clock };
   }
   join() {
     if (this.game.status === 'waiting') this.write({ status: 'active' });
@@ -77,18 +77,18 @@ class Server {
     this.write({
       fen: chess.fen(),
       turn: by === 'white' ? 'black' : 'white',
-      last_move: uci,
-      last_move_rank: 1,
+      lastMove: uci,
+      lastMoveRank: 1,
       ...(chess.isGameOver() ? { status: 'complete' as const, result: by } : {}),
     });
     return true;
   }
   resign(by: Color) {
     if (this.game.status === 'active')
-      this.write({ status: 'complete', result: by === 'white' ? 'black' : 'white', result_reason: 'resignation' });
+      this.write({ status: 'complete', result: by === 'white' ? 'black' : 'white', resultReason: 'resignation' });
   }
   seen(by: Color) {
-    this.game = { ...this.game, [`${by}_last_seen`]: ++this.clock };
+    this.game = { ...this.game, [`${by}LastSeen`]: ++this.clock };
   }
 }
 
@@ -198,8 +198,8 @@ describe('a Multiple Choice Chess page', () => {
           expect(after.game?.fen).toBe(server.game.fen);
           if (after.phase !== 'game_over') {
             // The inactivity banner reads these.
-            expect(after.game?.white_last_seen).toBe(server.game.white_last_seen);
-            expect(after.game?.black_last_seen).toBe(server.game.black_last_seen);
+            expect(after.game?.whiteLastSeen).toBe(server.game.whiteLastSeen);
+            expect(after.game?.blackLastSeen).toBe(server.game.blackLastSeen);
           }
         },
       ),

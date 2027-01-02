@@ -110,8 +110,8 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
     expect(winners).toHaveLength(1);
     const game = await getGame(id);
     expect(game?.status).toBe('active');
-    expect(game?.black_id).toBe(winners[0]!.black_id);
-    expect(game?.white_id).toBe('p_white');
+    expect(game?.blackId).toBe(winners[0]!.blackId);
+    expect(game?.whiteId).toBe('p_white');
   });
 
   it('applies a move sent twice only once', async () => {
@@ -121,8 +121,8 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
     const saved = await Promise.all([applyMove(id, INITIAL_FEN, e4), applyMove(id, INITIAL_FEN, e4)]);
     expect(saved.filter(Boolean)).toHaveLength(1);
     const game = await getGame(id);
-    expect(game).toMatchObject({ fen: AFTER_E4, turn: 'black', white_score: 4, white_moves: 1, last_move: 'e2e4' });
-    expect(JSON.parse(game!.last_move_choices)).toEqual(e4.choices);
+    expect(game).toMatchObject({ fen: AFTER_E4, turn: 'black', whiteScore: 4, whiteMoves: 1, lastMove: 'e2e4' });
+    expect(JSON.parse(game!.lastMoveChoices)).toEqual(e4.choices);
   });
 
   it('does not apply a move to a game that has ended', async () => {
@@ -151,12 +151,12 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
           await blackResume.promise;
         },
       },
-      () => resignAction(postJson('/api/multiple-choice-chess/resign', { game_id: id, player_id: 'p_black' })),
+      () => resignAction(postJson('/api/multiple-choice-chess/resign', { gameId: id, playerId: 'p_black' })),
     );
     await blackRead.promise;
 
     const whiteRes = await resignAction(
-      postJson('/api/multiple-choice-chess/resign', { game_id: id, player_id: 'p_white' }),
+      postJson('/api/multiple-choice-chess/resign', { gameId: id, playerId: 'p_white' }),
     );
     blackResume.resolve();
     const blackRes = await blackResignP;
@@ -164,7 +164,7 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
     expect(whiteRes.status).toBe(200);
     expect(blackRes.status).toBe(409);
     const final = await getGame(id);
-    expect(final).toMatchObject({ status: 'complete', result: 'black', result_reason: 'resignation' });
+    expect(final).toMatchObject({ status: 'complete', result: 'black', resultReason: 'resignation' });
   });
 
   it('does not let a stale resign overwrite a completed checkmate', async () => {
@@ -184,14 +184,14 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
           await resignResume.promise;
         },
       },
-      () => resignAction(postJson('/api/multiple-choice-chess/resign', { game_id: id, player_id: 'p_white' })),
+      () => resignAction(postJson('/api/multiple-choice-chess/resign', { gameId: id, playerId: 'p_white' })),
     );
     await resignRead.promise;
 
     const mateRes = await moveAction(
       postJson('/api/multiple-choice-chess/move', {
-        game_id: id,
-        player_id: 'p_white',
+        gameId: id,
+        playerId: 'p_white',
         move: 'h5f7',
         rank: 1,
         choices: ['h5f7', 'h5e5', 'c4f7', 'b1c3'],
@@ -203,7 +203,7 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
     expect(mateRes.status).toBe(200);
     expect(resignRes.status).toBe(409);
     const final = await getGame(id);
-    expect(final).toMatchObject({ status: 'complete', result: 'white', result_reason: 'checkmate' });
+    expect(final).toMatchObject({ status: 'complete', result: 'white', resultReason: 'checkmate' });
   });
 
   it('rejects a stale abandonment claim when the opponent reconnects before the claim writes', async () => {
@@ -211,7 +211,7 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
     await createGame(id, 'p_white');
     await joinGame(id, 'p_black');
     await rawRedis.hset(`multipleChoiceChess:game:${id}`, {
-      black_last_seen: String(Date.now() - ABANDONMENT_THRESHOLD_MS - 5_000),
+      blackLastSeen: String(Date.now() - ABANDONMENT_THRESHOLD_MS - 5_000),
     });
 
     const claimRead = deferred();
@@ -224,7 +224,7 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
           await claimResume.promise;
         },
       },
-      () => claimWinAction(postJson('/api/multiple-choice-chess/claim-win', { game_id: id, player_id: 'p_white' })),
+      () => claimWinAction(postJson('/api/multiple-choice-chess/claim-win', { gameId: id, playerId: 'p_white' })),
     );
     await claimRead.promise;
 
@@ -234,15 +234,15 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
 
     expect(claimRes.status).toBe(409);
     const final = await getGame(id);
-    expect(final).toMatchObject({ status: 'active', result: '', result_reason: '' });
+    expect(final).toMatchObject({ status: 'active', result: '', resultReason: '' });
   });
 
-  it('refreshes the mover’s last_seen atomically inside applyMove so an immediate abandonment claim fails', async () => {
+  it('refreshes the mover’s lastSeen atomically inside applyMove so an immediate abandonment claim fails', async () => {
     const id = generateGameId();
     await createGame(id, 'p_white');
     await joinGame(id, 'p_black');
     await rawRedis.hset(`multipleChoiceChess:game:${id}`, {
-      white_last_seen: String(Date.now() - ABANDONMENT_THRESHOLD_MS - 5_000),
+      whiteLastSeen: String(Date.now() - ABANDONMENT_THRESHOLD_MS - 5_000),
     });
 
     expect(await applyMove(id, INITIAL_FEN, e4)).toBe(true);
@@ -272,8 +272,8 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
   const play = (id: string, color: 'white' | 'black', move: string, rank: number) =>
     moveAction(
       postJson('/api/multiple-choice-chess/move', {
-        game_id: id,
-        player_id: `p_${color}`,
+        gameId: id,
+        playerId: `p_${color}`,
         move,
         rank,
         choices: [move, 'a2a3', 'b2b3', 'h2h3'],
@@ -282,18 +282,18 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
 
   it.each(COLORS)('gives %s the win when the other player has left, once', async (color) => {
     const gone = otherColor(color);
-    const id = await activeGame({ [`${gone}_last_seen`]: LONG_AGO() });
+    const id = await activeGame({ [`${gone}LastSeen`]: LONG_AGO() });
     const claim = () =>
-      claimWinAction(postJson('/api/multiple-choice-chess/claim-win', { game_id: id, player_id: `p_${color}` }));
+      claimWinAction(postJson('/api/multiple-choice-chess/claim-win', { gameId: id, playerId: `p_${color}` }));
     expect((await claim()).status).toBe(200);
-    expect(await getGame(id)).toMatchObject({ status: 'complete', result: color, result_reason: 'abandonment' });
+    expect(await getGame(id)).toMatchObject({ status: 'complete', result: color, resultReason: 'abandonment' });
   });
 
   it('does not let an abandonment claim replace the result of a finished game', async () => {
-    const id = await activeGame({ black_last_seen: LONG_AGO() });
+    const id = await activeGame({ blackLastSeen: LONG_AGO() });
     await resignGame(id, 'white');
     expect(await claimWinByAbandonment(id, 'white')).toBe(false);
-    expect(await getGame(id)).toMatchObject({ result: 'black', result_reason: 'resignation' });
+    expect(await getGame(id)).toMatchObject({ result: 'black', resultReason: 'resignation' });
   });
 
   it.each(COLORS)('gives the win to the other player when %s resigns', async (color) => {
@@ -305,10 +305,10 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
   it.each(COLORS)('marks %s as present, and nobody else, when they poll', async (color) => {
     const poll = (id: string) =>
       stateLoader(createLoaderArgs(`/api/multiple-choice-chess/state?gameId=${id}&playerId=p_${color}`));
-    const bothGone = await activeGame({ white_last_seen: LONG_AGO(), black_last_seen: LONG_AGO() });
+    const bothGone = await activeGame({ whiteLastSeen: LONG_AGO(), blackLastSeen: LONG_AGO() });
     await poll(bothGone);
     expect(await claimWinByAbandonment(bothGone, color)).toBe(true);
-    const back = await activeGame({ [`${color}_last_seen`]: LONG_AGO() });
+    const back = await activeGame({ [`${color}LastSeen`]: LONG_AGO() });
     await poll(back);
     expect(await claimWinByAbandonment(back, otherColor(color))).toBe(false);
   });
@@ -325,12 +325,12 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
       expect((await play(id, 'black', b, rank)).status).toBe(200);
     }
     const side = (c: string) => ({
-      [`${c}_score`]: 10,
-      [`${c}_moves`]: 4,
-      ...Object.fromEntries([1, 2, 4, 6].map((r) => [`${c}_rank_${r}`, 1])),
+      [`${c}Score`]: 10,
+      [`${c}Moves`]: 4,
+      ...Object.fromEntries([1, 2, 4, 6].map((r) => [`${c}Rank${r}`, 1])),
     });
     expect(await getGame(id)).toMatchObject({ turn: 'white', status: 'active', ...side('white'), ...side('black') });
-    expect((await getGame(id))!.white_last_seen).toBeGreaterThan(Date.now() - 10_000);
+    expect((await getGame(id))!.whiteLastSeen).toBeGreaterThan(Date.now() - 10_000);
   });
 
   it('ends the game when a position comes up a third time', async () => {
@@ -348,18 +348,18 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
       statuses.push(((await (await play(id, color, move, 1)).json()) as { status: string }).status);
     }
     expect(statuses).toEqual([...Array(7).fill('active'), 'complete']);
-    expect(await getGame(id)).toMatchObject({ result: 'draw', result_reason: 'repetition' });
+    expect(await getGame(id)).toMatchObject({ result: 'draw', resultReason: 'repetition' });
   });
 
   it('calls a fifty-move draw that, not a repetition', async () => {
     const id = await activeGame({ fen: '7k/8/8/8/8/8/R7/K7 w - - 99 80' });
     expect((await play(id, 'white', 'a2b2', 1)).status).toBe(200);
-    expect(await getGame(id)).toMatchObject({ status: 'complete', result: 'draw', result_reason: 'fifty_moves' });
+    expect(await getGame(id)).toMatchObject({ status: 'complete', result: 'draw', resultReason: 'fifty_moves' });
   });
 
   it('ends the game as a draw on stalemate', async () => {
     const id = await activeGame({ fen: '7k/5K2/8/8/8/8/6Q1/8 w - - 0 1' });
     expect(await (await play(id, 'white', 'g2g6', 1)).json()).toMatchObject({ status: 'complete', result: 'draw' });
-    expect(await getGame(id)).toMatchObject({ status: 'complete', result: 'draw', result_reason: 'stalemate' });
+    expect(await getGame(id)).toMatchObject({ status: 'complete', result: 'draw', resultReason: 'stalemate' });
   });
 });

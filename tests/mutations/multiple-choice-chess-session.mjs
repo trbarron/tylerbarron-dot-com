@@ -8,7 +8,7 @@ export default {
     notCovered: ['the pause before choices appear', 'the engine’s retries and random fallback'],
   },
   reviewed: {
-    'app/utils/multiple-choice-chess/session.ts': '6a82d134ee56',
+    'app/utils/multiple-choice-chess/session.ts': '66e6e58ca875',
   },
   mutations: [
     {
@@ -26,13 +26,13 @@ export default {
     {
       name: 'presence-frozen-between-moves',
       promise: 'the opponent’s last-seen time stays current between moves',
-      from: 'return { ...session, game: { ...known, white_last_seen, black_last_seen } };',
+      from: 'return { ...session, game: { ...known, whiteLastSeen, blackLastSeen } };',
       to: 'return session;',
     },
     {
       name: 'late-answer-rewinds',
       promise: 'an overtaken answer changes nothing',
-      from: '  if (known && game.last_updated < session.lastUpdated) return session;\n',
+      from: '  if (known && game.lastUpdated < session.lastUpdated) return session;\n',
       to: '',
     },
     {
@@ -56,8 +56,8 @@ export default {
     {
       name: 'mate-not-written-down',
       promise: 'the move that ends the game is in the history',
-      from: "known !== null && game.last_move !== ''",
-      to: "known !== null && game.status !== 'complete' && game.last_move !== ''",
+      from: "known !== null && game.lastMove !== ''",
+      to: "known !== null && game.status !== 'complete' && game.lastMove !== ''",
     },
     {
       name: 'opponent-move-wrong-color',

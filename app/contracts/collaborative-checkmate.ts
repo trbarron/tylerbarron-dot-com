@@ -147,9 +147,9 @@ export const action = endpoint({
 });
 
 const LobbyGame = z.object({
-  game_id: z.string(),
-  created_time: epochMs(),
-  occupied_seats: z.number().int().min(0).max(4),
+  gameId: z.string(),
+  createdAt: epochMs(),
+  occupiedSeats: z.number().int().min(0).max(4),
   elo: GameElo,
 });
 export type LobbyGame = z.infer<typeof LobbyGame>;

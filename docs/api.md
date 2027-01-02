@@ -793,8 +793,8 @@ Start a game and take white. It waits in the lobby until someone joins.
 
 ```ts
 {
-  game_id: string
-  player_id: string // Keep it: it proves which side is moving.
+  gameId: string
+  playerId: string // Keep it: it proves which side is moving.
   color: "white"
   state: McPublicGame
 }
@@ -810,7 +810,7 @@ Take black in a game by code, or in the newest waiting game when no code is give
 
 ```ts
 {
-  game_id?: string | null // Omit, or leave empty, for a quick match.
+  gameId?: string | null // Omit, or leave empty, for a quick match.
 }
 ```
 
@@ -827,8 +827,8 @@ Take black in a game by code, or in the newest waiting game when no code is give
 
 ```ts
 {
-  game_id: string
-  player_id: string // Keep it: it proves which side is moving.
+  gameId: string
+  playerId: string // Keep it: it proves which side is moving.
   color: "black"
   state: McPublicGame
 }
@@ -863,14 +863,14 @@ A game's public state; polled about every second. Also marks the asking player a
 
 Play one of the offered moves on your turn.
 
-- **Auth:** `player_id` must hold the side to move.
+- **Auth:** `playerId` must hold the side to move.
 
 **Body**
 
 ```ts
 {
-  game_id: string // 1–12 letters or digits. Case and surrounding spaces are ignored.
-  player_id: string // non-empty
+  gameId: string // 1–12 letters or digits. Case and surrounding spaces are ignored.
+  playerId: string // non-empty
   move: string // UCI, e.g. "e2e4"; one of `choices`. · non-empty
   rank: 0 | 1 | 2 | 4 | 6 // 1, 2, 4 or 6: where the mover's own engine ranked the move (taken on trust), or 0 without an engine.
   choices: string[] // The UCI moves that were offered: four, fewer in a cramped position. · ≤ 4 items · each /^[a-h][1-8][a-h][1-8][qrbn]?$/
@@ -895,7 +895,7 @@ Play one of the offered moves on your turn.
   ok: true
   status: "active" | "complete"
   result: "white" | "black" | "draw" | ""
-  result_reason: string
+  resultReason: string
 }
 ```
 
@@ -903,14 +903,14 @@ Play one of the offered moves on your turn.
 
 Resign an active game.
 
-- **Auth:** `player_id` must be one of the two players.
+- **Auth:** `playerId` must be one of the two players.
 
 **Body**
 
 ```ts
 {
-  game_id: string // 1–12 letters or digits. Case and surrounding spaces are ignored.
-  player_id: string // The secret `player_id` returned by create or join. · non-empty
+  gameId: string // 1–12 letters or digits. Case and surrounding spaces are ignored.
+  playerId: string // The secret `playerId` returned by create or join. · non-empty
 }
 ```
 
@@ -937,14 +937,14 @@ Resign an active game.
 
 Win an active game whose opponent has not polled for 90 seconds.
 
-- **Auth:** `player_id` must be one of the two players.
+- **Auth:** `playerId` must be one of the two players.
 
 **Body**
 
 ```ts
 {
-  game_id: string // 1–12 letters or digits. Case and surrounding spaces are ignored.
-  player_id: string // The secret `player_id` returned by create or join. · non-empty
+  gameId: string // 1–12 letters or digits. Case and surrounding spaces are ignored.
+  playerId: string // The secret `playerId` returned by create or join. · non-empty
 }
 ```
 
@@ -992,8 +992,8 @@ Games waiting for a second player, newest first.
 ```ts
 {
   games: Array<{
-    game_id: string
-    created_at: integer // ms since the epoch
+    gameId: string
+    createdAt: integer // ms since the epoch
   }>
 }
 ```
@@ -1038,31 +1038,31 @@ A game as stored. Hash fields are strings in Redis; getGame() turns the numbers 
 {
   fen: string
   turn: McColor
-  white_id: string
-  black_id: string // Empty until someone joins.
-  white_score: number
-  black_score: number
-  white_moves: integer
-  black_moves: integer
-  white_rank_1: integer
-  white_rank_2: integer
-  white_rank_4: integer
-  white_rank_6: integer
-  black_rank_1: integer
-  black_rank_2: integer
-  black_rank_4: integer
-  black_rank_6: integer
+  whiteId: string
+  blackId: string // Empty until someone joins.
+  whiteScore: number
+  blackScore: number
+  whiteMoves: integer
+  blackMoves: integer
+  whiteRank1: integer
+  whiteRank2: integer
+  whiteRank4: integer
+  whiteRank6: integer
+  blackRank1: integer
+  blackRank2: integer
+  blackRank4: integer
+  blackRank6: integer
   status: "waiting" | "active" | "complete"
   result: "white" | "black" | "draw" | ""
-  result_reason: string // checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.
-  last_move: string // UCI, empty before the first move.
-  last_move_rank: integer
-  last_move_choices: string // JSON array of the UCI moves that were offered.
+  resultReason: string // checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.
+  lastMove: string // UCI, empty before the first move.
+  lastMoveRank: integer
+  lastMoveChoices: string // JSON array of the UCI moves that were offered.
   positions: string[] // Positions since the last capture or pawn move, to spot a repetition. A JSON array in Redis.
-  created_at: integer // ms since the epoch
-  last_updated: integer // ms since the epoch
-  white_last_seen: integer // ms since the epoch; 0 = never.
-  black_last_seen: integer // ms since the epoch; 0 = never (the seat is still empty).
+  createdAt: integer // ms since the epoch
+  lastUpdated: integer // ms since the epoch
+  whiteLastSeen: integer // ms since the epoch; 0 = never.
+  blackLastSeen: integer // ms since the epoch; 0 = never (the seat is still empty).
 }
 ```
 
@@ -1074,28 +1074,28 @@ What a client may see of a game: the player ids never leave the server, and it h
 {
   fen: string
   turn: McColor
-  white_score: number
-  black_score: number
-  white_moves: integer
-  black_moves: integer
-  white_rank_1: integer
-  white_rank_2: integer
-  white_rank_4: integer
-  white_rank_6: integer
-  black_rank_1: integer
-  black_rank_2: integer
-  black_rank_4: integer
-  black_rank_6: integer
+  whiteScore: number
+  blackScore: number
+  whiteMoves: integer
+  blackMoves: integer
+  whiteRank1: integer
+  whiteRank2: integer
+  whiteRank4: integer
+  whiteRank6: integer
+  blackRank1: integer
+  blackRank2: integer
+  blackRank4: integer
+  blackRank6: integer
   status: "waiting" | "active" | "complete"
   result: "white" | "black" | "draw" | ""
-  result_reason: string // checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.
-  last_move: string // UCI, empty before the first move.
-  last_move_rank: integer
-  last_move_choices: string // JSON array of the UCI moves that were offered.
-  created_at: integer // ms since the epoch
-  last_updated: integer // ms since the epoch
-  white_last_seen: integer // ms since the epoch; 0 = never.
-  black_last_seen: integer // ms since the epoch; 0 = never (the seat is still empty).
+  resultReason: string // checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.
+  lastMove: string // UCI, empty before the first move.
+  lastMoveRank: integer
+  lastMoveChoices: string // JSON array of the UCI moves that were offered.
+  createdAt: integer // ms since the epoch
+  lastUpdated: integer // ms since the epoch
+  whiteLastSeen: integer // ms since the epoch; 0 = never.
+  blackLastSeen: integer // ms since the epoch; 0 = never (the seat is still empty).
   you: McColor | null // Which side the asking player is; null for a spectator.
 }
 ```
@@ -1208,9 +1208,9 @@ Public games still open to join, newest first.
 ```ts
 {
   games: Array<{
-    game_id: string
-    created_time: integer // ms since the epoch
-    occupied_seats: integer // 0–4
+    gameId: string
+    createdAt: integer // ms since the epoch
+    occupiedSeats: integer // 0–4
     elo: integer | null // Maia’s rating when it plays Black; null in a four-player game.
   }>
 }

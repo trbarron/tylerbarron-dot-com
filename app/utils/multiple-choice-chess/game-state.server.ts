@@ -9,21 +9,21 @@ import {
 
 const PREFIX = 'multipleChoiceChess';
 const TTL = 24 * 60 * 60;
-/** A player can claim a win if their opponent's last_seen is at least this old. */
+/** A player can claim a win if their opponent's lastSeen is at least this old. */
 export const ABANDONMENT_THRESHOLD_MS = 90_000;
 
 export type { GameRecord as GameState, PublicGame as PublicGameState } from '~/contracts/multiple-choice-chess';
 
 export function colorOf(game: GameState, playerId: string | null | undefined): 'white' | 'black' | null {
   if (!playerId) return null;
-  if (game.white_id === playerId) return 'white';
-  if (game.black_id === playerId) return 'black';
+  if (game.whiteId === playerId) return 'white';
+  if (game.blackId === playerId) return 'black';
   return null;
 }
 
 export function publicView(game: GameState, playerId: string | null | undefined): PublicGameState {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { white_id, black_id, positions, ...rest } = game;
+  const { whiteId, blackId, positions, ...rest } = game;
   return { ...rest, you: colorOf(game, playerId) };
 }
 
@@ -53,32 +53,32 @@ function parseGame(data: Record<string, string>): GameState {
   return {
     fen: data.fen,
     turn: data.turn as 'white' | 'black',
-    white_id: data.white_id,
-    black_id: data.black_id,
-    white_score: Number(data.white_score),
-    black_score: Number(data.black_score),
-    white_moves: Number(data.white_moves),
-    black_moves: Number(data.black_moves),
-    white_rank_1: Number(data.white_rank_1 ?? 0),
-    white_rank_2: Number(data.white_rank_2 ?? 0),
-    white_rank_4: Number(data.white_rank_4 ?? 0),
-    white_rank_6: Number(data.white_rank_6 ?? 0),
-    black_rank_1: Number(data.black_rank_1 ?? 0),
-    black_rank_2: Number(data.black_rank_2 ?? 0),
-    black_rank_4: Number(data.black_rank_4 ?? 0),
-    black_rank_6: Number(data.black_rank_6 ?? 0),
+    whiteId: data.whiteId,
+    blackId: data.blackId,
+    whiteScore: Number(data.whiteScore),
+    blackScore: Number(data.blackScore),
+    whiteMoves: Number(data.whiteMoves),
+    blackMoves: Number(data.blackMoves),
+    whiteRank1: Number(data.whiteRank1 ?? 0),
+    whiteRank2: Number(data.whiteRank2 ?? 0),
+    whiteRank4: Number(data.whiteRank4 ?? 0),
+    whiteRank6: Number(data.whiteRank6 ?? 0),
+    blackRank1: Number(data.blackRank1 ?? 0),
+    blackRank2: Number(data.blackRank2 ?? 0),
+    blackRank4: Number(data.blackRank4 ?? 0),
+    blackRank6: Number(data.blackRank6 ?? 0),
     status: data.status as 'waiting' | 'active' | 'complete',
     result: data.result as 'white' | 'black' | 'draw' | '',
-    result_reason: data.result_reason,
-    last_move: data.last_move,
-    last_move_rank: Number(data.last_move_rank),
-    last_move_choices: data.last_move_choices,
+    resultReason: data.resultReason,
+    lastMove: data.lastMove,
+    lastMoveRank: Number(data.lastMoveRank),
+    lastMoveChoices: data.lastMoveChoices,
     // Games started before positions were kept have none.
     positions: JSON.parse(data.positions ?? '[]') as string[],
-    created_at: Number(data.created_at),
-    last_updated: Number(data.last_updated),
-    white_last_seen: Number(data.white_last_seen ?? 0),
-    black_last_seen: Number(data.black_last_seen ?? 0),
+    createdAt: Number(data.createdAt),
+    lastUpdated: Number(data.lastUpdated),
+    whiteLastSeen: Number(data.whiteLastSeen ?? 0),
+    blackLastSeen: Number(data.blackLastSeen ?? 0),
   };
 }
 
@@ -89,61 +89,61 @@ export async function createGame(gameId: string, playerId: string): Promise<Game
   const state: GameState = {
     fen: INITIAL_FEN,
     turn: 'white',
-    white_id: playerId,
-    black_id: '',
-    white_score: 0,
-    black_score: 0,
-    white_moves: 0,
-    black_moves: 0,
-    white_rank_1: 0,
-    white_rank_2: 0,
-    white_rank_4: 0,
-    white_rank_6: 0,
-    black_rank_1: 0,
-    black_rank_2: 0,
-    black_rank_4: 0,
-    black_rank_6: 0,
+    whiteId: playerId,
+    blackId: '',
+    whiteScore: 0,
+    blackScore: 0,
+    whiteMoves: 0,
+    blackMoves: 0,
+    whiteRank1: 0,
+    whiteRank2: 0,
+    whiteRank4: 0,
+    whiteRank6: 0,
+    blackRank1: 0,
+    blackRank2: 0,
+    blackRank4: 0,
+    blackRank6: 0,
     status: 'waiting',
     result: '',
-    result_reason: '',
-    last_move: '',
-    last_move_rank: 0,
-    last_move_choices: '[]',
+    resultReason: '',
+    lastMove: '',
+    lastMoveRank: 0,
+    lastMoveChoices: '[]',
     positions: [],
-    created_at: now,
-    last_updated: now,
-    white_last_seen: now,
-    black_last_seen: 0,
+    createdAt: now,
+    lastUpdated: now,
+    whiteLastSeen: now,
+    blackLastSeen: 0,
   };
 
   await redis.hset(gameKey(gameId), {
     fen: state.fen,
     turn: state.turn,
-    white_id: state.white_id,
-    black_id: state.black_id,
-    white_score: '0',
-    black_score: '0',
-    white_moves: '0',
-    black_moves: '0',
-    white_rank_1: '0',
-    white_rank_2: '0',
-    white_rank_4: '0',
-    white_rank_6: '0',
-    black_rank_1: '0',
-    black_rank_2: '0',
-    black_rank_4: '0',
-    black_rank_6: '0',
+    whiteId: state.whiteId,
+    blackId: state.blackId,
+    whiteScore: '0',
+    blackScore: '0',
+    whiteMoves: '0',
+    blackMoves: '0',
+    whiteRank1: '0',
+    whiteRank2: '0',
+    whiteRank4: '0',
+    whiteRank6: '0',
+    blackRank1: '0',
+    blackRank2: '0',
+    blackRank4: '0',
+    blackRank6: '0',
     status: state.status,
     result: '',
-    result_reason: '',
-    last_move: '',
-    last_move_rank: '0',
-    last_move_choices: '[]',
+    resultReason: '',
+    lastMove: '',
+    lastMoveRank: '0',
+    lastMoveChoices: '[]',
     positions: '[]',
-    created_at: String(now),
-    last_updated: String(now),
-    white_last_seen: String(now),
-    black_last_seen: '0',
+    createdAt: String(now),
+    lastUpdated: String(now),
+    whiteLastSeen: String(now),
+    blackLastSeen: '0',
   });
   await redis.expire(gameKey(gameId), TTL);
   await available.add(gameId, now);
@@ -162,21 +162,21 @@ export async function getGame(gameId: string): Promise<GameState | null> {
 // people joining at once can't both get it.
 const JOIN_SCRIPT = `
 if redis.call('HGET', KEYS[1], 'status') ~= 'waiting' then return 0 end
-redis.call('HSET', KEYS[1], 'black_id', ARGV[1], 'status', 'active', 'last_updated', ARGV[2], 'black_last_seen', ARGV[2], 'white_last_seen', ARGV[2])
+redis.call('HSET', KEYS[1], 'blackId', ARGV[1], 'status', 'active', 'lastUpdated', ARGV[2], 'blackLastSeen', ARGV[2], 'whiteLastSeen', ARGV[2])
 redis.call('EXPIRE', KEYS[1], ARGV[3])
 return 1`;
 
 export async function joinGame(gameId: string, playerId: string): Promise<GameState | null> {
   const redis = getRedisClient();
   const now = Date.now();
-  // white_last_seen is refreshed too: the creator is about to receive the join.
+  // whiteLastSeen is refreshed too: the creator is about to receive the join.
   const joined = await redis.eval(JOIN_SCRIPT, 1, gameKey(gameId), playerId, String(now), String(TTL));
   if (joined !== 1) return null;
   await available.remove(gameId);
   return getGame(gameId);
 }
 
-// Refresh a player's last_seen only while the game exists and is not complete,
+// Refresh a player's lastSeen only while the game exists and is not complete,
 // so a late poll after expiry never creates a TTL-less zombie hash.
 const TOUCH_SCRIPT = `
 if redis.call('EXISTS', KEYS[1]) == 0 or redis.call('HGET', KEYS[1], 'status') == 'complete' then return 0 end
@@ -187,17 +187,17 @@ return 1`;
 // detect abandonment when a player stops polling.
 export async function touchPlayer(gameId: string, color: 'white' | 'black'): Promise<void> {
   const redis = getRedisClient();
-  const field = color === 'white' ? 'white_last_seen' : 'black_last_seen';
+  const field = color === 'white' ? 'whiteLastSeen' : 'blackLastSeen';
   await redis.eval(TOUCH_SCRIPT, 1, gameKey(gameId), field, String(Date.now()));
 }
 
 // End a game by abandonment only if it is still active AND the opponent's
-// last_seen is still at or past the inactivity threshold, in one atomic step.
+// lastSeen is still at or past the inactivity threshold, in one atomic step.
 const CLAIM_WIN_SCRIPT = `
 if redis.call('HGET', KEYS[1], 'status') ~= 'active' then return 0 end
 local seen = tonumber(redis.call('HGET', KEYS[1], ARGV[1])) or 0
 if seen == 0 or (tonumber(ARGV[2]) - seen) < tonumber(ARGV[3]) then return 0 end
-redis.call('HSET', KEYS[1], 'status', 'complete', 'result', ARGV[4], 'result_reason', 'abandonment', 'last_updated', ARGV[2])
+redis.call('HSET', KEYS[1], 'status', 'complete', 'result', ARGV[4], 'resultReason', 'abandonment', 'lastUpdated', ARGV[2])
 redis.call('EXPIRE', KEYS[1], ARGV[5])
 return 1`;
 
@@ -210,7 +210,7 @@ export async function claimWinByAbandonment(
 ): Promise<boolean> {
   const redis = getRedisClient();
   const now = Date.now();
-  const opponentSeenField = claimingColor === 'white' ? 'black_last_seen' : 'white_last_seen';
+  const opponentSeenField = claimingColor === 'white' ? 'blackLastSeen' : 'whiteLastSeen';
   const saved = await redis.eval(
     CLAIM_WIN_SCRIPT,
     1,
@@ -261,32 +261,32 @@ export async function applyMove(gameId: string, fromFen: string, update: MoveUpd
   const redis = getRedisClient();
   const now = Date.now();
 
-  // Refresh the moving player's last_seen atomically alongside the move so an
+  // Refresh the moving player's lastSeen atomically alongside the move so an
   // opponent's in-flight abandonment claim cannot beat a live move.
-  const moverSeenField = update.turn === 'white' ? 'black_last_seen' : 'white_last_seen';
+  const moverSeenField = update.turn === 'white' ? 'blackLastSeen' : 'whiteLastSeen';
   const fields: Record<string, string> = {
     fen: update.fen,
     turn: update.turn,
-    last_move: update.move,
-    last_move_rank: String(update.rank),
-    last_move_choices: JSON.stringify(update.choices),
+    lastMove: update.move,
+    lastMoveRank: String(update.rank),
+    lastMoveChoices: JSON.stringify(update.choices),
     positions: JSON.stringify(update.positions),
-    white_score: String(update.whiteScore),
-    black_score: String(update.blackScore),
-    white_moves: String(update.whiteMoves),
-    black_moves: String(update.blackMoves),
-    white_rank_1: String(update.whiteRank1),
-    white_rank_2: String(update.whiteRank2),
-    white_rank_4: String(update.whiteRank4),
-    white_rank_6: String(update.whiteRank6),
-    black_rank_1: String(update.blackRank1),
-    black_rank_2: String(update.blackRank2),
-    black_rank_4: String(update.blackRank4),
-    black_rank_6: String(update.blackRank6),
+    whiteScore: String(update.whiteScore),
+    blackScore: String(update.blackScore),
+    whiteMoves: String(update.whiteMoves),
+    blackMoves: String(update.blackMoves),
+    whiteRank1: String(update.whiteRank1),
+    whiteRank2: String(update.whiteRank2),
+    whiteRank4: String(update.whiteRank4),
+    whiteRank6: String(update.whiteRank6),
+    blackRank1: String(update.blackRank1),
+    blackRank2: String(update.blackRank2),
+    blackRank4: String(update.blackRank4),
+    blackRank6: String(update.blackRank6),
     status: update.status,
     result: update.result,
-    result_reason: update.resultReason,
-    last_updated: String(now),
+    resultReason: update.resultReason,
+    lastUpdated: String(now),
     [moverSeenField]: String(now),
   };
   const saved = await redis.eval(
@@ -304,7 +304,7 @@ export async function applyMove(gameId: string, fromFen: string, update: MoveUpd
 // a completed checkmate, draw, abandonment claim, or the opponent's resignation.
 const RESIGN_SCRIPT = `
 if redis.call('HGET', KEYS[1], 'status') ~= 'active' then return 0 end
-redis.call('HSET', KEYS[1], 'status', 'complete', 'result', ARGV[1], 'result_reason', 'resignation', 'last_updated', ARGV[2])
+redis.call('HSET', KEYS[1], 'status', 'complete', 'result', ARGV[1], 'resultReason', 'resignation', 'lastUpdated', ARGV[2])
 redis.call('EXPIRE', KEYS[1], ARGV[3])
 return 1`;
 
@@ -322,6 +322,6 @@ export async function getAvailableGames(): Promise<AvailableGame[]> {
   // Most recent first; games that were joined or expired drop off the list.
   return available.list(async (gameId, openedAt) => {
     const game = await getGame(gameId);
-    return game && game.status === 'waiting' ? { game_id: gameId, created_at: openedAt } : null;
+    return game && game.status === 'waiting' ? { gameId, createdAt: openedAt } : null;
   });
 }

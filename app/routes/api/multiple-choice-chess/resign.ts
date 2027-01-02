@@ -9,7 +9,7 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     const body = parse(resign.body, await request.json().catch(() => null));
     if (!body.ok) return reply(resign, 400, { error: body.error });
-    const { game_id: gameId, player_id: playerId } = body.data;
+    const { gameId, playerId } = body.data;
 
     const game = await getGame(gameId);
     if (!game) {
@@ -19,8 +19,8 @@ export async function action({ request }: ActionFunctionArgs) {
       return reply(resign, 409, { error: 'Game is not active' });
     }
 
-    const isWhite = game.white_id === playerId;
-    const isBlack = game.black_id === playerId;
+    const isWhite = game.whiteId === playerId;
+    const isBlack = game.blackId === playerId;
     if (!isWhite && !isBlack) {
       return reply(resign, 403, { error: 'Not a player in this game' });
     }

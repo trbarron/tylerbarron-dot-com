@@ -16,22 +16,22 @@ import { generatePlayerId } from '~/utils/multiple-choice-chess/game-state.serve
 const stored = {
   fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
   turn: 'white',
-  white_id: 'p_white-secret',
-  black_id: 'p_black-secret',
-  white_score: '0',
-  black_score: '0',
-  white_moves: '0',
-  black_moves: '0',
+  whiteId: 'p_white-secret',
+  blackId: 'p_black-secret',
+  whiteScore: '0',
+  blackScore: '0',
+  whiteMoves: '0',
+  blackMoves: '0',
   status: 'active',
   result: '',
-  result_reason: '',
-  last_move: '',
-  last_move_rank: '0',
-  last_move_choices: '[]',
-  created_at: '1',
-  last_updated: '1',
-  white_last_seen: String(Date.now()),
-  black_last_seen: String(Date.now()),
+  resultReason: '',
+  lastMove: '',
+  lastMoveRank: '0',
+  lastMoveChoices: '[]',
+  createdAt: '1',
+  lastUpdated: '1',
+  whiteLastSeen: String(Date.now()),
+  blackLastSeen: String(Date.now()),
 };
 
 const state = (query: string) => loader(createLoaderArgs(`/api/multiple-choice-chess/state?${query}`));
@@ -47,8 +47,8 @@ describe('GET /api/multiple-choice-chess/state', () => {
     for (const query of ['gameId=abc123', 'gameId=abc123&playerId=p_white-secret']) {
       const text = await (await state(query)).text();
       expect(text).not.toContain('secret');
-      expect(JSON.parse(text)).not.toHaveProperty('white_id');
-      expect(JSON.parse(text)).not.toHaveProperty('black_id');
+      expect(JSON.parse(text)).not.toHaveProperty('whiteId');
+      expect(JSON.parse(text)).not.toHaveProperty('blackId');
     }
   });
 

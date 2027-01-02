@@ -36,8 +36,8 @@ export async function action({ request }: ActionFunctionArgs) {
     const state = await createGame(gameId, playerId);
 
     return reply(create, 200, {
-      game_id: gameId,
-      player_id: playerId,
+      gameId,
+      playerId,
       color: 'white',
       state: publicView(state, playerId),
     });
