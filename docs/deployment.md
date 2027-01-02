@@ -42,7 +42,7 @@ compressed at all.
 `posts/*.mdx` are compiled by `@mdx-js/rollup` as part of the Vite build
 (`scripts/lib/vite-posts.mjs`); there is no separate compile step, and dev and production
 take the same path. Each post is its own chunk on the server and in the browser, loaded
-through `app/utils/postModules.ts`. The blog route's loader awaits the post before
+through `app/utils/post-modules.ts`. The blog route's loader awaits the post before
 rendering, so the post is in the server's HTML; in the browser the chunk is fetched
 alongside the route's data on navigation.
 
@@ -113,7 +113,7 @@ dispatched manually, and neither deploys. A failure of either emails the owner.
 
 Routes that render the same HTML for everyone export `headers` from `~/utils/cache`
 (`s-maxage=300, stale-while-revalidate=86400`, `max-age=0` for browsers):
-the homepage, blog posts, and the static project pages. `tests/utils/pageCache.test.ts`
+the homepage, blog posts, and the static project pages. `tests/utils/page-cache.test.ts`
 lists them and fails if one starts reading the request or Redis. Don't add it to a route
 whose loader reads live data or whose server render depends on the query string (Pizza
 Rating's `?town=`, Maia's `?deck=`). The deploy ends with a `/*` invalidation
@@ -126,11 +126,11 @@ is one year. All query strings participate in the key; cookies and viewer header
 not. The existing `AllViewerExceptHostHeader` origin request policy is unchanged,
 as are the three asset behaviors, the response headers policy and the `www` redirect.
 
-Live requests confirmed hits for `/`, `/blog/2026Goals` and the Rascals snapshot;
+Live requests confirmed hits for `/`, `/blog/2026-goals` and the Rascals snapshot;
 Chesser Guesser, Maia, available games and the `no-store` healthcheck stayed misses.
 Two different query strings caused separate misses. To recheck caching, request a URL
 twice with `curl -sS -D - -o /dev/null https://tylerbarron.com/` and inspect `x-cache`,
-`age` and `cache-control`. Repeat for `/blog/2026Goals` and the snapshot (expect a hit),
+`age` and `cache-control`. Repeat for `/blog/2026-goals` and the snapshot (expect a hit),
 and `/chesser-guesser`, `/marginal-maia-mentor`, `/api/multipleChoiceChess/available`
 and `/healthcheck` (expect misses). Run `node scripts/check-live-site.mjs` for bot
 rendering and Redis health. A POST created a game and its
@@ -205,7 +205,7 @@ requests for software this site doesn't run with a plain 404 before they reach t
 Lambda: PHP, ASP.NET, JSP and ColdFusion file types, `.env`/`.sql`/`.bak`, `wp-*`,
 `cgi-bin`, `vendor`, `_next`, and any dotfile except `/.well-known/`. Vulnerability
 scanners sent roughly 1,000 of these a day, and each one cost a Lambda invocation to
-render the site's 404 page. A real route never matches: `tests/unit/cloudfrontViewer.test.ts`
+render the site's 404 page. A real route never matches: `tests/unit/cloudfront-viewer.test.ts`
 checks every route in `app/routes.ts`, every blog post, and their `.data` URLs. Any
 other miss still gets the site's own 404 page (and its `page_not_found` GA event).
 Adding a route with a file extension means checking it against the pattern.
@@ -263,7 +263,7 @@ was empty afterwards. No submitted code was executed.
 An entry is a bot (up to 512 KB) and a squad. The details go in the Redis hash
 `pokemoncup:entries` and the gzipped bot in `pokemoncup:bots`, both keyed by lowercase bot
 name and written by one script. The limits are 40 entries and 8 MB of stored bots. Entries
-close at the end of 14 February 2027 in Denver (`ENTRIES_CLOSE` in `app/contracts/pokemonCup.ts`).
+close at the end of 14 February 2027 in Denver (`ENTRIES_CLOSE` in `app/contracts/pokemon-cup.ts`).
 
 Each entry or replacement sends an alert through SES (`us-west-2`) from and to the verified
 address in `POKEMON_CUP_EMAIL`. The alert has the names and hash, not the squad or the bot,
@@ -277,8 +277,8 @@ first deploy. It stores the address as
 `pokemon-cup-mail` to the site role (send only from that address, only to itself), and
 sends a test message. The address is kept only in AWS.
 
-When the cup repository makes a new rules version, change `app/utils/pokemonCup/rules.ts` and build
-`cupEngine.client.js` again (a test compares them). Each entry keeps the version it was sent under.
+When the cup repository makes a new rules version, change `app/utils/pokemon-cup/rules.ts` and build
+`cup-engine.client.js` again (a test compares them). Each entry keeps the version it was sent under.
 
 `npm run pokemon:queue` lists the entries, `-- pull [dir]` writes a cup folder for the
 [pokemon-cup-2k27](https://github.com/trbarron/pokemon-cup-2k27) repository, and
@@ -443,7 +443,7 @@ gh release create <tag> --title <tag> --verify-tag --generate-notes
 ```
 
 `vite.config.ts` injects `APP_VERSION` (falling back to the newest release tag) as
-`__APP_VERSION__` (and the short commit hash as `__GIT_COMMIT__`); `Footer.tsx` renders
+`__APP_VERSION__` (and the short commit hash as `__GIT_COMMIT__`); `footer.tsx` renders
 `v<version> · <hash>`. The deploy checkout uses `fetch-depth: 0` so semantic-release can
 see all tags/history. To cut a release you just push conventional commits — no manual
 version step. Validate locally with:
@@ -556,7 +556,7 @@ were no site alarms and the topics had their default policies.
 
 All repository images live under `public/images/`, including the former
 `app/images/<Project>/` files. Project components keep using `getImageUrl()`;
-the `/images/<Project>/<file>` URLs and case are unchanged. The normal CI image
+they are served at `/images/<project>/<file>`. The normal CI image
 sync publishes them, so there is no separate `deploy:images` command.
 
 Before the move on 13 November 2026, all 47 project files were found in the CDN

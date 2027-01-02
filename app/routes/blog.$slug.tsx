@@ -1,13 +1,13 @@
-import { Link, useLoaderData } from 'react-router';
+import { Link, redirect, useLoaderData } from 'react-router';
 import type { ClientLoaderFunctionArgs, LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { use, useState, type MouseEvent } from 'react';
 import katexStyles from 'katex/dist/katex.min.css?url';
 import { buildMeta, SITE_URL } from '~/utils/seo';
-import Giscus from '~/components/Giscus';
-import Lightbox from '~/components/Lightbox';
-import BlogCodeBlock from '~/components/BlogCodeBlock';
-import { loadPost, type MdxComponents } from '~/utils/postModules';
-import Page from '~/components/Page';
+import Giscus from '~/components/giscus';
+import Lightbox from '~/components/lightbox';
+import BlogCodeBlock from '~/components/blog-code-block';
+import { loadPost, type MdxComponents } from '~/utils/post-modules';
+import Page from '~/components/page';
 
 const MDX_COMPONENTS: MdxComponents = {
   pre: BlogCodeBlock,
@@ -15,10 +15,12 @@ const MDX_COMPONENTS: MdxComponents = {
 
 export const loader = async ({ params }: LoaderFunctionArgs) => {
   const slug = params.slug!;
-  const { getPostFrontmatter, getAllPostMeta } = await import('~/utils/posts.server');
+  const { getPostFrontmatter, getAllPostMeta, renamedPostSlug } = await import('~/utils/posts.server');
   const frontmatter = await getPostFrontmatter(slug);
   const body = loadPost(slug);
   if (!frontmatter || !body) {
+    const renamed = renamedPostSlug(slug);
+    if (renamed) throw redirect(`/blog/${renamed}`, 301);
     throw new Response('Not Found', { status: 404 });
   }
   // Loaded before rendering starts, so the post is in the first HTML the server sends.
@@ -221,7 +223,7 @@ export default function BlogPost() {
             <h2 className="font-neo mb-6 border-b-4 border-black pb-2 text-2xl font-extrabold tracking-tight text-black uppercase">
               Comments
             </h2>
-            <Giscus term={slug} />
+            <Giscus term={frontmatter.formerSlug ?? slug} />
           </section>
         )}
       </Page>

@@ -5,13 +5,13 @@ At `/blunder-watch`, a real Lichess game plays itself out move by move. Press th
 ## The game
 
 - **A blunder** is one of the plies listed in the stored game's `blunderIndices`. The curation pipeline picks them from a depth-20 Stockfish analysis using Lichess's definition. Only White's moves can be flagged.
-- **Pacing** (`app/utils/blunderWatch/pacing.ts`, `app/hooks/usePlayback.ts`): 1.5 s before the first move. In the first 18 plies White's moves show for 2 s and Black's for 0.75 s; after that, 3.5 s and 1.75 s. After the last blunder every move shows for 0.4 s (**FF**) and flags are ignored. Nothing pauses or rewinds it.
+- **Pacing** (`app/utils/blunder-watch/pacing.ts`, `app/hooks/use-playback.ts`): 1.5 s before the first move. In the first 18 plies White's moves show for 2 s and Black's for 0.75 s; after that, 3.5 s and 1.75 s. After the last blunder every move shows for 0.4 s (**FF**) and flags are ignored. Nothing pauses or rewinds it.
 - **Input**: the button, or Space when no control has focus. One flag per move, only while that move is on screen.
 - **Already played**: the day's result is kept in `localStorage` (`blunderWatch:lastResult`), so a reload shows **You already played today**. Leaving mid-game keeps nothing.
 
 ## Scoring
 
-`app/utils/blunderWatch/scoring.ts`, used live in the browser and again on the server:
+`app/utils/blunder-watch/scoring.ts`, used live in the browser and again on the server:
 
 | Outcome | Points | Share square |
 |---|---|---|
@@ -31,7 +31,7 @@ Ties on the leaderboard go to the earlier submission. The leaderboard refreshes 
 
 ## API
 
-Schemas are in `app/contracts/blunderWatch.ts` and [the API docs](api.md#blunder-watch).
+Schemas are in `app/contracts/blunder-watch.ts` and [the API docs](api.md#blunder-watch).
 
 | Method | Path | Does |
 |---|---|---|
@@ -54,8 +54,8 @@ blunderWatch:leaderboard:{date}             ZSET username → score × 1e9 plus 
 
 ## Tests
 
-- `tests/utils/contractProperties.test.ts`: scoring properties.
-- `tests/api/blunderWatchGame.test.ts`, `tests/scripts/blunderWatchGames.test.ts`: the public game and the weekly check on it.
-- `tests/api/dailySubmissionLimits.test.ts`: submission dates and rate limits.
+- `tests/utils/contract-properties.test.ts`: scoring properties.
+- `tests/api/blunder-watch-game.test.ts`, `tests/scripts/blunder-watch-games.test.ts`: the public game and the weekly check on it.
+- `tests/api/daily-submission-limits.test.ts`: submission dates and rate limits.
 - `npm run verify -- --journey blunder-watch`: plays a seeded game in a browser.
-- `npm run bombadil -- blunder-watch`, with its mutations in `tests/mutations/blunderWatch.mjs`.
+- `npm run bombadil -- blunder-watch`, with its mutations in `tests/mutations/blunder-watch.mjs`.

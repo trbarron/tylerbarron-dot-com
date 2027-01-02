@@ -14,7 +14,7 @@ A timed opening-repertoire drill: import a Chessbook PGN (or a Lichess study, or
 - **Progress**: per-opening grades from the browser's per-position stats, **Weakest positions** and **Practice these**. `paste-and-drill`.
 - `leaderboard-refresh` checks that a late anonymous response cannot replace standings after choosing a username.
 - **Leaderboard**: the all-players total, top totals, and **Username** (no rename; right after a run it credits that run; another browser can enter the same name, in any case, and shares its total). `paste-and-drill`.
-- **Study** (start at a move, try again, **Show move**, **Review line**, **Retry position**) and **Due review** the next day (a faked clock): `study`. Scheduling rules, starting moves in the starter books, transpositions and time zones: `tests/utils/openingBlitzStudy.test.ts`.
+- **Study** (start at a move, try again, **Show move**, **Review line**, **Retry position**) and **Due review** the next day (a faked clock): `study`. Scheduling rules, starting moves in the starter books, transpositions and time zones: `tests/utils/opening-blitz-study.test.ts`.
 - The streak multiplier above ×1 (needs 5 right in a row): unit tests only.
 - Lichess Study import, rename, replace PGN, delete of an imported PGN: not covered. Migration from the previous database and deleting and reloading a starter are covered by `upgrade-progress`.
 - **Maia** (fallback probabilities, adaptive Elo weighting) is only covered through settings because it downloads a ~44 MB model from Hugging Face and the ONNX runtime from jsDelivr.

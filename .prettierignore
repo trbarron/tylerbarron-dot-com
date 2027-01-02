@@ -5,15 +5,15 @@ public/images/pizza/*.json
 
 # Generated route polylines for the Rascals map and share card, minified like the pizza data.
 # Regenerate with runscape-local's agents/map/export-routes.ts.
-app/utils/runescapeRascals/walked-routes.json
+app/utils/runescape-rascals/walked-routes.json
 
 # Opening Blitz's opening names, minified like the routes above.
 # Regenerate with: node scripts/generate-opening-names.mjs
-app/features/openingBlitz/lib/openingNames.json
+app/features/opening-blitz/lib/opening-names.json
 
 # The Pokémon Cup's engine, minified by its own repository.
 # Regenerate with: node scripts/build-browser.js <this file>   (in pokemon-cup-2k27)
-app/features/pokemonFight/lib/cupEngine.client.js
+app/features/pokemon-fight/lib/cup-engine.client.js
 
 # Generated
 package-lock.json

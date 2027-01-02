@@ -144,7 +144,7 @@ jobs:
           node-version: 24
 
       # Fails when a post's OG share card (public/images/og/<slug>.png) or a
-      # project card (og/projects/, from projectCards.json) is missing or stale.
+      # project card (og/projects/, from project-cards.json) is missing or stale.
       # Dependency-free, so no npm ci. Fix locally: python3 scripts/generate-og-image.py
       - name: 🖼 Check OG cards match posts
         run: node scripts/check-og-images.mjs
@@ -322,7 +322,7 @@ jobs:
             aws s3 sync public/images/pizza/ "s3://$AWS_BUCKET_NAME/images/pizza/" \
               --cache-control "public,max-age=3600"
           fi
-          # Project share cards (projectCards.json): re-rendered in place when a
+          # Project share cards (project-cards.json): re-rendered in place when a
           # card's text or position changes, so the same 1-hour TTL.
           if [ -d public/images/og/projects ]; then
             aws s3 sync public/images/og/projects/ "s3://$AWS_BUCKET_NAME/images/og/projects/" \

@@ -3,7 +3,7 @@ import path from 'node:path';
 
 /**
  * Pages without parameters from docs/feature-map.md, which
- * tests/unit/featureMap.test.ts keeps equal to the routes, plus every blog
+ * tests/unit/feature-map.test.ts keeps equal to the routes, plus every blog
  * post. Games and votes need someone to start them: the journeys cover those.
  */
 export function listPages(root) {

@@ -33,25 +33,25 @@ Each player's device runs Stockfish only on their own turn. The server never tou
 
 ## Pages
 
-**Lobby** (`app/routes/multipleChoiceChess._index.tsx`): **Create New Game**, and **Open Games** waiting for a second player, polled every 5 s. An invite link is `/multiple-choice-chess?join=<code>` and joins on arrival. There are no usernames.
+**Lobby** (`app/routes/multiple-choice-chess._index.tsx`): **Create New Game**, and **Open Games** waiting for a second player, polled every 5 s. An invite link is `/multiple-choice-chess?join=<code>` and joins on arrival. There are no usernames.
 
-**Game** (`app/routes/multipleChoiceChess.$gameId.$playerId.tsx`): the board from your side, the four choices, whose turn it is, **Resign**, and the move history. Pointing at a choice shows its arrow on the board. The history shows the rank of each move and can step back through the game.
+**Game** (`app/routes/multiple-choice-chess.$gameId.$playerId.tsx`): the board from your side, the four choices, whose turn it is, **Resign**, and the move history. Pointing at a choice shows its arrow on the board. The history shows the rank of each move and can step back through the game.
 
-Components are in `app/components/MultipleChoiceChess/` (`MoveChoices`, `MoveHistory`, `RankBadge`, `EngineStatus`, `GameOverModal`, `SanText`). `app/hooks/useMultipleChoiceChessGame.ts` fetches, waits and draws. The rest is in `app/utils/multipleChoiceChess/`:
+Components are in `app/components/multiple-choice-chess/` (`MoveChoices`, `MoveHistory`, `RankBadge`, `EngineStatus`, `GameOverModal`, `SanText`). `app/hooks/use-multiple-choice-chess-game.ts` fetches, waits and draws. The rest is in `app/utils/multiple-choice-chess/`:
 
 | File | What |
 |---|---|
 | `session.ts` | What each response or pick changes, and how often to poll; pure |
-| `stockfishEngine.ts` | MultiPV analysis on the shared worker (`app/utils/chess/stockfish.ts`) |
-| `moveParser.ts` | MultiPV output to ranked moves |
+| `stockfish-engine.ts` | MultiPV analysis on the shared worker (`app/utils/chess/stockfish.ts`) |
+| `move-parser.ts` | MultiPV output to ranked moves |
 | `scoring.ts` | Points per rank, accuracy |
-| `gameState.server.ts` | Redis state and the Lua scripts |
+| `game-state.server.ts` | Redis state and the Lua scripts |
 
 ---
 
 ## Resource Routes (API)
 
-All routes live under `app/routes/api/multipleChoiceChess/` and are accessed via standard `fetch` calls from the client. Full request/response schemas live in [`app/contracts/multipleChoiceChess.ts`](../app/contracts/multipleChoiceChess.ts) and [API docs](api.md#multiple-choice-chess).
+All routes live under `app/routes/api/multiple-choice-chess/` and are accessed via standard `fetch` calls from the client. Full request/response schemas live in [`app/contracts/multiple-choice-chess.ts`](../app/contracts/multiple-choice-chess.ts) and [API docs](api.md#multiple-choice-chess).
 
 | Method | Path | Description |
 |---|---|---|
@@ -112,7 +112,7 @@ After a timeout the engine is restarted once. If it still has no answer, the pag
 
 ## Polling Behavior
 
-The game page polls with the shared `usePolling` hook (`app/hooks/usePolling.ts`): one request at a time, the rate set by the phase.
+The game page polls with the shared `usePolling` hook (`app/hooks/use-polling.ts`): one request at a time, the rate set by the phase.
 
 | Client state | Polling |
 |---|---|
@@ -123,7 +123,7 @@ The game page polls with the shared `usePolling` hook (`app/hooks/usePolling.ts`
 
 Polling continues on your own turn and while the tab is hidden, because polls are how the player shows they're still there (below), and how they hear that the opponent resigned. On each response, `last_updated` is compared with the last value seen; only a change updates the board, scores and history, and an older response is ignored.
 
-What each response changes is decided in `app/utils/multipleChoiceChess/session.ts`, which is pure. `useMultipleChoiceChessGame` does the fetching, waiting and drawing.
+What each response changes is decided in `app/utils/multiple-choice-chess/session.ts`, which is pure. `useMultipleChoiceChessGame` does the fetching, waiting and drawing.
 
 ---
 
@@ -182,9 +182,9 @@ Because the transport is polling rather than WebSockets, there's no connection t
 
 ## Testing
 
-- `tests/api/multipleChoiceChessLifecycle.test.ts`, `tests/api/multipleChoiceChessMove.test.ts`, `tests/api/multipleChoiceChessState.test.ts`: route validation, auth, turn order, and race `409` responses (Redis stubbed).
-- `tests/integration/multipleChoiceChessGame.test.ts`: `gameState.server.ts` and the API routes against a **real** Redis (since `JOIN_SCRIPT`, `MOVE_SCRIPT`, `RESIGN_SCRIPT`, `CLAIM_WIN_SCRIPT`, and `TOUCH_SCRIPT` are Lua scripts), including concurrent joiners, duplicate moves, double-resign, resign racing checkmate, abandonment claim racing reconnect/move, expired-key presence touches, and each side's score and rank counts through a game. Skipped without `TEST_REDIS_URL`; `npm run test:redis` starts a throwaway Redis.
-- `tests/utils/multipleChoiceChessSessionModel.test.ts`: one player's page against a server over a network that loses, delays and reorders answers.
-- `tests/mutations/multipleChoiceChessServer.mjs` and `multipleChoiceChessSession.mjs`: bugs those tests must catch.
+- `tests/api/multiple-choice-chess-lifecycle.test.ts`, `tests/api/multiple-choice-chess-move.test.ts`, `tests/api/multiple-choice-chess-state.test.ts`: route validation, auth, turn order, and race `409` responses (Redis stubbed).
+- `tests/integration/multiple-choice-chess-game.test.ts`: `game-state.server.ts` and the API routes against a **real** Redis (since `JOIN_SCRIPT`, `MOVE_SCRIPT`, `RESIGN_SCRIPT`, `CLAIM_WIN_SCRIPT`, and `TOUCH_SCRIPT` are Lua scripts), including concurrent joiners, duplicate moves, double-resign, resign racing checkmate, abandonment claim racing reconnect/move, expired-key presence touches, and each side's score and rank counts through a game. Skipped without `TEST_REDIS_URL`; `npm run test:redis` starts a throwaway Redis.
+- `tests/utils/multiple-choice-chess-session-model.test.ts`: one player's page against a server over a network that loses, delays and reorders answers.
+- `tests/mutations/multiple-choice-chess-server.mjs` and `multiple-choice-chess-session.mjs`: bugs those tests must catch.
 - `npm run verify -- --journey multiple-choice-chess`: two browsers play each other.
 

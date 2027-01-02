@@ -11,7 +11,7 @@ Two against two, or two against Maia (a bot at the rating chosen in the lobby), 
 - Watching a full game. `against-maia`.
 - **Board**, status line and **Lock In Move**, from both sides. `full-game`.
 - **Game Log**, the result, and a reload that keeps the seat. `full-game`.
-- A turn running out, the engine settling a disagreement, and Maia failing: not covered here. `tests/integration/collaborativeCheckmateGame.test.ts` covers them against a real Redis.
+- A turn running out, the engine settling a disagreement, and Maia failing: not covered here. `tests/integration/collaborative-checkmate-game.test.ts` covers them against a real Redis.
 
 ## How to get to it (user POV)
 

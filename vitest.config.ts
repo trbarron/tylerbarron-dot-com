@@ -1,7 +1,10 @@
 import { defineConfig } from 'vitest/config';
+import { postsIndex } from './scripts/lib/vite-posts.mjs';
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
+  // Serves virtual:posts-index, so tests can load app/utils/posts.server.ts.
+  plugins: [postsIndex()],
   test: {
     globals: true,
     environment: 'node',

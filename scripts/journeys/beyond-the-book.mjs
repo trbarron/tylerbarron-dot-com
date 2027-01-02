@@ -1,5 +1,5 @@
 // Maia (a 44 MB model) and Stockfish are replaced by scripted engines: the dev
-// server's build reads window.__beyondTheBookFixture (app/utils/beyondTheBook/engines.ts).
+// server's build reads window.__beyondTheBookFixture (app/utils/beyond-the-book/engines.ts).
 
 import { readFile } from 'node:fs/promises';
 import { movePiece } from '../lib/chessboard.mjs';

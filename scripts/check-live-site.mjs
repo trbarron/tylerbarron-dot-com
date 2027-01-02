@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
-export const ROUTES = ['/', '/blog/fastballMPHDifference', '/multiple-choice-chess', '/pizza-rating', '/healthcheck'];
+export const ROUTES = ['/', '/blog/fastball-mph-difference', '/multiple-choice-chess', '/pizza-rating', '/healthcheck'];
 
 export async function checkLiveSite({
   baseUrl = 'https://tylerbarron.com',

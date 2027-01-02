@@ -1,4 +1,4 @@
-/* giscus theme matching the site's black and white. Giscus.tsx gives giscus this
+/* giscus theme matching the site's black and white. giscus.tsx gives giscus this
    file's address, and its frame, on another origin, loads it. Forks Primer's light
    theme (https://github.com/giscus/giscus styles/themes/light.css), overriding the
    structural color variables and squaring off borders and shadows. */

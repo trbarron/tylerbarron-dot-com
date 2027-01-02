@@ -4,7 +4,11 @@ Use these patterns for components, styling, and architecture across the site.
 
 ## Project Layout
 
-A project with its own UI, hooks and data access goes in `app/features/<project>/` (`components/`, `hooks/`, `lib/`, `server/`), with a thin route file; follow `app/features/openingBlitz/`. Older projects are split across `app/components/`, `app/hooks/` and `app/utils/`.
+A project with its own UI, hooks and data access goes in `app/features/<project>/` (`components/`, `hooks/`, `lib/`, `server/`), with a thin route file; follow `app/features/opening-blitz/`. Older projects are split across `app/components/`, `app/hooks/` and `app/utils/`.
+
+## File Names
+
+Every file and folder is kebab-case: `game-board.tsx` exports `GameBoard`, `use-polling.ts` exports `usePolling`, and a project's folder has the same name as its URL wherever it appears. `npm run lint` enforces it (`scripts/check-filenames.mjs`); the exceptions are listed there.
 
 ## Component Standards
 
@@ -17,7 +21,7 @@ All component files must follow this structure:
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLoaderData } from 'react-router';
-import { CustomComponent } from '~/components/CustomComponent';
+import { CustomComponent } from '~/components/custom-component';
 
 // 2. TypeScript Interfaces
 interface ComponentProps {
@@ -206,28 +210,28 @@ Extract UI patterns used in **2+ routes** as shared components in `app/component
 
 **Approved Shared Components**:
 
-1. **Lightbox** - Full-screen monochrome image viewer (`app/components/Lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip. It is the site's only image viewer. A page of photos doesn't use it directly: `<ArticlePhoto photos={photos} index={0} />` shows one and opens the viewer on it
+1. **Lightbox** - Full-screen monochrome image viewer (`app/components/lightbox.tsx`) with keyboard navigation, scroll lock, optional captions, and thumbnail strip. It is the site's only image viewer. A page of photos doesn't use it directly: `<ArticlePhoto photos={photos} index={0} />` shows one and opens the viewer on it
 2. **Dialog** - Every modal: native `<dialog>` with Escape, backdrop close and a focus trap; `open` / `onClose` / `title` (see `DESIGN.md`)
 3. **Button** - Standardized buttons: `primary` / `secondary` / `danger` in `sm` / `md` / `lg` (see `DESIGN.md`); `buttonClass()` for button-styled links
-4. **TextField / Checkbox** - Labelled form fields (`app/components/Field.tsx`); the input's look comes from the global input rules, so don't style inputs directly
+4. **TextField / Checkbox** - Labelled form fields (`app/components/field.tsx`); the input's look comes from the global input rules, so don't style inputs directly
 5. **Panel** - Titled boxes: a 4px border with a light or `dark` title bar, optional `subtitle` / `aside` / `padded` (see `DESIGN.md`)
 6. **Notice** - Error and info messages: `tone`, optional `title` and `action`; monochrome, with errors marked by a 4px border (see `DESIGN.md`)
 7. **GoalsSheet** (`GoalsReview`, `GoalsBoard`, `GoalsYearNav`) - Dense two-column annual goals review and forward-looking goals board for MDX posts
-8. **Board** - The chessboard, lazy-loaded with its placeholder (`app/components/Board.tsx`). Don't import `Chessboard.tsx` directly
+8. **Board** - The chessboard, lazy-loaded with its placeholder (`app/components/board.tsx`). Don't import `chessboard.tsx` directly
 9. **Spinner / Loading** - The only loading animation (see `DESIGN.md`)
 10. **Leaderboard / DailyLeaderboard** - Ranked players, and a day's standings fetched and refreshed
 11. **UsernameField / UsernameDialog** - With `useUsername()`, one username for every game
 12. **Segmented / RatingField / CopyButton** - A row of options, Maia's rating slider, and a copy button with feedback
-13. **Stat** - A labelled number in a box (`app/components/Stat.tsx`)
-14. **Page** - Navbar, content and footer (`app/components/Page.tsx`). Every page but the homepage uses it; `className` lays out the content
+13. **Stat** - A labelled number in a box (`app/components/stat.tsx`)
+14. **Page** - Navbar, content and footer (`app/components/page.tsx`). Every page but the homepage uses it; `className` lays out the content
 15. **Article classes** - `.article` / `.article-card` / `.article-header` / `.subarticle` classes in `app/styles/index.css` (replaces the old `ArticleLayout` / `Article` / `Subarticle` wrapper components)
 
 **Usage Pattern**:
 ```typescript
-// app/routes/myRoute.tsx
-import ArticlePhoto from '~/components/ArticlePhoto';
+// app/routes/my-route.tsx
+import ArticlePhoto from '~/components/article-photo';
 
-const photos = [{ src: getImageUrl('MyRoute/one.jpg'), alt: 'Photo 1', caption: 'The first one' }];
+const photos = [{ src: getImageUrl('my-route/one.jpg'), alt: 'Photo 1', caption: 'The first one' }];
 
 export default function MyRoute() {
   return <ArticlePhoto photos={photos} index={0} />;
@@ -238,11 +242,11 @@ export default function MyRoute() {
 
 Keep project hooks in `app/features/<project>/hooks/` and shared hooks in `app/hooks/`. When a poll can restart, pass its signal to fetch and check `signal.aborted` before updating state.
 
-**Naming**: `use` prefix, descriptive name, camelCase
+**Naming**: `use` prefix, descriptive name, camelCase, in a kebab-case file (`useGameState` in `use-game-state.ts`)
 
 **Example**:
 ```typescript
-// app/hooks/useGameState.ts
+// app/hooks/use-game-state.ts
 export function useGameState(initialBoard: ChessBoard) {
   const [board, setBoard] = useState(initialBoard);
   const [moves, setMoves] = useState<Move[]>([]);
@@ -268,8 +272,8 @@ export default function ChessRoute() {
 Route files should be minimal - handle routing concerns only:
 
 ```typescript
-// app/routes/myRoute.tsx
-import type { Route } from './+types/myRoute';
+// app/routes/my-route.tsx
+import type { Route } from './+types/my-route';
 import FeatureComponent from '~/components/FeatureComponent';
 
 // Loader for data fetching
@@ -324,11 +328,11 @@ function Parent() {
 
 ### Persistent State
 
-Read localStorage with `useStoredValue` instead of copying it into state in an effect. It returns `null` on the server, then the stored string. Write with `writeStorage` or `writeJson` (`app/utils/browserStorage.ts`), which re-render readers and return `false` when storage is blocked or full; lint rejects `localStorage` elsewhere:
+Read localStorage with `useStoredValue` instead of copying it into state in an effect. It returns `null` on the server, then the stored string. Write with `writeStorage` or `writeJson` (`app/utils/browser-storage.ts`), which re-render readers and return `false` when storage is blocked or full; lint rejects `localStorage` elsewhere:
 
 ```typescript
-import { useStoredValue } from '~/hooks/useStoredValue';
-import { writeStorage } from '~/utils/browserStorage';
+import { useStoredValue } from '~/hooks/use-stored-value';
+import { writeStorage } from '~/utils/browser-storage';
 
 function Component() {
   const username = useStoredValue('app:username');
@@ -383,7 +387,7 @@ Pick the lightest check that can fail for the bug you're worried about:
 | Anything with clicks, timers or two players | A journey (`scripts/journeys/`) |
 | Any page | `npm run verify -- --route /<path>` |
 
-There is no DOM in Vitest, so a hook can't be tested there. Move its decisions into a pure module the hook applies, and test that: `useMultipleChoiceChessGame` fetches, waits and draws, while `multipleChoiceChess/session.ts` decides.
+There is no DOM in Vitest, so a hook can't be tested there. Move its decisions into a pure module the hook applies, and test that: `useMultipleChoiceChessGame` fetches, waits and draws, while `multiple-choice-chess/session.ts` decides.
 
 A property or model test needs mutations that show it can fail (`tests/mutations/`).
 
@@ -445,5 +449,5 @@ function process(data: unknown) {
 
 ## Shared Primitives
 
-- `app/components/Button.tsx`, `Dialog.tsx`, `Lightbox.tsx`, `ArticlePhoto.tsx`, `Field.tsx`, `Panel.tsx`, `Notice.tsx`, `GoalsSheet.tsx`, `Board.tsx`, `Spinner.tsx`, `Leaderboard.tsx`, `UsernameField.tsx`, `Segmented.tsx`, `RatingField.tsx`, `CopyButton.tsx`
+- `app/components/button.tsx`, `dialog.tsx`, `lightbox.tsx`, `article-photo.tsx`, `field.tsx`, `panel.tsx`, `notice.tsx`, `goals-sheet.tsx`, `board.tsx`, `spinner.tsx`, `leaderboard.tsx`, `username-field.tsx`, `segmented.tsx`, `rating-field.tsx`, `copy-button.tsx`
 - `.article` / `.subarticle` and `.prose` rules in `app/styles/index.css`

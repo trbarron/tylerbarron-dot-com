@@ -1,0 +1,508 @@
+import { useState, lazy } from 'react';
+import { useWindowEvent } from '~/hooks/use-window-event';
+import { useLoaderData, ScrollRestoration, type LinksFunction } from 'react-router';
+import { getRedisClient } from '~/utils/redis.server';
+import { readStored } from '~/utils/contract.server';
+import { StoredGame } from '~/contracts/blunder-watch';
+import { buildMeta } from '~/utils/seo';
+
+export function meta() {
+  return buildMeta({
+    title: 'Blunder Watch',
+    description: 'A daily chess puzzle: watch a real game play out and spot the blunders as they happen.',
+    path: '/blunder-watch',
+  });
+}
+import { computePacing } from '~/utils/blunder-watch/pacing';
+import { calculateScore } from '~/utils/blunder-watch/scoring';
+import Page from '~/components/page';
+import { saveUsername, useUsername } from '~/hooks/use-username';
+import UsernameDialog from '~/components/username-dialog';
+
+const GameBoard = lazy(() =>
+  import('~/components/blunder-watch/game-board').then((m) => ({
+    default: m.GameBoard,
+  })),
+);
+import { BlunderButton } from '~/components/blunder-watch/blunder-button';
+import { ScoreBug } from '~/components/blunder-watch/score-bug';
+import { ResultsScreen } from '~/components/blunder-watch/results-screen';
+import { BlunderReplay } from '~/components/blunder-watch/blunder-replay';
+import { Leaderboard } from '~/components/blunder-watch/leaderboard';
+
+import { usePlayback } from '~/hooks/use-playback';
+import type { BlunderWatchGame, Flag, SubmitResponse } from '~/utils/blunder-watch/types';
+import { KEYS, parseResult, saveResult, dismissHowToPlay } from '~/utils/blunder-watch/local-storage';
+import { useStoredValue } from '~/hooks/use-stored-value';
+import { useIsClient } from '~/hooks/use-now';
+import { request, RequestError } from '~/utils/request';
+
+import chessgroundBase from '../styles/chessground.base.css?url';
+import chessgroundBrown from '../styles/chessground.brown.css?url';
+import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
+import { getTodayDateString } from '~/utils/daily-submission';
+
+export const links: LinksFunction = () => [
+  { rel: 'stylesheet', href: chessgroundBase },
+  { rel: 'stylesheet', href: chessgroundBrown },
+  { rel: 'stylesheet', href: chessgroundCburnett },
+];
+
+type LoaderData = { game: BlunderWatchGame; error?: never } | { game: null; error: string };
+
+export const loader = async () => {
+  const today = getTodayDateString();
+  try {
+    const redis = getRedisClient();
+    const raw = await redis.get(`blunderWatch:game:${today}`);
+    if (!raw) {
+      return Response.json({
+        game: null,
+        error: `No game scheduled for ${today}.`,
+      });
+    }
+    const stored = readStored(StoredGame, raw, `blunderWatch:game:${today}`);
+    if (!stored) return Response.json({ game: null, error: "Failed to load today's game." });
+    const pacing = computePacing(stored.moves.length);
+    const game: BlunderWatchGame = {
+      gameNumber: parseInt(stored.gameId.replace('bw-', ''), 10),
+      date: today, // the key it's stored under, which is what submitting looks up
+      whiteElo: stored.whiteElo,
+      blackElo: stored.blackElo,
+      moves: stored.moves,
+      blunderCount: stored.blunderIndices.length,
+      blunderIndices: stored.blunderIndices,
+      evals: stored.evals,
+      pacing,
+      ...(stored.gameUrl ? { gameUrl: stored.gameUrl } : {}),
+    };
+    return Response.json({ game });
+  } catch (err) {
+    console.error('BlunderWatch loader error:', err);
+    return Response.json({ game: null, error: "Failed to load today's game." });
+  }
+};
+
+const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+function getOrientation(game: BlunderWatchGame | null): 'white' | 'black' {
+  if (!game || game.moves.length === 0) return 'white';
+  // The first move is always White's, so orient from White's perspective by default.
+  // Could be made smarter with the starting FEN if games ever start mid-position.
+  return 'white';
+}
+
+export default function BlunderWatch() {
+  const { game, error } = useLoaderData<LoaderData>();
+  // The game's own day, so one finished after midnight UTC still counts for the day it was played.
+  const day = game?.date ?? getTodayDateString();
+
+  // Kept in localStorage; read as render input (null until hydrated).
+  const isClient = useIsClient();
+  const username = useUsername('blunderWatch');
+  const storedResult = parseResult(useStoredValue(KEYS.LAST_RESULT), day);
+  const howToPlayDismissed = useStoredValue(KEYS.HOW_TO_PLAY_DISMISSED) !== null;
+  // Only once hydrated: the server can't know, and a returning player shouldn't see it flash.
+  const showHowToPlay = isClient && !howToPlayDismissed;
+
+  const [showUsernameModal, setShowUsernameModal] = useState(false);
+  const [submitResult, setSubmitResult] = useState<SubmitResponse | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<'failed' | 'duplicate' | null>(null);
+  const [scrollToLeaderboard, setScrollToLeaderboard] = useState(false);
+
+  /** Results worked out in the browser, for a guest or when the server can't take the score. */
+  const showLocalResults = (flags: Flag[]) => {
+    if (!game) return;
+    const result = calculateScore(flags, game.blunderIndices, game.evals);
+    setSubmitResult({ ...result, rank: null, totalPlayers: 0 });
+    return result;
+  };
+
+  const submitScore = async (submittingAs: string, flags: Flag[]) => {
+    if (!game) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const result = await request<SubmitResponse>('/api/blunderWatch/submit', {
+        body: { username: submittingAs, date: day, flags },
+      });
+      setSubmitResult(result);
+
+      // Persist result locally so "already played" state survives page refresh
+      saveResult({
+        date: day,
+        score: result.totalScore,
+        blundersCaught: result.blundersCaught,
+        falsePositives: result.falsePositives,
+        resultEmoji: result.resultEmoji,
+        gameNumber: game.gameNumber,
+      });
+    } catch (err) {
+      // 409: this name already has a score today. Show this play's results anyway.
+      const duplicate = err instanceof RequestError && err.status === 409;
+      if (!duplicate) console.warn('Submission failed, showing local results:', err);
+      setSubmitError(duplicate ? 'duplicate' : 'failed');
+      showLocalResults(flags);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Submit flags once playback finishes; without a username, ask for one first.
+  const playback = usePlayback(game, {
+    onFinish: (flags) => {
+      if (username) void submitScore(username, flags);
+      else setShowUsernameModal(true);
+    },
+  });
+
+  // Played on an earlier visit today (this visit's game, once started, shows its own results).
+  const alreadyPlayed = !!game && !!storedResult && playback.phase === 'pregame';
+
+  // Space flags the current move (and doesn't scroll the page), unless a control has focus.
+  useWindowEvent('keydown', (e) => {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    const target = e.target as HTMLElement;
+    if (
+      target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'BUTTON' ||
+      target.isContentEditable
+    ) {
+      return;
+    }
+    e.preventDefault();
+    if (playback.phase === 'playing' && playback.currentMoveIndex >= 0 && !playback.hasFlaggedCurrentMove) {
+      playback.flagCurrentMove();
+    }
+  });
+
+  const handleUsernameSubmit = (newUsername: string) => {
+    saveUsername(newUsername);
+    setShowUsernameModal(false);
+    void submitScore(newUsername, playback.flags);
+  };
+
+  const handleGuestScore = () => {
+    const result = showLocalResults(playback.flags);
+    if (!game || !result) return;
+    // Persist result locally so "already played" state survives page refresh
+    saveResult({
+      date: day,
+      score: result.totalScore,
+      blundersCaught: result.blundersCaught,
+      falsePositives: result.falsePositives,
+      resultEmoji: result.resultEmoji,
+      gameNumber: game.gameNumber,
+    });
+    setShowUsernameModal(false);
+  };
+
+  const handleStartGame = () => {
+    playback.startGame();
+  };
+
+  const orientation = getOrientation(game);
+  const initialFen = STARTING_FEN;
+
+  // Derive current turn label from move index
+  const currentTurn =
+    !game || playback.currentMoveIndex < 0
+      ? 'White'
+      : playback.currentMoveIndex % 2 === 0
+        ? 'Black' // Black to move after White's move (even ply)
+        : 'White';
+
+  // Derive game end state from the final move's SAN notation
+  const lastMoveSan = game?.moves[game.moves.length - 1] ?? '';
+  const isCheckmate = lastMoveSan.endsWith('#');
+  // Even-indexed last move = White played it; odd = Black played it
+  const checkmateWinner =
+    game && game.moves.length > 0 ? ((game.moves.length - 1) % 2 === 0 ? 'White' : 'Black') : 'White';
+
+  return (
+    <>
+      <Page>
+        <ScrollRestoration getKey={(loc) => loc.pathname} />
+        <section className="article">
+          <article className="article-card">
+            <header className="article-header">
+              <h1 className="article-title">Blunder Watch</h1>
+            </header>
+            <div className="prose">
+              {/* How to play — dismissable, shown once for new visitors */}
+              {showHowToPlay && (
+                <div className="relative mb-6 border-4 border-black bg-white p-6">
+                  <button
+                    type="button"
+                    onClick={dismissHowToPlay}
+                    className="font-neo absolute top-1 right-1 flex h-11 w-11 items-center justify-center text-2xl leading-none font-black text-black transition-none hover:bg-black hover:text-white"
+                    aria-label="Dismiss"
+                  >
+                    &times;
+                  </button>
+                  <p className="font-neo mb-3 text-sm font-extrabold tracking-widest text-black uppercase">
+                    How to play
+                  </p>
+                  <p className="font-neo pr-8 text-base font-medium text-black">
+                    The game plays by itself. Press the button (or{' '}
+                    <kbd className="border-2 border-black bg-black px-2 py-0.5 font-mono text-xs font-bold text-white uppercase">
+                      Space
+                    </kbd>
+                    ) whenever White blunders — a mistake that swings the eval by 2+ pawns. The faster you react, the
+                    more points you earn. False positives cost you 30 points.
+                  </p>
+                </div>
+              )}
+
+              {/* Error state — no game today */}
+              {error && (
+                <div className="mb-6 border-4 border-black bg-gray-100 p-6">
+                  <p className="font-neo mb-2 font-extrabold tracking-widest text-black uppercase">No Game Available</p>
+                  <p className="font-neo text-sm font-bold text-black uppercase">{error}</p>
+                </div>
+              )}
+
+              {/* Already played today */}
+              {alreadyPlayed && !submitResult && game && (
+                <div className="mb-6 border-4 border-black bg-gray-100 p-6 text-center">
+                  <p className="font-neo text-lg font-black tracking-widest text-black uppercase">
+                    You already played today
+                  </p>
+                </div>
+              )}
+
+              {game && !alreadyPlayed && (
+                <div className="pb-6">
+                  {/* Pregame + Playing: same grid layout */}
+                  {(playback.phase === 'pregame' || playback.phase === 'playing') && (
+                    <div className="grid grid-cols-1 gap-x-4 md:grid-cols-5">
+                      {/* Sidebar — on mobile renders first (above board); on desktop, right column */}
+                      <div className="col-span-1 mb-3 md:order-2 md:col-span-1 md:mb-0">
+                        {playback.phase === 'pregame' ? (
+                          <div className="flex flex-row flex-wrap items-center justify-between gap-2 border-4 border-black bg-white p-3 md:h-full md:flex-col md:items-stretch md:gap-0 md:p-4">
+                            {/* Matchup — horizontal on mobile, stacked on desktop */}
+                            <div className="flex items-center gap-2 md:mb-6 md:block md:gap-4 md:text-center">
+                              <p className="font-neo mb-3 hidden text-[10px] font-extrabold tracking-widest text-black uppercase opacity-60 md:block">
+                                Matchup
+                              </p>
+                              <div className="flex items-center gap-2 md:justify-center">
+                                <div className="h-4 w-4 flex-shrink-0 border-2 border-black bg-white md:h-5 md:w-5" />
+                                <span className="font-neo text-base font-black md:text-lg">{game.whiteElo}</span>
+                              </div>
+                              <span className="font-neo text-lg font-black text-black opacity-20 md:my-2 md:block md:text-xl">
+                                VS
+                              </span>
+                              <div className="flex items-center gap-2 md:justify-center">
+                                <div className="h-4 w-4 flex-shrink-0 bg-black md:h-5 md:w-5" />
+                                <span className="font-neo text-base font-black md:text-lg">{game.blackElo}</span>
+                              </div>
+                            </div>
+
+                            {/* Blunder count */}
+                            <div className="mt-2 flex-shrink-0 sm:mt-0 md:mb-6 md:border-t-4 md:border-black md:pt-6">
+                              <div className="border-4 border-black bg-gray-100 px-3 py-1.5 text-center md:px-3 md:py-4">
+                                <span className="font-neo text-xl font-black tracking-tighter md:text-4xl md:leading-none">
+                                  {game.blunderCount}
+                                </span>
+                                <span className="font-neo ml-1 text-[10px] font-bold tracking-wider uppercase md:mt-2 md:ml-0 md:block md:text-xs">
+                                  blunders
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Progress placeholder — desktop only */}
+                            <div className="mt-auto hidden md:block">
+                              <div className="h-3 border-4 border-black bg-gray-100">
+                                <div className="h-full bg-black" />
+                              </div>
+                              <p className="font-neo mt-2 text-center text-[10px] font-extrabold tracking-widest whitespace-nowrap text-black uppercase opacity-60">
+                                {game.moves.length} moves
+                              </p>
+                            </div>
+                          </div>
+                        ) : (
+                          <ScoreBug
+                            score={playback.liveScore}
+                            blundersCaught={
+                              playback.flags.filter((f) => game.blunderIndices.includes(f.moveIndex)).length
+                            }
+                            blundersTotal={game.blunderCount}
+                            falsePositives={
+                              playback.flags.filter((f) => !game.blunderIndices.includes(f.moveIndex)).length
+                            }
+                            blundersMissed={playback.blundersMissed}
+                            moveIndex={playback.currentMoveIndex}
+                            totalMoves={game.moves.length}
+                          />
+                        )}
+                      </div>
+
+                      {/* Board + button — on desktop, left column */}
+                      <div className="col-span-1 md:order-1 md:col-span-4">
+                        {/* Top bar with FF slot always allocated */}
+                        <div
+                          className={`mb-4 flex items-center justify-between gap-2 overflow-hidden border-4 border-black px-4 py-3 md:px-6 ${
+                            playback.phase === 'pregame'
+                              ? 'bg-white text-black'
+                              : currentTurn === 'White'
+                                ? 'bg-white text-black'
+                                : 'bg-black text-white'
+                          }`}
+                        >
+                          <span className="font-neo text-sm font-black tracking-wide whitespace-nowrap uppercase">
+                            {playback.phase === 'pregame' ? 'READY' : `${currentTurn} TO MOVE`}
+                          </span>
+                          <span
+                            className={`font-neo hidden text-sm font-black tracking-widest whitespace-nowrap sm:inline ${playback.isFastForward ? 'opacity-100' : 'invisible'}`}
+                          >
+                            FF
+                          </span>
+                          <span className="font-neo text-xs font-bold tracking-widest whitespace-nowrap uppercase opacity-60">
+                            {playback.phase === 'pregame'
+                              ? `${game.moves.length} MOVES`
+                              : `${Math.max(0, playback.currentMoveIndex + 1)} / ${game.moves.length}`}
+                          </span>
+                        </div>
+
+                        <GameBoard
+                          initialFen={initialFen}
+                          moves={game.moves}
+                          currentMoveIndex={playback.currentMoveIndex}
+                          orientation={orientation}
+                          isFastForward={playback.phase === 'playing' && playback.isFastForward}
+                          missedBlunderAt={playback.missedBlunderAt}
+                        />
+
+                        <BlunderButton
+                          onFlag={playback.phase === 'pregame' ? handleStartGame : playback.flagCurrentMove}
+                          disabled={playback.phase === 'playing' && playback.hasFlaggedCurrentMove}
+                          lastFlagResult={playback.lastFlagResult}
+                          isPreGame={playback.phase === 'pregame'}
+                          moveTimeMs={
+                            game && playback.currentMoveIndex >= 0 ? game.pacing[playback.currentMoveIndex] : undefined
+                          }
+                          moveKey={playback.currentMoveIndex}
+                          isWhiteMove={playback.currentMoveIndex >= 0 && playback.currentMoveIndex % 2 === 0}
+                          isFastForward={playback.isFastForward}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Finished */}
+                  {playback.phase === 'finished' && (
+                    <>
+                      <div
+                        className={`mb-4 flex items-center justify-center border-4 border-black px-6 py-4 ${
+                          isCheckmate
+                            ? checkmateWinner === 'White'
+                              ? 'bg-white text-black'
+                              : 'bg-black text-white'
+                            : 'bg-gray-100 text-black'
+                        }`}
+                      >
+                        <span className="font-neo text-sm font-black tracking-widest uppercase">
+                          {isCheckmate ? `CHECKMATE — ${checkmateWinner} WINS` : 'GAME OVER'}
+                        </span>
+                      </div>
+
+                      <GameBoard
+                        initialFen={initialFen}
+                        moves={game.moves}
+                        currentMoveIndex={playback.currentMoveIndex}
+                        orientation={orientation}
+                        isFastForward={playback.isFastForward}
+                        missedBlunderAt={playback.missedBlunderAt}
+                      />
+
+                      <ResultsScreen
+                        gameNumber={game.gameNumber}
+                        gameUrl={game.gameUrl}
+                        result={submitResult}
+                        isSubmitting={isSubmitting}
+                        submitError={submitError}
+                        onRetry={() => void submitScore(username, playback.flags)}
+                        onViewLeaderboard={() => setScrollToLeaderboard(true)}
+                      />
+                      {submitResult && (
+                        <BlunderReplay
+                          moves={game.moves}
+                          initialFen={initialFen}
+                          blunderResults={submitResult.blunderResults}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </article>
+        </section>
+
+        {/* Leaderboard */}
+        <div
+          ref={(el) => {
+            if (el && scrollToLeaderboard) {
+              el.scrollIntoView({ behavior: 'smooth' });
+              setScrollToLeaderboard(false);
+            }
+          }}
+        >
+          <section className="article">
+            <article className="article-card">
+              <header className="article-header">
+                <h1 className="article-title">Daily Leaderboard</h1>
+              </header>
+              <div className="prose">
+                <Leaderboard username={username} date={day} refreshKey={submitResult?.rank ? 'submitted' : 'playing'} />
+              </div>
+            </article>
+          </section>
+        </div>
+
+        {/* About */}
+        <section className="article">
+          <article className="article-card">
+            <header className="article-header">
+              <h1 className="article-title">About Blunder Watch</h1>
+            </header>
+            <div className="prose">
+              <section className="subarticle prose">
+                <h3 className="subarticle-title">Overview</h3>
+                <div className="overflow-hidden bg-white break-words">
+                  <p>
+                    Blunder Watch plays back a real chess game from Lichess and challenges you to spot the blunders as
+                    they happen. Everyone gets the same game each day and competes on a shared leaderboard.
+                  </p>
+                  <p className="mt-2">
+                    <strong>Scoring:</strong> React within 0.5s for 100 points, 1s for 90, or later for 80. Miss a
+                    blunder and you score nothing. False positives cost 30 points.
+                  </p>
+                </div>
+              </section>
+              <section className="subarticle prose">
+                <h3 className="subarticle-title">Game Selection</h3>
+                <div className="overflow-hidden bg-white break-words">
+                  <p>
+                    Games are sourced from Lichess and pre-analyzed with Stockfish at depth 20. I use Lichess'{' '}
+                    <a href="https://github.com/lichess-org/lila/blob/cf9e10df24b767b3bc5ee3d88c45437ac722025d/modules/analyse/src/main/Advice.scala#L52">
+                      definition of a blunder
+                    </a>
+                    . Each game has 3-6 blunders.
+                  </p>
+                </div>
+              </section>
+            </div>
+          </article>
+        </section>
+      </Page>
+
+      {showUsernameModal && (
+        <UsernameDialog onSubmit={handleUsernameSubmit} onCancel={handleGuestScore} cancelLabel="Skip" />
+      )}
+    </>
+  );
+}

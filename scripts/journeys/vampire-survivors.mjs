@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-const { versions, evaluations } = JSON.parse(fs.readFileSync('app/utils/vampireSurvivors/training.json', 'utf8'));
+const { versions, evaluations } = JSON.parse(fs.readFileSync('app/utils/vampire-survivors/training.json', 'utf8'));
 
 // Longer than any curated run, so it leads the table.
 const RUN = { name: 'Verify Bot', seed: 7, time: 1799, level: 60, kills: 9001 };

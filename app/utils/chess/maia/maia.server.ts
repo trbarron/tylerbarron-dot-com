@@ -10,7 +10,7 @@ import path from 'node:path';
 import { Chess } from 'chess.js';
 import { downloadPinned } from '../download.server';
 import { MAIA_MODEL_URL, ORT_BASE, ORT_VERSION } from './build';
-import { decodePolicy, MAIA_TOKENS_PER_POSITION, sample, writeTokens } from './maiaEncoding';
+import { decodePolicy, MAIA_TOKENS_PER_POSITION, sample, writeTokens } from './maia-encoding';
 
 // The self-contained build: `ort.node.min.mjs` needs onnxruntime-common installed.
 const FILES = {

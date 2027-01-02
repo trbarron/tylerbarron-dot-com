@@ -4,7 +4,7 @@
  * Everything here reads `virtual:posts-index`: each post's frontmatter,
  * gathered at build time (scripts/lib/vite-posts.mjs). No post body is loaded
  * to list, link or describe a post; the bodies are separate modules that only
- * the blog route imports, one at a time (app/utils/postModules.ts).
+ * the blog route imports, one at a time (app/utils/post-modules.ts).
  */
 
 import postsIndex from 'virtual:posts-index';
@@ -17,6 +17,8 @@ export type Frontmatter = {
   logo?: string;
   readingMinutes?: number;
   hasMath?: boolean;
+  /** The post's slug before it was renamed: its old URL redirects, and its comments and feed entry stay its own. */
+  formerSlug?: string;
 } & Record<string, unknown>;
 
 export interface PostMeta {
@@ -27,6 +29,7 @@ export interface PostMeta {
   subtitle?: string;
   logo?: string;
   readingMinutes?: number;
+  formerSlug?: string;
   /** `unlisted: true` frontmatter: reachable by URL, but absent from every list. */
   unlisted: boolean;
 }
@@ -42,12 +45,18 @@ function toMeta(slug: string, frontmatter: Frontmatter): PostMeta {
     subtitle: frontmatter.subtitle,
     logo: frontmatter.logo,
     readingMinutes: typeof frontmatter.readingMinutes === 'number' ? frontmatter.readingMinutes : undefined,
+    formerSlug: frontmatter.formerSlug,
     unlisted: frontmatter.unlisted === true || frontmatter.unlisted === 'true',
   };
 }
 
 export async function getPostFrontmatter(slug: string): Promise<Frontmatter | null> {
   return Object.hasOwn(BY_SLUG, slug) ? BY_SLUG[slug] : null;
+}
+
+/** The current slug of a post that used to live at `slug`, or null. */
+export function renamedPostSlug(slug: string): string | null {
+  return Object.keys(BY_SLUG).find((current) => BY_SLUG[current].formerSlug === slug) ?? null;
 }
 
 /**

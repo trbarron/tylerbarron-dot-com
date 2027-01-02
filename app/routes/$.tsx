@@ -1,10 +1,10 @@
 import { Link, data, redirect, useLocation } from 'react-router';
 import type { LoaderFunctionArgs } from 'react-router';
-import Page from '~/components/Page';
+import Page from '~/components/page';
 import { buildMeta } from '~/utils/seo';
-import { useTrackNotFound } from '~/hooks/useAnalytics';
-import { legacyRedirectPath } from './legacyRedirect';
-import { buttonClass } from '~/components/Button';
+import { useTrackNotFound } from '~/hooks/use-analytics';
+import { legacyRedirectPath } from './legacy-redirect';
+import { buttonClass } from '~/components/button';
 
 // Render the 404 page with a 404 status. Matching the URL (instead of letting
 // it fall through to the root ErrorBoundary) keeps the root loader running, so

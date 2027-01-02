@@ -1,5 +1,5 @@
 export default {
-  check: 'tests/utils/featureProperties.test.ts',
+  check: 'tests/utils/feature-properties.test.ts',
   covers: {
     file: 'app/utils/pizza/towns.ts',
     functions: [
@@ -15,10 +15,10 @@ export default {
     notCovered: ['loadPlaces', 'loadZips', 'findBySlug'],
   },
   reviewed: {
-    'app/utils/pizza/towns.ts': '1dc586e84b2b',
-    'app/utils/chesserGuesser/daily.ts': '16a664baf244',
-    'app/utils/camelUpCup/validation.server.ts': 'f0f957a123e3',
-    'app/utils/runescapeRascals/mapViewport.ts': 'df8f729be7c8',
+    'app/utils/pizza/towns.ts': 'a1dfed30a08c',
+    'app/utils/chesser-guesser/daily.ts': '16a664baf244',
+    'app/utils/camel-up-cup/validation.server.ts': '7c4a573282b2',
+    'app/utils/runescape-rascals/map-viewport.ts': 'df8f729be7c8',
   },
   mutations: [
     {
@@ -45,56 +45,56 @@ export default {
     {
       name: 'chesser-score-signed',
       promise: 'calculatePuzzleScore is non-negative and symmetric',
-      file: 'app/utils/chesserGuesser/daily.ts',
+      file: 'app/utils/chesser-guesser/daily.ts',
       from: 'return Math.abs(guess - actual);',
       to: 'return guess - actual;',
     },
     {
       name: 'camel-allows-disallowed-import',
       promise: 'validateBotCode rejects imports outside ALLOWED_IMPORTS',
-      file: 'app/utils/camelUpCup/validation.server.ts',
+      file: 'app/utils/camel-up-cup/validation.server.ts',
       from: 'if (root && !imports.has(root)) {',
       to: 'if (false && root && !imports.has(root)) {',
     },
     {
       name: 'camel-ignores-other-cups-imports',
       promise: 'validateBotCode uses the import list it is given',
-      file: 'app/utils/camelUpCup/validation.server.ts',
+      file: 'app/utils/camel-up-cup/validation.server.ts',
       from: 'if (root && !imports.has(root)) {',
       to: 'if (root && !ALLOWED_IMPORTS.has(root)) {',
     },
     {
       name: 'camel-ignores-other-cups-size',
       promise: 'validateBotCode uses the size limit it is given',
-      file: 'app/utils/camelUpCup/validation.server.ts',
+      file: 'app/utils/camel-up-cup/validation.server.ts',
       from: 'length > maxBytes) {',
       to: 'length > MAX_BOT_FILE_BYTES) {',
     },
     {
       name: 'camel-allows-banned-calls',
       promise: 'validateBotCode rejects calls to exec/eval/open/__import__',
-      file: 'app/utils/camelUpCup/validation.server.ts',
+      file: 'app/utils/camel-up-cup/validation.server.ts',
       from: '  if (BANNED_CALL_RE.test(code)) {',
       to: '  if (false && BANNED_CALL_RE.test(code)) {',
     },
     {
       name: 'camel-allows-dunder-attr',
       promise: 'validateBotCode rejects dunder attribute access',
-      file: 'app/utils/camelUpCup/validation.server.ts',
+      file: 'app/utils/camel-up-cup/validation.server.ts',
       from: '  if (DUNDER_ATTR_RE.test(code)) {',
       to: '  if (false && DUNDER_ATTR_RE.test(code)) {',
     },
     {
       name: 'rascals-wrong-aspect',
       promise: 'partyViewport keeps a 4:5 aspect ratio',
-      file: 'app/utils/runescapeRascals/mapViewport.ts',
+      file: 'app/utils/runescape-rascals/map-viewport.ts',
       from: 'const width = height * 0.8;',
       to: 'const width = height;',
     },
     {
       name: 'rascals-drops-trails',
       promise: 'partyViewport includes bot trail points inside the frame',
-      file: 'app/utils/runescapeRascals/mapViewport.ts',
+      file: 'app/utils/runescape-rascals/map-viewport.ts',
       from: '.flatMap((b) => [...(b.pos ? [b.pos] : []), ...(b.trail ?? [])])',
       to: '.flatMap((b) => (b.pos ? [b.pos] : []))',
     },

@@ -11,7 +11,7 @@ Five moves against Maia from where opening preparation ends, then a Stockfish re
 - **Retry position** replays Maia's earlier replies while the position matches. `declined-game`.
 - Maia failing on an unscripted position, **Try again** offered. `declined-game`.
 - **Resign** and **Recent games**. `declined-game`.
-- Grading rules (exactly 5 points qualifies, Black's signs, Maia's gifts, missing scores, terminal results), PGN setup headers, the Scotch scripted reply and saved-game parsing: `tests/utils/beyondTheBook.test.ts`.
+- Grading rules (exactly 5 points qualifies, Black's signs, Maia's gifts, missing scores, terminal results), PGN setup headers, the Scotch scripted reply and saved-game parsing: `tests/utils/beyond-the-book.test.ts`.
 - **Transition · <repertoire>** from Opening Blitz's IndexedDB, **Play another defense**, the Maia rating slider: not covered.
 - The real Maia-3 and Stockfish: not covered. The journey replaces both with a fixture.
 
@@ -36,6 +36,6 @@ Preconditions: baseline (`features/README.md`). No Redis or network: the journey
 ## Gotchas
 
 - Maia replies only after a short delay, so a click straight after a move can land as a premove. Wait for "Your move".
-- Boards are lazy-loaded. The play and review screens share one lazy instance (`app/components/BeyondTheBook/board.ts`); separate instances flashed an empty board after the last move, and quick steps screenshotted it. The journey asserts the pieces are visible.
+- Boards are lazy-loaded. The play and review screens share one lazy instance (`app/components/beyond-the-book/board.ts`); separate instances flashed an empty board after the last move, and quick steps screenshotted it. The journey asserts the pieces are visible.
 - Evaluations use `formatEval`, which writes a plain hyphen ("-0.2"); the per-move list uses a minus sign ("−15").
 - The fixture seam is `import.meta.env.DEV`-only, so a production build always loads the real engines.

@@ -24,14 +24,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # tests/scripts/mutationSpecs.test.ts checks this against tests/bombadil/.
+        # tests/scripts/mutation-specs.test.ts checks this against tests/bombadil/.
         include:
           - feature: blunder-watch
-            mutations: blunderWatch
+            mutations: blunder-watch
           - feature: chesser-guesser
-            mutations: chesserGuesserPage
+            mutations: chesser-guesser-page
           - feature: maia-drills
-            mutations: maiaDrillsPage
+            mutations: maia-drills-page
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/browser

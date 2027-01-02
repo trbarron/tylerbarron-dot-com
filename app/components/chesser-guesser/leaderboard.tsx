@@ -1,0 +1,17 @@
+import DailyLeaderboard from '~/components/daily-leaderboard';
+
+interface LeaderboardProps {
+  username: string;
+  date: string;
+  refreshKey?: string;
+}
+
+export function Leaderboard(props: LeaderboardProps) {
+  return (
+    <DailyLeaderboard
+      endpoint="/api/chesserGuesser/leaderboard"
+      note="Score: total gap from Stockfish’s evals, in centipawns. Lowest wins."
+      {...props}
+    />
+  );
+}

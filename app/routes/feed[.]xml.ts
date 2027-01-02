@@ -24,12 +24,14 @@ export async function loader() {
   const items = posts
     .map((post) => {
       const url = `${SITE_URL}/blog/${post.slug}`;
+      // A renamed post keeps its first id (the old URL redirects), so feed readers don't show it again.
+      const guid = `${SITE_URL}/blog/${post.formerSlug ?? post.slug}`;
       const pubDate = rfc822(post.date);
       const description = post.subtitle ?? post.title;
       return `    <item>
       <title>${escapeXml(post.title)}</title>
       <link>${url}</link>
-      <guid isPermaLink="true">${url}</guid>${pubDate ? `\n      <pubDate>${pubDate}</pubDate>` : ''}
+      <guid isPermaLink="true">${guid}</guid>${pubDate ? `\n      <pubDate>${pubDate}</pubDate>` : ''}
       <description>${escapeXml(description)}</description>
     </item>`;
     })

@@ -1,4 +1,4 @@
-// The one Maia-3 build the site runs, in browsers (maiaEngine.ts) and on the
+// The one Maia-3 build the site runs, in browsers (maia-engine.ts) and on the
 // server (maia.server.ts). A new version means new hashes in maia.server.ts.
 
 // 1.30 or later: 1.22's WebGPU backend computes this graph wrong (its top move

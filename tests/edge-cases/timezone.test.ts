@@ -5,13 +5,13 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getTodayDateString, isRecentPuzzleDate } from '~/utils/dailySubmission';
-import { loader as puzzlesLoader } from '~/routes/api/chesserGuesser/puzzles';
+import { getTodayDateString, isRecentPuzzleDate } from '~/utils/daily-submission';
+import { loader as puzzlesLoader } from '~/routes/api/chesser-guesser/puzzles';
 import { createLoaderArgs } from '../setup';
 
 const mockRedis = { get: vi.fn(), set: vi.fn() };
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => mockRedis }));
-vi.mock('~/utils/rateLimit.server', () => ({
+vi.mock('~/utils/rate-limit.server', () => ({
   checkRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfter: 0 }),
 }));
 

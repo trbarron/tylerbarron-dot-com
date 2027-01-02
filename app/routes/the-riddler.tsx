@@ -1,0 +1,403 @@
+import { Link } from 'react-router';
+import { buildMeta } from '~/utils/seo';
+
+export function meta() {
+  return buildMeta({
+    title: 'The Riddler',
+    description: 'Solutions to FiveThirtyEight Riddler puzzles.',
+    path: '/the-riddler',
+  });
+}
+
+const crosswordTwo = getImageUrl('riddler/crossword-two.png');
+const crosswordOne = getImageUrl('riddler/crossword-one.png');
+const blueColorado = getImageUrl('riddler/blue-colorado.png');
+const neutColorado = getImageUrl('riddler/neut-colorado.png');
+const setBoard = getImageUrl('riddler/set-board.jpg');
+const sevenSegDisplay = getImageUrl('riddler/seven-seg-display.jpg');
+const uniqueTileSnips = getImageUrl('riddler/unique-tile-snips.png');
+const geometricPuzzle = getImageUrl('riddler/six-puzzle.jpg');
+const barronSquareEight = getImageUrl('riddler/barron-square-eight.jpg');
+const barronSquareFour = getImageUrl('riddler/barron-square-four.jpg');
+const pizzaPath = getImageUrl('riddler/pizza-path.jpg');
+const riddlerLogo = getImageUrl('riddler/riddler-logo.gif');
+
+import { getImageUrl } from '~/utils/cdn';
+import ArticlePhoto from '~/components/article-photo';
+import Page from '~/components/page';
+
+const Riddler = () => {
+  const photos = [
+    { src: riddlerLogo, alt: 'Riddler Logo', caption: 'The Riddler Logo' },
+    {
+      src: pizzaPath,
+      alt: 'Pizza Path',
+      caption: 'Pizza sauce dispensing path',
+    },
+    {
+      src: barronSquareFour,
+      alt: '4x4 Barron Square',
+      caption: '4x4 Barron Square',
+    },
+    {
+      src: barronSquareEight,
+      alt: '8x8 Barron Square',
+      caption: '8x8 Barron Square',
+    },
+    {
+      src: geometricPuzzle,
+      alt: 'Geometric Puzzle',
+      caption: 'Find the area of the orange section',
+    },
+    {
+      src: uniqueTileSnips,
+      alt: 'Unique Tile Snips',
+      caption: '150 of the 6188 solutions',
+    },
+    {
+      src: sevenSegDisplay,
+      alt: 'Seven Segment Display',
+      caption: 'A seven-segment display',
+    },
+    {
+      src: setBoard,
+      alt: 'Set Board',
+      caption: 'A Standard board of Set Cards',
+    },
+    {
+      src: neutColorado,
+      alt: 'Neutral Colorado',
+      caption: "Colorado's voter preferences",
+    },
+    {
+      src: blueColorado,
+      alt: 'Blue Colorado',
+      caption: 'Optimized districts for Blue Party',
+    },
+    {
+      src: crosswordOne,
+      alt: 'Crossword One',
+      caption: 'Crossword puzzle grid',
+    },
+    {
+      src: crosswordTwo,
+      alt: 'Crossword Two',
+      caption: 'Generated crossword grids',
+    },
+  ];
+
+  return (
+    <Page background="black">
+      <section className="article">
+        <article className="article-card">
+          <header className="article-header">
+            <h1 className="article-title">FiveThirtyEight&apos;s The Riddler</h1>
+          </header>
+          <div className="prose">
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">What is the Riddler?</h3>
+              <div className="overflow-hidden bg-white break-words">
+                <p>
+                  The Riddler is a weekly math, logic and probability problem hosted by fivethirtyeight. The website
+                  usually posts data-driven politics, sports and culture blog and predictions.
+                </p>
+
+                <ArticlePhoto photos={photos} index={0} layout="narrow" />
+
+                <p>
+                  If my solution is extendable, interactive or generalizable then I'll usually blog about it. I've also
+                  created and submitted some problems that have been published on the column.
+                </p>
+              </div>
+            </section>
+
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">Submitted Problems</h3>
+              <div className="overflow-hidden bg-white break-words">
+                <h3>A Pizza Sauce Problem</h3>
+                <p>This problem is about filling a pizza evenly with sauce.</p>
+                <blockquote>
+                  <p>
+                    You work for Puzzling Pizza, a company committed to making the best and most consistent pizzas in
+                    town. As the shop's resident mathematician, your boss has asked you to design a product similar to
+                    one they saw online:
+                  </p>
+                </blockquote>
+                <p>
+                  <a href="https://www.youtube.com/watch?v=8Q0vk_fKDEo">Link to video</a>
+                </p>
+                <blockquote>
+                  <p>
+                    They've already purchased the equipment but need to know the exact path and flow rate the
+                    sauce-dispensing arm should use to fill a 12-inch circular pizza with sauce as fully and evenly as
+                    possible.
+                  </p>
+                </blockquote>
+                <p>
+                  This problem was unique in that I not only created the problem but also wrote the solution and
+                  provided the diagrams.
+                </p>
+
+                <ArticlePhoto photos={photos} index={1} layout="narrow" />
+
+                <p>
+                  <a href="https://fivethirtyeight.com/features/a-peaceful-but-not-peaceful-transition-of-power-in-riddler-nation/">
+                    The solution can be found here
+                  </a>
+                </p>
+
+                <h3>Barron Squares</h3>
+                <p>
+                  This is a mathematical object. It is a square matrix such that each row's leftmost element times its
+                  rightmost element will equal the two inner numbers (in the example below, the top row has 6*7 = 42).
+                </p>
+                <p>
+                  Similarly, each column's uppermost element times the column's lowermost element equals the middle
+                  digits (in the example, the right column is 7*8 = 56), as read top to bottom.
+                </p>
+
+                <ArticlePhoto photos={photos} index={2} layout="narrow" />
+
+                <p>
+                  This was then expanded on to be an 8x8 with two digit rows/columns being multiplied to get four digit
+                  products
+                </p>
+
+                <ArticlePhoto photos={photos} index={3} layout="narrow" />
+
+                <p>
+                  There are 118 4x4 Barron Squares, 1,248 8x8 and 4,116 12x12, and we have found some 16x16 ones too.{' '}
+                  <Link to="/blog/barron-squares">Read more about them here.</Link>{' '}
+                  <a href="https://fivethirtyeight.com/features/can-you-crack-this-squares-hidden-code/">
+                    This was featured as a Riddler Express for FiveThirtyEight.
+                  </a>
+                </p>
+              </div>
+            </section>
+
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">Problem Solutions</h3>
+              <div className="overflow-hidden bg-white break-words">
+                <h3>Putting Sharp Objects into Round Ones</h3>
+                <p>
+                  This problem was about creating triangles in a unit circle and determining if the circle's center was
+                  enclosed.
+                </p>
+                <blockquote>
+                  <p>
+                    "Choose three points on a circle at random and connect them to form a triangle. What is the
+                    probability that the center of the circle is contained in that triangle?"
+                  </p>
+                </blockquote>
+                <p>This led to the following visualization:</p>
+                <p>
+                  <a href="https://www.youtube.com/watch?v=tilkid4qwo4">2d Simulation</a>
+                </p>
+
+                <h4>3D Case</h4>
+                <blockquote>
+                  <p>
+                    Choose four points at random (independently and uniformly distributed) on the surface of a sphere.
+                    What is the probability that the tetrahedron defined by those four points contains the center of the
+                    sphere?
+                  </p>
+                </blockquote>
+                <p>
+                  <a href="https://www.youtube.com/watch?v=SCb3hnudEFA">3d Simulation</a>
+                </p>
+                <p>
+                  The probability that the shapes would enclose the center resulted in surprisingly nice 25% and 12.5%.
+                </p>
+
+                <h3>Gerrymandering</h3>
+                <blockquote>
+                  <p>
+                    Below is a rough approximation of Colorado's voter preferences, based on county-level results from
+                    the 2012 presidential election, in a 14-by-10 grid. Colorado has seven districts, so each would have
+                    20 voters in this model. What is the most districts that the Red Party could win if you get to draw
+                    the districts with the same rules as above? What about the Blue Party? (Assume ties within a
+                    district are considered wins for the party of your choice.)
+                  </p>
+                </blockquote>
+
+                <ArticlePhoto photos={photos} index={8} layout="narrow" />
+
+                <p>
+                  We used a randomized search that would try to slightly move districts, check continuity and then check
+                  the voting results. The method resulted in uniquely shaped maps that optimized each side's
+                  winningness.
+                </p>
+
+                <ArticlePhoto photos={photos} index={9} layout="narrow" />
+
+                <p>
+                  <a href="https://www.youtube.com/watch?v=V-VWRII179E">
+                    Districts move their boundaries each iteration
+                  </a>
+                </p>
+              </div>
+            </section>
+
+            <section className="subarticle prose">
+              <h3 className="subarticle-title">Other Solutions</h3>
+              <div className="overflow-hidden bg-white break-words">
+                <p>Other solutions worthy of writing up but not dedicating space to here:</p>
+                <ul>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2020/07/12/2220/">A Story of Stacking Rings</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2020/06/21/golden-spheres/">Golden Spheres</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2020/06/11/can-you-join-the-worlds-biggest-zoom-call/">
+                      Can You Join the World’s Biggest Zoom Call?
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2020/03/02/2186/">A Dark Room With Cards</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2020/02/11/jim-propp-and-the-unique-observed-series/">
+                      Jim Propp and the Unique Observed Series
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2020/01/06/a-hexagon-problem/">A Hexagon Problem</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2019/12/22/can-you-find-a-matching-pair-of-socks/">
+                      Can You Find A Matching Pair of Socks?
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2019/12/18/a-particularly-prismatic-puzzle/">
+                      A Particularly Prismatic Problem
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2019/12/10/how-fast-can-you-skip-to-your-favorite-song/">
+                      How Fast Can You Skip to Your Favorite Song
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2019/11/03/new-sultans-dowry-problem/">
+                      New Sultan's Dowry Problem
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2018/08/19/game-theory-on-a-number-line/">
+                      Game Theory on a Number Line
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2018/09/15/the-eccentric-billionaire-and-the-banker/">
+                      The Eccentric Billionaire and the Banker
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2018/09/24/a-tale-of-two-endpoints/">
+                      A Tale of Two Endpoints
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2018/12/24/2000/">Elf Playlist</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2019/01/22/creating-crossword-grids/">
+                      Creating Crosswords
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2019/02/17/sum-to-15-card-game/">
+                      Sum to 15 Card Game
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2019/04/01/a-fivethirtyeight-spelling-be/">
+                      A FiveThirtyEight Spelling Bee
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2019/04/20/a-circular-conundrum/">
+                      A Circular Conundrum
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2018/06/17/matching-game/">Matching Game</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2018/06/06/a-classic-construction-problem/">
+                      A Classic Construction Problem
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2017/11/04/an-amphibious-enigma/">
+                      An Amphibious Enigma
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2017/10/08/game-show-bright-lights-big-cit/">
+                      Big City, Bright Lights
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2017/07/06/the-purge-riddler/">The Purge</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2017/04/29/a-painting-puzzl/">A Painting Puzzle</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2017/04/23/pick-a-card-any-card/">
+                      Pick a Card, Any Card
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2017/03/18/a-puzzle-about-domestic-boundaries/">
+                      A Puzzle About Domestic Boundaries
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2017/01/17/the-riddler-an-impromptu-gambling-problem/">
+                      An Impromptu Gambling Problem
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2016/10/23/the-riddler-can-you-survive-this-deadly-board-game/">
+                      Can You Survive This Deadly Board Game?
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2016/09/19/the-riddler-count-von-count/">
+                      Count Von Count
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2016/05/25/the-riddler/">Jems</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2016/04/16/the-riddler-space-race/">Space Race</a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2015/12/22/the-riddler-2-which-geyser-gushes-first/">
+                      Which Geyser Gushes First?
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://barronwasteland.wordpress.com/2015/12/12/the-riddler-1-whats-the-best-way-to-drop-a-smartphone/">
+                      What's the Best Way To Drop A Smartphone?
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </section>
+          </div>
+        </article>
+      </section>
+    </Page>
+  );
+};
+
+export default Riddler;
+
+export { cachedPageHeaders as headers } from '~/utils/cache';

@@ -7,7 +7,7 @@ import Projects from '~/routes/projects';
 import Chess from '~/routes/chess';
 import Writing, { loader as writingLoader } from '~/routes/writing';
 
-vi.mock('~/components/Footer', () => ({ default: () => null }));
+vi.mock('~/components/footer', () => ({ default: () => null }));
 vi.mock('~/utils/posts.server', () => ({
   getAllPostMeta: async () =>
     Array.from({ length: 6 }, (_, i) => ({

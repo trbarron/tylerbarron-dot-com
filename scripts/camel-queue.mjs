@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The Camel Up Cup waiting list: bots people submitted on the site, held in
- * Redis until a tournament is run by hand (app/utils/camelUpCup/tournament.server.ts).
+ * Redis until a tournament is run by hand (app/utils/camel-up-cup/tournament.server.ts).
  *
  *   npm run camel:queue                      list what's waiting
  *   npm run camel:queue -- pull [dir]        write each waiting bot to <dir>/<botName>.py (default ./camel-bots)

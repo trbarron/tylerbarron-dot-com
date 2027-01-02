@@ -20,7 +20,7 @@ import chess.pgn
 import duckdb
 from huggingface_hub import hf_hub_download
 
-LIB = Path(__file__).resolve().parents[1] / "app/features/openingBlitz/lib"
+LIB = Path(__file__).resolve().parents[1] / "app/features/opening-blitz/lib"
 CACHE = Path.home() / ".cache/tylerbarron-opening-blitz"
 REVISION = "f5e7175b4b9d910f0d08240ae095a98617e0e9d4"
 BANDS = ["<1000", "1000-1199", "1200-1399", "1400-1599", "1600-1799",

@@ -21,7 +21,7 @@ export const FORMAL_CHECK = '🧬 Formal checks';
  * server. Only skip known unrelated paths. See affected() for partial runs.
  */
 const UNREACHABLE = [
-  // Posts are lazily imported chunks only blog routes load (app/utils/postModules.ts).
+  // Posts are lazily imported chunks only blog routes load (app/utils/post-modules.ts).
   /^posts\//,
   // Post images, share cards (meta tags only), Camel Up's models.
   /^public\/images\/(posts|og|models)\//,
@@ -33,17 +33,17 @@ const UNREACHABLE = [
   // Generators and checks that run outside the dev server.
   /^scripts\/og-assets\//,
   /^scripts\/(generate-og-image|generate-pizza-data|generate-opening-frequencies|build-runescape-font)\.py$/,
-  /^scripts\/(check-og-images|check-links|check-design|check-lint-disables|check-live-site|check-blunder-watch-games|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|test-redis|bombadil|analyze-bundle)\.mjs$/,
-  /^scripts\/lib\/(apiDocs\.ts|mutation-specs\.mjs)$/,
+  /^scripts\/(check-og-images|check-links|check-design|check-lint-disables|check-filenames|check-live-site|check-blunder-watch-games|check-lambda-bundle|build-lambda|plan-release|prune-old-assets|mutation-check|test-redis|bombadil|analyze-bundle)\.mjs$/,
+  /^scripts\/lib\/(api-docs\.ts|mutation-specs\.mjs)$/,
   // Blog-only component and projects with no journey or imports from journey pages.
   /^app\/routes\/(projects|chess)\.tsx$/,
-  /^app\/components\/(DirectoryPage|ProjectDirectory)\.tsx$/,
+  /^app\/components\/(directory-page|project-directory)\.tsx$/,
   /^app\/utils\/projects\.ts$/,
-  /^app\/components\/GoalsSheet\.tsx$/,
-  /^app\/components\/PokemonCup\//,
-  /^app\/contracts\/(catTracker|mediaProfile|pokemonCup)\.ts$/,
-  /^app\/(utils|routes\/api)\/(mediaProfile|pokemonCup)\//,
-  /^app\/routes\/pokemonCup\./,
+  /^app\/components\/goals-sheet\.tsx$/,
+  /^app\/components\/pokemon-cup\//,
+  /^app\/contracts\/(cat-tracker|media-profile|pokemon-cup)\.ts$/,
+  /^app\/(utils|routes\/api)\/(media-profile|pokemon-cup)\//,
+  /^app\/routes\/pokemon-cup\./,
   /^app\/styles\/pokemon-cup\.css$/,
   /^\.github\/workflows\/(nightly|weekly)\.yml$/,
   // Tooling config the dev server never reads.
@@ -52,39 +52,39 @@ const UNREACHABLE = [
 ];
 
 // This integration test runs alongside Opening Blitz journeys.
-const practiceTest = 'tests/integration/openingBlitzPractice.test.ts';
+const practiceTest = 'tests/integration/opening-blitz-practice.test.ts';
 // The fight page offers these species. The rest of the cup's own page has no journey.
-const cupPool = 'app/utils/pokemonCup/pool.ts';
+const cupPool = 'app/utils/pokemon-cup/pool.ts';
 export const unreachable = (file) =>
   file !== practiceTest && file !== cupPool && UNREACHABLE.some((re) => re.test(file));
 
 // Only known owners can narrow a run. Keep shared imports above directory rules.
-const owners = new Map([
-  ['beyondTheBook', 'beyond-the-book'],
-  ['blunderWatch', 'blunder-watch'],
-  ['bookClub', 'book-club'],
-  ['chesserGuesser', 'chesser-guesser'],
-  ['collaborativeCheckmate', 'collaborative-checkmate'],
-  ['maiaDrills', 'maia-drills'],
-  ['multipleChoiceChess', 'multiple-choice-chess'],
-  ['openingBlitz', 'opening-blitz'],
-  ['pokemonFight', 'pokemon-fight'],
-  ['camelUpCup', 'camel-up-cup'],
-  ['pizzaRating', 'pizza-rating'],
-  ['runescapeRascals', 'runescape-rascals'],
-  ['vampireSurvivors', 'vampire-survivors'],
-]);
+const owners = [
+  'beyond-the-book',
+  'blunder-watch',
+  'book-club',
+  'chesser-guesser',
+  'collaborative-checkmate',
+  'maia-drills',
+  'multiple-choice-chess',
+  'opening-blitz',
+  'pokemon-fight',
+  'camel-up-cup',
+  'pizza-rating',
+  'runescape-rascals',
+  'vampire-survivors',
+];
 
 function affected(file) {
-  if (file === 'app/utils/bookClub/types.ts') return ['all']; // isBookClubPath in root.tsx
-  if (/^app\/(components\/(UsernameDialog|DailyLeaderboard)\.tsx|hooks\/useDailyLeaderboard\.ts)$/.test(file))
+  if (file === 'app/utils/book-club/types.ts') return ['all']; // isBookClubPath in root.tsx
+  if (/^app\/(components\/(username-dialog|daily-leaderboard)\.tsx|hooks\/use-daily-leaderboard\.ts)$/.test(file))
     return ['blunder-watch', 'chesser-guesser'];
-  if (file === 'app/components/Leaderboard.tsx') return ['blunder-watch', 'chesser-guesser', 'opening-blitz'];
-  if (/^app\/(components\/UsernameField\.tsx|hooks\/useUsername\.ts|(utils|contracts)\/username\.ts)$/.test(file))
+  if (file === 'app/components/leaderboard.tsx') return ['blunder-watch', 'chesser-guesser', 'opening-blitz'];
+  if (/^app\/(components\/username-field\.tsx|hooks\/use-username\.ts|(utils|contracts)\/username\.ts)$/.test(file))
     // Beyond the Book signs in through Opening Blitz's leaderboard.
     return ['beyond-the-book', 'blunder-watch', 'chesser-guesser', 'collaborative-checkmate', 'opening-blitz'];
-  if (file === 'app/components/MaiaDrills/RunProgress.tsx') return ['maia-drills', 'opening-blitz'];
-  if (/^app\/components\/(Board|Chessboard)\.tsx$/.test(file) || file.startsWith('app/utils/chess/'))
+  if (file === 'app/components/maia-drills/run-progress.tsx') return ['maia-drills', 'opening-blitz'];
+  if (/^app\/components\/(board|chessboard)\.tsx$/.test(file) || file.startsWith('app/utils/chess/'))
     return [
       'beyond-the-book',
       'blunder-watch',
@@ -97,25 +97,25 @@ function affected(file) {
   if (file === cupPool || file === 'app/styles/pokemon-fight.css') return ['pokemon-fight'];
   if (
     file.startsWith('app/utils/multiplayer/') ||
-    ['app/components/OpenGames.tsx', 'app/hooks/useOpenGames.ts', 'app/utils/timeAgo.ts'].includes(file)
+    ['app/components/open-games.tsx', 'app/hooks/use-open-games.ts', 'app/utils/time-ago.ts'].includes(file)
   )
     return ['collaborative-checkmate', 'multiple-choice-chess'];
   // Beyond the Book reads Opening Blitz's repertoires and reuses its move pickers.
   if (
     file === practiceTest ||
     file === 'scripts/test-practice-log.sh' ||
-    file === 'app/hooks/usePracticeSync.ts' ||
-    file === 'app/utils/beyondTheBook/game.ts' ||
-    file === 'app/contracts/openingBlitz.ts' ||
-    file === 'app/routes/api/openingBlitz/practice.ts' ||
-    /^app\/features\/openingBlitz\/lib\/(practiceLog|leaderboard|pgnTree|reviews|scheduler|stats|storage|types)\.ts$/.test(
+    file === 'app/hooks/use-practice-sync.ts' ||
+    file === 'app/utils/beyond-the-book/game.ts' ||
+    file === 'app/contracts/opening-blitz.ts' ||
+    file === 'app/routes/api/opening-blitz/practice.ts' ||
+    /^app\/features\/opening-blitz\/lib\/(practice-log|leaderboard|pgn-tree|reviews|scheduler|stats|storage|types)\.ts$/.test(
       file,
     ) ||
-    /^app\/features\/openingBlitz\/server\/(practiceLog|leaderboard)\.server\.ts$/.test(file) ||
-    /^app\/features\/openingBlitz\/components\/Promotions\.tsx$/.test(file)
+    /^app\/features\/opening-blitz\/server\/(practice-log|leaderboard)\.server\.ts$/.test(file) ||
+    /^app\/features\/opening-blitz\/components\/promotions\.tsx$/.test(file)
   )
     return ['beyond-the-book', 'opening-blitz'];
-  if (file === 'app/components/Segmented.tsx')
+  if (file === 'app/components/segmented.tsx')
     return [
       'beyond-the-book',
       'chesser-guesser',
@@ -124,31 +124,31 @@ function affected(file) {
       'opening-blitz',
       'pokemon-fight',
     ];
-  if (file === 'app/components/RatingField.tsx') return ['beyond-the-book', 'collaborative-checkmate', 'opening-blitz'];
-  if (file === 'app/components/ChartMarkers.tsx') return ['runescape-rascals', 'vampire-survivors'];
-  if (/^app\/(components\/VampireSurvivorsTitle|routes\/vampireSurvivorsRl)\.tsx$/.test(file))
+  if (file === 'app/components/rating-field.tsx')
+    return ['beyond-the-book', 'collaborative-checkmate', 'opening-blitz'];
+  if (file === 'app/components/chart-markers.tsx') return ['runescape-rascals', 'vampire-survivors'];
+  if (/^app\/(components\/vampire-survivors-title|routes\/vampire-survivors-rl)\.tsx$/.test(file))
     return ['vampire-survivors'];
-  if (file === 'app/components/TrophyModel.tsx') return ['camel-up-cup'];
+  if (file === 'app/components/trophy-model.tsx') return ['camel-up-cup'];
   if (
-    /^app\/components\/(PizzaScoringMap|PizzaTownSearch|MapControls)\.tsx$/.test(file) ||
+    /^app\/components\/(pizza-scoring-map|pizza-town-search|map-controls)\.tsx$/.test(file) ||
     file.startsWith('app/utils/pizza/') ||
     file.startsWith('public/images/pizza/')
   )
     return ['pizza-rating'];
-  if (file === 'app/hooks/usePlayback.ts') return ['blunder-watch'];
-  if (file === 'app/hooks/useRankedDay.ts') return ['chesser-guesser'];
-  if (file === 'app/hooks/useCollaborativeCheckmate.ts') return ['collaborative-checkmate'];
-  if (file === 'app/hooks/useMultipleChoiceChessGame.ts') return ['multiple-choice-chess'];
-  for (const [key, feature] of owners) {
-    const component = key[0].toUpperCase() + key.slice(1);
+  if (file === 'app/hooks/use-playback.ts') return ['blunder-watch'];
+  if (file === 'app/hooks/use-ranked-day.ts') return ['chesser-guesser'];
+  if (file === 'app/hooks/use-collaborative-checkmate.ts') return ['collaborative-checkmate'];
+  if (file === 'app/hooks/use-multiple-choice-chess-game.ts') return ['multiple-choice-chess'];
+  for (const feature of owners) {
     if (
-      file.startsWith(`app/routes/${key}.`) ||
-      file.startsWith(`app/routes/api/${key}/`) ||
-      file === `app/contracts/${key}.ts` ||
-      file.startsWith(`app/features/${key}/`) ||
-      file.startsWith(`app/utils/${key}/`) ||
-      file.startsWith(`app/components/${component}/`) ||
-      file.startsWith(`public/images/${component}/`) ||
+      file.startsWith(`app/routes/${feature}.`) ||
+      file.startsWith(`app/routes/api/${feature}/`) ||
+      file === `app/contracts/${feature}.ts` ||
+      file.startsWith(`app/features/${feature}/`) ||
+      file.startsWith(`app/utils/${feature}/`) ||
+      file.startsWith(`app/components/${feature}/`) ||
+      file.startsWith(`public/images/${feature}/`) ||
       file === `scripts/journeys/${feature}.mjs`
     )
       return [feature];
@@ -160,7 +160,7 @@ function affected(file) {
  * Paths the models, properties and mutations can't depend on. Everything else
  * runs them all: they take about as long as the journeys, which run alongside,
  * and a list of modeled files would need updating with every new suite
- * (tests/scripts/mutationSpecs.test.ts checks this one against the suites).
+ * (tests/scripts/mutation-specs.test.ts checks this one against the suites).
  */
 const INFORMAL = [
   /^posts\//,

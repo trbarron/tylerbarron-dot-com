@@ -87,7 +87,7 @@ export const PROJECTS: Project[] = [
   {
     title: 'Stardew Valley Mod: LLM Dialog',
     description: 'Replacing character dialogue with AI-generated responses',
-    url: '/blog/stardewLLMDialog',
+    url: '/blog/stardew-llm-dialog',
     category: 'archive',
   },
   {
@@ -112,13 +112,13 @@ export const PROJECTS: Project[] = [
   {
     title: 'Vestaboard Display Controller',
     description: 'Showing information in a split-flap display',
-    url: '/blog/vestaboardController',
+    url: '/blog/vestaboard-controller',
     category: 'archive',
   },
   {
     title: 'Smart Cycling Fan Controller',
     description: 'Tying heart rate to fan speed',
-    url: '/blog/smartCyclingFanController',
+    url: '/blog/smart-cycling-fan-controller',
     category: 'archive',
   },
   {

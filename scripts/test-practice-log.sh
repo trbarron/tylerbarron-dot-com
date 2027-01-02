@@ -8,4 +8,4 @@ trap 'docker stop --time 1 "$container" >/dev/null' EXIT
 export TEST_DYNAMODB_URL="http://$(docker port "$container" 8000/tcp)"
 # Unauthenticated requests return HTTP 400 once the local server is ready.
 curl --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors --max-time 2 --output /dev/null "$TEST_DYNAMODB_URL"
-npm test -- tests/integration/openingBlitzPractice.test.ts
+npm test -- tests/integration/opening-blitz-practice.test.ts

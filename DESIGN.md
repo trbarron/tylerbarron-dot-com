@@ -53,7 +53,7 @@ Keep related information close together. Use borders to distinguish groups.
 
 ### Buttons
 
-Use `<Button>` (`app/components/Button.tsx`); for a link that should look like a button, `buttonClass()` from the same file. Don't hand-roll button classes.
+Use `<Button>` (`app/components/button.tsx`); for a link that should look like a button, `buttonClass()` from the same file. Don't hand-roll button classes.
 
 All buttons: sharp corners, Inter 700, uppercase, `letter-spacing: 0.05em`, colors invert in `0.1s`. Hover inverts on devices that can hover; the same inversion shows **while pressed** on every device, touch included (the site's `hover:` variant covers both). Background and text always change together, so a pressed or hovered button keeps its contrast.
 
@@ -74,19 +74,19 @@ All buttons: sharp corners, Inter 700, uppercase, `letter-spacing: 0.05em`, colo
 - **Copying:** `<CopyButton text={link}>Copy link</CopyButton>` reads "Copied" for two seconds, or "Copy failed".
 - **Not buttons, so not `<Button>`:** controls that happen to be clickable but have their own shape. They follow the same rules (black/white, sharp, invert on hover/press, 44px tap target).
   - Game pieces and list rows: Multiple Choice Chess's move tiles and history chips, a lobby's open-game rows, lightbox thumbnails.
-  - `<Segmented>` (`app/components/Segmented.tsx`): two or three options in a row, the selected one filled black. `kind="tabs"` when it switches what's below (Chesser Guesser's Endless/Ranked), otherwise a setting.
+  - `<Segmented>` (`app/components/segmented.tsx`): two or three options in a row, the selected one filled black. `kind="tabs"` when it switches what's below (Chesser Guesser's Endless/Ranked), otherwise a setting.
   - A game's own input, with states a form button doesn't have: Blunder Watch's flag button (feedback flashes, timer bar).
 
 ### Dialogs
 
-Every modal is `<Dialog>` (`app/components/Dialog.tsx`), on the native `<dialog>`.
+Every modal is `<Dialog>` (`app/components/dialog.tsx`), on the native `<dialog>`.
 
 - **Shape:** a white box with a 4px black border, `max-w-sm` (a yes/no question) or `max-w-md`, over a `black/70` backdrop. No shadow, no blur, no radius.
 - **Header:** the title in uppercase extrabold over a 4px rule, with an optional grey subtitle line. The title is the dialog's accessible name.
 - **Actions:** at the bottom, in a two-column grid when there are two. Cancel or the safe choice goes first, so it gets focus when the dialog opens.
 - **Closing:** Escape and a click on the backdrop call `onClose`. No ✕ in the corner: a dialog closes from its own buttons, Escape, or the backdrop.
 - **Focus:** opening moves focus to the first focusable element and keeps Tab inside the dialog; the page behind can't be clicked.
-- The photo lightbox (`app/components/Lightbox.tsx`) has its own look, a `black/85` backdrop and a Close button. It shares the closing and focus rules through `Modal.tsx`, which `<Dialog>` is built on too.
+- The photo lightbox (`app/components/lightbox.tsx`) has its own look, a `black/85` backdrop and a Close button. It shares the closing and focus rules through `modal.tsx`, which `<Dialog>` is built on too.
 
 ### Inputs, Selects, Textareas
 - Border: 2px solid black
@@ -99,11 +99,11 @@ Every modal is `<Dialog>` (`app/components/Dialog.tsx`), on the native `<dialog>
 - Radios: 20px circle, black fill on checked with white dot center
 - File inputs: the "Choose File" control is a small black uppercase button
 - **Where it lives:** these looks are the global `input` / `select` / `textarea` rules in `app/styles/index.css`. Don't put border, ring, radius or background classes on an input: a utility beats the global rule, which is how fields drifted to accent rings and rounded grey borders.
-- **Labelled fields are `<TextField>` and `<Checkbox>`** (`app/components/Field.tsx`). A label is uppercase bold `text-xs` above the input, with an optional `hint` line under it; a checkbox's label sits to its right, and the whole row is clickable.
+- **Labelled fields are `<TextField>` and `<Checkbox>`** (`app/components/field.tsx`). A label is uppercase bold `text-xs` above the input, with an optional `hint` line under it; a checkbox's label sits to its right, and the whole row is clickable.
 
 ### Notices
 
-Messages about state, such as a failed load, a rejected submission or an inactive opponent, are `<Notice>` (`app/components/Notice.tsx`).
+Messages about state, such as a failed load, a rejected submission or an inactive opponent, are `<Notice>` (`app/components/notice.tsx`).
 
 - **`error`** (default): white, 4px black border, `role="alert"`. Severity is shown by border weight, like a `danger` button, never by red.
 - **`info`**: Ash Gray (`#F5F5F5`), 2px black border, `role="status"`.
@@ -114,7 +114,7 @@ Messages about state, such as a failed load, a rejected submission or an inactiv
 - Border: 4px solid black, no border-radius
 - Interactive cards: subtle background shift or lift on hover (`transition: 0.1s ease`)
 - Inner content padding: typically `p-4` or `p-6`
-- **A titled box is `<Panel>`** (`app/components/Panel.tsx`). The title bar comes in two kinds:
+- **A titled box is `<Panel>`** (`app/components/panel.tsx`). The title bar comes in two kinds:
   - **Light** (default): the title over a 2px rule. For page sections: Maia's Build a deck, the lobbies' Open Games, Move History, Blunder Replay.
   - **Dark** (`dark`): white on a black bar over a 4px rule. For game sidebars and leaderboards: Chesser Guesser's Progress, a leaderboard, Maia's drill card.
   - Either way the title is uppercase extrabold `text-sm`, left-aligned, with an optional `subtitle` line under it and an `aside` (a legend, a count) on the right.
@@ -139,20 +139,20 @@ Messages about state, such as a failed load, a rejected submission or an inactiv
 - Social buttons: 48×48px square, 2px solid black border, 24px icons centered, inverts to black on hover
 
 ### Loading
-- **`<Loading>`** (`app/components/Spinner.tsx`) is the wheel beside a few words: "Loading map…". Give it the space the content will fill (`aspect-square`, `p-8`), so nothing jumps.
+- **`<Loading>`** (`app/components/spinner.tsx`) is the wheel beside a few words: "Loading map…". Give it the space the content will fill (`aspect-square`, `p-8`), so nothing jumps.
 - **`<Spinner>`** is the wheel alone, for a status line or a title bar. `size-6`, or `size-4` in small text.
 - The wheel is the *Interesting Nonsense* "thinking" overlay: five of eight cut-corner tiles, stepping an eighth of a turn on each 16th note at 110 BPM. It takes the text color, and holds still for people who ask for less motion.
 - Use a progress bar instead when the size is known, such as a model download.
 - `npm run check:design` rejects `animate-spin` and `animate-pulse`.
 
 ### Leaderboards
-- **`<Leaderboard>`** (`app/components/Leaderboard.tsx`): a dark panel of rank, username and score, with an optional one-line `note` on how scores work. This browser's player is inverted and marked "(you)", and added at the bottom when they're below the top rows.
+- **`<Leaderboard>`** (`app/components/leaderboard.tsx`): a dark panel of rank, username and score, with an optional one-line `note` on how scores work. This browser's player is inverted and marked "(you)", and added at the bottom when they're below the top rows.
 - Names appear as typed, since `Bob` and `bob` can be different players. Ranks are numbers, not medals.
 - A daily game uses `<DailyLeaderboard>`, which also fetches the day's standings and refreshes them every minute.
 - Standings with several columns (Camel Up Cup, Vampire Survivors) are tables.
 
 ### Open games
-- **`<OpenGames>`** (`app/components/OpenGames.tsx`): a lobby's joinable games, each row one button with the code, an optional detail (seats taken), its age ("45s ago", `timeAgo`) and **Join**. `useOpenGames` fetches them every 5 seconds; the list stays up meanwhile.
+- **`<OpenGames>`** (`app/components/open-games.tsx`): a lobby's joinable games, each row one button with the code, an optional detail (seats taken), its age ("45s ago", `timeAgo`) and **Join**. `useOpenGames` fetches them every 5 seconds; the list stays up meanwhile.
 
 ### Usernames
 - One name for every game, 1–20 letters, numbers or underscores (`app/utils/username.ts`). Read it with `useUsername()` and store it with `saveUsername()`.

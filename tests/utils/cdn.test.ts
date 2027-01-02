@@ -17,10 +17,10 @@ afterAll(() => {
 
 describe('getImageUrl', () => {
   it('composes a CDN /images/ URL', () => {
-    expect(cdn.getImageUrl('SSBM/falco1.jpg')).toBe(`${CDN}/images/SSBM/falco1.jpg`);
+    expect(cdn.getImageUrl('ssbm/falco1.jpg')).toBe(`${CDN}/images/ssbm/falco1.jpg`);
   });
 
   it('strips a leading slash from the input path', () => {
-    expect(cdn.getImageUrl('/SSBM/falco1.jpg')).toBe(`${CDN}/images/SSBM/falco1.jpg`);
+    expect(cdn.getImageUrl('/ssbm/falco1.jpg')).toBe(`${CDN}/images/ssbm/falco1.jpg`);
   });
 });

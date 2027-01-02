@@ -9,7 +9,7 @@ A person plays one Gen 3 battle against a house bot of the Pokémon Cup: bring s
 - **Pick four**: both squads are shown; the first pick leads. `battle`.
 - **Battle**: the **Moves**, **Switch** and **Info** tabs, **Skip**, the result and **Rematch**. `battle`.
 - **Leave**: back to setup. `custom-squad`.
-- **Battle log**: not covered by a journey; `tests/unit/pokemonFight.test.ts` covers the log.
+- **Battle log**: not covered by a journey; `tests/unit/pokemon-fight.test.ts` covers the log.
 
 ## How to get to it (user POV)
 

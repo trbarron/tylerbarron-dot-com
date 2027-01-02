@@ -14,7 +14,7 @@
     "title": "Blunder Watch"
   },
   "camel-up-cup": {
-    "cardArt": "/images/CamelUpCup/trophy.jpg",
+    "cardArt": "/images/camel-up-cup/trophy.jpg",
     "cardArtFocus": "50% 0%",
     "label": "GAMES",
     "path": "/camel-up-cup",
@@ -23,7 +23,7 @@
     "title": "Camel Up Cup"
   },
   "cat-tracker": {
-    "cardArt": "/images/CatTracker/checoSetup.jpg",
+    "cardArt": "/images/cat-tracker/checo-setup.jpg",
     "label": "GADGETS",
     "path": "/cat-tracker",
     "tagline": "Measuring the cat\u2019s time in the office",
@@ -52,7 +52,7 @@
     "title": "Collaborative Checkmate"
   },
   "generative-art": {
-    "cardArt": "/images/GenerativeArt/1.jpg",
+    "cardArt": "/images/generative-art/1.jpg",
     "label": "ART",
     "path": "/generative-art",
     "tagline": "Experiments with pen plotters",
@@ -108,7 +108,7 @@
     "title": "Multiple Choice Chess"
   },
   "pokemon-cup": {
-    "cardArt": "/images/PokemonCup/pool.png",
+    "cardArt": "/images/pokemon-cup/pool.png",
     "label": "GAMES",
     "path": "/pokemon-cup",
     "tagline": "Build a squad and write a bot",
@@ -122,7 +122,7 @@
     "title": "Runescape Rascals"
   },
   "set": {
-    "cardArt": "/images/Set/setBoard.jpg",
+    "cardArt": "/images/set/set-board.jpg",
     "label": "PUZZLES",
     "path": "/set",
     "tagline": "Using computer vision to play the card game",
@@ -130,7 +130,7 @@
     "title": "Set"
   },
   "ssbm": {
-    "cardArt": "/images/SSBM/barronBoxx.jpg",
+    "cardArt": "/images/ssbm/barron-boxx.jpg",
     "label": "GAMES",
     "path": "/SSBM",
     "tagline": "Custom controllers and software mods",
