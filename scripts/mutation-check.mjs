@@ -5,18 +5,18 @@
  * seen failing proves nothing.
  *
  *   npm run test:mutations                       (every mutation file in tests/mutations/)
- *   node scripts/mutation-check.mjs tests/mutations/collaborativeCheckmate.mjs
+ *   node scripts/mutation-check.mjs tests/mutations/collaborative-checkmate.mjs
  *   node scripts/mutation-check.mjs <file> --only join-twice
  *   node scripts/mutation-check.mjs <file> --sync        (every mutation caught: record the code as reviewed)
  *   npm run test:mutations:fast                  (skip the Bombadil ones, which take minutes per mutation)
  *
  * A mutation file's default export:
  *   {
- *     check: 'tests/utils/someModel.test.ts',   // the vitest file that must fail on each mutation,
+ *     check: 'tests/utils/some-model.test.ts',   // the vitest file that must fail on each mutation,
  *                                               // or { command: [...], caughtExitCodes: [2] } for another checker
  *     covers: { file: 'app/…/rules.ts', functions: [...], notCovered: [...] },
  *     reviewed: { 'app/…/rules.ts': '<hash>' }, // the covered files as last reviewed; --sync writes it.
- *                                               // Vitest checks only: tests/scripts/mutationSpecs.test.ts
+ *                                               // Vitest checks only: tests/scripts/mutation-specs.test.ts
  *                                               // fails when one has changed since.
  *     needsRedis: true,                         // the check skips without TEST_REDIS_URL, so demand it
  *     mutations: [{ name, promise, file?, from, to }],   // `from` must occur exactly once

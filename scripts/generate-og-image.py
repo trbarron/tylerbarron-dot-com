@@ -3,7 +3,7 @@
 
 - public/images/og-default.png — the site-wide default card
 - public/images/og/<slug>.png  — one card per posts/*.mdx (title + date)
-- public/images/og/projects/<slug>.png — one card per app/utils/projectCards.json
+- public/images/og/projects/<slug>.png — one card per app/utils/project-cards.json
   entry, drawn with the entry's theme (chess projects get a board)
 
 All 1200x630 neo-brutalist black-on-white cards echoing the site's <Panel dark>
@@ -164,7 +164,7 @@ def render_post_card(title: str, date_label: str, out: Path) -> None:
     print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
 
 
-# One card per app/utils/projectCards.json entry, also read by buildMeta (seo.ts).
+# One card per app/utils/project-cards.json entry, also read by buildMeta (seo.ts).
 
 # cburnett pieces (Colin M.L. Burnett, GPLv2+), the same set the site's boards use,
 # rasterized from chessground.cburnett.css.
@@ -236,7 +236,7 @@ def draw_board(img, card, x0, y0):
             dark = ("abcdefgh".index(f) + r) % 2 == 1
             draw.rectangle([x, y, x + sq - 1, y + sq - 1], fill=DARK_SQ if dark else LIGHT_SQ)
     for square, code in parse_fen_board(card["fen"]).items():
-        piece = Image.open(PIECES_DIR / f"{code}.png").resize((sq, sq), Image.LANCZOS)
+        piece = Image.open(PIECES_DIR / f"{code.lower()}.png").resize((sq, sq), Image.LANCZOS)
         img.paste(piece, square_origin(square, x0, y0, sq, flipped), piece)
     overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     centre = lambda s: tuple(v + sq / 2 for v in square_origin(s, x0, y0, sq, flipped))
@@ -427,11 +427,11 @@ THEMES = {"chess": render_chess_card, "rascals": render_rascals_card, "typograph
 
 
 def render_project_cards() -> None:
-    cards = json.loads((ROOT / "app" / "utils" / "projectCards.json").read_text())
+    cards = json.loads((ROOT / "app" / "utils" / "project-cards.json").read_text())
     out_dir = ROOT / "public" / "images" / "og" / "projects"
     for slug, card in cards.items():
         THEMES[card["theme"]](card, out_dir / f"{slug}.png")
-    # Same idea as the post manifest: CI compares it to projectCards.json.
+    # Same idea as the post manifest: CI compares it to project-cards.json.
     (out_dir / "manifest.json").write_text(json.dumps(cards, indent=2, sort_keys=True) + "\n")
     print(f"Wrote {out_dir / 'manifest.json'}")
 

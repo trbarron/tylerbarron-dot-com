@@ -1,6 +1,6 @@
-const setSetup = getImageUrl('Set/setSetup.jpg');
-const setAnswers = getImageUrl('Set/setAnswers.jpg');
-const setBoard = getImageUrl('Set/setBoard.jpg');
+const setSetup = getImageUrl('set/set-setup.jpg');
+const setAnswers = getImageUrl('set/set-answers.jpg');
+const setBoard = getImageUrl('set/set-board.jpg');
 import { buildMeta } from '~/utils/seo';
 
 export function meta() {
@@ -12,8 +12,8 @@ export function meta() {
 }
 
 import { getImageUrl } from '~/utils/cdn';
-import ArticlePhoto from '~/components/ArticlePhoto';
-import Page from '~/components/Page';
+import ArticlePhoto from '~/components/article-photo';
+import Page from '~/components/page';
 
 const Set = () => {
   const photos = [

@@ -14,10 +14,10 @@ import {
 } from 'react-router';
 import styles from './styles/index.css?url';
 import { buildMeta } from './utils/seo';
-import { usePageViews, useTrackNotFound } from './hooks/useAnalytics';
+import { usePageViews, useTrackNotFound } from './hooks/use-analytics';
 import faviconUrl from './favicon.png';
-import { buttonClass } from '~/components/Button';
-import { isBookClubPath } from '~/utils/bookClub/types';
+import { buttonClass } from '~/components/button';
+import { isBookClubPath } from '~/utils/book-club/types';
 
 export async function loader({ request }: { request: Request }) {
   // Book-club links carry private room/session context. Keep this shadow launch

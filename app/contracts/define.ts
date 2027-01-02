@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** A fixed-window limit per client IP, as `checkRateLimit` in `utils/rateLimit.server.ts` applies it. */
+/** A fixed-window limit per client IP, as `checkRateLimit` in `utils/rate-limit.server.ts` applies it. */
 export interface RateLimit {
   max: number;
   windowSeconds: number;

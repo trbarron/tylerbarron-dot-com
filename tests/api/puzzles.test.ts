@@ -1,8 +1,8 @@
 import { createLoaderArgs } from '../setup';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { loader } from '~/routes/api/chesserGuesser/puzzles';
+import { loader } from '~/routes/api/chesser-guesser/puzzles';
 
-import type { DailyPuzzleSet } from '~/utils/chesserGuesser/types';
+import type { DailyPuzzleSet } from '~/utils/chesser-guesser/types';
 
 const mockRedis = {
   get: vi.fn(),

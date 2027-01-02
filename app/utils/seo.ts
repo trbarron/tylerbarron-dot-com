@@ -1,6 +1,6 @@
 import type { MetaDescriptor } from 'react-router';
 
-import projectCards from './projectCards.json';
+import projectCards from './project-cards.json';
 
 export const SITE_URL = 'https://tylerbarron.com';
 export const SITE_NAME = 'Barron Wasteland';

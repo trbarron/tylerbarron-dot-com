@@ -9,7 +9,7 @@
 const PLACES_URL = '/images/pizza/pizza-places.json';
 const ZIPS_URL = '/images/pizza/pizza-zips.json';
 
-import type { PlaceRow, ZipRows } from '~/contracts/pizzaRating';
+import type { PlaceRow, ZipRows } from '~/contracts/pizza-rating';
 import { request } from '~/utils/request';
 
 export interface Town {

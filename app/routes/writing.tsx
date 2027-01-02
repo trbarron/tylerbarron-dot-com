@@ -1,6 +1,6 @@
 import { useLoaderData } from 'react-router';
-import DirectoryPage from '~/components/DirectoryPage';
-import { PostsByYear } from '~/components/PostList';
+import DirectoryPage from '~/components/directory-page';
+import { PostsByYear } from '~/components/post-list';
 import { buildMeta } from '~/utils/seo';
 
 export function meta() {

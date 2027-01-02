@@ -55,7 +55,7 @@ try {
     errors.mock.restore();
   }
   console.log('✓ Canonical request origin and quiet 405');
-  const pages = ['/', '/blog/fastballMPHDifference', '/blog/triple-bypass', '/pizza-rating', '/camel-up-cup'];
+  const pages = ['/', '/blog/fastball-mph-difference', '/blog/triple-bypass', '/pizza-rating', '/camel-up-cup'];
   if (redis) pages.push('/multiple-choice-chess');
   for (const page of pages) {
     const response = await request(page, origin);

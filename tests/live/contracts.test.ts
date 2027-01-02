@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { features } from '~/contracts';
-import { UpstreamPosition } from '~/contracts/chesserGuesser';
+import { UpstreamPosition } from '~/contracts/chesser-guesser';
 
 const SITE = process.env.LIVE_SITE ?? 'https://tylerbarron.com';
 

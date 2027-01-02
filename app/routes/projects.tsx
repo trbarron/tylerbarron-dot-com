@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import ProjectDirectory from '~/components/ProjectDirectory';
+import ProjectDirectory from '~/components/project-directory';
 import { PROJECT_CATEGORIES } from '~/utils/projects';
 import { buildMeta } from '~/utils/seo';
 

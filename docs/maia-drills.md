@@ -2,7 +2,7 @@
 
 Marginal Maia Mentor turns positions from your games into flashcards. Each card shows a position where a slightly stronger player would choose a move that changes the evaluation.
 
-The v1 route is `/marginal-maia-mentor`. On 2026-10-10 the project changed its name from Maia Drills. The 301 redirect in `legacyRedirect.ts` preserves query strings so old `/maia-drills?deck=` links still work. Keep the original identifiers for code (`maiaDrills`), Redis keys (`maiaDrills:*`), the model cache, and GA events (`maia_*`). Changing Redis keys would orphan saved decks. Changing the cache name would trigger a model download.
+The v1 route is `/marginal-maia-mentor`. On 2026-10-10 the project changed its name from Maia Drills. The 301 redirect in `legacy-redirect.ts` preserves query strings so old `/maia-drills?deck=` links still work. Keep the original identifiers for code (`maiaDrills`), Redis keys (`maiaDrills:*`), the model cache, and GA events (`maia_*`). Changing Redis keys would orphan saved decks. Changing the cache name would trigger a model download.
 
 ## The idea
 
@@ -39,7 +39,7 @@ Nothing heavy touches the Lambda. The model (~44 MB) and the ORT wasm (~11 MB) a
 
 - Maia-3, 23M parameters, fp16 weights / fp32 I/O: `huggingface.co/bqrio/maia3-onnx`, file `maia3-23m.fp16.onnx` (~44 MB), pinned to commit `923df9a`. The repo belongs to a third party, so the URL names a revision rather than `main`; an upload there can't silently change Maia. This appears to be the same graph maiachess.com serves (`maia3_simplified.onnx`, 45.7 MB).
 - Inputs are `tokens [B,64,12]`, `elo_self [B]` and `elo_oppo [B]`. Ratings are **continuous**: no 100-point buckets like Maia-2, so "rating + 137" means something.
-- The encoding is in `app/utils/chess/maia/maiaEncoding.ts`. It was checked against the real model in Node: the vocabulary matches the Maia platform's `all_moves_maia3_reversed.json` index for index, and outputs are sensible and rating-sensitive. For example, after 1.e4 at 2200 the top replies are c5 (27%) then e5; at 800 it's e5 (60%).
+- The encoding is in `app/utils/chess/maia/maia-encoding.ts`. It was checked against the real model in Node: the vocabulary matches the Maia platform's `all_moves_maia3_reversed.json` index for index, and outputs are sensible and rating-sensitive. For example, after 1.e4 at 2200 the top replies are c5 (27%) then e5; at 800 it's e5 (60%).
 - Cached after first load with the Cache Storage API, so the download happens once per browser.
 - License: the Maia-3 weights are AGPL-3.0. We load them at runtime from Hugging Face rather than redistribute them.
 
@@ -57,7 +57,7 @@ For each position `P` in which the user is to move and played `u`:
 2. If `m == u`: not an error.
 3. Otherwise run Stockfish on `P` with `searchmoves m u`, `MultiPV 2`, at fixed depth (default 12). Both scores come from one search, from the mover's point of view.
 4. Clamp each score to ±1000 cp (mate = ±1000). Otherwise every move in a won position is a "1500 cp error" against mate-in-3.
-5. `loss = win%(score(m)) − win%(score(u))`, with Lichess's eval-to-win-chance curve (`win% = 50 + 50·(2/(1+e^(−0.00368208·cp)) − 1)`, `app/utils/chess/winChance.ts`). Card if `loss ≥ T` (`settings.thresholdWin`, default 10). Win chance rather than cp, because the same cp gap matters less the more one-sided the position: 150 cp from level is ~13 points, from +6 it's ~3, and neither side's result changes. Decks built before this have `settings.thresholdCp` instead and keep the old `score(m) − score(u) ≥ T cp` rule when games are added, so a deck's cards all meet one rule; on the decks saved by 2026-10-18, 18% of cards (338 of 1,854) fall under 10 points, about half still winning after the move and half already losing.
+5. `loss = win%(score(m)) − win%(score(u))`, with Lichess's eval-to-win-chance curve (`win% = 50 + 50·(2/(1+e^(−0.00368208·cp)) − 1)`, `app/utils/chess/win-chance.ts`). Card if `loss ≥ T` (`settings.thresholdWin`, default 10). Win chance rather than cp, because the same cp gap matters less the more one-sided the position: 150 cp from level is ~13 points, from +6 it's ~3, and neither side's result changes. Decks built before this have `settings.thresholdCp` instead and keep the old `score(m) − score(u) ≥ T cp` rule when games are added, so a deck's cards all meet one rule; on the decks saved by 2026-10-18, 18% of cards (338 of 1,854) fall under 10 points, about half still winning after the move and half already losing.
 6. Centipawn decks with the already-lost filter on: no card if `score(m) ≤ −700` and `score(u) ≤ −700` (`LOST_CP`). Even the stronger player's move leaves you down 7, so the "error" is a time scramble or a swindle attempt in a lost game, not a habit worth drilling. `score(m)` stands in for the position's eval before the move; it's what the search already returns, and a position where the best move is fine but `m` isn't is rare. Dropped cards are counted in `stats.lost` and mentioned on the deck page. Win-chance decks don't need the step: −7 is about 7% win chance, so no move from there can lose 10 points, and the build form no longer offers the option.
 
 Optional filters: skip the first N moves of each game (default 0, since the opening is often where the habits are) and skip bullet games. Centipawn decks also store `settings.skipLost` (step 6), so adding newer games to one applies the same rule; decks built before it existed have no `skipLost` and keep every error.
@@ -118,7 +118,7 @@ Maia runs on the GPU through WebGPU where the browser supports it, and otherwise
 
 ## Analytics
 
-GA4 events, all sent from `app/utils/maiaDrills/tracking.ts`. No usernames are sent; an error message that quotes one has it blanked.
+GA4 events, all sent from `app/utils/maia-drills/tracking.ts`. No usernames are sent; an error message that quotes one has it blanked.
 
 | Event | When | Params |
 |---|---|---|

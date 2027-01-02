@@ -1,8 +1,8 @@
-import Footer from '~/components/Footer';
+import Footer from '~/components/footer';
 import { Link, useLoaderData } from 'react-router';
 import { buildMeta } from '~/utils/seo';
 import { FEATURED_PROJECTS, type Project } from '~/utils/projects';
-import { PostRows } from '~/components/PostList';
+import { PostRows } from '~/components/post-list';
 
 export function meta() {
   return [

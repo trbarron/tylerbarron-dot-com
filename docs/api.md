@@ -43,13 +43,13 @@ Machine-readable copies: [api/openapi.json](api/openapi.json) (OpenAPI 3.1) and,
 | Runescape Rascals: Live fast lane | Redis `runescapeRascals:snapshot:fast` | The party’s orchestrator (`runscape-local/agents/lanes.ts`), every 15 seconds. | `GET /api/runescapeRascals/snapshot` and the `/runescape-rascals` page loader. |
 | Runescape Rascals: Live sections | Redis `runescapeRascals:snapshot:{core\|log\|history\|routes\|achievements\|scorecard}` | The party’s orchestrator (`runscape-local/agents/lanes.ts`), on slower cadences. | `GET /api/runescapeRascals/snapshot` and `/runescape-rascals`, cached in-process (30 s for `core`/`log`, 150 s for the rest) and merged with the fast lane. |
 | Runescape Rascals: Full snapshot (legacy & archive) | Redis `runescapeRascals:snapshot (plain JSON, 7-day TTL) and runescapeRascals:archive (gzipped JSON, no expiry)` | Older orchestrator builds (`runescapeRascals:snapshot`) and `scripts/archive-rascals.mjs` (`runescapeRascals:archive`). | `GET /api/runescapeRascals/snapshot` and `/runescape-rascals` as fallbacks when no live split publication is present. |
-| National Pizza Ratings: Smoothed score grid | CDN `/images/pizza/pizza-network.json (repo: public/images/pizza/pizza-network.json)` | `scripts/generate-pizza-data.py` (from the external Google Places SQLite scrape). | `PizzaScoringMap.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). |
-| National Pizza Ratings: Domino’s store locations | CDN `/images/pizza/dominos-locations.json (repo: public/images/pizza/dominos-locations.json)` | `scripts/generate-pizza-data.py`. | `PizzaScoringMap.tsx` (store ratings layer). |
+| National Pizza Ratings: Smoothed score grid | CDN `/images/pizza/pizza-network.json (repo: public/images/pizza/pizza-network.json)` | `scripts/generate-pizza-data.py` (from the external Google Places SQLite scrape). | `pizza-scoring-map.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). |
+| National Pizza Ratings: Domino’s store locations | CDN `/images/pizza/dominos-locations.json (repo: public/images/pizza/dominos-locations.json)` | `scripts/generate-pizza-data.py`. | `pizza-scoring-map.tsx` (store ratings layer). |
 | National Pizza Ratings: Town lookup index | CDN `/images/pizza/pizza-places.json (repo: public/images/pizza/pizza-places.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census Gazetteer places). | `app/utils/pizza/towns.ts` ("Check your town" search). |
 | National Pizza Ratings: ZIP lookup index | CDN `/images/pizza/pizza-zips.json (repo: public/images/pizza/pizza-zips.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census ZIP/place overlaps). | `app/utils/pizza/towns.ts` ("Check your town" search). |
 | Cat Work Tracker: Summary endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint` | The `cat-finder` repository Lambdas (AWS API Gateway, us-west-2). | The `/cat-tracker` page loader (SSR) and 4-minute client poll. |
 | Cat Work Tracker: Details endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/details` | The `cat-finder` repository Lambdas. | The `/cat-tracker` browser client when "Show Details" is opened. |
-| Cat Work Tracker: Camera frame endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/image` | The `cat-finder` repository Lambdas. | `app/components/CatImage.tsx` in the browser. |
+| Cat Work Tracker: Camera frame endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/image` | The `cat-finder` repository Lambdas. | `app/components/cat-image.tsx` in the browser. |
 
 ## Chesser Guesser
 
@@ -471,7 +471,7 @@ Value: `ObPracticeRow`
 
 #### ObPracticeEvent
 
-An event in a practice log, stored as sent: other fields survive. Full types in features/openingBlitz/lib/.
+An event in a practice log, stored as sent: other fields survive. Full types in features/opening-blitz/lib/.
 
 ```ts
 
@@ -1221,7 +1221,7 @@ Public games still open to join, newest first.
 | | |
 | --- | --- |
 | Where | Redis: `collaborativeCheckmate:game:{id}` |
-| Format | hash: `data` (the game as JSON, `Game` in utils/collaborativeCheckmate/rules.ts) and `version` (a counter for compare-and-set) |
+| Format | hash: `data` (the game as JSON, `Game` in utils/collaborative-checkmate/rules.ts) and `version` (a counter for compare-and-set) |
 | Written by | The API routes. |
 | Read by | The API routes. |
 | Expires | 24 hours, renewed on each write |
@@ -1961,7 +1961,7 @@ Create a vote, join it, cast a ballot, or close it.
 | --- | --- |
 | Where | Browser storage: `localStorage bookClub:host:{id}, bookClub:voter:{id}` |
 | Format | string: the host token (from the link’s #host= fragment) or this voter’s random token |
-| Written by | utils/bookClub/session.ts |
+| Written by | utils/book-club/session.ts |
 | Read by | The book club pages, as the bearer token. |
 
 ### Data: Vote
@@ -2136,7 +2136,7 @@ Value: `VsRecorderScore`
 
 | | |
 | --- | --- |
-| Where | This repository: `app/utils/vampireSurvivors/snapshot.json` |
+| Where | This repository: `app/utils/vampire-survivors/snapshot.json` |
 | Format | JSON, bundled: `{ updatedOn, youtubeId, scores: VsScore[] }` |
 | Written by | Edited by hand when a bot or agent is verified. |
 | Read by | The leaderboard. |
@@ -2409,7 +2409,7 @@ An entry waiting for the cup.
 
 ## Media Format Appreciation Profile
 
-Page: `/blog/mediaFormatAppreciationProfile`
+Page: `/blog/media-format-appreciation-profile`
 
 ### `POST /api/mediaProfile/share`
 
@@ -3004,7 +3004,7 @@ Page: `/pizza-rating`
 | Where | CDN: `/images/pizza/pizza-network.json (repo: public/images/pizza/pizza-network.json)` |
 | Format | JSON array |
 | Written by | `scripts/generate-pizza-data.py` (from the external Google Places SQLite scrape). |
-| Read by | `PizzaScoringMap.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). |
+| Read by | `pizza-scoring-map.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). |
 | Expires | 1-hour CDN cache TTL so regenerations can replace files in place. |
 | JSON Schema | [api/data/pizza-network.schema.json](api/data/pizza-network.schema.json) |
 
@@ -3021,7 +3021,7 @@ PzNetworkCell[]
 | Where | CDN: `/images/pizza/dominos-locations.json (repo: public/images/pizza/dominos-locations.json)` |
 | Format | JSON array |
 | Written by | `scripts/generate-pizza-data.py`. |
-| Read by | `PizzaScoringMap.tsx` (store ratings layer). |
+| Read by | `pizza-scoring-map.tsx` (store ratings layer). |
 | Expires | 1-hour CDN cache TTL. |
 | JSON Schema | [api/data/pizza-dominos-locations.schema.json](api/data/pizza-dominos-locations.schema.json) |
 
@@ -3150,7 +3150,7 @@ Value: `CtDetailedData`
 | Where | Third-party HTTP: `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/image` |
 | Format | JSON string inside API Gateway `{ body }` |
 | Written by | The `cat-finder` repository Lambdas. |
-| Read by | `app/components/CatImage.tsx` in the browser. |
+| Read by | `app/components/cat-image.tsx` in the browser. |
 | JSON Schema | [api/data/cat-tracker-image.schema.json](api/data/cat-tracker-image.schema.json) |
 
 - API Gateway returns a Lambda proxy envelope `{ body: string }`; the schema below is the parsed `body` JSON.

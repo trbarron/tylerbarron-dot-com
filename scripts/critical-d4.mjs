@@ -1,5 +1,5 @@
 // Run with Node 24. Reproduce the experiment for the truncated tetrahedron post.
-import { isCrit, toss } from '../app/features/criticalD4/model.ts';
+import { isCrit, toss } from '../app/features/critical-d4/model.ts';
 for (const dt of [0.018, 0.009, 0.0045]) {
   let seed = 20261218;
   const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32;

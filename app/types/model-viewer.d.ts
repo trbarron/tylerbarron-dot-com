@@ -1,5 +1,5 @@
 // JSX typing for Google's <model-viewer> custom element (@google/model-viewer),
-// loaded client-side in app/components/TrophyModel.tsx. Only the attributes we
+// loaded client-side in app/components/trophy-model.tsx. Only the attributes we
 // set are typed; the element accepts many more.
 import type * as React from 'react';
 

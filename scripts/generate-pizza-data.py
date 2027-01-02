@@ -2,7 +2,7 @@
 """Generate the pizza-map data files from the Google Places scrape.
 
 Reads the SQLite database produced by the January 2025 Places scrape and writes
-the two files PizzaScoringMap.tsx fetches:
+the two files pizza-scoring-map.tsx fetches:
 
 - public/images/pizza/dominos-locations.json — one row per US Domino's
 - public/images/pizza/pizza-network.json     — the smoothed Pizza Score grid

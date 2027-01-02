@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { EditToken as DeckToken } from '~/contracts/maiaDrills';
+import { EditToken as DeckToken } from '~/contracts/maia-drills';
 import { digest, newSecret, secretMatches } from '~/utils/secret.server';
 
 it('makes secrets that differ and pass the strictest token check', () => {

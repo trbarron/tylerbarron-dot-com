@@ -58,7 +58,7 @@ export function findLockedDisables(text) {
 }
 
 // The check itself and its test hold example disables as data.
-const SELF = new Set(['scripts/check-lint-disables.mjs', 'tests/scripts/checkLintDisables.test.ts']);
+const SELF = new Set(['scripts/check-lint-disables.mjs', 'tests/scripts/check-lint-disables.test.ts']);
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const files = execSync('git ls-files -z -- "*.js" "*.mjs" "*.cjs" "*.jsx" "*.ts" "*.tsx"', { cwd: root })

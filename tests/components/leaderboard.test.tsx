@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import Leaderboard, { type LeaderboardRow } from '~/components/Leaderboard';
+import Leaderboard, { type LeaderboardRow } from '~/components/leaderboard';
 
 const rows: LeaderboardRow[] = [
   { rank: 1, username: 'Ann', score: 1200 },

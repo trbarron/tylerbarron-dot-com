@@ -59,7 +59,7 @@ export default tseslint.config(
       '.claude/**',
       'docs/**',
       // Built from the pokemon-cup-2k27 repository.
-      'app/features/pokemonFight/lib/cupEngine.client.js',
+      'app/features/pokemon-fight/lib/cup-engine.client.js',
     ],
   },
 
@@ -155,19 +155,19 @@ export default tseslint.config(
               name: '@google/model-viewer',
               allowTypeImports: true,
               message:
-                "Browser-only: a static import puts it in the Lambda's SSR bundle. Load it with `await import('@google/model-viewer')` inside an effect, as TrophyModel.tsx does.",
+                "Browser-only: a static import puts it in the Lambda's SSR bundle. Load it with `await import('@google/model-viewer')` inside an effect, as trophy-model.tsx does.",
             },
             {
               name: '@aws-sdk/client-sns',
               allowTypeImports: true,
               message:
-                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sns')` where it is needed, as camelUpCup/tournament.server.ts does.",
+                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sns')` where it is needed, as camel-up-cup/tournament.server.ts does.",
             },
             {
               name: '@aws-sdk/client-sesv2',
               allowTypeImports: true,
               message:
-                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sesv2')` where it is needed, as pokemonCup/entries.server.ts does.",
+                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sesv2')` where it is needed, as pokemon-cup/entries.server.ts does.",
             },
           ],
         },
@@ -178,12 +178,12 @@ export default tseslint.config(
           selector:
             "CallExpression[callee.name='setInterval'][arguments.0.type='Identifier'][arguments.0.name=/^(fetch|poll|load|refresh)/i]",
           message:
-            'Poll with usePolling (app/hooks/usePolling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
+            'Poll with usePolling (app/hooks/use-polling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
         },
         {
           selector: "CallExpression[callee.name='setInterval'] CallExpression[callee.name='fetch']",
           message:
-            'Poll with usePolling (app/hooks/usePolling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
+            'Poll with usePolling (app/hooks/use-polling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
         },
         {
           selector:
@@ -218,13 +218,13 @@ export default tseslint.config(
   // Storage can be blocked or full. session.ts has to tell blocked from empty.
   {
     files: ['app/**/*.{ts,tsx}'],
-    ignores: ['app/utils/browserStorage.ts', 'app/utils/bookClub/session.ts'],
+    ignores: ['app/utils/browser-storage.ts', 'app/utils/book-club/session.ts'],
     rules: {
       'no-restricted-globals': [
         'error',
         {
           name: 'localStorage',
-          message: 'Use useStoredValue, readStorage or writeStorage (app/utils/browserStorage.ts).',
+          message: 'Use useStoredValue, readStorage or writeStorage (app/utils/browser-storage.ts).',
         },
       ],
     },

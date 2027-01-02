@@ -17,7 +17,7 @@ The audit counted about 118 images, including 68 PNGs, 47 JPEGs, and 2 WebP file
 **1. Lazy-load images in posts.** Posts are compiled by `scripts/lib/vite-posts.mjs`. `rehype-img-size` already sets `width` and `height`, so lazy loading causes no layout shift. Add a small rehype plugin in that file, after `rehypeImgSize`, that sets `loading="lazy"` and `decoding="async"` on every `img` element.
 
 - The first image of a post is usually above the fold. Skip the first `img` in each document so it loads eagerly.
-- Add a unit test next to `tests/scripts/vitePosts.test.ts` that runs the plugin over a small tree.
+- Add a unit test next to `tests/scripts/vite-posts.test.ts` that runs the plugin over a small tree.
 
 **2. Hand-written pages.** `grep -rn "<img" app` lists the rest. Add `loading="lazy" decoding="async"` to images that are clearly below the fold (galleries on `/SSBM`, `/set`, `/the-riddler`, `/generative-art`, `/camel-up-cup/2018`). Leave hero images and anything in the first screen alone.
 

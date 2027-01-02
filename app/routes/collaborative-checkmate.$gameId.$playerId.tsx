@@ -1,0 +1,130 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Chess } from 'chess.js';
+import { uciArrow } from '~/utils/chess/moves';
+import type { DrawShape } from 'chessground/draw';
+import { Link, useLoaderData, useLocation, type LinksFunction } from 'react-router';
+import Page from '~/components/page';
+import Board from '~/components/board';
+import GameControls from '~/components/collaborative-checkmate/game-controls';
+import PlayerSeats from '~/components/collaborative-checkmate/player-seats';
+import GameLog, { type GameLogEntry } from '~/components/collaborative-checkmate/game-log';
+import { useCollaborativeCheckmate, type NewGameOptions } from '~/hooks/use-collaborative-checkmate';
+import { selectionPhase, teamOf } from '~/utils/collaborative-checkmate/types';
+import chessgroundBase from '../styles/chessground.base.css?url';
+import chessgroundBrown from '../styles/chessground.brown.css?url';
+import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
+import { buildMeta } from '~/utils/seo';
+
+// Live game pages are ephemeral — keep them out of search indexes.
+export function meta() {
+  return buildMeta({ title: 'Collaborative Checkmate', noIndex: true });
+}
+
+export const links: LinksFunction = () => [
+  { rel: 'stylesheet', href: chessgroundBase },
+  { rel: 'stylesheet', href: chessgroundBrown },
+  { rel: 'stylesheet', href: chessgroundCburnett },
+];
+
+export const loader = async ({ params }: { params: { gameId?: string; playerId?: string } }) => {
+  return Response.json({ gameId: params.gameId ?? '', playerId: params.playerId ?? '' });
+};
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+export default function CollaborativeCheckmate() {
+  const { gameId, playerId } = useLoaderData<typeof loader>();
+  const options = (useLocation().state as NewGameOptions | null) ?? {};
+  const { game, connected, notFound, errors, clockOffset, send } = useCollaborativeCheckmate(gameId, playerId, options);
+  // Bumped after each move you try, so the board puts the piece back and shows your choice as an arrow.
+  const [tries, setTries] = useState(0);
+
+  const fen = game?.fen ?? START_FEN;
+  const seat = game?.yourSeat ?? null;
+  const team = seat && teamOf(seat);
+  const canMove = !!game && !!seat && !!team && game.phase === selectionPhase(team) && !game.seats[seat].lockedIn;
+
+  const shapes = useMemo(() => {
+    const list: DrawShape[] = [];
+    if (game?.lastMove) list.push(uciArrow(game.lastMove, 'yellow'));
+    if (game?.yourSelection) list.push(uciArrow(game.yourSelection, 'blue'));
+    return list;
+  }, [game?.lastMove, game?.yourSelection]);
+
+  const handleMove = useCallback(
+    (orig: string, dest: string) => {
+      const piece = new Chess(fen).get(orig as Parameters<Chess['get']>[0]);
+      const promotes = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1');
+      setTries((n) => n + 1);
+      void send({ type: 'submit_move', move: `${orig}${dest}${promotes ? 'q' : ''}` });
+    },
+    [fen, send],
+  );
+
+  const chessboardEvents = useMemo(() => ({ move: handleMove }), [handleMove]);
+  const chessboardDrawable = useMemo(
+    () => ({ enabled: true, visible: true, defaultSnapToValidMove: true, eraseOnClick: true }),
+    [],
+  );
+
+  const log: GameLogEntry[] = useMemo(
+    () =>
+      [
+        ...(game?.log ?? []),
+        ...errors.map((e) => ({ at: e.at - clockOffset, type: 'error' as const, message: e.message })),
+      ].sort((a, b) => a.at - b.at),
+    [game?.log, errors, clockOffset],
+  );
+
+  return (
+    <Page background="black">
+      <section className="article">
+        <article className="article-card">
+          <header className="article-header">
+            <h1 className="article-title">Collaborative Checkmate</h1>
+          </header>
+          <div className="prose">
+            {notFound ? (
+              <p className="font-neo text-black">
+                Game <strong>{gameId}</strong> has ended or doesn’t exist.{' '}
+                <Link to="/collaborative-checkmate">Start or join another</Link>.
+              </p>
+            ) : (
+              <div className="mx-auto grid grid-cols-1 gap-6 pb-6 md:grid-cols-3">
+                <div className="md:col-span-2">
+                  <div className="mb-4">
+                    <Board
+                      initialFen={fen}
+                      resetKey={`${fen}-${tries}`}
+                      autoShapes={shapes}
+                      orientation={team === 2 ? 'black' : 'white'}
+                      viewOnly={!canMove}
+                      movable={canMove}
+                      events={chessboardEvents}
+                      drawable={chessboardDrawable}
+                    />
+                  </div>
+
+                  <GameControls game={game} connected={connected} onLockInMove={() => void send({ type: 'lock_in' })} />
+
+                  {game && (
+                    <PlayerSeats
+                      game={game}
+                      connected={connected}
+                      onTakeSeat={(s) => void send({ type: 'take_seat', seat: s })}
+                      onReadyUp={() => void send({ type: 'ready' })}
+                    />
+                  )}
+                </div>
+
+                <div className="md:col-span-1">
+                  <GameLog gameLog={log} connected={connected} reconnecting={game !== null && !connected} />
+                </div>
+              </div>
+            )}
+          </div>
+        </article>
+      </section>
+    </Page>
+  );
+}

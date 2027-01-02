@@ -1,7 +1,7 @@
 import { createLoaderArgs, createActionArgs } from '../setup';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { action } from '~/routes/api/chesserGuesser/submit';
-import { checkRateLimit } from '~/utils/rateLimit.server';
+import { action } from '~/routes/api/chesser-guesser/submit';
+import { checkRateLimit } from '~/utils/rate-limit.server';
 
 const mockRedis = {
   get: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock('~/utils/redis.server', () => ({
   getRedisClient: () => mockRedis,
 }));
 
-vi.mock('~/utils/rateLimit.server', () => ({
+vi.mock('~/utils/rate-limit.server', () => ({
   checkRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfter: 0 }),
 }));
 

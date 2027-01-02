@@ -37,12 +37,12 @@ browser (×2–4) ── POST /api/collaborativeCheckmate/join     open/create, 
 
 | File | What |
 |---|---|
-| `app/utils/collaborativeCheckmate/rules.ts` | The rules as pure functions on a game record (tested in `tests/utils/collaborativeCheckmateRules.test.ts`) |
-| `app/utils/collaborativeCheckmate/game.server.ts` | Redis load/save, transitions, engine, stats |
-| `app/utils/collaborativeCheckmate/types.ts` | Shared types and timings |
-| `app/hooks/useCollaborativeCheckmate.ts` | Client: join, poll, actions; keeps only the newest response |
-| `app/hooks/usePolling.ts` | Polling loop shared with Multiple Choice Chess; never overlaps requests |
-| `app/utils/multiplayer/openGames.server.ts` | Lobby list shared with Multiple Choice Chess; `useOpenGames` and `<OpenGames>` show it |
+| `app/utils/collaborative-checkmate/rules.ts` | The rules as pure functions on a game record (tested in `tests/utils/collaborative-checkmate-rules.test.ts`) |
+| `app/utils/collaborative-checkmate/game.server.ts` | Redis load/save, transitions, engine, stats |
+| `app/utils/collaborative-checkmate/types.ts` | Shared types and timings |
+| `app/hooks/use-collaborative-checkmate.ts` | Client: join, poll, actions; keeps only the newest response |
+| `app/hooks/use-polling.ts` | Polling loop shared with Multiple Choice Chess; never overlaps requests |
+| `app/utils/multiplayer/open-games.server.ts` | Lobby list shared with Multiple Choice Chess; `useOpenGames` and `<OpenGames>` show it |
 
 ## Redis
 
@@ -68,15 +68,15 @@ redis-cli -u "$REDIS_TLS_URL" lrange collaborativeCheckmate:finished 0 9
 
 ## Testing
 
-- `tests/utils/collaborativeCheckmateRules.test.ts`: the rules, no Redis.
-- `tests/api/collaborativeCheckmate.test.ts`: input validation and the API routes, game layer stubbed.
-- `tests/utils/chessStockfishServer.test.ts`: the engine wrapper, including refusing a download whose hash doesn't match.
+- `tests/utils/collaborative-checkmate-rules.test.ts`: the rules, no Redis.
+- `tests/api/collaborative-checkmate.test.ts`: input validation and the API routes, game layer stubbed.
+- `tests/utils/chess-stockfish-server.test.ts`: the engine wrapper, including refusing a download whose hash doesn't match.
 - `tests/live/maia.test.ts`: the real Maia download and a move from it, nightly (`npm run check:live`).
-- `tests/integration/collaborativeCheckmateGame.test.ts`: `game.server.ts` against a **real** Redis, because the compare-and-set and compare-and-delete unlock are Lua scripts the fake Redis can't run. Players act at the same moment: simultaneous joins, readies and lock-ins, concurrent polls loading a ready setup (`games_started` counted once), a pile of polls after a deadline (one decision, two engine calls), a stuck decision redone, a request that gets the lock after the turn was decided, stalled-vs-retry worker races on lock ownership and game finish (`games_finished` and `finished` list written once in either completion order), presence written before seating (checked via `sendCommand`). Stockfish and Maia are stubbed and the clock faked.
+- `tests/integration/collaborative-checkmate-game.test.ts`: `game.server.ts` against a **real** Redis, because the compare-and-set and compare-and-delete unlock are Lua scripts the fake Redis can't run. Players act at the same moment: simultaneous joins, readies and lock-ins, concurrent polls loading a ready setup (`games_started` counted once), a pile of polls after a deadline (one decision, two engine calls), a stuck decision redone, a request that gets the lock after the turn was decided, stalled-vs-retry worker races on lock ownership and game finish (`games_finished` and `finished` list written once in either completion order), presence written before seating (checked via `sendCommand`). Stockfish and Maia are stubbed and the clock faked.
 
-  It skips unless `TEST_REDIS_URL` is set, and refuses any non-local Redis. `npm run test:redis -- tests/integration/collaborativeCheckmateGame.test.ts` starts a throwaway one for it.
+  It skips unless `TEST_REDIS_URL` is set, and refuses any non-local Redis. `npm run test:redis -- tests/integration/collaborative-checkmate-game.test.ts` starts a throwaway one for it.
 
-- `tests/mutations/collaborativeCheckmate.mjs` (the rules, caught by the model test `tests/utils/collaborativeCheckmateModel.test.ts`) and `collaborativeCheckmateServer.mjs` (the Redis layer, caught by the suite above): known bugs that CI's `🧬 Formal checks` job requires those tests to catch.
+- `tests/mutations/collaborative-checkmate.mjs` (the rules, caught by the model test `tests/utils/collaborative-checkmate-model.test.ts`) and `collaborative-checkmate-server.mjs` (the Redis layer, caught by the suite above): known bugs that CI's `🧬 Formal checks` job requires those tests to catch.
 - `npm run verify -- --journey collaborative-checkmate`: `full-game` has four browsers play to checkmate; in `against-maia` two players beat Maia, with its replies scripted through the Redis hash `collaborativeCheckmate:scriptedMaia` (dev only).
 
 ## History

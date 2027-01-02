@@ -13,7 +13,7 @@ npm run dev
 
 In [Paseo](https://paseo.sh), `paseo.json` installs the packages in each new worktree and adds three scripts: `dev` (on a port of its own), `check` (lint, types, formatting and unit tests) and `verify` (every page in a browser). Run `verify` in one worktree at a time, since it always uses port 5199.
 
-Pages and API handlers live in `app/routes/`. For a project with its own UI, hooks and data access, follow `app/features/openingBlitz/`. Other projects still use the older layout under `app/components/`, `app/hooks/` and `app/utils/`. Keep shared code in those directories. The site uses React Router 7, React 19, TypeScript, and Vite 8. Chessground renders chessboards, and D3 draws maps and charts.
+Pages and API handlers live in `app/routes/`. For a project with its own UI, hooks and data access, follow `app/features/opening-blitz/`. Other projects still use the older layout under `app/components/`, `app/hooks/` and `app/utils/`. Keep shared code in those directories. The site uses React Router 7, React 19, TypeScript, and Vite 8. Chessground renders chessboards, and D3 draws maps and charts.
 
 ## Check a change
 
@@ -46,7 +46,7 @@ Pages and API handlers live in `app/routes/`. For a project with its own UI, hoo
 
 ## Publish a blog post
 
-1. Create `posts/<slug>.mdx`. The filename sets the URL. For example, `posts/triple-bypass.mdx` appears at `/blog/triple-bypass`.
+1. Create `posts/<slug>.mdx`. The filename sets the URL. For example, `posts/triple-bypass.mdx` appears at `/blog/triple-bypass`. To rename a post later, add `formerSlug: <old slug>` to its frontmatter so the old URL redirects.
 2. Add `title`, `date` and `subtitle` to the frontmatter. The subtitle is one line that appears under the title, in search results and in link previews. CI requires it on posts from 2027 on. Set `comments: false` to hide comments or `ai: no` to show the “not written with AI” note.
 3. Write the post in MDX. Posts support React components, GitHub Flavored Markdown, KaTeX, and syntax highlighting.
 4. Put images in `public/images/posts/<slug>/`. Use `/images/posts/<slug>/<file>` in the post. Match the filename exactly. CI checks the path because S3 treats letter case as significant.
@@ -65,7 +65,7 @@ A project launches with a post about how it was built. The post is what's new, s
 
 ## Work on a project
 
-Store project images in `public/images/<Project>/`. Use `getImageUrl("Project/image.jpg")` from `~/utils/cdn`. Deployment uploads committed images to S3. CloudFront serves them from the site domain. Ordinary images have a one-day cache lifetime. Models, pizza data, and project share cards use one hour.
+Store project images in `public/images/<project>/`. Use `getImageUrl("project/image.jpg")` from `~/utils/cdn`. Deployment uploads committed images to S3. CloudFront serves them from the site domain. Ordinary images have a one-day cache lifetime. Models, pizza data, and project share cards use one hour.
 
 Tailwind CSS 4 runs through the Vite plugin. Global styles and theme settings live in `app/styles/index.css`. Use `font-neo` (Inter) for body text and `font-mono` (IBM Plex Mono) for code. Both fonts are self-hosted under the SIL Open Font License. See the [design guide](DESIGN.md) and [code standards](docs/code-standards.md).
 

@@ -1,29 +1,29 @@
 {
-  "2022GoalsReview": {
+  "2022-goals-review": {
     "date": "2022-12-31",
     "title": "2022 Goals Review"
   },
-  "2023GoalsReview": {
+  "2023-goals-review": {
     "date": "2023-12-31",
     "title": "2023 Goals Review"
   },
-  "2024GoalsReview": {
+  "2024-goals-review": {
     "date": "2024-12-31",
     "title": "2024 Goals Review"
   },
-  "2025GoalsReview": {
+  "2025-goals-review": {
     "date": "2025-12-30",
     "title": "2025 Goals Review"
   },
-  "2026Goals": {
+  "2026-goals": {
     "date": "2025-12-31",
     "title": "2026 Goals"
   },
-  "2026GoalsReview": {
+  "2026-goals-review": {
     "date": "2026-12-11",
     "title": "2026 Goals Review"
   },
-  "2027Goals": {
+  "2027-goals": {
     "date": "2026-12-11",
     "title": "2027 Goals"
   },
@@ -31,37 +31,37 @@
     "date": "2026-12-22",
     "title": "Archimedean D4"
   },
-  "barronSquares": {
+  "barron-squares": {
     "date": "2026-04-16",
     "title": "Barron Squares"
   },
-  "canYouSeeBetweenTheTrees": {
+  "can-you-see-between-the-trees": {
     "date": "2025-04-29",
     "title": "Can You See Between The Trees"
   },
-  "chessArmageddonBidding": {
+  "chess-armageddon-bidding": {
     "date": "2025-10-27",
     "title": "Data-Driven Armageddon Chess Bidding"
   },
-  "distinctPrimesSummingTo2025": {
+  "distinct-primes-summing-to-2025": {
     "date": "2024-12-26",
     "title": "Finding Distinct Primes to Sum to 2025"
   },
-  "djWorkflowAutomation": {
+  "dj-workflow-automation": {
     "date": "2026-02-02",
     "title": "DJ Workflow Automation"
   },
-  "fastballMPHDifference": {
+  "fastball-mph-difference": {
     "date": "2026-06-09",
     "title": "How much better is a 96mph fastball than a 95mph fastball?"
   },
-  "goodGeometryProblem": {
-    "cardArt": "/images/posts/goodGeometryProblem/goodGeometryCoordinates.jpg",
+  "good-geometry-problem": {
+    "cardArt": "/images/posts/good-geometry-problem/good-geometry-coordinates.jpg",
     "date": "2025-07-06",
     "tagline": "",
     "title": "\u00abA Really Good Geometry Problem\u00bb"
   },
-  "highSchoolersPuzzle": {
+  "high-schoolers-puzzle": {
     "date": "2025-04-05",
     "title": "Can You Solve a High Schooler's Favorite Puzzle?"
   },
@@ -69,19 +69,19 @@
     "date": "2026-12-03",
     "title": "Interesting Nonsense: Camel Up Cup"
   },
-  "marginalMaiaMentor": {
+  "marginal-maia-mentor": {
     "date": "2026-10-13",
     "title": "Learning From an Inhuman Teacher"
   },
-  "mediaFormatAppreciationProfile": {
+  "media-format-appreciation-profile": {
     "date": "2026-08-18",
     "title": "Media Format Appreciation Profile"
   },
-  "movingSofaProblem": {
+  "moving-sofa-problem": {
     "date": "2024-12-27",
     "title": "Moving Sofa Problem"
   },
-  "mutationTeseting": {
+  "mutation-testing": {
     "date": "2026-02-19",
     "title": "Mutation Testing"
   },
@@ -95,16 +95,16 @@
     "date": "2026-12-13",
     "title": "Runescape Rascals"
   },
-  "smartCyclingFanController": {
+  "smart-cycling-fan-controller": {
     "date": "2025-07-01",
     "title": "Smart Cycling Fan Controller"
   },
-  "squeezeTheSheets": {
+  "squeeze-the-sheets": {
     "date": "2025-01-06",
     "title": "Can You Squeeze the Sheets?"
   },
-  "stardewLLMDialog": {
-    "cardArt": "/images/posts/stardewLLMDialog/alexReplacedDialog.jpg",
+  "stardew-llm-dialog": {
+    "cardArt": "/images/posts/stardew-llm-dialog/alex-replaced-dialog.jpg",
     "cardArtFocus": "35% 50%",
     "date": "2025-10-15",
     "tagline": "Replacing character dialogue with AI-generated responses",
@@ -121,8 +121,8 @@
     "date": "2026-07-25",
     "title": "V8 Energy Tier List"
   },
-  "vestaboardController": {
-    "cardArt": "/images/posts/vestaboardController/vestaboardDisplay.jpg",
+  "vestaboard-controller": {
+    "cardArt": "/images/posts/vestaboard-controller/vestaboard-display.jpg",
     "date": "2025-11-12",
     "tagline": "Showing information in a split-flap display",
     "title": "Vestaboard Display Controller"

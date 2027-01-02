@@ -4,7 +4,7 @@
 // - 'wasm-unsafe-eval': required for Stockfish and onnxruntime-web WASM.
 // - 'unsafe-eval' (EVAL_PAGES only): onnxruntime-web's WebGPU build uses
 //   `new Function` in a worker that inherits the document's policy.
-// - blob: workers + jsDelivr in script-src: Stockfish (unpkg), Timer.tsx, and
+// - blob: workers + jsDelivr in script-src: Stockfish (unpkg), timer.tsx, and
 //   the Maia worker (onnxruntime-web .mjs loader from jsDelivr) bootstrap via
 //   Blob URLs.
 // - VITE_CDN_URL in img-src/media-src: same-origin in production, cross-origin

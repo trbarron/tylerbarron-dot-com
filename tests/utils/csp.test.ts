@@ -28,7 +28,7 @@ describe('contentSecurityPolicy', () => {
     // Not a prefix match: nothing under or beside it inherits the grant.
     expect(allowsEval('/marginal-maia-mentor/x')).toBe(false);
     expect(allowsEval('/marginal-maia-mentor-2')).toBe(false);
-    expect(allowsEval('/blog/marginalMaiaMentor')).toBe(false);
+    expect(allowsEval('/blog/marginal-maia-mentor')).toBe(false);
     expect(allowsEval('/opening-blitz/x')).toBe(false);
   });
 

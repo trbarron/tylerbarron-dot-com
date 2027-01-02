@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "National Pizza Ratings: Smoothed score grid",
-  "description": "CDN /images/pizza/pizza-network.json (repo: public/images/pizza/pizza-network.json) (JSON array). Written by `scripts/generate-pizza-data.py` (from the external Google Places SQLite scrape). Read by `PizzaScoringMap.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). Generated from app/contracts/ in tylerbarron-dot-com.",
+  "description": "CDN /images/pizza/pizza-network.json (repo: public/images/pizza/pizza-network.json) (JSON array). Written by `scripts/generate-pizza-data.py` (from the external Google Places SQLite scrape). Read by `pizza-scoring-map.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). Generated from app/contracts/ in tylerbarron-dot-com.",
   "type": "array",
   "items": {
     "$ref": "#/$defs/PzNetworkCell"

@@ -6359,7 +6359,7 @@
             "additionalProperties": {}
           }
         ],
-        "description": "An event in a practice log, stored as sent: other fields survive. Full types in features/openingBlitz/lib/."
+        "description": "An event in a practice log, stored as sent: other fields survive. Full types in features/opening-blitz/lib/."
       },
       "ObPracticeRow": {
         "type": "object",

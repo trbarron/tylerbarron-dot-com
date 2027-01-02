@@ -1,6 +1,6 @@
 // What tests/mutations/*.mjs promise, checked without running anything: shared
 // by scripts/mutation-check.mjs, which runs them, and
-// tests/scripts/mutationSpecs.test.ts, which fails the build when one is stale.
+// tests/scripts/mutation-specs.test.ts, which fails the build when one is stale.
 
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';

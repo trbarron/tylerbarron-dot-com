@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildMeta } from '~/utils/seo';
-import projectCards from '~/utils/projectCards.json';
+import projectCards from '~/utils/project-cards.json';
 
 const prop = (meta: ReturnType<typeof buildMeta>, name: string) => {
   const tag = meta.find((m) => 'property' in m && m.property === name);

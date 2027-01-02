@@ -18,7 +18,7 @@
  *    incident).
  *
  * 3. Project cards: the same generator renders public/images/og/projects/<slug>.png
- *    for each app/utils/projectCards.json entry and records the entry in
+ *    for each app/utils/project-cards.json entry and records the entry in
  *    projects/manifest.json; a card is stale when the entry has changed since.
  *
  * Dependency-free on purpose so CI can run it without `npm ci`.
@@ -98,9 +98,9 @@ for (const slug of slugs) {
   }
 }
 
-// Project cards: one PNG per app/utils/projectCards.json entry, rendered from
+// Project cards: one PNG per app/utils/project-cards.json entry, rendered from
 // the same spec the generator recorded in projects/manifest.json.
-const cardsPath = path.join(root, 'app', 'utils', 'projectCards.json');
+const cardsPath = path.join(root, 'app', 'utils', 'project-cards.json');
 const projectsDir = path.join(ogDir, 'projects');
 const projectCards = JSON.parse(fs.readFileSync(cardsPath, 'utf-8'));
 const projectsManifestPath = path.join(projectsDir, 'manifest.json');
@@ -125,7 +125,7 @@ for (const [slug, card] of Object.entries(projectCards)) {
   if (!projectsManifest[slug] || !fs.existsSync(path.join(projectsDir, `${slug}.png`))) {
     problems.push(`project ${slug}: OG card missing`);
   } else if (canonical(projectsManifest[slug]) !== canonical(card)) {
-    problems.push(`project ${slug}: OG card is stale (projectCards.json changed since it was rendered)`);
+    problems.push(`project ${slug}: OG card is stale (project-cards.json changed since it was rendered)`);
   }
 }
 

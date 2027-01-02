@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { buttonClass } from '~/components/Button';
+import { buttonClass } from '~/components/button';
 
 const classes = (style?: Parameters<typeof buttonClass>[0]) => buttonClass(style).split(' ');
 
