@@ -21,9 +21,11 @@ export interface GameEngines {
 
 /**
  * Scripted engines for journeys on the dev server: `replies` and `scores` are
- * keyed by position (the first four FEN fields). Production builds drop this.
+ * keyed by position (the first four FEN fields). Scores wait for `hold`, so a
+ * journey can leave a review part way. Production builds drop this.
  */
 export interface EngineFixture {
+  hold?: Promise<void>;
   replies: Record<string, string>;
   scores: Record<string, Record<string, number>>;
 }
@@ -44,6 +46,7 @@ function fixtureEngines(fixture: EngineFixture): GameEngines {
       return uci;
     },
     async scores(fen) {
+      await fixture.hold;
       const s = fixture.scores[positionKey(fen)];
       return s ? new Map(Object.entries(s)) : null;
     },

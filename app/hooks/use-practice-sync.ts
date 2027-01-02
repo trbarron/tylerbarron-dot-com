@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { readStorage, writeStorage } from '~/utils/browser-storage';
 import { useStoredValue } from './use-stored-value';
-import { GAMES_KEY, parseGames } from '~/features/beyond-the-book/lib/game';
+import { GAMES_KEY, parseGames, settledGames } from '~/features/beyond-the-book/lib/game';
 import { parsePlayer, PLAYER_KEY } from '~/features/opening-blitz/lib/leaderboard';
 import { newId } from '~/features/opening-blitz/lib/pgn-tree';
 import { LOG_CHANGED, openStore, type RepertoireStore } from '~/features/opening-blitz/lib/storage';
@@ -71,7 +71,7 @@ export function usePracticeSync() {
     let timer: ReturnType<typeof setTimeout>;
     let running = false;
     let pending = false;
-    let saved = parseGames(games);
+    let saved = settledGames(parseGames(games));
     const send = async () => {
       if (signal.aborted || running) return;
       running = true;

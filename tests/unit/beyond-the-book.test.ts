@@ -6,11 +6,13 @@ import {
   SCENARIOS,
   addMove,
   addSaved,
+  endReviews,
   knownReply,
   lineEnd,
   newGame,
   next,
   parseGames,
+  settledGames,
   playerMoves,
   replay,
   resign,
@@ -19,6 +21,7 @@ import {
   startFen,
   toPgn,
   type Game,
+  type SavedGame,
   type Scenario,
   type Scores,
 } from '~/features/beyond-the-book/lib/game';
@@ -266,5 +269,18 @@ describe('export and storage', () => {
     expect(parseGames(JSON.stringify(list))).toHaveLength(2);
     expect(parseGames('nope')).toEqual([]);
     expect(parseGames('[{"x":1}]')).toEqual([]);
+  });
+
+  it('keeps a game waiting for its review, and leaves it ungraded once no review is running', () => {
+    const game = (id: string) => ({ ...newGame(declined, 1500, '', 'first', 0), id });
+    const engine = { maia: 'm', stockfish: 's', depth: 12 };
+    const graded = { game: game('a'), engine, grades: [null] };
+    const failed = { game: game('b'), engine, grades: null };
+    const waiting = { game: game('c'), engine };
+    const list = parseGames(JSON.stringify([waiting, failed, graded].reduce(addSaved, [] as SavedGame[])));
+    expect(list.map((g) => g.game.id)).toEqual(['a', 'b', 'c']);
+    expect(settledGames(list)).toEqual([graded, failed]);
+    expect(endReviews(list)).toEqual([graded, failed, { ...waiting, grades: null }]);
+    expect(settledGames(endReviews(list))).toHaveLength(3);
   });
 });

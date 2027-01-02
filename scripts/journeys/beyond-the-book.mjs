@@ -102,6 +102,80 @@ export default {
       });
     },
 
+    /** A finished game is kept whether or not its review is, and the practice log gets its grades. */
+    'unfinished-review': async ({ page, step, open, expect, redis }) => {
+      await useFixture(page, fixture());
+      const recent = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Recent games' }) });
+      const button = (name) => page.getByRole('button', { name, exact: true });
+      /** One move of the Budapest, then resign. */
+      const playAndResign = async () => {
+        await page.getByText('Declined · Budapest 3.d5').first().click();
+        await button('Start').click();
+        await expect(page.locator('cg-board piece:not(.ghost)')).toHaveCount(32);
+        await movePiece(page, 'f8', 'c5', 'black');
+        await expect(page.getByText('Move 2 of 5')).toBeVisible();
+        await expect(page.getByText('Your move', { exact: true })).toBeVisible();
+        await button('Resign').click();
+      };
+      const holdReview = () =>
+        page.evaluate(() => {
+          const { promise, resolve } = Promise.withResolvers();
+          Object.assign(window.__beyondTheBookFixture, { hold: promise, release: resolve });
+        });
+      /** Each game in the shared practice log, oldest first: whether it has grades. */
+      const logged = async () => {
+        const [log] = await redis.keys('practice:*');
+        const games = Object.entries(log ? await redis.hgetall(log) : {})
+          .filter(([id]) => id.startsWith('game-'))
+          .map(([, row]) => JSON.parse(row).event.data);
+        return games.sort((a, b) => a.game.startedAt - b.game.startedAt).map((g) => Boolean(g.grades));
+      };
+
+      await step('Opening Blitz: save a username and sync practice', async () => {
+        await open('/opening-blitz');
+        await page.getByLabel('Username', { exact: true }).fill('verify_bot');
+        await button('Save username').click();
+        await button('Sync practice').click();
+        await expect(page.getByText('Practice synced', { exact: true })).toBeVisible();
+      });
+
+      await step('New game before the review ends: the game is listed, not graded', async () => {
+        await open();
+        await holdReview();
+        await playAndResign();
+        await expect(page.getByText('Analysing · 0 of 3')).toBeVisible();
+        await button('New game').click();
+        await expect(recent.getByRole('listitem')).toHaveText([/Not graded · Resigned$/]);
+        await expect.poll(logged).toEqual([false]);
+      });
+
+      await step('Reload during the next review: that game is listed too', async () => {
+        await playAndResign();
+        await expect(page.getByText('Analysing · 0 of 3')).toBeVisible();
+        await open();
+        await expect(recent.getByRole('listitem')).toHaveText([/Not graded · Resigned$/, /Not graded · Resigned$/]);
+      });
+
+      await step('A third game isn’t logged while its review runs', async () => {
+        await holdReview();
+        await playAndResign();
+        await expect(page.getByText('Analysing · 0 of 3')).toBeVisible();
+        await expect.poll(logged).toEqual([false, false]);
+        // The log keeps the first copy it gets, so give an early one time to arrive.
+        await page.waitForTimeout(1000);
+        expect(await logged()).toEqual([false, false]);
+      });
+
+      await step('Its review ends: listed and logged with its grades', async () => {
+        await page.evaluate(() => window.__beyondTheBookFixture.release());
+        await expect(page.getByText('Acceptable moves · 1 / 1')).toBeVisible();
+        await expect.poll(logged).toEqual([false, false, true]);
+        await button('New game').click();
+        await expect(recent.getByRole('listitem').first()).toHaveText(/1 \/ 1 · Resigned$/);
+        await expect(recent.getByRole('listitem')).toHaveCount(3);
+      });
+    },
+
     'declined-game': async ({ page, step, open, expect }) => {
       const script = fixture();
       const { final } = script;

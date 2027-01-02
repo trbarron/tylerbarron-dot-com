@@ -9,6 +9,7 @@ import {
   SCENARIOS,
   addMove,
   addSaved,
+  endReviews,
   newGame,
   next,
   parseGames,
@@ -16,6 +17,8 @@ import {
   replay,
   resign,
   review,
+  settledGames,
+  type Game,
   type SavedGame,
   type Scores,
 } from '~/features/beyond-the-book/lib/game';
@@ -163,6 +166,27 @@ describe('Beyond the Book game.ts properties', () => {
     await fc.assert(
       fc.property(fc.string({ maxLength: 80 }), (raw) => {
         expect(Array.isArray(parseGames(raw))).toBe(true);
+      }),
+    );
+  });
+
+  it('endReviews() settles every game without changing one already settled; settledGames() drops only those waiting', async () => {
+    const entry = fc.record(
+      {
+        game: fc.nat().map((n): Game => ({ ...newGame(SCENARIOS[0], 1500, '', 'first', 1), id: `g-${n}` })),
+        engine: fc.constant({ maia: '3', stockfish: '18', depth: 12 }),
+        grades: fc.constantFrom<NonNullable<SavedGame['grades']> | null>(null, [], [null]),
+      },
+      { requiredKeys: ['game', 'engine'] },
+    );
+    await fc.assert(
+      fc.property(fc.array(entry, { maxLength: 8 }), (list: SavedGame[]) => {
+        const settled = settledGames(list);
+        expect(settled).toEqual(list.filter((g) => 'grades' in g));
+        const ended = endReviews(list);
+        expect(settledGames(ended)).toEqual(ended);
+        expect(ended.map((g) => g.game)).toEqual(list.map((g) => g.game));
+        list.forEach((g, i) => expect(ended[i].grades).toEqual(g.grades ?? null));
       }),
     );
   });

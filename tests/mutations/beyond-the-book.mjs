@@ -2,11 +2,22 @@ export default {
   check: 'tests/unit/beyond-the-book-properties.test.ts',
   covers: {
     file: 'app/features/beyond-the-book/lib/game.ts',
-    functions: ['newGame', 'next', 'addMove', 'resign', 'gradeMove', 'review', 'parseGames', 'addSaved'],
+    functions: [
+      'newGame',
+      'next',
+      'addMove',
+      'resign',
+      'gradeMove',
+      'review',
+      'parseGames',
+      'addSaved',
+      'endReviews',
+      'settledGames',
+    ],
     notCovered: ['knownReply', 'resultText', 'toPgn'],
   },
   reviewed: {
-    'app/features/beyond-the-book/lib/game.ts': '5a408dfa1c92',
+    'app/features/beyond-the-book/lib/game.ts': 'b3fb291c39a8',
   },
   mutations: [
     {
@@ -56,6 +67,30 @@ export default {
       promise: 'addSaved caps saved games at KEEP',
       from: '.slice(0, KEEP);',
       to: ';',
+    },
+    {
+      name: 'end-reviews-drops-grades',
+      promise: 'endReviews leaves a graded game as it is',
+      from: 'list.map((g) => (g.grades === undefined ? { ...g, grades: null } : g));',
+      to: 'list.map((g) => ({ ...g, grades: null }));',
+    },
+    {
+      name: 'end-reviews-does-nothing',
+      promise: 'endReviews settles games whose review was left',
+      from: 'list.map((g) => (g.grades === undefined ? { ...g, grades: null } : g));',
+      to: 'list;',
+    },
+    {
+      name: 'settled-includes-waiting',
+      promise: 'settledGames holds back a game whose review is still running',
+      from: 'list.filter((g) => g.grades !== undefined);',
+      to: 'list;',
+    },
+    {
+      name: 'settled-drops-ungraded',
+      promise: 'settledGames includes a game that ended without grades',
+      from: 'list.filter((g) => g.grades !== undefined);',
+      to: 'list.filter((g) => g.grades);',
     },
   ],
 };

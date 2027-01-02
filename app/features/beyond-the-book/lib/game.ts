@@ -332,8 +332,8 @@ export const KEEP = 50;
 export interface SavedGame {
   game: Game;
   engine: { maia: string; stockfish: string; depth: number };
-  /** Null when the review couldn't run. */
-  grades: (Grade | null)[] | null;
+  /** Missing while the review runs; null when it couldn't, or was left before it ended. */
+  grades?: (Grade | null)[] | null;
 }
 
 export function parseGames(raw: string | null): SavedGame[] {
@@ -344,3 +344,10 @@ export function parseGames(raw: string | null): SavedGame[] {
 export function addSaved(list: SavedGame[], entry: SavedGame): SavedGame[] {
   return [entry, ...list.filter((g) => g.game.id !== entry.game.id)].slice(0, KEEP);
 }
+
+/** No review is running any more: games still waiting for one stay ungraded. */
+export const endReviews = (list: SavedGame[]): SavedGame[] =>
+  list.map((g) => (g.grades === undefined ? { ...g, grades: null } : g));
+
+/** Games that won't change again. The practice log keeps the first copy it gets, so it takes only these. */
+export const settledGames = (list: SavedGame[]): SavedGame[] => list.filter((g) => g.grades !== undefined);

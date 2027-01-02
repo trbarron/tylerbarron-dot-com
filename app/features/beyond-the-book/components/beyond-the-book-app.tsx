@@ -6,6 +6,7 @@ import {
   GAMES_KEY,
   addMove,
   addSaved,
+  endReviews,
   knownReply,
   newGame,
   next,
@@ -15,6 +16,7 @@ import {
   review,
   type Game,
   type Review,
+  type SavedGame,
   type Scores,
 } from '../lib/game';
 import GamePlay from './game-play';
@@ -32,10 +34,8 @@ export interface Analysis {
   failed: boolean;
 }
 
-function save(game: Game, review: Review | null, versions: { maia: string; stockfish: string; depth: number }) {
-  const entry = { game, engine: versions, grades: review ? review.grades : null };
-  writeJson(GAMES_KEY, addSaved(parseGames(readStorage(GAMES_KEY)), entry));
-}
+const savedGames = () => parseGames(readStorage(GAMES_KEY));
+const save = (entry: SavedGame) => writeJson(GAMES_KEY, addSaved(savedGames(), entry));
 
 export default function BeyondTheBookApp() {
   usePracticeSync();
@@ -55,6 +55,9 @@ export default function BeyondTheBookApp() {
     const total = g.moves.length + 1;
     setAnalysis({ done: 0, total, review: null, failed: false });
     const engines = await get();
+    const entry = { game: g, engine: engines.versions };
+    // Keep the game now: the player may leave before the review ends.
+    save({ ...entry, grades: generation.current === gen ? undefined : null });
     const scores: (Scores | null)[] = [];
     for (const m of g.moves) {
       scores.push(await engines.scores(m.fen));
@@ -66,7 +69,7 @@ export default function BeyondTheBookApp() {
     const failed = scores.every((s) => !s) && !final;
     const result = failed ? null : review(g, scores, final);
     setAnalysis({ done: total, total, review: result, failed });
-    save(g, result, engines.versions);
+    save({ ...entry, grades: result && result.grades });
   };
 
   const finish = (g: Game, gen: number) => {
@@ -102,8 +105,14 @@ export default function BeyondTheBookApp() {
     else setThinking(false);
   };
 
+  /** Leave the game on screen, and its review if that is still running. */
+  const leave = () => {
+    writeJson(GAMES_KEY, endReviews(savedGames()));
+    return ++generation.current;
+  };
+
   const begin = (g: Game) => {
-    const gen = ++generation.current;
+    const gen = leave();
     setGame(g);
     setAnalysis(null);
     readyAt.current = Date.now();
@@ -138,7 +147,7 @@ export default function BeyondTheBookApp() {
         onAnother={() => start({ ...options, scripted: false })}
         onAnalyse={() => void analyse(game, generation.current)}
         onNew={() => {
-          generation.current++;
+          leave();
           setGame(null);
         }}
       />

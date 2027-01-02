@@ -45,7 +45,7 @@ Some features hand something to another: a username, a saved repertoire. A journ
 
 | Feature | Route | Journeys | Writes data |
 |---|---|---|---|
-| [Beyond the Book](beyond-the-book.md) | `/beyond-the-book` | `declined-game`, `saved-repertoire` | scratch Redis (Opening Blitz's leaderboard); games in browser storage |
+| [Beyond the Book](beyond-the-book.md) | `/beyond-the-book` | `declined-game`, `saved-repertoire`, `unfinished-review` | scratch Redis (Opening Blitz's leaderboard, the practice log); games in browser storage |
 | [Blunder Watch](blunder-watch.md) | `/blunder-watch` | `play-and-submit`, `over-midnight`, `failed-submit`, `shared-username`, `skip-username` | scratch Redis |
 | [Book Club](book-club.md) | `/book-club` | `vote` | scratch Redis |
 | [Camel Up Cup](camel-up-cup.md) | `/camel-up-cup` | `standings`, `enter-bot` | scratch Redis |

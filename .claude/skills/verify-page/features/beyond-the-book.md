@@ -10,7 +10,8 @@ Five moves against Maia from where opening preparation ends, then a Stockfish re
 - **Export PGN** (legal, with the whole game). `declined-game`.
 - **Retry position** replays Maia's earlier replies while the position matches. `declined-game`.
 - Maia failing on an unscripted position, **Try again** offered. `declined-game`.
-- **Resign** and **Recent games**. `declined-game`, `saved-repertoire`.
+- **Resign** and **Recent games**. `declined-game`, `saved-repertoire`. A game left before its review ends is listed as "Not graded". `unfinished-review`.
+- The shared practice log (with Opening Blitz's **Sync practice** on) gets each game once, after its review. `unfinished-review`.
 - Grading rules (exactly 5 points qualifies, Black's signs, Maia's gifts, missing scores, terminal results), PGN setup headers, the Scotch scripted reply and saved-game parsing: `tests/unit/beyond-the-book.test.ts`.
 - **Transition · <repertoire>** for each repertoire saved in Opening Blitz, gone once it is deleted there; Maia moving first. `saved-repertoire`. Which line end is picked when a repertoire has several: not covered.
 - **Play another defense**, the Maia rating slider: not covered.
@@ -22,7 +23,7 @@ Five moves against Maia from where opening preparation ends, then a Stockfish re
 
 ## Driving it with npm run verify
 
-Preconditions: baseline (`features/README.md`); `redis-server` installed, for Opening Blitz's leaderboard. No outside network: the journeys set `window.__beyondTheBookFixture` (scripted Maia replies and Stockfish scores keyed by position), which only a dev build reads. Run `npm run verify -- --journey beyond-the-book`.
+Preconditions: baseline (`features/README.md`); `redis-server` installed, for Opening Blitz's leaderboard and the practice log. No outside network: the journeys set `window.__beyondTheBookFixture` (scripted Maia replies and Stockfish scores keyed by position), which only a dev build reads. Run `npm run verify -- --journey beyond-the-book`.
 
 `declined-game`:
 
@@ -42,9 +43,18 @@ Preconditions: baseline (`features/README.md`); `redis-server` installed, for Op
 - Play Ba4 → Maia answers Nf6. **Resign**, wait for "Acceptable moves · 1 / 1", **New game** → **Recent games** lists "Transition · Ruy line" with "1 / 1 · Resigned".
 - In **Opening Blitz**, **Delete** "Old line" and confirm → it leaves the list. Back in **Beyond the Book**, only **Transition · Ruy line** is offered.
 
+`unfinished-review`, with the fixture's scores held back:
+
+- In **Opening Blitz**, **Save username** and **Sync practice** → "Practice synced".
+- Play …Bc5 in the Budapest and **Resign** → "Analysing · 0 of 3". **New game** → **Recent games** lists it as "Not graded · Resigned", and the practice log in Redis has it without grades.
+- Play another and reload during its review → both are listed.
+- Play a third → while its review runs, the log has only the first two.
+- Let the scores through → "Acceptable moves · 1 / 1", the log has the third game with its grades, and **Recent games** lists it first with "1 / 1 · Resigned".
+
 ## Gotchas
 
-- A game is saved to **Recent games** only when its review finishes; **New game** before that drops it.
+- The fixture's review ends at once. To leave one part way, set `hold` on `window.__beyondTheBookFixture` to a promise; scores wait for it.
+- The practice log never replaces a game it has, so a game is sent only once its review has ended or been left. One left by closing the page is sent when the next game starts.
 - Maia replies only after a short delay, so a click straight after a move can land as a premove. Wait for "Your move".
 - Boards are lazy-loaded. The play and review screens share one lazy instance (`app/components/board.tsx`); separate instances flashed an empty board after the last move, and quick steps screenshotted it. The journey asserts the pieces are visible.
 - Evaluations use `formatEval`, which writes a plain hyphen ("-0.2"); the per-move list uses a minus sign ("−15").
