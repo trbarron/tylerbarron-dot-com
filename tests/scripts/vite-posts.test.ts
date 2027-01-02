@@ -4,6 +4,20 @@ import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { buildPostsIndex, containsMath, mdxPosts, readFrontmatter } from '../../scripts/lib/vite-posts.mjs';
 
+type MdxTransform = (source: string, id: string) => Promise<{ code: string } | undefined>;
+
+function hasTransform(plugin: object): plugin is { transform: MdxTransform } {
+  return 'transform' in plugin && typeof plugin.transform === 'function';
+}
+
+function compileMdx(source: string, id: string) {
+  const plugin = mdxPosts();
+  if (!hasTransform(plugin)) {
+    throw new Error('mdxPosts() did not expose a transform hook');
+  }
+  return plugin.transform(source, id);
+}
+
 describe('mdxPosts', () => {
   it('adds dimensions to local Markdown images and leaves remote images alone', async () => {
     const source = [
@@ -11,7 +25,7 @@ describe('mdxPosts', () => {
       '',
       '![Remote](https://example.com/image.png)',
     ].join('\n');
-    const compiled = await mdxPosts().transform(source, 'image-test.mdx');
+    const compiled = await compileMdx(source, 'image-test.mdx');
 
     expect(compiled?.code).toMatch(/alt: "Local",\s*width: "1791",\s*height: "1128"/);
     expect(compiled?.code).toMatch(/alt: "Remote"\s*}/);
@@ -29,7 +43,7 @@ describe('mdxPosts', () => {
       '|---|---|',
       '| 1 | 2 |',
     ].join('\n');
-    const compiled = await mdxPosts().transform(source, 'anchors-test.mdx');
+    const compiled = await compileMdx(source, 'anchors-test.mdx');
 
     expect(compiled?.code).toContain('id: "the-problem"');
     expect(compiled?.code).toContain('id: "details"');
