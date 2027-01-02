@@ -5,7 +5,7 @@ import {
   ABANDONMENT_THRESHOLD_MS,
   claimWinByAbandonment,
   getGame,
-} from '~/utils/multiple-choice-chess/game-state.server';
+} from '~/features/multiple-choice-chess/server/game-state.server';
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();

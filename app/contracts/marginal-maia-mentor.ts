@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LIMITS } from '~/utils/marginal-maia-mentor/types';
+import { LIMITS } from '~/features/marginal-maia-mentor/lib/types';
 import { data, endpoint, epochMs, failure, feature, named, tooMany } from './define';
 
 export const SOURCES = ['lichess', 'chesscom'] as const;

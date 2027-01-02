@@ -2,7 +2,7 @@ import type { ActionFunctionArgs } from 'react-router';
 import { scores, submitScore } from '~/contracts/vampire-survivors';
 import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
 import { checkRateLimit } from '~/utils/rate-limit.server';
-import { readLeaderboard, saveRecorderScore } from '~/utils/vampire-survivors/leaderboard.server';
+import { readLeaderboard, saveRecorderScore } from '~/features/vampire-survivors/server/leaderboard.server';
 
 const headers = { 'Cache-Control': 'no-store' };
 

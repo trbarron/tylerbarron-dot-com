@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Leaderboard } from '~/contracts/camel-up-cup';
-import { headToHeadTable } from '~/utils/camel-up-cup/strength';
+import { headToHeadTable } from '~/features/camel-up-cup/lib/strength';
 
 const bot = (name: string, elo: number) => ({
   name,

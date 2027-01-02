@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRecorderScore } from '~/utils/vampire-survivors/leaderboard.server';
+import { parseRecorderScore } from '~/features/vampire-survivors/server/leaderboard.server';
 
 describe('parseRecorderScore', () => {
   const score = { name: 'Josh', time: 900, level: 23, kills: 3656 };

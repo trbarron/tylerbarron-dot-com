@@ -22,7 +22,7 @@ import {
   setFavorite,
   validateAddition,
   validateDeck,
-} from '~/utils/marginal-maia-mentor/decks.server';
+} from '~/features/marginal-maia-mentor/server/decks.server';
 import { checkRateLimit } from '~/utils/rate-limit.server';
 
 type DeckEndpoint = typeof saveDeckEndpoint | typeof favoriteDeck | typeof addToDeckEndpoint | typeof readDecks;

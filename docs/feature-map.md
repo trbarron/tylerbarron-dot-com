@@ -12,7 +12,7 @@ Homepage. **Projects** shows curated cards (`FEATURED_URLS` in `app/utils/projec
 
 ## /pokemon-cup
 
-Pokémon Cup 2k27, a tournament for bots. Interactive poster (with the rules version from `app/utils/pokemon-cup/rules.ts`, linking **The pool** to the mon pool and **Rules** to the full rules), links to the guide, rules, pool and code, a **Fight a bot** card, an expandable **Enter a bot** card (**Bot name**, **Your name**, **Bot file (.py, max 512 KB)**, **Squad (Showdown export)**, **Replacement code**) and the **Entries** table (**Bot**, **By**, **Sent**). A new entry shows its replacement code once. After February 14, 2027 the form is replaced by **Entries closed**. Data: names and dates from Redis (`pokemoncup:entries`); the form posts to `/api/pokemon-cup/submit`, which emails an alert through SES.
+Pokémon Cup 2k27, a tournament for bots. Interactive poster (with the rules version from `app/features/pokemon-cup/lib/rules.ts`, linking **The pool** to the mon pool and **Rules** to the full rules), links to the guide, rules, pool and code, a **Fight a bot** card, an expandable **Enter a bot** card (**Bot name**, **Your name**, **Bot file (.py, max 512 KB)**, **Squad (Showdown export)**, **Replacement code**) and the **Entries** table (**Bot**, **By**, **Sent**). A new entry shows its replacement code once. After February 14, 2027 the form is replaced by **Entries closed**. Data: names and dates from Redis (`pokemoncup:entries`); the form posts to `/api/pokemon-cup/submit`, which emails an alert through SES.
 
 ## /pokemon-cup/fight
 
@@ -114,7 +114,7 @@ Vampire Survivors Bot Lab: **High scores** table (bots and humans), **Bot run** 
 
 ## /vampire-survivors/rl
 
-Results of the finished PPO training: highest mean survival, **Mean survival time** chart with a **Checkpoint** slider, **Versions** table, **Log**. Data: `app/utils/vampire-survivors/training.json`, frozen when training ended on December 9, 2026.
+Results of the finished PPO training: highest mean survival, **Mean survival time** chart with a **Checkpoint** slider, **Versions** table, **Log**. Data: `app/features/vampire-survivors/lib/training.json`, frozen when training ended on December 9, 2026.
 
 ## /the-riddler
 

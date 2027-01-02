@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { accuracy, pointsForRank } from '~/utils/multiple-choice-chess/scoring';
-import { parseMultiPV, shuffle } from '~/utils/multiple-choice-chess/move-parser';
+import { accuracy, pointsForRank } from '~/features/multiple-choice-chess/lib/scoring';
+import { parseMultiPV, shuffle } from '~/features/multiple-choice-chess/lib/move-parser';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const info = (depth: number, multipv: number, pv: string) =>

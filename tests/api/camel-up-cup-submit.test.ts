@@ -27,7 +27,7 @@ vi.mock('@aws-sdk/client-sns', () => ({
 }));
 
 import { action } from '~/routes/api/camel-up-cup/submit';
-import { MAX_PENDING, emailSubject, fetchPendingSubmissions } from '~/utils/camel-up-cup/tournament.server';
+import { MAX_PENDING, emailSubject, fetchPendingSubmissions } from '~/features/camel-up-cup/server/tournament.server';
 
 const BOT = 'class Bot:\n    def move(self, player, gamestate):\n        return [0]\n';
 const TOPIC = 'arn:aws:sns:us-east-1:123456789012:camel-up-cup';

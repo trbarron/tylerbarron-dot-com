@@ -103,7 +103,7 @@ Context that sets the severity: the site has no accounts, no cookies and no sess
 
 `GET /api/multiple-choice-chess/state?gameId=…` returns the whole stored hash, including `white_id` and `black_id`. Those ids are the only thing `move`, `resign` and `claimWin` check. Open game ids are listed by `/available`. So anyone can read both ids of any game and move or resign for either side; your opponent can resign for you.
 
-Related weaknesses in the same code (`app/routes/api/multiple-choice-chess/*`, `app/utils/multiple-choice-chess/game-state.server.ts`):
+Related weaknesses in the same code (`app/routes/api/multiple-choice-chess/*`, `app/features/multiple-choice-chess/server/game-state.server.ts`):
 
 - The player id is also in the page URL (`/multiple-choice-chess/:gameId/:playerId`), and `root.tsx` sends `window.location.href` to Google Analytics on every navigation.
 - Ids come from `Date.now()` plus six characters of `Math.random()`.
@@ -112,11 +112,11 @@ Related weaknesses in the same code (`app/routes/api/multiple-choice-chess/*`, `
 - `move`, `resign` and `claimWin` look the game up by `gameId.toLowerCase().trim()` but write with the raw `gameId`, so a mixed-case id writes a stray key.
 - `create` has no rate limit (see S4).
 
-Suggested: port this game to the Collaborative Checkmate shape rather than patching each point. Concretely: a `publicView()` that omits ids and returns only "which colour are you"; ids from `crypto.randomUUID()`; the CAS Lua script from `collaborative-checkmate/game.server.ts` (worth lifting into `app/utils/multiplayer/`); a `validate.ts` like CC's. Keep the secret out of the URL by storing it in `sessionStorage` keyed by game id. Server-side rank verification needs the server to know the choices; the simplest honest version is to have the server store the four choices it was shown for the current ply and reject a `move` not among them, and to treat scores as unverified until then.
+Suggested: port this game to the Collaborative Checkmate shape rather than patching each point. Concretely: a `publicView()` that omits ids and returns only "which colour are you"; ids from `crypto.randomUUID()`; the CAS Lua script from `features/collaborative-checkmate/server/game.server.ts` (worth lifting into `app/utils/multiplayer/`); a `validate.ts` like CC's. Keep the secret out of the URL by storing it in `sessionStorage` keyed by game id. Server-side rank verification needs the server to know the choices; the simplest honest version is to have the server store the four choices it was shown for the current ply and reject a `move` not among them, and to treat scores as unverified until then.
 
 ### S2. Per-IP limits trust the client-controlled end of `X-Forwarded-For` (medium)
 
-All three `clientIp` implementations (`app/utils/rate-limit.server.ts`, `chesser-guesser/rate-limit.server.ts`, `camel-up-cup/tournament.server.ts`) take the first entry of `X-Forwarded-For`. CloudFront appends the real viewer address to whatever the client sent, so the first entry is the attacker's choice. Sending a random value per request gives a fresh bucket each time, which defeats every per-IP limit, including the three-per-hour limit in front of the tournament Lambda (the global four-per-day cap still holds).
+All three `clientIp` implementations (`app/utils/rate-limit.server.ts`, `chesser-guesser/rate-limit.server.ts`, `features/camel-up-cup/server/tournament.server.ts`) take the first entry of `X-Forwarded-For`. CloudFront appends the real viewer address to whatever the client sent, so the first entry is the attacker's choice. Sending a random value per request gives a fresh bucket each time, which defeats every per-IP limit, including the three-per-hour limit in front of the tournament Lambda (the global four-per-day cap still holds).
 
 Suggested: add `CloudFront-Viewer-Address` to the origin request policy and read that; fall back to the entry CloudFront appended. Put it in one `clientIp()` and delete the other two.
 

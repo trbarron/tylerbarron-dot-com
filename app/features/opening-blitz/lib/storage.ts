@@ -1,7 +1,7 @@
 // Graphs, stats, and logs go in IndexedDB because large Chessbook exports
 // exceed localStorage; falls back to memory when IndexedDB is unavailable.
 
-import type { SavedGame } from '~/utils/beyond-the-book/game';
+import type { SavedGame } from '~/features/beyond-the-book/lib/game';
 import { PAGE, type PracticeEvent } from './practice-log';
 import { matches, schedule, type ReviewCard } from './reviews';
 import { isForcedAnswer, updateStat } from './stats';

@@ -1,6 +1,6 @@
 import type { ClientLoaderFunctionArgs, LinksFunction, ShouldRevalidateFunctionArgs } from 'react-router';
 import Page from '~/components/page';
-import BeyondTheBookApp from '~/components/beyond-the-book/beyond-the-book-app';
+import BeyondTheBookApp from '~/features/beyond-the-book/components/beyond-the-book-app';
 import { buildMeta } from '~/utils/seo';
 
 import chessgroundBase from '../styles/chessground.base.css?url';

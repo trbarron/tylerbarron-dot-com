@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { partyViewport, insideMap, pathInView } from '~/utils/runescape-rascals/map-viewport';
-import mapBounds from '~/utils/runescape-rascals/world-map.json';
+import { partyViewport, insideMap, pathInView } from '~/features/runescape-rascals/lib/map-viewport';
+import mapBounds from '~/features/runescape-rascals/lib/world-map.json';
 
 describe('party map viewport', () => {
   it('includes Trish in the northern wilderness and all the other members', () => {

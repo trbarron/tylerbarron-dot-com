@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axes, replay } from '~/features/critical-d4/replay';
+import { axes, replay } from '~/features/critical-d4/lib/replay';
 import {
   vertices,
   normals,
@@ -10,7 +10,7 @@ import {
   valueOfFace,
   rollDie,
   toss,
-} from '~/features/critical-d4/model';
+} from '~/features/critical-d4/lib/model';
 
 describe('regular truncated tetrahedron', () => {
   it('has 12 vertices and four regular faces of each kind with a common edge length', () => {

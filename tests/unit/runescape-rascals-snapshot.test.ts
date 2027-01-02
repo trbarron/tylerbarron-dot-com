@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib';
 
 const redis = vi.hoisted(() => ({ get: vi.fn(), getBuffer: vi.fn() }));
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => redis }));
-import { readSnapshot } from '~/utils/runescape-rascals/snapshot.server';
+import { readSnapshot } from '~/features/runescape-rascals/server/snapshot.server';
 
 beforeEach(() => vi.resetAllMocks());
 

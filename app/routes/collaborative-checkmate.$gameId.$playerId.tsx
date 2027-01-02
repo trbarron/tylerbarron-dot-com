@@ -5,11 +5,14 @@ import type { DrawShape } from 'chessground/draw';
 import { Link, useLoaderData, useLocation, type LinksFunction } from 'react-router';
 import Page from '~/components/page';
 import Board from '~/components/board';
-import GameControls from '~/components/collaborative-checkmate/game-controls';
-import PlayerSeats from '~/components/collaborative-checkmate/player-seats';
-import GameLog, { type GameLogEntry } from '~/components/collaborative-checkmate/game-log';
-import { useCollaborativeCheckmate, type NewGameOptions } from '~/hooks/use-collaborative-checkmate';
-import { selectionPhase, teamOf } from '~/utils/collaborative-checkmate/types';
+import GameControls from '~/features/collaborative-checkmate/components/game-controls';
+import PlayerSeats from '~/features/collaborative-checkmate/components/player-seats';
+import GameLog, { type GameLogEntry } from '~/features/collaborative-checkmate/components/game-log';
+import {
+  useCollaborativeCheckmate,
+  type NewGameOptions,
+} from '~/features/collaborative-checkmate/hooks/use-collaborative-checkmate';
+import { selectionPhase, teamOf } from '~/features/collaborative-checkmate/lib/types';
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';

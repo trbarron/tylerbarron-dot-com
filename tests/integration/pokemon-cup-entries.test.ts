@@ -8,7 +8,13 @@ if (url && !/^redis:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\d+)?$/.test(url))
 const redis = url ? new Redis(url) : (null as unknown as Redis);
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => redis }));
 
-import { BOTS_KEY, ENTRIES_KEY, MAX_ENTRIES, fetchEntries, saveEntry } from '~/utils/pokemon-cup/entries.server';
+import {
+  BOTS_KEY,
+  ENTRIES_KEY,
+  MAX_ENTRIES,
+  fetchEntries,
+  saveEntry,
+} from '~/features/pokemon-cup/server/entries.server';
 import { cupFiles } from '../../scripts/pokemon-queue.mjs';
 
 const entry = { botName: 'MyBot', author: 'Zoë', source: 'print("é")\n', squad: 'Raichu\n- Toxic', code: '' };

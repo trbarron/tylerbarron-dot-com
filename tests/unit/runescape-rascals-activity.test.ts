@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activitySummary } from '../../app/utils/runescape-rascals/activity';
+import { activitySummary } from '../../app/features/runescape-rascals/lib/activity';
 
 describe('character activity summaries', () => {
   it('keeps the combat target while removing routine counters and elapsed time', () => {

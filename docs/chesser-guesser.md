@@ -11,7 +11,7 @@ Evals display with two decimals through the shared `formatEval` (`app/utils/ches
 
 ## Code
 
-The page is `app/routes/chesser-guesser.tsx`. Ranked's puzzles, guesses and saved progress are in `app/hooks/use-ranked-day.ts`; which side counts as correct and which rounds stay reviewable are in `app/utils/chesser-guesser/rounds.ts`.
+The page is `app/routes/chesser-guesser.tsx`. Ranked's puzzles, guesses and saved progress are in `app/features/chesser-guesser/hooks/use-ranked-day.ts`; which side counts as correct and which rounds stay reviewable are in `app/features/chesser-guesser/lib/rounds.ts`.
 
 ## Where positions come from
 
@@ -27,7 +27,7 @@ Each of Ranked's four puzzles gets three tries. If one still fails, the request 
 | `POST` | `/api/chesser-guesser/submit` | `{ username, date, puzzleIndex, guess }` → that puzzle's score; on the fourth, adds the total to the leaderboard |
 | `GET` | `/api/chesser-guesser/leaderboard?date=&limit=&username=` | Top scores (ascending), plus your rank if `username` is given |
 
-The [username](../DESIGN.md#usernames) is shared with the other games; a day begun under one name is finished under it. A puzzle that already has a guess answers 409 with the saved guess and total (`saved`), and the page carries on with those (`app/utils/chesser-guesser/send-guess.ts`): the first answer may have been lost on the way back. Rate limits, per address: 40 submissions an hour, and 30 leaderboard and 20 puzzle requests a minute.
+The [username](../DESIGN.md#usernames) is shared with the other games; a day begun under one name is finished under it. A puzzle that already has a guess answers 409 with the saved guess and total (`saved`), and the page carries on with those (`app/features/chesser-guesser/lib/send-guess.ts`): the first answer may have been lost on the way back. Rate limits, per address: 40 submissions an hour, and 30 leaderboard and 20 puzzle requests a minute.
 
 ## Redis
 

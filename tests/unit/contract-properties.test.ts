@@ -12,13 +12,13 @@ import {
   type DrillCard,
 } from '~/contracts/marginal-maia-mentor';
 import { MpResult, NOTE_IDS, SCALE_IDS, type ScaleId } from '~/contracts/media-profile';
-import { calculateScore } from '~/utils/blunder-watch/scoring';
-import { normalizeBallot } from '~/utils/book-club/types';
+import { calculateScore } from '~/features/blunder-watch/lib/scoring';
+import { normalizeBallot } from '~/features/book-club/lib/types';
 import { winDrop } from '~/utils/chess/win-chance';
 import { parse, parseQuery, queryOf, readStored } from '~/utils/contract.server';
-import { mergeIntoDeck, validateDeck } from '~/utils/marginal-maia-mentor/decks.server';
-import { LIMITS } from '~/utils/marginal-maia-mentor/types';
-import { validateResult } from '~/utils/media-profile/share.server';
+import { mergeIntoDeck, validateDeck } from '~/features/marginal-maia-mentor/server/decks.server';
+import { LIMITS } from '~/features/marginal-maia-mentor/lib/types';
+import { validateResult } from '~/features/media-profile/server/share.server';
 
 describe('contract.server helpers', () => {
   const inputSchemas = features.flatMap((f) =>

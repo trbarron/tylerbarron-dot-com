@@ -10,4 +10,4 @@ export const headers = () => ({
   'X-Robots-Tag': 'noindex, nofollow',
   'Referrer-Policy': 'no-referrer',
 });
-export { default } from '~/components/book-club/book-club-page';
+export { default } from '~/features/book-club/components/book-club-page';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { portraitUrl, shotUrl } from '~/utils/runescape-rascals/image-urls';
+import { portraitUrl, shotUrl } from '~/features/runescape-rascals/lib/image-urls';
 
 const bot = { name: 'bram', portraitVersion: 'abc123', shotAt: 99 };
 const base = '/images/rascals-live';

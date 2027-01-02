@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { createActionArgs, createLoaderArgs } from '../setup';
 import { action, loader } from '~/routes/api/media-profile/share';
 import { loader as publicLoader } from '~/routes/api/media-profile/public';
-import { generateId, validateResult } from '~/utils/media-profile/share.server';
+import { generateId, validateResult } from '~/features/media-profile/server/share.server';
 import { CardId, EditToken } from '~/contracts/media-profile';
 
 const isValidId = (id: string) => CardId.safeParse(id).success;

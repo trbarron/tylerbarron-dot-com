@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createLoaderArgs, createActionArgs } from '../setup';
-import type { DailyPuzzleSet, DailyGameState } from '~/utils/chesser-guesser/types';
+import type { DailyPuzzleSet, DailyGameState } from '~/features/chesser-guesser/lib/types';
 import { loader as puzzlesLoader } from '~/routes/api/chesser-guesser/puzzles';
 import { action as submitAction } from '~/routes/api/chesser-guesser/submit';
 import { loader as leaderboardLoader } from '~/routes/api/chesser-guesser/leaderboard';

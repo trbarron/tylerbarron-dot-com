@@ -3,11 +3,11 @@ import { useRef, useState } from 'react';
 import { useLoaderData, useNavigate, type LinksFunction } from 'react-router';
 import Page from '~/components/page';
 import Button, { buttonClass } from '~/components/button';
-import EngineStatus from '~/components/multiple-choice-chess/engine-status';
-import MoveChoices from '~/components/multiple-choice-chess/move-choices';
-import MoveHistory from '~/components/multiple-choice-chess/move-history';
-import GameOverModal from '~/components/multiple-choice-chess/game-over-modal';
-import { useMultipleChoiceChessGame } from '~/hooks/use-multiple-choice-chess-game';
+import EngineStatus from '~/features/multiple-choice-chess/components/engine-status';
+import MoveChoices from '~/features/multiple-choice-chess/components/move-choices';
+import MoveHistory from '~/features/multiple-choice-chess/components/move-history';
+import GameOverModal from '~/features/multiple-choice-chess/components/game-over-modal';
+import { useMultipleChoiceChessGame } from '~/features/multiple-choice-chess/hooks/use-multiple-choice-chess-game';
 import { buildMeta } from '~/utils/seo';
 
 // Live game pages are ephemeral — keep them out of search indexes.

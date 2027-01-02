@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { sendGuess } from '~/utils/chesser-guesser/send-guess';
+import { sendGuess } from '~/features/chesser-guesser/lib/send-guess';
 
 const GUESS = { username: 'magnus', date: '2024-01-15', puzzleIndex: 1, guess: 100 };
 const answer = (status: number, body: object) =>

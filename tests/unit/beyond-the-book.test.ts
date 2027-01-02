@@ -21,7 +21,7 @@ import {
   type Game,
   type Scenario,
   type Scores,
-} from '~/utils/beyond-the-book/game';
+} from '~/features/beyond-the-book/lib/game';
 import { buildRepertoire, parsePgn, positionKey } from '~/features/opening-blitz/lib/pgn-tree';
 import { STARTERS } from '~/features/opening-blitz/lib/starters';
 import { winDrop } from '~/utils/chess/win-chance';

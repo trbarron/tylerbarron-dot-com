@@ -18,7 +18,7 @@ import {
   review,
   type SavedGame,
   type Scores,
-} from '~/utils/beyond-the-book/game';
+} from '~/features/beyond-the-book/lib/game';
 
 describe('Beyond the Book game.ts properties', () => {
   it('random legal move sequences stop on the 5th player move (or earlier terminal) and ignore illegal UCI moves', async () => {

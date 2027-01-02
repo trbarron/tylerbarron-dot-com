@@ -2,7 +2,7 @@ import Redis from 'ioredis';
 import { randomBytes } from 'node:crypto';
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { action, loader } from '~/routes/api/book-club/poll';
-import { RETENTION_SECONDS } from '~/utils/book-club/types';
+import { RETENTION_SECONDS } from '~/features/book-club/lib/types';
 import { createActionArgs, createLoaderArgs } from '../setup';
 
 const url = process.env.TEST_REDIS_URL;

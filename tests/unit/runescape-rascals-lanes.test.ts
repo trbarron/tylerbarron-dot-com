@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assembleSnapshot } from '~/utils/runescape-rascals/snapshot.server';
+import { assembleSnapshot } from '~/features/runescape-rascals/server/snapshot.server';
 
 const fast = {
   generatedAt: 1060,

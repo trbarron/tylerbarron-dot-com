@@ -15,7 +15,7 @@ export default {
     caughtExitCodes: [2],
   },
   covers: {
-    file: 'app/hooks/use-playback.ts',
+    file: 'app/features/blunder-watch/hooks/use-playback.ts',
     functions: ['flagCurrentMove', 'the move timer'],
     notCovered: ['onFinish (score submission)', 'the username modal'],
   },

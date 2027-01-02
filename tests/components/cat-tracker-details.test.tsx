@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import type { ReactElement } from 'react';
 
-import WorkTimeChart from '~/components/work-time-chart';
+import WorkTimeChart from '~/features/cat-tracker/components/work-time-chart';
 import type { CatDetailedData, WorkTimeHistogramEntry } from '~/types/cat-tracker';
 
 // renderToString inserts <!-- --> between adjacent text nodes; strip them so
@@ -53,7 +53,7 @@ describe('WorkTimeChart', () => {
 
 describe('CatDetails', () => {
   it('renders per-cat split bars only when per_cat_work_time is present', async () => {
-    const { CatDetails } = await import('~/components/detailed-stats');
+    const { CatDetails } = await import('~/features/cat-tracker/components/detailed-stats');
 
     const base = {
       last_week_work_time: 47.06,

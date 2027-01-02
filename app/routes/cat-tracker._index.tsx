@@ -3,10 +3,10 @@ import { useState, Suspense, lazy } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 
 import Page from '~/components/page';
-import ImageDisplay from '~/components/cat-image';
+import ImageDisplay from '~/features/cat-tracker/components/cat-image';
 import { CatSummaryData as CatSummaryDataSchema } from '~/contracts/cat-tracker';
 import type { CatSummaryData } from '~/types/cat-tracker';
-import { CAT_TRACKER_API } from '~/utils/cat-tracker';
+import { CAT_TRACKER_API } from '~/features/cat-tracker/lib/cat-tracker';
 import { readStored } from '~/utils/contract.server';
 import { buildMeta } from '~/utils/seo';
 import Button from '~/components/button';
@@ -22,7 +22,7 @@ export function meta() {
   });
 }
 
-const DetailedStats = lazy(() => import('~/components/detailed-stats'));
+const DetailedStats = lazy(() => import('~/features/cat-tracker/components/detailed-stats'));
 
 const REFRESH_MS = 240_000;
 

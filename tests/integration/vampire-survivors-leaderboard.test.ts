@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeRedis, getRedisClient } from '~/utils/redis.server';
-import { listRecorderScores, playerKey, saveRecorderScore } from '~/utils/vampire-survivors/leaderboard.server';
+import {
+  listRecorderScores,
+  playerKey,
+  saveRecorderScore,
+} from '~/features/vampire-survivors/server/leaderboard.server';
 
 const url = process.env.TEST_REDIS_URL;
 const isLocal = Boolean(url && /^redis:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\d+)?$/.test(url));

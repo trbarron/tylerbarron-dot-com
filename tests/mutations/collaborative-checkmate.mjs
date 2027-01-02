@@ -1,7 +1,7 @@
 export default {
   check: 'tests/unit/collaborative-checkmate-model.test.ts',
   covers: {
-    file: 'app/utils/collaborative-checkmate/rules.ts',
+    file: 'app/features/collaborative-checkmate/lib/rules.ts',
     functions: [
       'join',
       'act',
@@ -18,7 +18,7 @@ export default {
     notCovered: ['publicView', 'isOpen'],
   },
   reviewed: {
-    'app/utils/collaborative-checkmate/rules.ts': '44025a230ac3',
+    'app/features/collaborative-checkmate/lib/rules.ts': '44025a230ac3',
   },
   mutations: [
     {

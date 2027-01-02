@@ -14,7 +14,7 @@ Work in order within each section. Keep the current deployment model and asset r
 
 - [x] Move Opening Blitz UI, hooks, logic and persistence into one feature directory. Preserve routes, shared chess code, cross-project imports, generated assets and journey selection.
 - [ ] Separate the RL dashboard's charts, controls and page composition. Separate Redis reads from parsing and aggregation.
-- [ ] Migrate other active projects when editing them, starting with Chesser Guesser. Keep shared UI, polling, Redis and chess utilities outside individual features.
+- [x] Migrate the other projects to `app/features/`. Keep shared UI, polling, Redis and chess utilities outside individual features.
 - [ ] Consolidate project identifiers, visibility, URLs and card metadata where they overlap. Test hidden projects, external links and aliases.
 
 ## CI and maintenance

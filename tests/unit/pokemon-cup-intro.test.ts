@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENCOUNTERS, INTRO_SEEN_KEY, pickEncounter, type EncounterStore } from '~/utils/pokemon-cup/intro';
+import { ENCOUNTERS, INTRO_SEEN_KEY, pickEncounter, type EncounterStore } from '~/features/pokemon-cup/lib/intro';
 
 function memoryStore(initial: Record<string, string> = {}): EncounterStore & { data: Record<string, string> } {
   const data = { ...initial };

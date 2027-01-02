@@ -40,9 +40,8 @@ const UNREACHABLE = [
   /^app\/components\/(directory-page|project-directory)\.tsx$/,
   /^app\/utils\/projects\.ts$/,
   /^app\/components\/goals-sheet\.tsx$/,
-  /^app\/components\/pokemon-cup\//,
   /^app\/contracts\/(cat-tracker|media-profile|pokemon-cup)\.ts$/,
-  /^app\/(utils|routes\/api)\/(media-profile|pokemon-cup)\//,
+  /^app\/(features|routes\/api)\/(media-profile|pokemon-cup)\//,
   /^app\/routes\/pokemon-cup\./,
   /^app\/styles\/pokemon-cup\.css$/,
   /^\.github\/workflows\/(nightly|weekly)\.yml$/,
@@ -54,7 +53,7 @@ const UNREACHABLE = [
 // This integration test runs alongside Opening Blitz journeys.
 const practiceTest = 'tests/integration/opening-blitz-practice.test.ts';
 // The fight page offers these species. The rest of the cup's own page has no journey.
-const cupPool = 'app/utils/pokemon-cup/pool.ts';
+const cupPool = 'app/features/pokemon-cup/lib/pool.ts';
 export const unreachable = (file) =>
   file !== practiceTest && file !== cupPool && UNREACHABLE.some((re) => re.test(file));
 
@@ -76,14 +75,15 @@ const owners = [
 ];
 
 function affected(file) {
-  if (file === 'app/utils/book-club/types.ts') return ['all']; // isBookClubPath in root.tsx
+  if (file === 'app/features/book-club/lib/types.ts') return ['all']; // isBookClubPath in root.tsx
   if (/^app\/(components\/(username-dialog|daily-leaderboard)\.tsx|hooks\/use-daily-leaderboard\.ts)$/.test(file))
     return ['blunder-watch', 'chesser-guesser'];
   if (file === 'app/components/leaderboard.tsx') return ['blunder-watch', 'chesser-guesser', 'opening-blitz'];
   if (/^app\/(components\/username-field\.tsx|hooks\/use-username\.ts|(utils|contracts)\/username\.ts)$/.test(file))
     // Beyond the Book signs in through Opening Blitz's leaderboard.
     return ['beyond-the-book', 'blunder-watch', 'chesser-guesser', 'collaborative-checkmate', 'opening-blitz'];
-  if (file === 'app/components/marginal-maia-mentor/run-progress.tsx') return ['marginal-maia-mentor', 'opening-blitz'];
+  if (file === 'app/features/marginal-maia-mentor/components/run-progress.tsx')
+    return ['marginal-maia-mentor', 'opening-blitz'];
   if (/^app\/components\/(board|chessboard)\.tsx$/.test(file) || file.startsWith('app/utils/chess/'))
     return [
       'beyond-the-book',
@@ -105,7 +105,7 @@ function affected(file) {
     file === practiceTest ||
     file === 'scripts/test-practice-log.sh' ||
     file === 'app/hooks/use-practice-sync.ts' ||
-    file === 'app/utils/beyond-the-book/game.ts' ||
+    file === 'app/features/beyond-the-book/lib/game.ts' ||
     file === 'app/contracts/opening-blitz.ts' ||
     file === 'app/routes/api/opening-blitz/practice.ts' ||
     /^app\/features\/opening-blitz\/lib\/(practice-log|leaderboard|pgn-tree|reviews|scheduler|stats|storage|types)\.ts$/.test(
@@ -127,27 +127,13 @@ function affected(file) {
   if (file === 'app/components/rating-field.tsx')
     return ['beyond-the-book', 'collaborative-checkmate', 'opening-blitz'];
   if (file === 'app/components/chart-markers.tsx') return ['runescape-rascals', 'vampire-survivors'];
-  if (/^app\/(components\/vampire-survivors-title|routes\/vampire-survivors-rl)\.tsx$/.test(file))
-    return ['vampire-survivors'];
-  if (file === 'app/components/trophy-model.tsx') return ['camel-up-cup'];
-  if (
-    /^app\/components\/(pizza-scoring-map|pizza-town-search|map-controls)\.tsx$/.test(file) ||
-    file.startsWith('app/utils/pizza-rating/') ||
-    file.startsWith('public/images/pizza-rating/')
-  )
-    return ['pizza-rating'];
-  if (file === 'app/hooks/use-playback.ts') return ['blunder-watch'];
-  if (file === 'app/hooks/use-ranked-day.ts') return ['chesser-guesser'];
-  if (file === 'app/hooks/use-collaborative-checkmate.ts') return ['collaborative-checkmate'];
-  if (file === 'app/hooks/use-multiple-choice-chess-game.ts') return ['multiple-choice-chess'];
+  if (file === 'app/routes/vampire-survivors-rl.tsx') return ['vampire-survivors'];
   for (const feature of owners) {
     if (
       file.startsWith(`app/routes/${feature}.`) ||
       file.startsWith(`app/routes/api/${feature}/`) ||
       file === `app/contracts/${feature}.ts` ||
       file.startsWith(`app/features/${feature}/`) ||
-      file.startsWith(`app/utils/${feature}/`) ||
-      file.startsWith(`app/components/${feature}/`) ||
       file.startsWith(`public/images/${feature}/`) ||
       file === `scripts/journeys/${feature}.mjs`
     )

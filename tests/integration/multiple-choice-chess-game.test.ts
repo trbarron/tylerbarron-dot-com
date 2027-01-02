@@ -26,7 +26,7 @@ import {
   resignGame,
   touchPlayer,
   type MoveUpdate,
-} from '~/utils/multiple-choice-chess/game-state.server';
+} from '~/features/multiple-choice-chess/server/game-state.server';
 import { createActionArgs, createLoaderArgs } from '../setup';
 
 const url = process.env.TEST_REDIS_URL;

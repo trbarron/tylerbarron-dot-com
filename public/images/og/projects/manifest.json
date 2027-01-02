@@ -108,7 +108,7 @@
     "title": "Multiple Choice Chess"
   },
   "pokemon-cup": {
-    "cardArt": "/images/pokemon-cup/pool.png",
+    "cardArt": "/images/features/pokemon-cup/lib/pool.png",
     "label": "GAMES",
     "path": "/pokemon-cup",
     "tagline": "Build a squad and write a bot",

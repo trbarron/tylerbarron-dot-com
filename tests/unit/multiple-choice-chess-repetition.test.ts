@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { isThreefold, positionsAfter } from '~/utils/multiple-choice-chess/repetition';
+import { isThreefold, positionsAfter } from '~/features/multiple-choice-chess/lib/repetition';
 
 /** Few pieces and no pawn moves to speak of, so random games repeat positions often. */
 const START = '4k3/8/8/8/8/8/8/R3K3 w Q - 0 1';

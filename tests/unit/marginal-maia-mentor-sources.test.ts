@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { fetchChessComGames, fetchLichessGames } from '~/utils/marginal-maia-mentor/game-sources';
+import { fetchChessComGames, fetchLichessGames } from '~/features/marginal-maia-mentor/lib/game-sources';
 
 afterEach(() => {
   vi.unstubAllGlobals();

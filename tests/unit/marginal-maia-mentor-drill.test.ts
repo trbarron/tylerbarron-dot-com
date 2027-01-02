@@ -16,8 +16,8 @@ import {
   withSearchEvals,
   type Answer,
   type Guess,
-} from '~/utils/marginal-maia-mentor/drill';
-import type { DrillCard } from '~/utils/marginal-maia-mentor/types';
+} from '~/features/marginal-maia-mentor/lib/drill';
+import type { DrillCard } from '~/features/marginal-maia-mentor/lib/types';
 
 const card = {
   id: 'g1-20',

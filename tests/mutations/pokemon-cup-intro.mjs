@@ -1,12 +1,12 @@
 export default {
   check: 'tests/unit/pokemon-cup-intro.test.ts',
   covers: {
-    file: 'app/utils/pokemon-cup/intro.ts',
+    file: 'app/features/pokemon-cup/lib/intro.ts',
     functions: ['pickEncounter'],
     notCovered: [],
   },
   reviewed: {
-    'app/utils/pokemon-cup/intro.ts': '9831eede073f',
+    'app/features/pokemon-cup/lib/intro.ts': '9831eede073f',
   },
   mutations: [
     {

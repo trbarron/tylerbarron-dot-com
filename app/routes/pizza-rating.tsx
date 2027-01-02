@@ -1,7 +1,7 @@
 import { Loading } from '~/components/spinner';
 import { lazy, Suspense } from 'react';
 
-const PizzaScoringMap = lazy(() => import('~/components/pizza-scoring-map'));
+const PizzaScoringMap = lazy(() => import('~/features/pizza-rating/components/pizza-scoring-map'));
 import { buildMeta } from '~/utils/seo';
 import Page from '~/components/page';
 

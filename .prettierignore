@@ -5,7 +5,7 @@ public/images/pizza-rating/*.json
 
 # Generated route polylines for the Rascals map and share card, minified like the pizza data.
 # Regenerate with runscape-local's agents/map/export-routes.ts.
-app/utils/runescape-rascals/walked-routes.json
+app/features/runescape-rascals/lib/walked-routes.json
 
 # Opening Blitz's opening names, minified like the routes above.
 # Regenerate with: node scripts/generate-opening-names.mjs

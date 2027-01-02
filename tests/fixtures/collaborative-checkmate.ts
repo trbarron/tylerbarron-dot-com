@@ -1,4 +1,4 @@
-import type { PublicGame } from '~/utils/collaborative-checkmate/types';
+import type { PublicGame } from '~/features/collaborative-checkmate/lib/types';
 
 /** A whole game as the routes send it: API responses are checked against the contract. */
 export const publicGame = (id = 'g1'): PublicGame => ({

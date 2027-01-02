@@ -1,6 +1,6 @@
 import { createLoaderArgs, createActionArgs } from '../setup';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { LeaderboardEntry } from '~/utils/chesser-guesser/types';
+import type { LeaderboardEntry } from '~/features/chesser-guesser/lib/types';
 import { loader } from '~/routes/api/chesser-guesser/leaderboard';
 import { checkRateLimit } from '~/utils/rate-limit.server';
 

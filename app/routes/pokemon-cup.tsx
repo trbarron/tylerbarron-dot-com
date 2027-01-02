@@ -3,11 +3,11 @@ import { Link, useLoaderData, useRevalidator, type LinksFunction } from 'react-r
 
 import { buttonClass } from '~/components/button';
 import Panel from '~/components/panel';
-import EnterCard from '~/components/pokemon-cup/enter-card';
-import Poster from '~/components/pokemon-cup/poster';
+import EnterCard from '~/features/pokemon-cup/components/enter-card';
+import Poster from '~/features/pokemon-cup/components/poster';
 import { getImageUrl } from '~/utils/cdn';
-import { entriesOpen, fetchEntries } from '~/utils/pokemon-cup/entries.server';
-import { pickEncounter, type Encounter } from '~/utils/pokemon-cup/intro';
+import { entriesOpen, fetchEntries } from '~/features/pokemon-cup/server/entries.server';
+import { pickEncounter, type Encounter } from '~/features/pokemon-cup/lib/intro';
 import { buildMeta } from '~/utils/seo';
 
 import cupStyles from '../styles/pokemon-cup.css?url';

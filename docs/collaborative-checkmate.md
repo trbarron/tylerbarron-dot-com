@@ -37,10 +37,10 @@ browser (×2–4) ── POST /api/collaborative-checkmate/join      open/create
 
 | File | What |
 |---|---|
-| `app/utils/collaborative-checkmate/rules.ts` | The rules as pure functions on a game record (tested in `tests/unit/collaborative-checkmate-rules.test.ts`) |
-| `app/utils/collaborative-checkmate/game.server.ts` | Redis load/save, transitions, engine, stats |
-| `app/utils/collaborative-checkmate/types.ts` | Shared types and timings |
-| `app/hooks/use-collaborative-checkmate.ts` | Client: join, poll, actions; keeps only the newest response |
+| `app/features/collaborative-checkmate/lib/rules.ts` | The rules as pure functions on a game record (tested in `tests/unit/collaborative-checkmate-rules.test.ts`) |
+| `app/features/collaborative-checkmate/server/game.server.ts` | Redis load/save, transitions, engine, stats |
+| `app/features/collaborative-checkmate/lib/types.ts` | Shared types and timings |
+| `app/features/collaborative-checkmate/hooks/use-collaborative-checkmate.ts` | Client: join, poll, actions; keeps only the newest response |
 | `app/hooks/use-polling.ts` | Polling loop shared with Multiple Choice Chess; never overlaps requests |
 | `app/utils/multiplayer/open-games.server.ts` | Lobby list shared with Multiple Choice Chess; `useOpenGames` and `<OpenGames>` show it |
 

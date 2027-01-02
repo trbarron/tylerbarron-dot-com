@@ -15,7 +15,7 @@ const game = vi.hoisted(() => ({
   playerAction: vi.fn(),
   listOpenGames: vi.fn(),
 }));
-vi.mock('~/utils/collaborative-checkmate/game.server', () => game);
+vi.mock('~/features/collaborative-checkmate/server/game.server', () => game);
 
 import { loader as stateLoader } from '~/routes/api/collaborative-checkmate/state';
 import { action as joinAction } from '~/routes/api/collaborative-checkmate/join';

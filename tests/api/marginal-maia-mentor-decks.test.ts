@@ -4,8 +4,8 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { createActionArgs, createLoaderArgs } from '../setup';
 import { action, loader } from '~/routes/api/marginal-maia-mentor/decks';
 import { action as progressAction, loader as progressLoader } from '~/routes/api/marginal-maia-mentor/progress';
-import { MAX_BODY_BYTES, MAX_FAVORITES, mergeIntoDeck } from '~/utils/marginal-maia-mentor/decks.server';
-import { LIMITS, type Deck, type DrillCard } from '~/utils/marginal-maia-mentor/types';
+import { MAX_BODY_BYTES, MAX_FAVORITES, mergeIntoDeck } from '~/features/marginal-maia-mentor/server/decks.server';
+import { LIMITS, type Deck, type DrillCard } from '~/features/marginal-maia-mentor/lib/types';
 
 class FakeRedis {
   strings = new Map<string, string>();

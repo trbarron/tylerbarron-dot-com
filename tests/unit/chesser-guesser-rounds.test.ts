@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addRound, isCorrectSide, type Round } from '~/utils/chesser-guesser/rounds';
-import type { GameMode } from '~/utils/chesser-guesser/types';
+import { addRound, isCorrectSide, type Round } from '~/features/chesser-guesser/lib/rounds';
+import type { GameMode } from '~/features/chesser-guesser/lib/types';
 
 describe('isCorrectSide', () => {
   it.each([

@@ -117,7 +117,7 @@ export const catTracker = feature({
       location: `GET ${API_BASE}/image`,
       format: 'JSON string inside API Gateway `{ body }`',
       producer: 'The `cat-finder` repository Lambdas.',
-      consumers: '`app/components/cat-image.tsx` in the browser.',
+      consumers: '`app/features/cat-tracker/components/cat-image.tsx` in the browser.',
       shared: true,
       notes: [ENVELOPE_NOTE],
       schema: CatCameraImage,

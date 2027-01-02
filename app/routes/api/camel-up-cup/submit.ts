@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto';
 import type { ActionFunctionArgs } from 'react-router';
 import { submit } from '~/contracts/camel-up-cup';
 import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
-import { validateBotCode, MAX_BOT_FILE_BYTES } from '~/utils/camel-up-cup/validation.server';
-import { allowSubmission, enqueueSubmission, notifySubmission } from '~/utils/camel-up-cup/tournament.server';
+import { validateBotCode, MAX_BOT_FILE_BYTES } from '~/features/camel-up-cup/server/validation.server';
+import { allowSubmission, enqueueSubmission, notifySubmission } from '~/features/camel-up-cup/server/tournament.server';
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();

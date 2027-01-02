@@ -4,10 +4,10 @@ import { buttonClass } from '~/components/button';
 import { ChartPoint, SHAPES, Swatch } from '~/components/chart-markers';
 import Page from '~/components/page';
 import Panel from '~/components/panel';
-import VampireSurvivorsTitle from '~/components/vampire-survivors-title';
+import VampireSurvivorsTitle from '~/features/vampire-survivors/components/vampire-survivors-title';
 import { buildMeta } from '~/utils/seo';
-import { readLeaderboard } from '~/utils/vampire-survivors/leaderboard.server';
-import snapshot from '~/utils/vampire-survivors/snapshot.json';
+import { readLeaderboard } from '~/features/vampire-survivors/server/leaderboard.server';
+import snapshot from '~/features/vampire-survivors/lib/snapshot.json';
 import type { LeaderboardScore } from '~/contracts/vampire-survivors';
 
 const title = 'Vampire Survivors Bot Lab';

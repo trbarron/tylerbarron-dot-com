@@ -118,7 +118,7 @@ Maia runs on the GPU through WebGPU where the browser supports it, and otherwise
 
 ## Analytics
 
-GA4 events, all sent from `app/utils/marginal-maia-mentor/tracking.ts`. No usernames are sent; an error message that quotes one has it blanked.
+GA4 events, all sent from `app/features/marginal-maia-mentor/lib/tracking.ts`. No usernames are sent; an error message that quotes one has it blanked.
 
 | Event | When | Params |
 |---|---|---|
