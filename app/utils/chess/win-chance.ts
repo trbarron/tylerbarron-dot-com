@@ -1,5 +1,5 @@
 // Win chance from a centipawn eval, as Lichess computes it, so a "10 point"
-// threshold here means what it means there. See docs/maia-drills.md.
+// threshold here means what it means there. See docs/marginal-maia-mentor.md.
 
 /** Lichess's fit of eval to game result (lila PR #11148). */
 const MULTIPLIER = -0.00368208;

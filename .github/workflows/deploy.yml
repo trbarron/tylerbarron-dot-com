@@ -308,7 +308,7 @@ jobs:
             --exclude "og/manifest.json" \
             --exclude "og/projects/*" \
             --exclude "models/*" \
-            --exclude "pizza/*" \
+            --exclude "pizza-rating/*" \
             --cache-control "public,max-age=86400"
           # Replaceable 3D models: 1-hour TTL so overwriting a .glb propagates.
           if [ -d public/images/models ]; then
@@ -318,8 +318,8 @@ jobs:
           # Pizza-map data (scripts/generate-pizza-data.py). Regenerated in place
           # from the Places scrape, so same 1-hour TTL as models/. CloudFront
           # compresses JSON at the edge: ~700 KB raw, ~76 KB brotli.
-          if [ -d public/images/pizza ]; then
-            aws s3 sync public/images/pizza/ "s3://$AWS_BUCKET_NAME/images/pizza/" \
+          if [ -d public/images/pizza-rating ]; then
+            aws s3 sync public/images/pizza-rating/ "s3://$AWS_BUCKET_NAME/images/pizza-rating/" \
               --cache-control "public,max-age=3600"
           fi
           # Project share cards (project-cards.json): re-rendered in place when a

@@ -87,7 +87,7 @@ const SeatedPlayer = {
 
 export const join = endpoint({
   method: 'POST',
-  path: '/api/collaborativeCheckmate/join',
+  path: '/api/collaborative-checkmate/join',
   summary: 'Open a game, creating it if the code is new, and take the first free seat. A full game just watches.',
   body: z.object({
     ...SeatedPlayer,
@@ -106,7 +106,7 @@ export const join = endpoint({
 
 export const state = endpoint({
   method: 'GET',
-  path: '/api/collaborativeCheckmate/state',
+  path: '/api/collaborative-checkmate/state',
   summary: 'The poll, every 500 ms. Also how turns end: a due transition happens on the first poll after it.',
   query: z.object({
     gameId: gameCode(),
@@ -127,7 +127,7 @@ export const state = endpoint({
 
 export const action = endpoint({
   method: 'POST',
-  path: '/api/collaborativeCheckmate/action',
+  path: '/api/collaborative-checkmate/action',
   summary: 'Take a seat, ready up, submit or lock in a move.',
   body: z.object({
     gameId: gameCode('Bad request.'),
@@ -156,7 +156,7 @@ export type LobbyGame = z.infer<typeof LobbyGame>;
 
 export const available = endpoint({
   method: 'GET',
-  path: '/api/collaborativeCheckmate/available',
+  path: '/api/collaborative-checkmate/available',
   summary: 'Public games still open to join, newest first.',
   cache: 'no-store',
   responses: {
@@ -203,7 +203,7 @@ export const collaborativeCheckmate = feature({
       location: 'collaborativeCheckmate:open',
       format: 'sorted set: game id scored by the ms time it opened',
       producer: 'join, for a new public game.',
-      consumers: '`GET /api/collaborativeCheckmate/available`',
+      consumers: '`GET /api/collaborative-checkmate/available`',
       ttl: 'Entries older than the lobby window are dropped on read',
     }),
     data({

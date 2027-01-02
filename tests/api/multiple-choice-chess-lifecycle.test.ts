@@ -56,7 +56,7 @@ const active: GameState = {
 type Action = typeof create;
 const post = (action: Action, body: unknown) =>
   action(
-    createActionArgs('/api/multipleChoiceChess/action', {
+    createActionArgs('/api/multiple-choice-chess/action', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -214,7 +214,7 @@ it.each([
   { name: 'resign', action: resign },
   { name: 'claimWin', action: claimWin },
 ])('$name refuses non-POST methods before reading or writing games', async ({ action }) => {
-  const res = await action(createActionArgs('/api/multipleChoiceChess/action', { method: 'GET' }));
+  const res = await action(createActionArgs('/api/multiple-choice-chess/action', { method: 'GET' }));
   expect(res.status).toBe(405);
   for (const fn of Object.values(store)) expect(fn).not.toHaveBeenCalled();
   expect(limiter.checkRateLimit).not.toHaveBeenCalled();

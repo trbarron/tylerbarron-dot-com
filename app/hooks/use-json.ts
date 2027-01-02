@@ -6,7 +6,7 @@ import { request } from '~/utils/request';
  * fetches again. `parse` turns the answer into `data`, and may throw to refuse it.
  *
  * @example
- * const { data, loading, failed } = useJson<Score[]>('/images/pizza/pizza-network.json');
+ * const { data, loading, failed } = useJson<Score[]>('/images/pizza-rating/pizza-network.json');
  */
 export function useJson<T>(url: string | null, parse?: (answer: unknown) => T) {
   const [answer, setAnswer] = useState<{ url: string; data: T | null }>();

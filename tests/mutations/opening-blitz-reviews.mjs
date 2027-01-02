@@ -1,5 +1,5 @@
 export default {
-  check: 'tests/utils/opening-blitz-properties.test.ts',
+  check: 'tests/unit/opening-blitz-properties.test.ts',
   covers: {
     file: 'app/features/opening-blitz/lib/reviews.ts',
     functions: [

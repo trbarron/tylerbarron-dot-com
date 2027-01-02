@@ -50,7 +50,7 @@ export type Entry = z.infer<typeof Entry>;
 
 export const submit = endpoint({
   method: 'POST',
-  path: '/api/pokemonCup/submit',
+  path: '/api/pokemon-cup/submit',
   summary: 'Enter the Pokémon Cup, or replace an entry. Nothing submitted here runs on the site.',
   bodyType: 'multipart/form-data',
   body: z.object({
@@ -106,7 +106,7 @@ export const pokemonCup = feature({
       store: 'redis',
       location: 'pokemoncup:entries',
       format: 'hash: lowercase bot name → JSON; at most 40 entries; no expiry',
-      producer: '`POST /api/pokemonCup/submit`',
+      producer: '`POST /api/pokemon-cup/submit`',
       consumers:
         '`npm run pokemon:queue` (scripts/pokemon-queue.mjs), and the `/pokemon-cup` page loader (names and dates only).',
       notes: [

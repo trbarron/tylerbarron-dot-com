@@ -209,7 +209,7 @@ export default {
     /** The day's puzzles don't load: nothing to guess on until a retry gets them. */
     'ranked-unavailable': async ({ page, step, open, expect, redis }) => {
       const cg = ui(page);
-      const api = '**/api/chesserGuesser/puzzles*';
+      const api = '**/api/chesser-guesser/puzzles*';
       const failed = page.getByText('Couldn’t load today’s puzzles.');
       await seedPuzzles(redis, dateKey());
 

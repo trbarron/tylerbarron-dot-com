@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 const request = (body: unknown) =>
   action(
-    createActionArgs('/api/bookClub/poll', {
+    createActionArgs('/api/book-club/poll', {
       method: 'POST',
       body: JSON.stringify(body),
       headers: { 'Content-Type': 'application/json' },
@@ -41,10 +41,10 @@ describe('Book club request boundaries', () => {
   });
   it('rejects oversized bodies and unsupported methods', async () => {
     expect((await request({ books: 'a'.repeat(16001) })).status).toBe(413);
-    expect((await action(createActionArgs('/api/bookClub/poll', { method: 'DELETE' }))).status).toBe(405);
+    expect((await action(createActionArgs('/api/book-club/poll', { method: 'DELETE' }))).status).toBe(405);
   });
   it('rejects malformed ids without querying Redis', async () => {
-    expect((await loader(createLoaderArgs('/api/bookClub/poll?id=bad'))).status).toBe(404);
+    expect((await loader(createLoaderArgs('/api/book-club/poll?id=bad'))).status).toBe(404);
     expect(db.get).not.toHaveBeenCalled();
   });
   it('returns a recoverable unavailable response on Redis failure', async () => {

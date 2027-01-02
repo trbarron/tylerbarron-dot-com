@@ -51,16 +51,16 @@ describe.each(ZONES)('a player in %s', (zone) => {
 it('looks up each date’s puzzles under that date', async () => {
   vi.setSystemTime(new Date('2024-01-16T00:00:01Z'));
   mockRedis.get.mockResolvedValue(null);
-  await puzzlesLoader(createLoaderArgs('/api/chesserGuesser/puzzles'));
+  await puzzlesLoader(createLoaderArgs('/api/chesser-guesser/puzzles'));
   expect(mockRedis.get).toHaveBeenLastCalledWith('chesserGuesser:dailyPuzzles:2024-01-16');
-  await puzzlesLoader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+  await puzzlesLoader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
   expect(mockRedis.get).toHaveBeenLastCalledWith('chesserGuesser:dailyPuzzles:2024-01-15');
 });
 
 it.each(['2024/01/15', '01-15-2024', '2024-1-15', '2024-01-5', '24-01-15', 'invalid'])(
   'refuses the date %s',
   async (date) => {
-    const response = await puzzlesLoader(createLoaderArgs(`/api/chesserGuesser/puzzles?date=${date}`));
+    const response = await puzzlesLoader(createLoaderArgs(`/api/chesser-guesser/puzzles?date=${date}`));
     expect(response.status).toBe(400);
   },
 );

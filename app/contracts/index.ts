@@ -10,7 +10,7 @@ import { catTracker } from './cat-tracker';
 import { chesserGuesser } from './chesser-guesser';
 import { collaborativeCheckmate } from './collaborative-checkmate';
 import type { FeatureContract } from './define';
-import { maiaDrills } from './maia-drills';
+import { marginalMaiaMentor } from './marginal-maia-mentor';
 import { mediaProfile } from './media-profile';
 import { multipleChoiceChess } from './multiple-choice-chess';
 import { openingBlitz } from './opening-blitz';
@@ -25,7 +25,7 @@ export const features: readonly FeatureContract[] = [
   blunderWatch,
   multipleChoiceChess,
   collaborativeCheckmate,
-  maiaDrills,
+  marginalMaiaMentor,
   bookClub,
   vampireSurvivors,
   camelUpCup,

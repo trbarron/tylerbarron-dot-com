@@ -23,9 +23,9 @@ Each of Ranked's four puzzles gets three tries. If one still fails, the request 
 
 | Method | Route | Does |
 |---|---|---|
-| `GET` | `/api/chesserGuesser/puzzles?date=` | The day's four puzzles (fetched and cached on first request) |
-| `POST` | `/api/chesserGuesser/submit` | `{ username, date, puzzleIndex, guess }` → that puzzle's score; on the fourth, adds the total to the leaderboard |
-| `GET` | `/api/chesserGuesser/leaderboard?date=&limit=&username=` | Top scores (ascending), plus your rank if `username` is given |
+| `GET` | `/api/chesser-guesser/puzzles?date=` | The day's four puzzles (fetched and cached on first request) |
+| `POST` | `/api/chesser-guesser/submit` | `{ username, date, puzzleIndex, guess }` → that puzzle's score; on the fourth, adds the total to the leaderboard |
+| `GET` | `/api/chesser-guesser/leaderboard?date=&limit=&username=` | Top scores (ascending), plus your rank if `username` is given |
 
 The [username](../DESIGN.md#usernames) is shared with the other games; a day begun under one name is finished under it. A puzzle that already has a guess answers 409 with the saved guess and total (`saved`), and the page carries on with those (`app/utils/chesser-guesser/send-guess.ts`): the first answer may have been lost on the way back. Rate limits, per address: 40 submissions an hour, and 30 leaderboard and 20 puzzle requests a minute.
 
@@ -43,4 +43,4 @@ chesserGuesser:summary:{date}:{username}                 JSON totals for the lea
 
 ## Tests
 
-`tests/api/puzzles.test.ts`, `submit.test.ts`, `leaderboard.test.ts`, `tests/integration/daily-mode.test.ts`, `tests/utils/chesser-guesser-daily.test.ts`, `tests/utils/chesser-guesser-rounds.test.ts`, `tests/utils/chesser-guesser-send-guess.test.ts`, `tests/edge-cases/timezone.test.ts`.
+`tests/api/puzzles.test.ts`, `submit.test.ts`, `leaderboard.test.ts`, `tests/integration/daily-mode.test.ts`, `tests/unit/chesser-guesser-daily.test.ts`, `tests/unit/chesser-guesser-rounds.test.ts`, `tests/unit/chesser-guesser-send-guess.test.ts`, `tests/edge-cases/timezone.test.ts`.

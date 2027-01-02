@@ -17,7 +17,7 @@ const token = () => randomBytes(32).toString('hex');
 const ids: string[] = [];
 async function post(body: Record<string, unknown>, secret = '') {
   return action(
-    createActionArgs('/api/bookClub/poll', {
+    createActionArgs('/api/book-club/poll', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${secret}` },
       body: JSON.stringify(body),
@@ -25,7 +25,7 @@ async function post(body: Record<string, unknown>, secret = '') {
   );
 }
 async function read(id: string, secret = '') {
-  const args = createLoaderArgs(`/api/bookClub/poll?id=${id}`);
+  const args = createLoaderArgs(`/api/book-club/poll?id=${id}`);
   args.request = new Request(args.request, { headers: secret ? { Authorization: `Bearer ${secret}` } : {} });
   return loader(args);
 }

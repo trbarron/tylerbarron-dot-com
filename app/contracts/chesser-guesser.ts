@@ -66,7 +66,7 @@ export type LeaderboardEntry = z.infer<typeof LeaderboardEntry>;
 
 export const puzzles = endpoint({
   method: 'GET',
-  path: '/api/chesserGuesser/puzzles',
+  path: '/api/chesser-guesser/puzzles',
   summary:
     'A day’s four puzzles. The first request for a day fetches them from the puzzle service and keeps them a week.',
   query: z.object({ date: isoDate().optional().describe('Defaults to today (the server’s date: UTC in production).') }),
@@ -83,7 +83,7 @@ export const puzzles = endpoint({
 
 export const submit = endpoint({
   method: 'POST',
-  path: '/api/chesserGuesser/submit',
+  path: '/api/chesser-guesser/submit',
   summary: 'Submit a guess for one of the day’s puzzles, once per puzzle per name.',
   body: z.object({
     username: Username,
@@ -120,7 +120,7 @@ export const submit = endpoint({
 
 export const leaderboard = endpoint({
   method: 'GET',
-  path: '/api/chesserGuesser/leaderboard',
+  path: '/api/chesser-guesser/leaderboard',
   summary: 'A day’s best totals, and the asking player’s row when they’re below them.',
   query: z.object({
     date: isoDate().optional().describe('Defaults to today (the server’s date: UTC in production).'),
@@ -168,7 +168,7 @@ export const chesserGuesser = feature({
       location: `GET ${PUZZLE_SOURCE_URL}`,
       format: 'JSON, with the position as a JSON string in `body`',
       producer: 'The chesserGuesser Lambda behind API Gateway (Python and DynamoDB, outside this repository).',
-      consumers: 'The page loader (endless mode) and `GET /api/chesserGuesser/puzzles`.',
+      consumers: 'The page loader (endless mode) and `GET /api/chesser-guesser/puzzles`.',
       shared: true,
       notes: [
         'An answer that doesn’t fit is treated as a failed call: the page shows the start position, the daily set retries.',
@@ -181,7 +181,7 @@ export const chesserGuesser = feature({
       store: 'redis',
       location: 'chesserGuesser:dailyPuzzles:{date}',
       format: 'JSON string',
-      producer: 'The first `GET /api/chesserGuesser/puzzles` for a day.',
+      producer: 'The first `GET /api/chesser-guesser/puzzles` for a day.',
       consumers: 'puzzles, and submit (the authoritative evals).',
       ttl: '7 days',
       schema: DailyPuzzleSet,
@@ -193,7 +193,7 @@ export const chesserGuesser = feature({
       location:
         'chesserGuesser:submission:{date}:{username}:{puzzleIndex}, chesserGuesser:completed:{date}:{username}, chesserGuesser:summary:{date}:{username}',
       format: 'JSON string set with NX (one per puzzle); an integer count; a JSON summary',
-      producer: '`POST /api/chesserGuesser/submit`',
+      producer: '`POST /api/chesser-guesser/submit`',
       consumers: 'submit and the leaderboard.',
       ttl: '7 days',
       schema: Submission,
@@ -205,7 +205,7 @@ export const chesserGuesser = feature({
       location: 'chesserGuesser:leaderboard:{date}',
       format: 'sorted set: username → total centipawns off, ascending (lowest is best)',
       producer: 'submit, once a name has all four puzzles in.',
-      consumers: '`GET /api/chesserGuesser/leaderboard`',
+      consumers: '`GET /api/chesser-guesser/leaderboard`',
       ttl: '7 days',
     }),
   ],

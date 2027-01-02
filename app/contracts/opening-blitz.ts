@@ -52,7 +52,7 @@ export type Standings = z.infer<typeof Standings>;
 
 export const player = endpoint({
   method: 'POST',
-  path: '/api/openingBlitz/player',
+  path: '/api/opening-blitz/player',
   summary:
     'Use a username in this browser, claiming it if it’s new. Each browser gets its own token, so a name works on several devices.',
   body: z.object(
@@ -78,7 +78,7 @@ export const player = endpoint({
 
 export const run = endpoint({
   method: 'POST',
-  path: '/api/openingBlitz/run',
+  path: '/api/opening-blitz/run',
   summary: 'Add a finished run to the all-players total and, with a token, to that player’s own.',
   body: RunFields.extend({
     token: z.string().optional().describe('A player token. A malformed or unknown one answers 401.'),
@@ -176,9 +176,9 @@ const practiceFailure = (description: string) => ({ description, schema: ApiErro
 
 export const practice = endpoint({
   method: 'POST',
-  path: '/api/openingBlitz/practice',
+  path: '/api/opening-blitz/practice',
   summary: 'Append to, or read a page of, the player’s practice log, shared by their devices.',
-  auth: '`token`: the player’s token from `/api/openingBlitz/player`.',
+  auth: '`token`: the player’s token from `/api/opening-blitz/player`.',
   body: z.discriminatedUnion('action', [
     z.object({
       action: z.literal('read'),
@@ -220,7 +220,7 @@ export const practice = endpoint({
 
 export const leaderboard = endpoint({
   method: 'GET',
-  path: '/api/openingBlitz/leaderboard',
+  path: '/api/opening-blitz/leaderboard',
   summary: 'The all-players total, the top 20 players, and the asking player’s row.',
   query: z.object({
     username: Username.optional().catch(undefined).describe('Adds `you`. A malformed name is ignored.'),
@@ -246,8 +246,8 @@ export const openingBlitz = feature({
       location: 'openingBlitz:total, openingBlitz:runs, openingBlitz:totals',
       format: 'two integer strings (all points, all runs) and a sorted set: username → points',
       producer:
-        '`POST /api/openingBlitz/run` (one Lua script, with the receipt) and `/player` (credits an unclaimed run).',
-      consumers: '`GET /api/openingBlitz/leaderboard`',
+        '`POST /api/opening-blitz/run` (one Lua script, with the receipt) and `/player` (credits an unclaimed run).',
+      consumers: '`GET /api/opening-blitz/leaderboard`',
     }),
     data({
       id: 'opening-blitz-names',
@@ -255,7 +255,7 @@ export const openingBlitz = feature({
       store: 'redis',
       location: 'openingBlitz:name:{lower-case username}, openingBlitz:token:{sha256 of token}',
       format: 'strings: the first spelling of the name; the name a token belongs to',
-      producer: '`POST /api/openingBlitz/player`',
+      producer: '`POST /api/opening-blitz/player`',
       consumers: 'The run and practice routes, to turn a token into a name.',
       notes: ['Only a hash of each token is stored.'],
     }),
@@ -265,8 +265,8 @@ export const openingBlitz = feature({
       store: 'redis',
       location: 'openingBlitz:receipt:{username}:{runId}, openingBlitz:unclaimed:{claim id}',
       format: 'strings: the claim id a run was answered with; the points of a run posted without a name',
-      producer: '`POST /api/openingBlitz/run`',
-      consumers: '`POST /api/openingBlitz/run` (a retry gets the first answer) and `/player` (credits the points).',
+      producer: '`POST /api/opening-blitz/run`',
+      consumers: '`POST /api/opening-blitz/run` (a retry gets the first answer) and `/player` (credits the points).',
       ttl: '1 hour',
     }),
     data({
@@ -275,8 +275,8 @@ export const openingBlitz = feature({
       store: 'dynamodb',
       location: 'table $PRACTICE_LOG_TABLE (infra/practice-log.mjs); in development, Redis hash practice:{player}',
       format: 'item per event: player (partition key, lower-case name), eventId (sort key), payload (the row as JSON)',
-      producer: '`POST /api/openingBlitz/practice` with `append`; a put never overwrites an existing eventId.',
-      consumers: '`POST /api/openingBlitz/practice` with `read`.',
+      producer: '`POST /api/opening-blitz/practice` with `append`; a put never overwrites an existing eventId.',
+      consumers: '`POST /api/opening-blitz/practice` with `read`.',
       notes: ['eventId is `answer-<eventId>`, `game-<id>`, or `start-`/`end-<run id>`.'],
       schema: PracticeRow,
     }),

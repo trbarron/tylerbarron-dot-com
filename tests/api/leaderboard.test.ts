@@ -30,10 +30,10 @@ describe('Leaderboard API', () => {
     vi.restoreAllMocks();
   });
 
-  describe('GET /api/chesserGuesser/leaderboard', () => {
+  describe('GET /api/chesser-guesser/leaderboard', () => {
     it('turns away an address over the limit without reading the standings', async () => {
       vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: false, retryAfter: 60 });
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/leaderboard'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/leaderboard'));
       expect(response.status).toBe(429);
       expect(response.headers.get('Retry-After')).toBe('60');
       expect(mockRedis.zrange).not.toHaveBeenCalled();
@@ -49,7 +49,7 @@ describe('Leaderboard API', () => {
       mockRedis.zcard.mockResolvedValue(100);
       mockRedis.mget.mockResolvedValue(Array(50).fill(null));
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -64,7 +64,7 @@ describe('Leaderboard API', () => {
       mockRedis.zrange.mockResolvedValue(mockLeaderboardData);
       mockRedis.zcard.mockResolvedValue(50);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=10';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=10';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -73,7 +73,7 @@ describe('Leaderboard API', () => {
     });
 
     it('should enforce maximum limit of 100', async () => {
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=200';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=200';
       const response = await loader(createLoaderArgs(url));
 
       expect(response.status).toBe(400);
@@ -82,7 +82,7 @@ describe('Leaderboard API', () => {
     });
 
     it('should enforce minimum limit of 1', async () => {
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=0';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=0';
       const response = await loader(createLoaderArgs(url));
 
       expect(response.status).toBe(400);
@@ -97,7 +97,7 @@ describe('Leaderboard API', () => {
       mockRedis.zcard.mockResolvedValue(3);
       mockRedis.mget.mockResolvedValue([null, null, null]);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=3';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=3';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -136,7 +136,7 @@ describe('Leaderboard API', () => {
         return Promise.resolve(null);
       });
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&username=myuser';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&username=myuser';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -154,7 +154,7 @@ describe('Leaderboard API', () => {
       mockRedis.zcard.mockResolvedValue(10);
       mockRedis.mget.mockResolvedValue([null, null]);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&username=myuser';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&username=myuser';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -167,7 +167,7 @@ describe('Leaderboard API', () => {
       mockRedis.zrank.mockResolvedValue(null); // User not found
       mockRedis.zcard.mockResolvedValue(0);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&username=nonexistent';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&username=nonexistent';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -184,7 +184,7 @@ describe('Leaderboard API', () => {
         .mockResolvedValueOnce([null]); // summary keys
       mockRedis.zcard.mockResolvedValue(1);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=1';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=1';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -205,7 +205,7 @@ describe('Leaderboard API', () => {
         ]); // summary keys
       mockRedis.zcard.mockResolvedValue(1);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=1';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=1';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -218,14 +218,14 @@ describe('Leaderboard API', () => {
       mockRedis.zrange.mockResolvedValue([]);
       mockRedis.zcard.mockResolvedValue(0);
 
-      const url = '/api/chesserGuesser/leaderboard';
+      const url = '/api/chesser-guesser/leaderboard';
       const response = await loader(createLoaderArgs(url));
 
       expect(mockRedis.zrange).toHaveBeenCalledWith(`chesserGuesser:leaderboard:${expectedDate}`, 0, 49, 'WITHSCORES');
     });
 
     it('should reject invalid date format', async () => {
-      const url = '/api/chesserGuesser/leaderboard?date=2024/01/15';
+      const url = '/api/chesser-guesser/leaderboard?date=2024/01/15';
       const response = await loader(createLoaderArgs(url));
 
       expect(response.status).toBe(400);
@@ -237,7 +237,7 @@ describe('Leaderboard API', () => {
       mockRedis.zrange.mockResolvedValue([]);
       mockRedis.zcard.mockResolvedValue(0);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15';
       const response = await loader(createLoaderArgs(url));
 
       expect(response.headers.get('Cache-Control')).toBe('public, max-age=60');
@@ -247,7 +247,7 @@ describe('Leaderboard API', () => {
       mockRedis.zrange.mockResolvedValue([]);
       mockRedis.zcard.mockResolvedValue(0);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -259,7 +259,7 @@ describe('Leaderboard API', () => {
     it('should handle Redis errors gracefully', async () => {
       mockRedis.zrange.mockRejectedValue(new Error('Redis connection failed'));
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15';
       const response = await loader(createLoaderArgs(url));
 
       expect(response.status).toBe(500);
@@ -276,7 +276,7 @@ describe('Leaderboard API', () => {
       mockRedis.zcard.mockResolvedValue(3);
       mockRedis.mget.mockResolvedValue([null, null, null]);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=3';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=3';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -291,7 +291,7 @@ describe('Leaderboard API', () => {
       mockRedis.zcard.mockResolvedValue(3);
       mockRedis.mget.mockResolvedValue([null, null, null]);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=3';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=3';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -310,7 +310,7 @@ describe('Leaderboard API', () => {
         .mockResolvedValueOnce([null]); // summary keys
       mockRedis.zcard.mockResolvedValue(1);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=1';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=1';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -324,7 +324,7 @@ describe('Leaderboard API', () => {
         .mockResolvedValueOnce([null]); // summary keys - missing
       mockRedis.zcard.mockResolvedValue(1);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15&limit=1';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15&limit=1';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 
@@ -335,7 +335,7 @@ describe('Leaderboard API', () => {
       mockRedis.zrange.mockResolvedValue([]);
       mockRedis.zcard.mockResolvedValue(0);
 
-      const url = '/api/chesserGuesser/leaderboard?date=2024-01-15';
+      const url = '/api/chesser-guesser/leaderboard?date=2024-01-15';
       const response = await loader(createLoaderArgs(url));
       const data = await response.json();
 

@@ -12,7 +12,7 @@ Homepage. **Projects** shows curated cards (`FEATURED_URLS` in `app/utils/projec
 
 ## /pokemon-cup
 
-Pokémon Cup 2k27, a tournament for bots. Interactive poster (with the rules version from `app/utils/pokemon-cup/rules.ts`, linking **The pool** to the mon pool and **Rules** to the full rules), links to the guide, rules, pool and code, a **Fight a bot** card, an expandable **Enter a bot** card (**Bot name**, **Your name**, **Bot file (.py, max 512 KB)**, **Squad (Showdown export)**, **Replacement code**) and the **Entries** table (**Bot**, **By**, **Sent**). A new entry shows its replacement code once. After February 14, 2027 the form is replaced by **Entries closed**. Data: names and dates from Redis (`pokemoncup:entries`); the form posts to `/api/pokemonCup/submit`, which emails an alert through SES.
+Pokémon Cup 2k27, a tournament for bots. Interactive poster (with the rules version from `app/utils/pokemon-cup/rules.ts`, linking **The pool** to the mon pool and **Rules** to the full rules), links to the guide, rules, pool and code, a **Fight a bot** card, an expandable **Enter a bot** card (**Bot name**, **Your name**, **Bot file (.py, max 512 KB)**, **Squad (Showdown export)**, **Replacement code**) and the **Entries** table (**Bot**, **By**, **Sent**). A new entry shows its replacement code once. After February 14, 2027 the form is replaced by **Entries closed**. Data: names and dates from Redis (`pokemoncup:entries`); the form posts to `/api/pokemon-cup/submit`, which emails an alert through SES.
 
 ## /pokemon-cup/fight
 
@@ -58,7 +58,7 @@ Project write-up: computer vision for climbing style. Data: static.
 
 ## /camel-up-cup
 
-Camel Up bot tournament. Live leaderboard (**Elo**, **Win %**, **Coins**, **Games**, **Max ms**), pending submissions shown at the bottom of the standings (**pending calculation**), **Head to head** (how often one bot finishes ahead of another; hidden when the board has no data for it), bot upload form (**Your name**, **Bot name**, **Bot file (.py, max 64 KB)**). `/camel-up-cup/leaderboard` redirects here. Data: tournament results JSON on the CDN and pending submission metadata from Redis (`camelup:pending`); upload goes to `/api/camelUpCup/submit`.
+Camel Up bot tournament. Live leaderboard (**Elo**, **Win %**, **Coins**, **Games**, **Max ms**), pending submissions shown at the bottom of the standings (**pending calculation**), **Head to head** (how often one bot finishes ahead of another; hidden when the board has no data for it), bot upload form (**Your name**, **Bot name**, **Bot file (.py, max 64 KB)**). `/camel-up-cup/leaderboard` redirects here. Data: tournament results JSON on the CDN and pending submission metadata from Redis (`camelup:pending`); upload goes to `/api/camel-up-cup/submit`.
 
 ## /camel-up-cup/2018
 
@@ -90,11 +90,11 @@ Gallery of plotter and generative artwork. Data: static images.
 
 ## /marginal-maia-mentor
 
-Flashcards from moves a slightly stronger player would choose. Journeys: `npm run verify -- --journey maia-drills`. **Build a deck** form (Lichess username, sources), **Favorite decks**, drill view with board and engine feedback. Runs Maia and Stockfish in the browser. `/maia-drills` redirects here. Data: Lichess API, browser engines, progress in `localStorage`, decks via `/api/maiaDrills/*`. Docs: `docs/maia-drills.md`.
+Flashcards from moves a slightly stronger player would choose. Journeys: `npm run verify -- --journey marginal-maia-mentor`. **Build a deck** form (Lichess username, sources), **Favorite decks**, drill view with board and engine feedback. Runs Maia and Stockfish in the browser. `/maia-drills` redirects here. Data: Lichess API, browser engines, progress in `localStorage`, decks via `/api/marginal-maia-mentor/*`. Docs: `docs/marginal-maia-mentor.md`.
 
 ## /opening-blitz
 
-Unlisted: not on `/chess` or in the sitemap, and `noindex`. Opening-repertoire drill: timed or untimed study. Journeys: `npm run verify -- --journey opening-blitz`. **Add a repertoire** (Import PGN file/paste with color toggle, Lichess Study URL, **Starters** with short and full 2027 PGNs for both colors), **Repertoires** list (select, rename, replace PGN, delete), **Drill** settings (**Timed** / **Study** mode, Board / Type notation input, opening filter; Timed: **Opponent** with **Lichess blitz** (default) or **Adaptive** and Elo, fixed 5 s clock, Full Line; Study: **Start at move** with the count of starting positions, **Start study**, **Due today** with **Review due** and **Add previously practised positions**), **Study** (untimed line from the chosen move: a non-book move says try again, **Show move**, PGN comments, **Review line** with Previous/Next/**First miss**, **Retry position**, **Next line**) and **Due review** (up to 10 due positions, one move each, a first-try miss comes back after three others, **Continue line**), **Leaderboard** (all-players total, top totals, **Change username**, **Sync practice**, **Pause sync**, **Download combined log** for the same name across devices via DynamoDB), the drill (board or typed SAN **Move** box, shot clock, score and streak multiplier, strikes, the opening's ECO code and name, feedback) and the run summary with missed positions and **Practice misses**, and **Progress** (from Drill settings or the summary: practised positions, accuracy and time per opening graded Weak/Shaky/Strong/New, **Scheduled recall** (first answers when due, by days since the last one and input), **Weakest positions** with **Practice these**). Repertoires, per-position stats, review cards (due dates per position, `reviewCards`) and a log of every run and answer stay in the browser in IndexedDB (`opening-blitz-db`), settings, best scores and the username in `localStorage` (`openingBlitz:*`); finished runs post their points to Redis (`openingBlitz:*`, via `/api/openingBlitz/*`) for the leaderboard; Maia loads for gaps in the counts or adaptive Elo weighting. Data: Lichess blitz statistics by [MyChessLab](https://mychesslab.uk/open-data), CC BY 4.0, extracted by `scripts/generate-opening-frequencies.py` into one file per band. Lichess study API for study imports; opening names from `app/features/opening-blitz/lib/opening-names.json` (generated from Lichess's CC0 chess-openings by `scripts/generate-opening-names.mjs`), loaded as its own chunk. Docs: `docs/opening-blitz.md`.
+Unlisted: not on `/chess` or in the sitemap, and `noindex`. Opening-repertoire drill: timed or untimed study. Journeys: `npm run verify -- --journey opening-blitz`. **Add a repertoire** (Import PGN file/paste with color toggle, Lichess Study URL, **Starters** with short and full 2027 PGNs for both colors), **Repertoires** list (select, rename, replace PGN, delete), **Drill** settings (**Timed** / **Study** mode, Board / Type notation input, opening filter; Timed: **Opponent** with **Lichess blitz** (default) or **Adaptive** and Elo, fixed 5 s clock, Full Line; Study: **Start at move** with the count of starting positions, **Start study**, **Due today** with **Review due** and **Add previously practised positions**), **Study** (untimed line from the chosen move: a non-book move says try again, **Show move**, PGN comments, **Review line** with Previous/Next/**First miss**, **Retry position**, **Next line**) and **Due review** (up to 10 due positions, one move each, a first-try miss comes back after three others, **Continue line**), **Leaderboard** (all-players total, top totals, **Change username**, **Sync practice**, **Pause sync**, **Download combined log** for the same name across devices via DynamoDB), the drill (board or typed SAN **Move** box, shot clock, score and streak multiplier, strikes, the opening's ECO code and name, feedback) and the run summary with missed positions and **Practice misses**, and **Progress** (from Drill settings or the summary: practised positions, accuracy and time per opening graded Weak/Shaky/Strong/New, **Scheduled recall** (first answers when due, by days since the last one and input), **Weakest positions** with **Practice these**). Repertoires, per-position stats, review cards (due dates per position, `reviewCards`) and a log of every run and answer stay in the browser in IndexedDB (`opening-blitz-db`), settings, best scores and the username in `localStorage` (`openingBlitz:*`); finished runs post their points to Redis (`openingBlitz:*`, via `/api/opening-blitz/*`) for the leaderboard; Maia loads for gaps in the counts or adaptive Elo weighting. Data: Lichess blitz statistics by [MyChessLab](https://mychesslab.uk/open-data), CC BY 4.0, extracted by `scripts/generate-opening-frequencies.py` into one file per band. Lichess study API for study imports; opening names from `app/features/opening-blitz/lib/opening-names.json` (generated from Lichess's CC0 chess-openings by `scripts/generate-opening-names.mjs`), loaded as its own chunk. Docs: `docs/opening-blitz.md`.
 
 ## /beyond-the-book
 
@@ -102,7 +102,7 @@ Unlisted, like `/opening-blitz`. Five moves against Maia where opening preparati
 
 ## /pizza-rating
 
-National pizza ratings. Map scored by Pizza Score percentile, "Check your town" search by place or ZIP. Data: `public/images/pizza/*.json` from the CDN (same origin).
+National pizza ratings. Map scored by Pizza Score percentile, "Check your town" search by place or ZIP. Data: `public/images/pizza-rating/*.json` from the CDN (same origin).
 
 ## /runescape-rascals
 
@@ -124,7 +124,7 @@ FiveThirtyEight Riddler puzzle write-ups, **Submitted Problems**. Data: static.
 
 Computer vision for the Set card game; demo video. Also served at `/Set`. Data: static.
 
-## /SSBM
+## /ssbm
 
 Super Smash Bros. Melee hardware and software mods, custom GameCube controllers. Data: static.
 

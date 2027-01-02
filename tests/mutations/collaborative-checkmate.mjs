@@ -1,5 +1,5 @@
 export default {
-  check: 'tests/utils/collaborative-checkmate-model.test.ts',
+  check: 'tests/unit/collaborative-checkmate-model.test.ts',
   covers: {
     file: 'app/utils/collaborative-checkmate/rules.ts',
     functions: [

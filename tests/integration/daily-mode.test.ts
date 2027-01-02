@@ -62,7 +62,7 @@ describe('Daily Mode Integration Tests', () => {
     it('should complete full daily puzzle workflow', async () => {
       mockRedis.get.mockResolvedValue(mockDailyPuzzles);
 
-      const puzzlesResponse = await puzzlesLoader(createLoaderArgs(`/api/chesserGuesser/puzzles?date=${testDate}`));
+      const puzzlesResponse = await puzzlesLoader(createLoaderArgs(`/api/chesser-guesser/puzzles?date=${testDate}`));
       expect(puzzlesResponse.status).toBe(200);
       const puzzlesData = await puzzlesResponse.json();
       expect(puzzlesData.puzzles).toHaveLength(4);
@@ -95,7 +95,7 @@ describe('Daily Mode Integration Tests', () => {
         mockRedis.mget.mockResolvedValueOnce(mgetResults);
 
         const submitResponse = await submitAction(
-          createActionArgs('/api/chesserGuesser/submit', {
+          createActionArgs('/api/chesser-guesser/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -131,7 +131,7 @@ describe('Daily Mode Integration Tests', () => {
         ]); // summary keys
 
       const leaderboardResponse = await leaderboardLoader(
-        createLoaderArgs(`/api/chesserGuesser/leaderboard?date=${testDate}`),
+        createLoaderArgs(`/api/chesser-guesser/leaderboard?date=${testDate}`),
       );
       const leaderboardData = await leaderboardResponse.json();
 
@@ -165,7 +165,7 @@ describe('Daily Mode Integration Tests', () => {
         mockRedis.mget.mockResolvedValueOnce(mgetResults);
 
         const submitResponse = await submitAction(
-          createActionArgs('/api/chesserGuesser/submit', {
+          createActionArgs('/api/chesser-guesser/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -188,7 +188,7 @@ describe('Daily Mode Integration Tests', () => {
       mockRedis.mget.mockResolvedValueOnce(['2']).mockResolvedValueOnce([null]);
 
       const leaderboardResponse = await leaderboardLoader(
-        createLoaderArgs(`/api/chesserGuesser/leaderboard?date=${testDate}`),
+        createLoaderArgs(`/api/chesser-guesser/leaderboard?date=${testDate}`),
       );
       const leaderboardData = await leaderboardResponse.json();
 
@@ -223,7 +223,7 @@ describe('Daily Mode Integration Tests', () => {
           mockRedis.mget.mockResolvedValueOnce(mgetResults);
 
           const submitResponse = await submitAction(
-            createActionArgs('/api/chesserGuesser/submit', {
+            createActionArgs('/api/chesser-guesser/submit', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -250,7 +250,7 @@ describe('Daily Mode Integration Tests', () => {
         .mockResolvedValueOnce([null, null, null]); // summaries
 
       const leaderboardResponse = await leaderboardLoader(
-        createLoaderArgs(`/api/chesserGuesser/leaderboard?date=${testDate}&limit=3`),
+        createLoaderArgs(`/api/chesser-guesser/leaderboard?date=${testDate}&limit=3`),
       );
       const leaderboardData = await leaderboardResponse.json();
 
@@ -274,7 +274,7 @@ describe('Daily Mode Integration Tests', () => {
         mockRedis.get.mockClear();
         mockRedis.get.mockResolvedValue(null);
 
-        const puzzlesResponse = await puzzlesLoader(createLoaderArgs(`/api/chesserGuesser/puzzles?date=${date}`));
+        const puzzlesResponse = await puzzlesLoader(createLoaderArgs(`/api/chesser-guesser/puzzles?date=${date}`));
         const puzzlesData = await puzzlesResponse.json();
         expect(puzzlesData.date).toBe(date);
 
@@ -288,7 +288,7 @@ describe('Daily Mode Integration Tests', () => {
         mockRedis.mget.mockResolvedValueOnce([null, null, null, null]);
 
         const submitResponse = await submitAction(
-          createActionArgs('/api/chesserGuesser/submit', {
+          createActionArgs('/api/chesser-guesser/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -315,7 +315,7 @@ describe('Daily Mode Integration Tests', () => {
       // Mock global fetch to simulate network failure
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')));
 
-      const puzzlesResponse = await puzzlesLoader(createLoaderArgs(`/api/chesserGuesser/puzzles?date=${testDate}`));
+      const puzzlesResponse = await puzzlesLoader(createLoaderArgs(`/api/chesser-guesser/puzzles?date=${testDate}`));
       // No stand-in puzzles: they would be scored.
       expect(puzzlesResponse.status).toBe(500);
       expect(mockRedis.set).not.toHaveBeenCalled();
@@ -329,7 +329,7 @@ describe('Daily Mode Integration Tests', () => {
       mockRedis.set.mockRejectedValue(new Error('Redis connection failed'));
 
       const submitResponse = await submitAction(
-        createActionArgs('/api/chesserGuesser/submit', {
+        createActionArgs('/api/chesser-guesser/submit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -351,7 +351,7 @@ describe('Daily Mode Integration Tests', () => {
       mockRedis.mget.mockResolvedValueOnce([null, null, null, null]);
 
       const response1 = await submitAction(
-        createActionArgs('/api/chesserGuesser/submit', {
+        createActionArgs('/api/chesser-guesser/submit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -371,7 +371,7 @@ describe('Daily Mode Integration Tests', () => {
       mockRedis.set.mockResolvedValue(null); // Key already exists
 
       const response2 = await submitAction(
-        createActionArgs('/api/chesserGuesser/submit', {
+        createActionArgs('/api/chesser-guesser/submit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -410,7 +410,7 @@ describe('Daily Mode Integration Tests', () => {
         mockRedis.mget.mockResolvedValueOnce(mgetResults);
 
         const submitResponse = await submitAction(
-          createActionArgs('/api/chesserGuesser/submit', {
+          createActionArgs('/api/chesser-guesser/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -443,7 +443,7 @@ describe('Daily Mode Integration Tests', () => {
       ]);
 
       await submitAction(
-        createActionArgs('/api/chesserGuesser/submit', {
+        createActionArgs('/api/chesser-guesser/submit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -477,7 +477,7 @@ describe('Daily Mode Integration Tests', () => {
       ]);
 
       await submitAction(
-        createActionArgs('/api/chesserGuesser/submit', {
+        createActionArgs('/api/chesser-guesser/submit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

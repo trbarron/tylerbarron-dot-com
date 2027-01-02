@@ -65,7 +65,7 @@ const owners = [
   'book-club',
   'chesser-guesser',
   'collaborative-checkmate',
-  'maia-drills',
+  'marginal-maia-mentor',
   'multiple-choice-chess',
   'opening-blitz',
   'pokemon-fight',
@@ -83,14 +83,14 @@ function affected(file) {
   if (/^app\/(components\/username-field\.tsx|hooks\/use-username\.ts|(utils|contracts)\/username\.ts)$/.test(file))
     // Beyond the Book signs in through Opening Blitz's leaderboard.
     return ['beyond-the-book', 'blunder-watch', 'chesser-guesser', 'collaborative-checkmate', 'opening-blitz'];
-  if (file === 'app/components/maia-drills/run-progress.tsx') return ['maia-drills', 'opening-blitz'];
+  if (file === 'app/components/marginal-maia-mentor/run-progress.tsx') return ['marginal-maia-mentor', 'opening-blitz'];
   if (/^app\/components\/(board|chessboard)\.tsx$/.test(file) || file.startsWith('app/utils/chess/'))
     return [
       'beyond-the-book',
       'blunder-watch',
       'chesser-guesser',
       'collaborative-checkmate',
-      'maia-drills',
+      'marginal-maia-mentor',
       'multiple-choice-chess',
       'opening-blitz',
     ];
@@ -120,7 +120,7 @@ function affected(file) {
       'beyond-the-book',
       'chesser-guesser',
       'collaborative-checkmate',
-      'maia-drills',
+      'marginal-maia-mentor',
       'opening-blitz',
       'pokemon-fight',
     ];
@@ -132,8 +132,8 @@ function affected(file) {
   if (file === 'app/components/trophy-model.tsx') return ['camel-up-cup'];
   if (
     /^app\/components\/(pizza-scoring-map|pizza-town-search|map-controls)\.tsx$/.test(file) ||
-    file.startsWith('app/utils/pizza/') ||
-    file.startsWith('public/images/pizza/')
+    file.startsWith('app/utils/pizza-rating/') ||
+    file.startsWith('public/images/pizza-rating/')
   )
     return ['pizza-rating'];
   if (file === 'app/hooks/use-playback.ts') return ['blunder-watch'];

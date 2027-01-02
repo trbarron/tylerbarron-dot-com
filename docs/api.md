@@ -37,16 +37,16 @@ Machine-readable copies: [api/openapi.json](api/openapi.json) (OpenAPI 3.1) and,
 
 | Data | Where | Written by | Read by |
 | --- | --- | --- | --- |
-| Chesser Guesser: Puzzle service | Third-party HTTP `GET https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser` | The chesserGuesser Lambda behind API Gateway (Python and DynamoDB, outside this repository). | The page loader (endless mode) and `GET /api/chesserGuesser/puzzles`. |
-| Blunder Watch: Daily game | Redis `blunderWatch:game:{YYYY-MM-DD}` | The Blunder Watch curation pipeline, outside this repository (tests seed one in scripts/journeys/blunder-watch.mjs). | The page loader, `GET /api/blunderWatch/game` and `POST /api/blunderWatch/submit`. |
+| Chesser Guesser: Puzzle service | Third-party HTTP `GET https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser` | The chesserGuesser Lambda behind API Gateway (Python and DynamoDB, outside this repository). | The page loader (endless mode) and `GET /api/chesser-guesser/puzzles`. |
+| Blunder Watch: Daily game | Redis `blunderWatch:game:{YYYY-MM-DD}` | The Blunder Watch curation pipeline, outside this repository (tests seed one in scripts/journeys/blunder-watch.mjs). | The page loader, `GET /api/blunder-watch/game` and `POST /api/blunder-watch/submit`. |
 | Camel Up Cup: Leaderboard | CDN `/images/camel-up/leaderboard.json (bucket key images/camel-up/leaderboard.json)` | The tournament runner in the Camel_Up_Cup_2K18 repository, run by hand and uploaded to the CDN bucket. | The /camel-up-cup page loader, through CloudFront on the site’s own origin. |
-| Runescape Rascals: Live fast lane | Redis `runescapeRascals:snapshot:fast` | The party’s orchestrator (`runscape-local/agents/lanes.ts`), every 15 seconds. | `GET /api/runescapeRascals/snapshot` and the `/runescape-rascals` page loader. |
-| Runescape Rascals: Live sections | Redis `runescapeRascals:snapshot:{core\|log\|history\|routes\|achievements\|scorecard}` | The party’s orchestrator (`runscape-local/agents/lanes.ts`), on slower cadences. | `GET /api/runescapeRascals/snapshot` and `/runescape-rascals`, cached in-process (30 s for `core`/`log`, 150 s for the rest) and merged with the fast lane. |
-| Runescape Rascals: Full snapshot (legacy & archive) | Redis `runescapeRascals:snapshot (plain JSON, 7-day TTL) and runescapeRascals:archive (gzipped JSON, no expiry)` | Older orchestrator builds (`runescapeRascals:snapshot`) and `scripts/archive-rascals.mjs` (`runescapeRascals:archive`). | `GET /api/runescapeRascals/snapshot` and `/runescape-rascals` as fallbacks when no live split publication is present. |
-| National Pizza Ratings: Smoothed score grid | CDN `/images/pizza/pizza-network.json (repo: public/images/pizza/pizza-network.json)` | `scripts/generate-pizza-data.py` (from the external Google Places SQLite scrape). | `pizza-scoring-map.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). |
-| National Pizza Ratings: Domino’s store locations | CDN `/images/pizza/dominos-locations.json (repo: public/images/pizza/dominos-locations.json)` | `scripts/generate-pizza-data.py`. | `pizza-scoring-map.tsx` (store ratings layer). |
-| National Pizza Ratings: Town lookup index | CDN `/images/pizza/pizza-places.json (repo: public/images/pizza/pizza-places.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census Gazetteer places). | `app/utils/pizza/towns.ts` ("Check your town" search). |
-| National Pizza Ratings: ZIP lookup index | CDN `/images/pizza/pizza-zips.json (repo: public/images/pizza/pizza-zips.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census ZIP/place overlaps). | `app/utils/pizza/towns.ts` ("Check your town" search). |
+| Runescape Rascals: Live fast lane | Redis `runescapeRascals:snapshot:fast` | The party’s orchestrator (`runscape-local/agents/lanes.ts`), every 15 seconds. | `GET /api/runescape-rascals/snapshot` and the `/runescape-rascals` page loader. |
+| Runescape Rascals: Live sections | Redis `runescapeRascals:snapshot:{core\|log\|history\|routes\|achievements\|scorecard}` | The party’s orchestrator (`runscape-local/agents/lanes.ts`), on slower cadences. | `GET /api/runescape-rascals/snapshot` and `/runescape-rascals`, cached in-process (30 s for `core`/`log`, 150 s for the rest) and merged with the fast lane. |
+| Runescape Rascals: Full snapshot (legacy & archive) | Redis `runescapeRascals:snapshot (plain JSON, 7-day TTL) and runescapeRascals:archive (gzipped JSON, no expiry)` | Older orchestrator builds (`runescapeRascals:snapshot`) and `scripts/archive-runescape-rascals.mjs` (`runescapeRascals:archive`). | `GET /api/runescape-rascals/snapshot` and `/runescape-rascals` as fallbacks when no live split publication is present. |
+| National Pizza Ratings: Smoothed score grid | CDN `/images/pizza-rating/pizza-network.json (repo: public/images/pizza-rating/pizza-network.json)` | `scripts/generate-pizza-data.py` (from the external Google Places SQLite scrape). | `pizza-scoring-map.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). |
+| National Pizza Ratings: Domino’s store locations | CDN `/images/pizza-rating/dominos-locations.json (repo: public/images/pizza-rating/dominos-locations.json)` | `scripts/generate-pizza-data.py`. | `pizza-scoring-map.tsx` (store ratings layer). |
+| National Pizza Ratings: Town lookup index | CDN `/images/pizza-rating/pizza-places.json (repo: public/images/pizza-rating/pizza-places.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census Gazetteer places). | `app/utils/pizza-rating/towns.ts` ("Check your town" search). |
+| National Pizza Ratings: ZIP lookup index | CDN `/images/pizza-rating/pizza-zips.json (repo: public/images/pizza-rating/pizza-zips.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census ZIP/place overlaps). | `app/utils/pizza-rating/towns.ts` ("Check your town" search). |
 | Cat Work Tracker: Summary endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint` | The `cat-finder` repository Lambdas (AWS API Gateway, us-west-2). | The `/cat-tracker` page loader (SSR) and 4-minute client poll. |
 | Cat Work Tracker: Details endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/details` | The `cat-finder` repository Lambdas. | The `/cat-tracker` browser client when "Show Details" is opened. |
 | Cat Work Tracker: Camera frame endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/image` | The `cat-finder` repository Lambdas. | `app/components/cat-image.tsx` in the browser. |
@@ -55,7 +55,7 @@ Machine-readable copies: [api/openapi.json](api/openapi.json) (OpenAPI 3.1) and,
 
 Page: `/chesser-guesser` · Background: [docs/chesser-guesser.md](chesser-guesser.md)
 
-### `GET /api/chesserGuesser/puzzles`
+### `GET /api/chesser-guesser/puzzles`
 
 A day’s four puzzles. The first request for a day fetches them from the puzzle service and keeps them a week.
 
@@ -80,7 +80,7 @@ A day’s four puzzles. The first request for a day fetches them from the puzzle
 | 429 | Over the rate limit. Header: `Retry-After`. | `ApiError` |
 | 500 | Redis or the puzzle service failed. | `ApiError` |
 
-### `POST /api/chesserGuesser/submit`
+### `POST /api/chesser-guesser/submit`
 
 Submit a guess for one of the day’s puzzles, once per puzzle per name.
 
@@ -132,7 +132,7 @@ Submit a guess for one of the day’s puzzles, once per puzzle per name.
 }
 ```
 
-### `GET /api/chesserGuesser/leaderboard`
+### `GET /api/chesser-guesser/leaderboard`
 
 A day’s best totals, and the asking player’s row when they’re below them.
 
@@ -177,7 +177,7 @@ A day’s best totals, and the asking player’s row when they’re below them.
 | Where | Third-party HTTP: `GET https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser` |
 | Format | JSON, with the position as a JSON string in `body` |
 | Written by | The chesserGuesser Lambda behind API Gateway (Python and DynamoDB, outside this repository). |
-| Read by | The page loader (endless mode) and `GET /api/chesserGuesser/puzzles`. |
+| Read by | The page loader (endless mode) and `GET /api/chesser-guesser/puzzles`. |
 | JSON Schema | [api/data/chesser-guesser-puzzle-service.schema.json](api/data/chesser-guesser-puzzle-service.schema.json) |
 
 - An answer that doesn’t fit is treated as a failed call: the page shows the start position, the daily set retries.
@@ -190,7 +190,7 @@ Value: `CgUpstreamResponse`
 | --- | --- |
 | Where | Redis: `chesserGuesser:dailyPuzzles:{date}` |
 | Format | JSON string |
-| Written by | The first `GET /api/chesserGuesser/puzzles` for a day. |
+| Written by | The first `GET /api/chesser-guesser/puzzles` for a day. |
 | Read by | puzzles, and submit (the authoritative evals). |
 | Expires | 7 days |
 
@@ -202,7 +202,7 @@ Value: `CgDailyPuzzleSet`
 | --- | --- |
 | Where | Redis: `chesserGuesser:submission:{date}:{username}:{puzzleIndex}, chesserGuesser:completed:{date}:{username}, chesserGuesser:summary:{date}:{username}` |
 | Format | JSON string set with NX (one per puzzle); an integer count; a JSON summary |
-| Written by | `POST /api/chesserGuesser/submit` |
+| Written by | `POST /api/chesser-guesser/submit` |
 | Read by | submit and the leaderboard. |
 | Expires | 7 days |
 
@@ -215,7 +215,7 @@ Value: `CgSubmission`
 | Where | Redis: `chesserGuesser:leaderboard:{date}` |
 | Format | sorted set: username → total centipawns off, ascending (lowest is best) |
 | Written by | submit, once a name has all four puzzles in. |
-| Read by | `GET /api/chesserGuesser/leaderboard` |
+| Read by | `GET /api/chesser-guesser/leaderboard` |
 | Expires | 7 days |
 
 ### Types
@@ -283,7 +283,7 @@ What the puzzle service answers.
 
 Page: `/opening-blitz` · Background: [docs/opening-blitz.md](opening-blitz.md)
 
-### `POST /api/openingBlitz/player`
+### `POST /api/opening-blitz/player`
 
 Use a username in this browser, claiming it if it’s new. Each browser gets its own token, so a name works on several devices.
 
@@ -316,7 +316,7 @@ Use a username in this browser, claiming it if it’s new. Each browser gets its
 }
 ```
 
-### `POST /api/openingBlitz/run`
+### `POST /api/opening-blitz/run`
 
 Add a finished run to the all-players total and, with a token, to that player’s own.
 
@@ -352,11 +352,11 @@ Add a finished run to the all-players total and, with a token, to that player’
 }
 ```
 
-### `POST /api/openingBlitz/practice`
+### `POST /api/opening-blitz/practice`
 
 Append to, or read a page of, the player’s practice log, shared by their devices.
 
-- **Auth:** `token`: the player’s token from `/api/openingBlitz/player`.
+- **Auth:** `token`: the player’s token from `/api/opening-blitz/player`.
 - **Rate limit:** 1800 per hour per IP address
 - **Cache-Control:** `no-store`
 - Every failure says only `Practice log unavailable.`; the status tells them apart.
@@ -403,7 +403,7 @@ Append to, or read a page of, the player’s practice log, shared by their devic
 }
 ```
 
-### `GET /api/openingBlitz/leaderboard`
+### `GET /api/opening-blitz/leaderboard`
 
 The all-players total, the top 20 players, and the asking player’s row.
 
@@ -430,8 +430,8 @@ The all-players total, the top 20 players, and the asking player’s row.
 | --- | --- |
 | Where | Redis: `openingBlitz:total, openingBlitz:runs, openingBlitz:totals` |
 | Format | two integer strings (all points, all runs) and a sorted set: username → points |
-| Written by | `POST /api/openingBlitz/run` (one Lua script, with the receipt) and `/player` (credits an unclaimed run). |
-| Read by | `GET /api/openingBlitz/leaderboard` |
+| Written by | `POST /api/opening-blitz/run` (one Lua script, with the receipt) and `/player` (credits an unclaimed run). |
+| Read by | `GET /api/opening-blitz/leaderboard` |
 
 ### Data: Usernames and tokens
 
@@ -439,7 +439,7 @@ The all-players total, the top 20 players, and the asking player’s row.
 | --- | --- |
 | Where | Redis: `openingBlitz:name:{lower-case username}, openingBlitz:token:{sha256 of token}` |
 | Format | strings: the first spelling of the name; the name a token belongs to |
-| Written by | `POST /api/openingBlitz/player` |
+| Written by | `POST /api/opening-blitz/player` |
 | Read by | The run and practice routes, to turn a token into a name. |
 
 - Only a hash of each token is stored.
@@ -450,8 +450,8 @@ The all-players total, the top 20 players, and the asking player’s row.
 | --- | --- |
 | Where | Redis: `openingBlitz:receipt:{username}:{runId}, openingBlitz:unclaimed:{claim id}` |
 | Format | strings: the claim id a run was answered with; the points of a run posted without a name |
-| Written by | `POST /api/openingBlitz/run` |
-| Read by | `POST /api/openingBlitz/run` (a retry gets the first answer) and `/player` (credits the points). |
+| Written by | `POST /api/opening-blitz/run` |
+| Read by | `POST /api/opening-blitz/run` (a retry gets the first answer) and `/player` (credits the points). |
 | Expires | 1 hour |
 
 ### Data: Practice log
@@ -460,8 +460,8 @@ The all-players total, the top 20 players, and the asking player’s row.
 | --- | --- |
 | Where | DynamoDB: `table $PRACTICE_LOG_TABLE (infra/practice-log.mjs); in development, Redis hash practice:{player}` |
 | Format | item per event: player (partition key, lower-case name), eventId (sort key), payload (the row as JSON) |
-| Written by | `POST /api/openingBlitz/practice` with `append`; a put never overwrites an existing eventId. |
-| Read by | `POST /api/openingBlitz/practice` with `read`. |
+| Written by | `POST /api/opening-blitz/practice` with `append`; a put never overwrites an existing eventId. |
+| Read by | `POST /api/opening-blitz/practice` with `read`. |
 
 - eventId is `answer-<eventId>`, `game-<id>`, or `start-`/`end-<run id>`.
 
@@ -563,7 +563,7 @@ The shared leaderboard.
 
 Page: `/blunder-watch` · Background: [docs/blunder-watch.md](blunder-watch.md)
 
-### `GET /api/blunderWatch/game`
+### `GET /api/blunder-watch/game`
 
 The day’s game, without which plies were blunders.
 
@@ -586,7 +586,7 @@ The day’s game, without which plies were blunders.
 | 404 | No game for that day. | `ApiError` |
 | 500 | Redis failed, or the stored game doesn’t fit `BwStoredGame`. | `ApiError` |
 
-### `POST /api/blunderWatch/submit`
+### `POST /api/blunder-watch/submit`
 
 Submit the day’s flags, once per name. The server scores them against the stored blunders.
 
@@ -635,7 +635,7 @@ Submit the day’s flags, once per name. The server scores them against the stor
 }
 ```
 
-### `GET /api/blunderWatch/leaderboard`
+### `GET /api/blunder-watch/leaderboard`
 
 A day’s top scores, and the asking player’s row when they’re below them.
 
@@ -677,7 +677,7 @@ A day’s top scores, and the asking player’s row when they’re below them.
 | Where | Redis: `blunderWatch:game:{YYYY-MM-DD}` |
 | Format | JSON string |
 | Written by | The Blunder Watch curation pipeline, outside this repository (tests seed one in scripts/journeys/blunder-watch.mjs). |
-| Read by | The page loader, `GET /api/blunderWatch/game` and `POST /api/blunderWatch/submit`. |
+| Read by | The page loader, `GET /api/blunder-watch/game` and `POST /api/blunder-watch/submit`. |
 | JSON Schema | [api/data/blunder-watch-game.schema.json](api/data/blunder-watch-game.schema.json) |
 
 - The page and the API key the day by UTC date. A stored game that doesn’t fit fails the request and is logged.
@@ -690,8 +690,8 @@ Value: `BwStoredGame`
 | --- | --- |
 | Where | Redis: `blunderWatch:submission:{date}:{username}, blunderWatch:summary:{date}:{username}` |
 | Format | JSON strings; the submission is set with NX, so a name submits once a day |
-| Written by | `POST /api/blunderWatch/submit` |
-| Read by | submit (the duplicate check) and `GET /api/blunderWatch/leaderboard` (the summary) |
+| Written by | `POST /api/blunder-watch/submit` |
+| Read by | submit (the duplicate check) and `GET /api/blunder-watch/leaderboard` (the summary) |
 | Expires | 7 days |
 
 Value: `BwSubmission`
@@ -702,8 +702,8 @@ Value: `BwSubmission`
 | --- | --- |
 | Where | Redis: `blunderWatch:leaderboard:{date}` |
 | Format | sorted set: username → score × 1e9 plus a time term, so an earlier equal score ranks higher |
-| Written by | `POST /api/blunderWatch/submit` |
-| Read by | `GET /api/blunderWatch/leaderboard`, submit (rank) |
+| Written by | `POST /api/blunder-watch/submit` |
+| Read by | `GET /api/blunder-watch/leaderboard`, submit (rank) |
 | Expires | 7 days |
 
 ### Types
@@ -775,7 +775,7 @@ A daily game, as the curation pipeline writes it.
 
 Page: `/multiple-choice-chess` · Background: [docs/multiple-choice-chess.md](multiple-choice-chess.md)
 
-### `POST /api/multipleChoiceChess/create`
+### `POST /api/multiple-choice-chess/create`
 
 Start a game and take white. It waits in the lobby until someone joins.
 
@@ -800,7 +800,7 @@ Start a game and take white. It waits in the lobby until someone joins.
 }
 ```
 
-### `POST /api/multipleChoiceChess/join`
+### `POST /api/multiple-choice-chess/join`
 
 Take black in a game by code, or in the newest waiting game when no code is given.
 
@@ -834,7 +834,7 @@ Take black in a game by code, or in the newest waiting game when no code is give
 }
 ```
 
-### `GET /api/multipleChoiceChess/state`
+### `GET /api/multiple-choice-chess/state`
 
 A game's public state; polled about every second. Also marks the asking player as present.
 
@@ -859,7 +859,7 @@ A game's public state; polled about every second. Also marks the asking player a
 | 404 | No such game (it may have expired after 24 hours). | `ApiError` |
 | 500 | Redis failed. | `ApiError` |
 
-### `POST /api/multipleChoiceChess/move`
+### `POST /api/multiple-choice-chess/move`
 
 Play one of the offered moves on your turn.
 
@@ -899,7 +899,7 @@ Play one of the offered moves on your turn.
 }
 ```
 
-### `POST /api/multipleChoiceChess/resign`
+### `POST /api/multiple-choice-chess/resign`
 
 Resign an active game.
 
@@ -933,7 +933,7 @@ Resign an active game.
 }
 ```
 
-### `POST /api/multipleChoiceChess/claimWin`
+### `POST /api/multiple-choice-chess/claim-win`
 
 Win an active game whose opponent has not polled for 90 seconds.
 
@@ -976,7 +976,7 @@ Win an active game whose opponent has not polled for 90 seconds.
 }
 ```
 
-### `GET /api/multipleChoiceChess/available`
+### `GET /api/multiple-choice-chess/available`
 
 Games waiting for a second player, newest first.
 
@@ -1017,7 +1017,7 @@ Value: `McGameRecord`
 | Where | Redis: `multipleChoiceChess:available` |
 | Format | sorted set: game id scored by the ms time it opened |
 | Written by | create adds; join and the lobby read remove games that filled or expired. |
-| Read by | `GET /api/multipleChoiceChess/available` |
+| Read by | `GET /api/multiple-choice-chess/available` |
 | Expires | Entries older than 24 hours are dropped on read |
 
 ### Types
@@ -1104,7 +1104,7 @@ What a client may see of a game: the player ids never leave the server, and it h
 
 Page: `/collaborative-checkmate` · Background: [docs/collaborative-checkmate.md](collaborative-checkmate.md)
 
-### `POST /api/collaborativeCheckmate/join`
+### `POST /api/collaborative-checkmate/join`
 
 Open a game, creating it if the code is new, and take the first free seat. A full game just watches.
 
@@ -1131,7 +1131,7 @@ Open a game, creating it if the code is new, and take the first free seat. A ful
 | 429 | Over the rate limit. Header: `Retry-After`. | `ApiError` |
 | 500 | Redis failed. | `ApiError` |
 
-### `GET /api/collaborativeCheckmate/state`
+### `GET /api/collaborative-checkmate/state`
 
 The poll, every 500 ms. Also how turns end: a due transition happens on the first poll after it.
 
@@ -1156,7 +1156,7 @@ The poll, every 500 ms. Also how turns end: a due transition happens on the firs
 | 404 | No such game (games expire after a day). | `ApiError` |
 | 500 | Redis failed. | `ApiError` |
 
-### `POST /api/collaborativeCheckmate/action`
+### `POST /api/collaborative-checkmate/action`
 
 Take a seat, ready up, submit or lock in a move.
 
@@ -1190,7 +1190,7 @@ Take a seat, ready up, submit or lock in a move.
 }
 ```
 
-### `GET /api/collaborativeCheckmate/available`
+### `GET /api/collaborative-checkmate/available`
 
 Public games still open to join, newest first.
 
@@ -1245,7 +1245,7 @@ Public games still open to join, newest first.
 | Where | Redis: `collaborativeCheckmate:open` |
 | Format | sorted set: game id scored by the ms time it opened |
 | Written by | join, for a new public game. |
-| Read by | `GET /api/collaborativeCheckmate/available` |
+| Read by | `GET /api/collaborative-checkmate/available` |
 | Expires | Entries older than the lobby window are dropped on read |
 
 ### Data: Stats
@@ -1367,9 +1367,9 @@ Team 1 plays white: t1p1, t1p2. Team 2 plays black: t2p1, t2p2; those stay empty
 
 ## Marginal Maia Mentor
 
-Page: `/marginal-maia-mentor` · Background: [docs/maia-drills.md](maia-drills.md)
+Page: `/marginal-maia-mentor` · Background: [docs/marginal-maia-mentor.md](marginal-maia-mentor.md)
 
-### `POST /api/maiaDrills/decks`
+### `POST /api/marginal-maia-mentor/decks`
 
 Save a deck the browser built. It expires after 30 days unless it’s made a favorite.
 
@@ -1447,11 +1447,11 @@ Save a deck the browser built. It expires after 30 days unless it’s made a fav
 }
 ```
 
-### `GET /api/maiaDrills/decks`
+### `GET /api/marginal-maia-mentor/decks`
 
 With `id`, one deck and its progress. Without, the favorites list, newest favorite first.
 
-- **Rate limit:** 120 per minute per client IP, shared with `GET /api/maiaDrills/progress`
+- **Rate limit:** 120 per minute per client IP, shared with `GET /api/marginal-maia-mentor/progress`
 - **Cache-Control:** `no-store`
 - A malformed id is rejected before the rate limit.
 
@@ -1486,7 +1486,7 @@ With `id`, one deck and its progress. Without, the favorites list, newest favori
 }
 ```
 
-### `PUT /api/maiaDrills/decks`
+### `PUT /api/marginal-maia-mentor/decks`
 
 Make a deck a favorite, or stop. Favorites never expire and are listed for everyone; past 50, the oldest goes back to expiring.
 
@@ -1526,7 +1526,7 @@ Make a deck a favorite, or stop. Favorites never expire and are listed for every
 }
 ```
 
-### `PATCH /api/maiaDrills/decks`
+### `PATCH /api/marginal-maia-mentor/decks`
 
 Add newer games’ cards to a deck. The server merges, so a stale client can’t drop cards; past 1,000 the smallest misses go.
 
@@ -1598,11 +1598,11 @@ Add newer games’ cards to a deck. The server merges, so a stale client can’t
 }
 ```
 
-### `GET /api/maiaDrills/progress`
+### `GET /api/marginal-maia-mentor/progress`
 
 The cards completed on a deck, by anyone drilling it.
 
-- **Rate limit:** 120 per minute per client IP, shared with `GET /api/maiaDrills/decks`
+- **Rate limit:** 120 per minute per client IP, shared with `GET /api/marginal-maia-mentor/decks`
 - **Cache-Control:** `no-store`
 
 **Query**
@@ -1631,7 +1631,7 @@ The cards completed on a deck, by anyone drilling it.
 }
 ```
 
-### `POST /api/maiaDrills/progress`
+### `POST /api/marginal-maia-mentor/progress`
 
 Mark cards completed. A completion stands until a reset; nothing un-completes a card.
 
@@ -1666,7 +1666,7 @@ Mark cards completed. A completion stands until a reset; nothing un-completes a 
 }
 ```
 
-### `DELETE /api/maiaDrills/progress`
+### `DELETE /api/marginal-maia-mentor/progress`
 
 Clear a deck’s progress, for everyone drilling it.
 
@@ -1705,8 +1705,8 @@ Clear a deck’s progress, for everyone drilling it.
 | --- | --- |
 | Where | Redis: `maiaDrills:deck:{id}` |
 | Format | JSON string, up to ~400 KB |
-| Written by | `POST`, `PUT` and `PATCH /api/maiaDrills/decks` |
-| Read by | `GET /api/maiaDrills/decks` |
+| Written by | `POST`, `PUT` and `PATCH /api/marginal-maia-mentor/decks` |
+| Read by | `GET /api/marginal-maia-mentor/decks` |
 | Expires | 30 days, reset by adding games; none while a favorite. |
 
 Value: `MdDeck`
@@ -1717,8 +1717,8 @@ Value: `MdDeck`
 | --- | --- |
 | Where | Redis: `maiaDrills:edit:{id}` |
 | Format | string: hex SHA-256 of the edit token, compared in constant time |
-| Written by | `POST /api/maiaDrills/decks` |
-| Read by | `PUT` and `PATCH /api/maiaDrills/decks` |
+| Written by | `POST /api/marginal-maia-mentor/decks` |
+| Read by | `PUT` and `PATCH /api/marginal-maia-mentor/decks` |
 | Expires | The deck’s. |
 
 ### Data: Progress
@@ -1727,8 +1727,8 @@ Value: `MdDeck`
 | --- | --- |
 | Where | Redis: `maiaDrills:progress:{id}` |
 | Format | hash: card id → ms since the epoch it was first completed (HSETNX); at most 2,000 fields |
-| Written by | `POST` and `DELETE /api/maiaDrills/progress` |
-| Read by | `GET /api/maiaDrills/progress` and `/api/maiaDrills/decks` |
+| Written by | `POST` and `DELETE /api/marginal-maia-mentor/progress` |
+| Read by | `GET /api/marginal-maia-mentor/progress` and `/api/marginal-maia-mentor/decks` |
 | Expires | The deck’s. |
 
 ### Data: Favorites
@@ -1737,8 +1737,8 @@ Value: `MdDeck`
 | --- | --- |
 | Where | Redis: `maiaDrills:favorites` |
 | Format | sorted set: deck id scored by ms since the epoch it was favorited; at most 50 |
-| Written by | `PUT /api/maiaDrills/decks` |
-| Read by | `GET /api/maiaDrills/decks` |
+| Written by | `PUT /api/marginal-maia-mentor/decks` |
+| Read by | `GET /api/marginal-maia-mentor/decks` |
 
 - An id whose deck is gone is removed as the listing finds it.
 
@@ -1748,8 +1748,8 @@ Value: `MdDeck`
 | --- | --- |
 | Where | Redis: `maiaDrills:favoriteSummaries` |
 | Format | hash: deck id → JSON summary, so the list doesn’t read whole decks |
-| Written by | `PUT` and `PATCH /api/maiaDrills/decks`; the listing backfills a missing one |
-| Read by | `GET /api/maiaDrills/decks` |
+| Written by | `PUT` and `PATCH /api/marginal-maia-mentor/decks`; the listing backfills a missing one |
+| Read by | `GET /api/marginal-maia-mentor/decks` |
 
 Value:
 
@@ -1865,7 +1865,7 @@ A position where Maia, a little stronger than the user, would have played differ
 
 Page: `/book-club (unlisted)` · Background: [docs/book-club.md](book-club.md)
 
-### `GET /api/bookClub/poll`
+### `GET /api/book-club/poll`
 
 A vote, as the bearer may see it.
 
@@ -1890,7 +1890,7 @@ A vote, as the bearer may see it.
 | 404 | A bad id, or the vote expired (30 days after it was made). | `ApiError` |
 | 503 | Redis failed. | `ApiError` |
 
-### `POST /api/bookClub/poll`
+### `POST /api/book-club/poll`
 
 Create a vote, join it, cast a ballot, or close it.
 
@@ -1970,7 +1970,7 @@ Create a vote, join it, cast a ballot, or close it.
 | --- | --- |
 | Where | Redis: `bookClub:poll:{id}` |
 | Format | JSON string; changed only by one Lua script (MUTATE_SCRIPT), so concurrent writes can’t overwrite each other |
-| Written by | `POST /api/bookClub/poll` |
+| Written by | `POST /api/book-club/poll` |
 | Read by | Both book club routes. |
 | Expires | 30 days from creation (writes keep the TTL) |
 
@@ -2198,7 +2198,7 @@ A leaderboard row: a curated bot or RL agent, or a human’s best.
 
 Page: `/camel-up-cup`
 
-### `POST /api/camelUpCup/submit`
+### `POST /api/camel-up-cup/submit`
 
 Enter a bot in the next tournament. Nothing submitted here runs on the site.
 
@@ -2259,7 +2259,7 @@ Value: `CuLeaderboard`
 | --- | --- |
 | Where | Redis: `camelup:pending` |
 | Format | hash: submission id → JSON; at most 25 entries; no expiry (it’s a to-do list) |
-| Written by | `POST /api/camelUpCup/submit` |
+| Written by | `POST /api/camel-up-cup/submit` |
 | Read by | `npm run camel:queue` (scripts/camel-queue.mjs), which pulls the bots and clears them after a tournament, and the `/camel-up-cup` page loader (metadata only — never `code`). |
 
 Value: `CuPendingSubmission`
@@ -2328,7 +2328,7 @@ A bot waiting for a tournament.
 
 Page: `/pokemon-cup`
 
-### `POST /api/pokemonCup/submit`
+### `POST /api/pokemon-cup/submit`
 
 Enter the Pokémon Cup, or replace an entry. Nothing submitted here runs on the site.
 
@@ -2378,7 +2378,7 @@ Enter the Pokémon Cup, or replace an entry. Nothing submitted here runs on the 
 | --- | --- |
 | Where | Redis: `pokemoncup:entries` |
 | Format | hash: lowercase bot name → JSON; at most 40 entries; no expiry |
-| Written by | `POST /api/pokemonCup/submit` |
+| Written by | `POST /api/pokemon-cup/submit` |
 | Read by | `npm run pokemon:queue` (scripts/pokemon-queue.mjs), and the `/pokemon-cup` page loader (names and dates only). |
 
 - The source is in a second hash, `pokemoncup:bots`: lowercase bot name → base64 of the gzipped file. One script writes both.
@@ -2411,7 +2411,7 @@ An entry waiting for the cup.
 
 Page: `/blog/media-format-appreciation-profile`
 
-### `POST /api/mediaProfile/share`
+### `POST /api/media-profile/share`
 
 Save a card. Returns its id and the secret that lets this browser edit it.
 
@@ -2449,7 +2449,7 @@ Save a card. Returns its id and the secret that lets this browser edit it.
 }
 ```
 
-### `PUT /api/mediaProfile/share`
+### `PUT /api/media-profile/share`
 
 Replace a card you saved. The first save time is kept.
 
@@ -2492,7 +2492,7 @@ Replace a card you saved. The first save time is kept.
 }
 ```
 
-### `GET /api/mediaProfile/share`
+### `GET /api/media-profile/share`
 
 Read a card. Reading pushes its expiry back out to two years.
 
@@ -2526,7 +2526,7 @@ Read a card. Reading pushes its expiry back out to two years.
 }
 ```
 
-### `GET /api/mediaProfile/public`
+### `GET /api/media-profile/public`
 
 The cards their authors chose to list, newest first.
 
@@ -2564,8 +2564,8 @@ The cards their authors chose to list, newest first.
 | --- | --- |
 | Where | Redis: `mediaProfile:result:{id}` |
 | Format | JSON string |
-| Written by | `POST` and `PUT /api/mediaProfile/share` |
-| Read by | `GET /api/mediaProfile/share` and `/api/mediaProfile/public` |
+| Written by | `POST` and `PUT /api/media-profile/share` |
+| Read by | `GET /api/media-profile/share` and `/api/media-profile/public` |
 | Expires | Two years, sliding: every read and every listing resets it. |
 
 Value: `MpResult`
@@ -2576,8 +2576,8 @@ Value: `MpResult`
 | --- | --- |
 | Where | Redis: `mediaProfile:edit:{id}` |
 | Format | string: hex SHA-256 of the edit token, compared in constant time |
-| Written by | `POST /api/mediaProfile/share` |
-| Read by | `PUT /api/mediaProfile/share` |
+| Written by | `POST /api/media-profile/share` |
+| Read by | `PUT /api/media-profile/share` |
 | Expires | Same as the card, refreshed with it. |
 
 ### Data: Listed cards
@@ -2586,8 +2586,8 @@ Value: `MpResult`
 | --- | --- |
 | Where | Redis: `mediaProfile:public` |
 | Format | sorted set: card id scored by `savedAt` in ms; the newest 200 are kept |
-| Written by | `POST` and `PUT /api/mediaProfile/share` (a `PUT` with `isPublic` off removes the id) |
-| Read by | `GET /api/mediaProfile/public` |
+| Written by | `POST` and `PUT /api/media-profile/share` (a `PUT` with `isPublic` off removes the id) |
+| Read by | `GET /api/media-profile/public` |
 
 - The card’s own `isPublic` is the authority. Ids whose card expired or was unlisted are removed as the listing finds them.
 
@@ -2624,7 +2624,7 @@ A shared Media Format Appreciation Profile card.
 
 Page: `/runescape-rascals`
 
-### `GET /api/runescapeRascals/snapshot`
+### `GET /api/runescape-rascals/snapshot`
 
 The party’s latest snapshot, or the archived one when no live run is publishing.
 
@@ -2652,7 +2652,7 @@ The party’s latest snapshot, or the archived one when no live run is publishin
 | Where | Redis: `runescapeRascals:snapshot:fast` |
 | Format | JSON string |
 | Written by | The party’s orchestrator (`runscape-local/agents/lanes.ts`), every 15 seconds. |
-| Read by | `GET /api/runescapeRascals/snapshot` and the `/runescape-rascals` page loader. |
+| Read by | `GET /api/runescape-rascals/snapshot` and the `/runescape-rascals` page loader. |
 | Expires | 7 days (set by the publisher). |
 | JSON Schema | [api/data/runescape-rascals-fast.schema.json](api/data/runescape-rascals-fast.schema.json) |
 
@@ -2665,7 +2665,7 @@ Value: `RrFastLane`
 | Where | Redis: `runescapeRascals:snapshot:{core\|log\|history\|routes\|achievements\|scorecard}` |
 | Format | gzipped JSON |
 | Written by | The party’s orchestrator (`runscape-local/agents/lanes.ts`), on slower cadences. |
-| Read by | `GET /api/runescapeRascals/snapshot` and `/runescape-rascals`, cached in-process (30 s for `core`/`log`, 150 s for the rest) and merged with the fast lane. |
+| Read by | `GET /api/runescape-rascals/snapshot` and `/runescape-rascals`, cached in-process (30 s for `core`/`log`, 150 s for the rest) and merged with the fast lane. |
 | Expires | 7 days (set by the publisher). |
 
 - `core` holds the base `Snapshot` fields (without the fast lane or slower sections). Each other key wraps its own top-level property (`{ log }`, `{ history }`, `{ routes }`, `{ achievements }`, `{ scorecard }`).
@@ -2676,8 +2676,8 @@ Value: `RrFastLane`
 | --- | --- |
 | Where | Redis: `runescapeRascals:snapshot (plain JSON, 7-day TTL) and runescapeRascals:archive (gzipped JSON, no expiry)` |
 | Format | JSON string (legacy) / gzipped JSON (archive) |
-| Written by | Older orchestrator builds (`runescapeRascals:snapshot`) and `scripts/archive-rascals.mjs` (`runescapeRascals:archive`). |
-| Read by | `GET /api/runescapeRascals/snapshot` and `/runescape-rascals` as fallbacks when no live split publication is present. |
+| Written by | Older orchestrator builds (`runescapeRascals:snapshot`) and `scripts/archive-runescape-rascals.mjs` (`runescapeRascals:archive`). |
+| Read by | `GET /api/runescape-rascals/snapshot` and `/runescape-rascals` as fallbacks when no live split publication is present. |
 | JSON Schema | [api/data/runescape-rascals-snapshot.schema.json](api/data/runescape-rascals-snapshot.schema.json) |
 
 - If an archived snapshot omits `assetBase`, the reader defaults it to `/images/rascals-live`.
@@ -3001,7 +3001,7 @@ Page: `/pizza-rating`
 
 | | |
 | --- | --- |
-| Where | CDN: `/images/pizza/pizza-network.json (repo: public/images/pizza/pizza-network.json)` |
+| Where | CDN: `/images/pizza-rating/pizza-network.json (repo: public/images/pizza-rating/pizza-network.json)` |
 | Format | JSON array |
 | Written by | `scripts/generate-pizza-data.py` (from the external Google Places SQLite scrape). |
 | Read by | `pizza-scoring-map.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). |
@@ -3018,7 +3018,7 @@ PzNetworkCell[]
 
 | | |
 | --- | --- |
-| Where | CDN: `/images/pizza/dominos-locations.json (repo: public/images/pizza/dominos-locations.json)` |
+| Where | CDN: `/images/pizza-rating/dominos-locations.json (repo: public/images/pizza-rating/dominos-locations.json)` |
 | Format | JSON array |
 | Written by | `scripts/generate-pizza-data.py`. |
 | Read by | `pizza-scoring-map.tsx` (store ratings layer). |
@@ -3035,10 +3035,10 @@ PzDominosLocation[]
 
 | | |
 | --- | --- |
-| Where | CDN: `/images/pizza/pizza-places.json (repo: public/images/pizza/pizza-places.json)` |
+| Where | CDN: `/images/pizza-rating/pizza-places.json (repo: public/images/pizza-rating/pizza-places.json)` |
 | Format | JSON array of 6-element tuples |
 | Written by | `scripts/generate-pizza-data.py` (combining the scrape with Census Gazetteer places). |
-| Read by | `app/utils/pizza/towns.ts` ("Check your town" search). |
+| Read by | `app/utils/pizza-rating/towns.ts` ("Check your town" search). |
 | Expires | 1-hour CDN cache TTL. |
 | JSON Schema | [api/data/pizza-places.schema.json](api/data/pizza-places.schema.json) |
 
@@ -3052,10 +3052,10 @@ PzPlaceRow[]
 
 | | |
 | --- | --- |
-| Where | CDN: `/images/pizza/pizza-zips.json (repo: public/images/pizza/pizza-zips.json)` |
+| Where | CDN: `/images/pizza-rating/pizza-zips.json (repo: public/images/pizza-rating/pizza-zips.json)` |
 | Format | JSON object: 5-digit ZIP → 5-element tuple |
 | Written by | `scripts/generate-pizza-data.py` (combining the scrape with Census ZIP/place overlaps). |
-| Read by | `app/utils/pizza/towns.ts` ("Check your town" search). |
+| Read by | `app/utils/pizza-rating/towns.ts` ("Check your town" search). |
 | Expires | 1-hour CDN cache TTL. |
 | JSON Schema | [api/data/pizza-zips.schema.json](api/data/pizza-zips.schema.json) |
 

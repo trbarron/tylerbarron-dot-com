@@ -34,5 +34,5 @@ Preconditions: baseline (`features/README.md`); jsDelivr reachable for the state
 
 ## Gotchas
 
-- Expected numbers are read from `public/images/pizza/*.json`, so regenerating the data does not break the journeys unless New Haven leaves it.
+- Expected numbers are read from `public/images/pizza-rating/*.json`, so regenerating the data does not break the journeys unless New Haven leaves it.
 - The map's marks have no names (there are thousands), so the journey counts circles. A few fall outside the projection and are not drawn.

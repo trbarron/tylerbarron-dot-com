@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Chesser Guesser: Puzzle service",
-  "description": "Third-party HTTP GET https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser (JSON, with the position as a JSON string in `body`). Written by The chesserGuesser Lambda behind API Gateway (Python and DynamoDB, outside this repository). Read by The page loader (endless mode) and `GET /api/chesserGuesser/puzzles`. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "description": "Third-party HTTP GET https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser (JSON, with the position as a JSON string in `body`). Written by The chesserGuesser Lambda behind API Gateway (Python and DynamoDB, outside this repository). Read by The page loader (endless mode) and `GET /api/chesser-guesser/puzzles`. Generated from app/contracts/ in tylerbarron-dot-com.",
   "$ref": "#/$defs/CgUpstreamResponse",
   "$defs": {
     "CgUpstreamResponse": {

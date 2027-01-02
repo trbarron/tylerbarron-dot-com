@@ -156,7 +156,7 @@ const BODY_LIMIT_NOTE = `Bodies over ${MAX_BODY_BYTES / 1024} KB answer 413 befo
 
 export const share = endpoint({
   method: 'POST',
-  path: '/api/mediaProfile/share',
+  path: '/api/media-profile/share',
   summary: 'Save a card. Returns its id and the secret that lets this browser edit it.',
   body: ResultInput,
   rateLimits: [{ max: 20, windowSeconds: 3600 }],
@@ -175,7 +175,7 @@ export const share = endpoint({
 
 export const update = endpoint({
   method: 'PUT',
-  path: '/api/mediaProfile/share',
+  path: '/api/media-profile/share',
   summary: 'Replace a card you saved. The first save time is kept.',
   body: ResultInput.extend({ id: CardId, editToken: EditToken }),
   auth: 'The `editToken` `POST` returned for this card.',
@@ -194,7 +194,7 @@ export const update = endpoint({
 
 export const read = endpoint({
   method: 'GET',
-  path: '/api/mediaProfile/share',
+  path: '/api/media-profile/share',
   summary: 'Read a card. Reading pushes its expiry back out to two years.',
   query: z.object({ id: CardId }),
   rateLimits: [{ max: 120, windowSeconds: 60 }],
@@ -214,7 +214,7 @@ export const read = endpoint({
 
 export const list = endpoint({
   method: 'GET',
-  path: '/api/mediaProfile/public',
+  path: '/api/media-profile/public',
   summary: 'The cards their authors chose to list, newest first.',
   query: z.object({
     limit: intParam('')
@@ -246,8 +246,8 @@ export const mediaProfile = feature({
       store: 'redis',
       location: 'mediaProfile:result:{id}',
       format: 'JSON string',
-      producer: '`POST` and `PUT /api/mediaProfile/share`',
-      consumers: '`GET /api/mediaProfile/share` and `/api/mediaProfile/public`',
+      producer: '`POST` and `PUT /api/media-profile/share`',
+      consumers: '`GET /api/media-profile/share` and `/api/media-profile/public`',
       ttl: 'Two years, sliding: every read and every listing resets it.',
       schema: MpResult,
     }),
@@ -257,8 +257,8 @@ export const mediaProfile = feature({
       store: 'redis',
       location: 'mediaProfile:edit:{id}',
       format: 'string: hex SHA-256 of the edit token, compared in constant time',
-      producer: '`POST /api/mediaProfile/share`',
-      consumers: '`PUT /api/mediaProfile/share`',
+      producer: '`POST /api/media-profile/share`',
+      consumers: '`PUT /api/media-profile/share`',
       ttl: 'Same as the card, refreshed with it.',
     }),
     data({
@@ -267,8 +267,8 @@ export const mediaProfile = feature({
       store: 'redis',
       location: 'mediaProfile:public',
       format: 'sorted set: card id scored by `savedAt` in ms; the newest 200 are kept',
-      producer: '`POST` and `PUT /api/mediaProfile/share` (a `PUT` with `isPublic` off removes the id)',
-      consumers: '`GET /api/mediaProfile/public`',
+      producer: '`POST` and `PUT /api/media-profile/share` (a `PUT` with `isPublic` off removes the id)',
+      consumers: '`GET /api/media-profile/public`',
       notes: [
         'The card’s own `isPublic` is the authority. Ids whose card expired or was unlisted are removed as the listing finds them.',
       ],

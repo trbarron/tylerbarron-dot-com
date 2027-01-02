@@ -1,5 +1,5 @@
 export default {
-  check: 'tests/utils/beyond-the-book-properties.test.ts',
+  check: 'tests/unit/beyond-the-book-properties.test.ts',
   covers: {
     file: 'app/utils/beyond-the-book/game.ts',
     functions: ['newGame', 'next', 'addMove', 'resign', 'gradeMove', 'review', 'parseGames', 'addSaved'],

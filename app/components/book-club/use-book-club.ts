@@ -5,7 +5,7 @@ import { claimSession } from '~/utils/book-club/session';
 import { errorMessage, request, RequestError } from '~/utils/request';
 
 export const bookRequest = <T>(body: object, token = '') =>
-  request<T>('/api/bookClub/poll', { body, token, failed: 'Could not save. Try again.' });
+  request<T>('/api/book-club/poll', { body, token, failed: 'Could not save. Try again.' });
 
 const noSubscription = () => () => {};
 
@@ -30,7 +30,7 @@ export function useBookClub(id: string, host: boolean) {
     async () => {
       const current = revision.current;
       try {
-        const data = await request<PollView>(`/api/bookClub/poll?id=${encodeURIComponent(id)}`, {
+        const data = await request<PollView>(`/api/book-club/poll?id=${encodeURIComponent(id)}`, {
           token,
           cache: 'no-store',
           failed: 'Could not load this vote.',

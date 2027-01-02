@@ -13,7 +13,7 @@ describe('Lambda origin guard', () => {
   it('rejects direct requests before routing, including healthcheck and assets', async () => {
     vi.stubEnv('ARC_ENV', 'production');
     vi.stubEnv('ORIGIN_VERIFY', 'test-secret');
-    for (const rawPath of ['/healthcheck', '/api/multipleChoiceChess/create', '/assets/missing.js']) {
+    for (const rawPath of ['/healthcheck', '/api/multiple-choice-chess/create', '/assets/missing.js']) {
       const response = await handler({ rawPath, headers: { 'x-origin-verify': 'forged' } }, {});
       expect(response).toEqual({
         statusCode: 403,

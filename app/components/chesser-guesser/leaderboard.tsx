@@ -9,7 +9,7 @@ interface LeaderboardProps {
 export function Leaderboard(props: LeaderboardProps) {
   return (
     <DailyLeaderboard
-      endpoint="/api/chesserGuesser/leaderboard"
+      endpoint="/api/chesser-guesser/leaderboard"
       note="Score: total gap from Stockfish’s evals, in centipawns. Lowest wins."
       {...props}
     />

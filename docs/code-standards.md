@@ -10,6 +10,14 @@ A project with its own UI, hooks and data access goes in `app/features/<project>
 
 Every file and folder is kebab-case: `game-board.tsx` exports `GameBoard`, `use-polling.ts` exports `usePolling`, and a project's folder has the same name as its URL wherever it appears. `npm run lint` enforces it (`scripts/check-filenames.mjs`); the exceptions are listed there.
 
+## Other Names
+
+A project has one name everywhere, its URL slug: folders, tests, docs, the API folder, the contract `id`, the journey and the commit scope. `/marginal-maia-mentor` is never `maia` or `maia-drills`.
+
+- **URLs**, pages and API alike, are kebab-case: `/api/blunder-watch/submit`. A URL that changes keeps its old address: a page or post redirects, and an API route answers at both (`LEGACY_API` in `app/routes.ts`), since an open tab still calls the old one.
+- **JSON fields** are camelCase, in requests, responses and Redis values. Multiple Choice Chess still uses snake_case (`game_id`), because its stored games share the names.
+- **Redis and localStorage keys** start with the project's name in camelCase: `blunderWatch:game:{date}`. Never rename a key that holds data, so a few older ones differ (`maiaDrills:*`, `camelup:pending`, `pokemoncup:entries`). Their contracts are in `app/contracts/`.
+
 ## Component Standards
 
 ### File Structure
@@ -379,8 +387,8 @@ Pick the lightest check that can fail for the bug you're worried about:
 
 | What you changed | Check it with |
 | --- | --- |
-| A rule, a calculation, a parser | A Vitest test of a pure module (`tests/utils/`) |
-| State that changes through many steps | A model test over random steps (`tests/utils/*Model.test.ts`) |
+| A rule, a calculation, a parser | A Vitest test of a pure module (`tests/unit/`) |
+| State that changes through many steps | A model test over random steps (`tests/unit/*-model.test.ts`) |
 | An API route | A route test (`tests/api/`); its responses are checked against the contract |
 | Something two requests can race on | A real-Redis test (`tests/integration/`, `npm run test:redis`) |
 | What a component renders | `renderToStaticMarkup` in Vitest (`tests/components/`) |

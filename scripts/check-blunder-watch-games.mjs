@@ -19,7 +19,7 @@ export const DAYS = 14;
 /** Resolves to the problem with a day's game, or null if it will be there all day. */
 async function problemOn(start, { baseUrl, fetchImpl, attempts, delay }) {
   const date = new Date(start).toISOString().slice(0, 10);
-  const url = new URL(`/api/blunderWatch/game?date=${date}`, baseUrl);
+  const url = new URL(`/api/blunder-watch/game?date=${date}`, baseUrl);
   for (let attempt = 1; ; attempt++) {
     try {
       const response = await fetchImpl(url, { signal: AbortSignal.timeout(15_000) });

@@ -125,7 +125,7 @@ export default function BlunderWatch() {
     setSubmitError(null);
 
     try {
-      const result = await request<SubmitResponse>('/api/blunderWatch/submit', {
+      const result = await request<SubmitResponse>('/api/blunder-watch/submit', {
         body: { username: submittingAs, date: day, flags },
       });
       setSubmitResult(result);

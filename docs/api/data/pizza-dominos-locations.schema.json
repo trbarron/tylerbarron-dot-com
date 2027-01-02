@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "National Pizza Ratings: Domino’s store locations",
-  "description": "CDN /images/pizza/dominos-locations.json (repo: public/images/pizza/dominos-locations.json) (JSON array). Written by `scripts/generate-pizza-data.py`. Read by `pizza-scoring-map.tsx` (store ratings layer). Generated from app/contracts/ in tylerbarron-dot-com.",
+  "description": "CDN /images/pizza-rating/dominos-locations.json (repo: public/images/pizza-rating/dominos-locations.json) (JSON array). Written by `scripts/generate-pizza-data.py`. Read by `pizza-scoring-map.tsx` (store ratings layer). Generated from app/contracts/ in tylerbarron-dot-com.",
   "type": "array",
   "items": {
     "$ref": "#/$defs/PzDominosLocation"

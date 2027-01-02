@@ -15,9 +15,9 @@ const stored = {
   blunderIndices: [2],
   evals: [30, 25, -60],
 };
-const load = () => loader(createLoaderArgs('/api/blunderWatch/game?date=2027-01-04'));
+const load = () => loader(createLoaderArgs('/api/blunder-watch/game?date=2027-01-04'));
 
-describe('GET /api/blunderWatch/game', () => {
+describe('GET /api/blunder-watch/game', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     redis.get.mockResolvedValue(JSON.stringify(stored));

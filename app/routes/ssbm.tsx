@@ -4,7 +4,7 @@ export function meta() {
   return buildMeta({
     title: 'Super Smash Bros. Melee',
     description: 'Competitive Melee and custom GameCube controller builds, with photos.',
-    path: '/SSBM',
+    path: '/ssbm',
   });
 }
 

@@ -1,7 +1,7 @@
 export default {
-  check: 'tests/utils/feature-properties.test.ts',
+  check: 'tests/unit/feature-properties.test.ts',
   covers: {
-    file: 'app/utils/pizza/towns.ts',
+    file: 'app/utils/pizza-rating/towns.ts',
     functions: [
       'placeSlug',
       'searchPlaces',
@@ -15,7 +15,7 @@ export default {
     notCovered: ['loadPlaces', 'loadZips', 'findBySlug'],
   },
   reviewed: {
-    'app/utils/pizza/towns.ts': 'a1dfed30a08c',
+    'app/utils/pizza-rating/towns.ts': 'd1c6d5236852',
     'app/utils/chesser-guesser/daily.ts': '16a664baf244',
     'app/utils/camel-up-cup/validation.server.ts': '7c4a573282b2',
     'app/utils/runescape-rascals/map-viewport.ts': 'df8f729be7c8',
@@ -24,21 +24,21 @@ export default {
     {
       name: 'pizza-slug-keeps-accents',
       promise: 'placeSlug strips diacritics',
-      file: 'app/utils/pizza/towns.ts',
+      file: 'app/utils/pizza-rating/towns.ts',
       from: "  return `${name}-${state}`\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')",
       to: '  return `${name}-${state}`\n    .toLowerCase()',
     },
     {
       name: 'pizza-comma-ignores-state',
       promise: 'comma-separated state query strictly filters to that state',
-      file: 'app/utils/pizza/towns.ts',
+      file: 'app/utils/pizza-rating/towns.ts',
       from: "if (!(state && query.includes(',')) && q.length >= 2) {",
       to: 'if (q.length >= 2) {',
     },
     {
       name: 'pizza-search-ignores-limit',
       promise: 'searchPlaces respects limit',
-      file: 'app/utils/pizza/towns.ts',
+      file: 'app/utils/pizza-rating/towns.ts',
       from: 'return results.slice(0, limit).map(placeTown);',
       to: 'return results.map(placeTown);',
     },

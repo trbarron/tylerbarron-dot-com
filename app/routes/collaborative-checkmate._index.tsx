@@ -33,7 +33,7 @@ export default function CollaborativeCheckmate() {
   const [isPrivate, setIsPrivate] = useState(false);
   const [elo, setElo] = useState(1500);
   const [players, setPlayers] = useState<2 | 4>(2);
-  const { games, fetchedAt, failed } = useOpenGames<LobbyGame>('/api/collaborativeCheckmate/available');
+  const { games, fetchedAt, failed } = useOpenGames<LobbyGame>('/api/collaborative-checkmate/available');
   const navigate = useNavigate();
 
   const openGame = (gameId: string, state?: NewGameOptions) => {

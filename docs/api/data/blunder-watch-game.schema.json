@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Blunder Watch: Daily game",
-  "description": "Redis blunderWatch:game:{YYYY-MM-DD} (JSON string). Written by The Blunder Watch curation pipeline, outside this repository (tests seed one in scripts/journeys/blunder-watch.mjs). Read by The page loader, `GET /api/blunderWatch/game` and `POST /api/blunderWatch/submit`. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "description": "Redis blunderWatch:game:{YYYY-MM-DD} (JSON string). Written by The Blunder Watch curation pipeline, outside this repository (tests seed one in scripts/journeys/blunder-watch.mjs). Read by The page loader, `GET /api/blunder-watch/game` and `POST /api/blunder-watch/submit`. Generated from app/contracts/ in tylerbarron-dot-com.",
   "$ref": "#/$defs/BwStoredGame",
   "$defs": {
     "BwStoredGame": {

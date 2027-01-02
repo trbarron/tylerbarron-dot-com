@@ -108,7 +108,7 @@ const PollId = z.string().regex(/^[a-f0-9]{24}$/);
 
 export const read = endpoint({
   method: 'GET',
-  path: '/api/bookClub/poll',
+  path: '/api/book-club/poll',
   summary: 'A vote, as the bearer may see it.',
   auth: 'Optional `Authorization: Bearer <token>`: a voter’s or the host’s token (64 hex characters).',
   query: z.object({ id: PollId.describe('From the invite link.') }),
@@ -124,7 +124,7 @@ export const read = endpoint({
 
 export const act = endpoint({
   method: 'POST',
-  path: '/api/bookClub/poll',
+  path: '/api/book-club/poll',
   summary: 'Create a vote, join it, cast a ballot, or close it.',
   auth: '`Authorization: Bearer <token>` for everything but `create`: the voter’s token (64 hex characters the browser makes and keeps), or the host token for `close`.',
   body: z.discriminatedUnion('kind', [CreatePoll, JoinPoll, VotePoll, ClosePoll]),
@@ -176,7 +176,7 @@ export const bookClub = feature({
       location: 'bookClub:poll:{id}',
       format:
         'JSON string; changed only by one Lua script (MUTATE_SCRIPT), so concurrent writes can’t overwrite each other',
-      producer: '`POST /api/bookClub/poll`',
+      producer: '`POST /api/book-club/poll`',
       consumers: 'Both book club routes.',
       ttl: '30 days from creation (writes keep the TTL)',
       notes: ['Tokens are stored as SHA-256 hashes: `hostHash`, and voters keyed by their token’s hash.'],

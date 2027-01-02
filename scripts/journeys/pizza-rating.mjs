@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 
-const read = (name) => JSON.parse(fs.readFileSync(`public/images/pizza/${name}.json`, 'utf8'));
+const read = (name) => JSON.parse(fs.readFileSync(`public/images/pizza-rating/${name}.json`, 'utf8'));
 
 export default {
   route: '/pizza-rating',

@@ -113,7 +113,7 @@ dispatched manually, and neither deploys. A failure of either emails the owner.
 
 Routes that render the same HTML for everyone export `headers` from `~/utils/cache`
 (`s-maxage=300, stale-while-revalidate=86400`, `max-age=0` for browsers):
-the homepage, blog posts, and the static project pages. `tests/utils/page-cache.test.ts`
+the homepage, blog posts, and the static project pages. `tests/unit/page-cache.test.ts`
 lists them and fails if one starts reading the request or Redis. Don't add it to a route
 whose loader reads live data or whose server render depends on the query string (Pizza
 Rating's `?town=`, Maia's `?deck=`). The deploy ends with a `/*` invalidation
@@ -131,7 +131,7 @@ Chesser Guesser, Maia, available games and the `no-store` healthcheck stayed mis
 Two different query strings caused separate misses. To recheck caching, request a URL
 twice with `curl -sS -D - -o /dev/null https://tylerbarron.com/` and inspect `x-cache`,
 `age` and `cache-control`. Repeat for `/blog/2026-goals` and the snapshot (expect a hit),
-and `/chesser-guesser`, `/marginal-maia-mentor`, `/api/multipleChoiceChess/available`
+and `/chesser-guesser`, `/marginal-maia-mentor`, `/api/multiple-choice-chess/available`
 and `/healthcheck` (expect misses). Run `node scripts/check-live-site.mjs` for bot
 rendering and Redis health. A POST created a game and its
 state was readable by query string. The `www` redirect still preserves path and query.
@@ -408,7 +408,7 @@ tests it downloads to the system temp folder the first time it's used.
 
 Releases are **fully automated by semantic-release** (`release` in `package.json`), driven by
 [Conventional Commits](https://www.conventionalcommits.org): `fix:` and `perf:` → patch,
-`feat:` → minor, `feat!:`/`BREAKING CHANGE:` → major (commit-analyzer's default rules). The optional scope names the project (`feat(rascals): …`); the allowed list is `commitlint.config.js`.
+`feat:` → minor, `feat!:`/`BREAKING CHANGE:` → major (commit-analyzer's default rules). The optional scope names the project (`feat(runescape-rascals): …`); the allowed list is `commitlint.config.js`.
 Other types (`chore:`, `ci:`, `docs:`, `refactor:`, `test:`) don't release.
 
 Each push to `main` starts this sequence.

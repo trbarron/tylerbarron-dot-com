@@ -1,5 +1,5 @@
 export default {
-  check: 'tests/utils/contract-properties.test.ts',
+  check: 'tests/unit/contract-properties.test.ts',
   covers: {
     file: 'app/utils/contract.server.ts',
     functions: [
@@ -16,7 +16,7 @@ export default {
   },
   reviewed: {
     'app/utils/contract.server.ts': '58bb7bf8e9e4',
-    'app/utils/maia-drills/decks.server.ts': '21e9fb738053',
+    'app/utils/marginal-maia-mentor/decks.server.ts': '74553f5d8ec7',
     'app/utils/blunder-watch/scoring.ts': '7c15db4849bd',
     'app/utils/media-profile/share.server.ts': '81728af8fb32',
     'app/utils/book-club/types.ts': 'bb3136a92e1e',
@@ -46,35 +46,35 @@ export default {
     {
       name: 'merge-no-dedup',
       promise: 'mergeIntoDeck skips cards already in the deck',
-      file: 'app/utils/maia-drills/decks.server.ts',
+      file: 'app/utils/marginal-maia-mentor/decks.server.ts',
       from: 'const fresh = addition.cards.filter((c) => !existing.has(c.id));',
       to: 'const fresh = addition.cards;',
     },
     {
       name: 'merge-wrong-sort',
       promise: 'mergeIntoDeck orders cards biggest miss first',
-      file: 'app/utils/maia-drills/decks.server.ts',
+      file: 'app/utils/marginal-maia-mentor/decks.server.ts',
       from: '.sort((a, b) => lossOf(b) - lossOf(a))',
       to: '.sort((a, b) => lossOf(a) - lossOf(b))',
     },
     {
       name: 'merge-no-cap',
       promise: 'mergeIntoDeck enforces LIMITS.cardsPerDeck',
-      file: 'app/utils/maia-drills/decks.server.ts',
+      file: 'app/utils/marginal-maia-mentor/decks.server.ts',
       from: '.slice(0, LIMITS.cardsPerDeck);',
       to: ';',
     },
     {
       name: 'merge-wrong-added',
       promise: 'mergeIntoDeck counts only fresh cards that survive the cap',
-      file: 'app/utils/maia-drills/decks.server.ts',
+      file: 'app/utils/marginal-maia-mentor/decks.server.ts',
       from: 'added: fresh.filter((c) => kept.has(c.id)).length,',
       to: 'added: fresh.length,',
     },
     {
       name: 'merge-wrong-newest',
       promise: 'mergeIntoDeck advances newestGameAt to the max timestamp',
-      file: 'app/utils/maia-drills/decks.server.ts',
+      file: 'app/utils/marginal-maia-mentor/decks.server.ts',
       from: 'newestGameAt: newest.length ? Math.max(...newest) : undefined,',
       to: 'newestGameAt: newest.length ? Math.min(...newest) : undefined,',
     },

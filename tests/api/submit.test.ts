@@ -74,7 +74,9 @@ describe('Submit Score API', () => {
 
       mockRedis.mget.mockResolvedValueOnce([JSON.stringify({ score: 20 }), null, null, null]);
 
-      const response = await action(createActionArgs('/api/chesserGuesser/submit', createRequestBody(validSubmission)));
+      const response = await action(
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody(validSubmission)),
+      );
 
       expect(response.status).toBe(200);
 
@@ -89,7 +91,9 @@ describe('Submit Score API', () => {
       // SET NX returns null when the key already exists.
       mockRedis.set.mockResolvedValue(null);
 
-      const response = await action(createActionArgs('/api/chesserGuesser/submit', createRequestBody(validSubmission)));
+      const response = await action(
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody(validSubmission)),
+      );
 
       expect(response.status).toBe(409);
       const result = await response.json();
@@ -105,7 +109,7 @@ describe('Submit Score API', () => {
 
       const response = await action(
         createActionArgs(
-          '/api/chesserGuesser/submit',
+          '/api/chesser-guesser/submit',
           createRequestBody({ ...validSubmission, puzzleIndex: 1, guess: 300 }),
         ),
       );
@@ -127,7 +131,7 @@ describe('Submit Score API', () => {
         mockRedis.get.mockClear();
 
         const response = await action(
-          createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, username })),
+          createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, username })),
         );
 
         expect(response.status).toBe(400);
@@ -149,7 +153,7 @@ describe('Submit Score API', () => {
         mockRedis.mget.mockResolvedValue([null, null, null, null]);
 
         const response = await action(
-          createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, username })),
+          createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, username })),
         );
 
         expect(response.status).toBe(200);
@@ -158,7 +162,7 @@ describe('Submit Score API', () => {
 
     it('should reject invalid date format', async () => {
       const response = await action(
-        createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, date: '2024/01/15' })),
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, date: '2024/01/15' })),
       );
 
       expect(response.status).toBe(400);
@@ -171,7 +175,7 @@ describe('Submit Score API', () => {
 
       for (const puzzleIndex of invalidIndices) {
         const response = await action(
-          createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, puzzleIndex })),
+          createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, puzzleIndex })),
         );
 
         expect(response.status).toBe(400);
@@ -189,7 +193,7 @@ describe('Submit Score API', () => {
         mockRedis.mget.mockResolvedValue([null, null, null, null]);
 
         const response = await action(
-          createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: i })),
+          createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: i })),
         );
 
         expect(response.status).toBe(200);
@@ -215,7 +219,7 @@ describe('Submit Score API', () => {
         mockRedis.mget.mockResolvedValue([null, null, null, null]);
 
         const response = await action(
-          createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, guess })),
+          createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, guess })),
         );
 
         const result = await response.json();
@@ -229,7 +233,7 @@ describe('Submit Score API', () => {
       mockRedis.mget.mockResolvedValueOnce([null, null, null, null]);
 
       const response1 = await action(
-        createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: 0 })),
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: 0 })),
       );
 
       const result1 = await response1.json();
@@ -245,7 +249,7 @@ describe('Submit Score API', () => {
       mockRedis.mget.mockResolvedValueOnce([JSON.stringify({ score: firstScore }), null, null, null]);
 
       const response2 = await action(
-        createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: 1 })),
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: 1 })),
       );
 
       const result2 = await response2.json();
@@ -264,7 +268,7 @@ describe('Submit Score API', () => {
       ]);
 
       const response = await action(
-        createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: 3 })),
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: 3 })),
       );
 
       expect(response.status).toBe(200);
@@ -287,7 +291,7 @@ describe('Submit Score API', () => {
       ]);
 
       const response = await action(
-        createActionArgs('/api/chesserGuesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: 3 })),
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody({ ...validSubmission, puzzleIndex: 3 })),
       );
       expect(response.status).toBe(200);
 
@@ -309,7 +313,9 @@ describe('Submit Score API', () => {
       mockRedis.incr.mockResolvedValueOnce(1);
       mockRedis.mget.mockResolvedValueOnce([null, null, null, null]);
 
-      const response = await action(createActionArgs('/api/chesserGuesser/submit', createRequestBody(validSubmission)));
+      const response = await action(
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody(validSubmission)),
+      );
 
       const result = await response.json();
       expect(result.puzzlesCompleted).toBe(1);
@@ -325,7 +331,7 @@ describe('Submit Score API', () => {
 
       const beforeTimestamp = Date.now();
 
-      await action(createActionArgs('/api/chesserGuesser/submit', createRequestBody(validSubmission)));
+      await action(createActionArgs('/api/chesser-guesser/submit', createRequestBody(validSubmission)));
 
       const afterTimestamp = Date.now();
 
@@ -338,7 +344,7 @@ describe('Submit Score API', () => {
 
     it('should reject non-POST requests', async () => {
       const response = await action(
-        createActionArgs('/api/chesserGuesser/submit', createRequestBody(validSubmission, 'GET')),
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody(validSubmission, 'GET')),
       );
 
       expect(response.status).toBe(405);
@@ -350,7 +356,9 @@ describe('Submit Score API', () => {
       mockRedis.get.mockResolvedValueOnce(mockDailyPuzzles).mockRejectedValue(new Error('Redis connection failed'));
       mockRedis.set.mockRejectedValue(new Error('Redis connection failed'));
 
-      const response = await action(createActionArgs('/api/chesserGuesser/submit', createRequestBody(validSubmission)));
+      const response = await action(
+        createActionArgs('/api/chesser-guesser/submit', createRequestBody(validSubmission)),
+      );
 
       expect(response.status).toBe(500);
       const result = await response.json();
@@ -360,7 +368,7 @@ describe('Submit Score API', () => {
 
   describe('Score Calculation Edge Cases', () => {
     const createRequest = (body: any, method: string = 'POST') => {
-      return new Request('http://localhost/api/chesserGuesser/submit', {
+      return new Request('http://localhost/api/chesser-guesser/submit', {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -383,7 +391,7 @@ describe('Submit Score API', () => {
       mockRedis.mget.mockResolvedValueOnce([null, null, null, null]);
 
       const response = await action(
-        createActionArgs('/api/chesserGuesser/submit', {
+        createActionArgs('/api/chesser-guesser/submit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -412,7 +420,7 @@ describe('Submit Score API', () => {
         mockRedis.mget.mockResolvedValue([null, null, null, null]);
 
         const response = await action(
-          createActionArgs('/api/chesserGuesser/submit', {
+          createActionArgs('/api/chesser-guesser/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

@@ -40,7 +40,7 @@ interface Seat {
 
 export default function MultipleChoiceChessLobby() {
   const navigate = useNavigate();
-  const { games, fetchedAt, failed } = useOpenGames<AvailableGame>('/api/multipleChoiceChess/available');
+  const { games, fetchedAt, failed } = useOpenGames<AvailableGame>('/api/multiple-choice-chess/available');
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +48,7 @@ export default function MultipleChoiceChessLobby() {
     setIsJoining(true);
     setError(null);
     try {
-      const data = await request<Seat>('/api/multipleChoiceChess/create', {
+      const data = await request<Seat>('/api/multiple-choice-chess/create', {
         method: 'POST',
         failed: 'Failed to create game',
       });
@@ -66,7 +66,7 @@ export default function MultipleChoiceChessLobby() {
       setIsJoining(true);
       setError(null);
       try {
-        const data = await request<Seat>('/api/multipleChoiceChess/join', {
+        const data = await request<Seat>('/api/multiple-choice-chess/join', {
           body: { game_id: trimmed },
           failed: 'Failed to join game',
         });

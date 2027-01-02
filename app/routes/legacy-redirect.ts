@@ -7,7 +7,7 @@ import type { LoaderFunctionArgs } from 'react-router';
 // Keys are lowercase with hyphens stripped, so kebab-case input matches too.
 // Renamed projects redirect the same way.
 const SEGMENT_MAP: Record<string, string> = {
-  b0xx: 'SSBM',
+  b0xx: 'ssbm',
   boulderingtracker: 'bouldering-tracker',
   camelupcup: 'camel-up-cup',
   cattracker: 'cat-tracker',
@@ -16,7 +16,7 @@ const SEGMENT_MAP: Record<string, string> = {
   generativeart: 'generative-art',
   maiadrills: 'marginal-maia-mentor',
   pizzarating: 'pizza-rating',
-  ssbm: 'SSBM',
+  ssbm: 'ssbm',
   theriddler: 'the-riddler',
   set: 'set',
 };

@@ -30,8 +30,8 @@ jobs:
             mutations: blunder-watch
           - feature: chesser-guesser
             mutations: chesser-guesser-page
-          - feature: maia-drills
-            mutations: maia-drills-page
+          - feature: marginal-maia-mentor
+            mutations: marginal-maia-mentor-page
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/browser

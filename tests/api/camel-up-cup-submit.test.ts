@@ -37,7 +37,7 @@ function submit(fields: Record<string, string> = {}, code = BOT) {
   form.set('botName', fields.botName ?? 'DiceRoller');
   form.set('author', fields.author ?? 'Fred');
   form.set('file', new File([code], 'bot.py'));
-  return action(createActionArgs('/api/camelUpCup/submit', { method: 'POST', body: form }));
+  return action(createActionArgs('/api/camel-up-cup/submit', { method: 'POST', body: form }));
 }
 
 beforeEach(() => {
@@ -51,7 +51,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
-describe('POST /api/camelUpCup/submit', () => {
+describe('POST /api/camel-up-cup/submit', () => {
   it('queues the bot and emails it, code included', async () => {
     const res = await submit();
     expect(res.status).toBe(200);

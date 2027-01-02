@@ -357,7 +357,7 @@ function UploadForm({ onSubmitted }: { onSubmitted: (botName: string) => void })
     setError(null);
     setBusy(true);
     try {
-      const { botName } = await request<{ botName: string }>('/api/camelUpCup/submit', {
+      const { botName } = await request<{ botName: string }>('/api/camel-up-cup/submit', {
         body: new FormData(e.currentTarget),
         failed: 'Your bot was not submitted. Try again.',
       });

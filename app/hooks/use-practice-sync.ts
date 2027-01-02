@@ -18,7 +18,7 @@ async function post(
 ): Promise<{ saved?: boolean; rows?: PracticeRow[]; next?: string }> {
   const timeout = AbortSignal.timeout(20000);
   try {
-    return await request('/api/openingBlitz/practice', {
+    return await request('/api/opening-blitz/practice', {
       body: { ...body, token },
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });

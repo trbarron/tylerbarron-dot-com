@@ -1,7 +1,7 @@
 // The first three mutations are bugs this session code once had.
 
 export default {
-  check: 'tests/utils/multiple-choice-chess-session-model.test.ts',
+  check: 'tests/unit/multiple-choice-chess-session-model.test.ts',
   covers: {
     file: 'app/utils/multiple-choice-chess/session.ts',
     functions: ['pollInterval', 'receive', 'choicesReady', 'submit', 'saved', 'refused'],

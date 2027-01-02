@@ -51,7 +51,7 @@ function EntryForm({ onEntered }: { onEntered: (entered: Entered) => void }) {
     setError(null);
     setBusy(true);
     try {
-      const entry = await request<Parameters<typeof onEntered>[0]>('/api/pokemonCup/submit', {
+      const entry = await request<Parameters<typeof onEntered>[0]>('/api/pokemon-cup/submit', {
         body,
         failed: 'Your entry was not saved. Try again.',
       });

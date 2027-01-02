@@ -90,7 +90,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
       // playerId is passed so the server can refresh our last_seen — that's
       // how the opponent's client detects whether we're still around.
       return await request<GameState>(
-        `/api/multipleChoiceChess/state?gameId=${gameId}&playerId=${encodeURIComponent(playerId)}`,
+        `/api/multiple-choice-chess/state?gameId=${gameId}&playerId=${encodeURIComponent(playerId)}`,
       );
     } catch {
       return null;
@@ -165,7 +165,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
       update(sending);
 
       try {
-        await request('/api/multipleChoiceChess/move', {
+        await request('/api/multiple-choice-chess/move', {
           body: {
             game_id: gameId,
             player_id: playerId,
@@ -231,7 +231,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
   const claimWin = useCallback(async () => {
     if (!gameState) return;
     try {
-      await request('/api/multipleChoiceChess/claimWin', {
+      await request('/api/multiple-choice-chess/claim-win', {
         body: { game_id: gameId, player_id: playerId },
         failed: 'Failed to claim win',
       });
@@ -244,7 +244,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
   const resign = useCallback(async () => {
     if (!gameState) return;
     try {
-      await request('/api/multipleChoiceChess/resign', {
+      await request('/api/multiple-choice-chess/resign', {
         body: { game_id: gameId, player_id: playerId },
         failed: 'Failed to resign',
       });
