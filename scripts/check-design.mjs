@@ -8,6 +8,7 @@
  *   color    no hues in the UI layer: the palette is black, white and grays
  *   font     font-neo / font-mono, never Tailwind's font-sans
  *   loading  no spin or pulse animations; loading is <Loading> or <Spinner>
+ *   dark     no dark: theme variants; the site is light-only
  *
  * It reads every string literal in app/ (class names live in className="…",
  * template literals and class constants alike) and flags those tokens,
@@ -38,6 +39,10 @@ const RULES = {
   ),
   font: /^font-sans$/,
   loading: /^animate-(?:spin|pulse)$/,
+};
+
+const VARIANT_RULES = {
+  dark: /(?:^|:)dark:/,
 };
 
 /** Every .ts/.tsx file under app/. */
@@ -131,9 +136,9 @@ function utility(token) {
   return token.slice(cut + 1).replace(/^!|!$/g, '');
 }
 
-const failures = [];
-for (const file of sourceFiles(appDir)) {
-  const source = fs.readFileSync(file, 'utf8');
+/** Check one file's source text and return any DESIGN.md violations. */
+export function checkSource(source, file = '<input>') {
+  const failures = [];
   const lines = source.split('\n');
   const fileAllows = new Set(
     [...source.matchAll(/design-allow-file:\s*([a-z, ]+)/g)].flatMap((m) => m[1].split(/[ ,]+/)),
@@ -142,21 +147,35 @@ for (const file of sourceFiles(appDir)) {
     [lines[n - 1], lines[n - 2]].some((l) => l && new RegExp(`design-allow:[^\\n]*\\b${rule}\\b`).test(l));
 
   for (const { token, line } of stringTokens(source)) {
+    for (const [rule, pattern] of Object.entries(VARIANT_RULES)) {
+      if (!pattern.test(token) || fileAllows.has(rule) || lineAllows(line, rule)) continue;
+      failures.push({ file, line, rule, token });
+    }
     const u = utility(token);
     for (const [rule, pattern] of Object.entries(RULES)) {
       if (!pattern.test(u) || fileAllows.has(rule) || lineAllows(line, rule)) continue;
-      failures.push(`${path.relative(root, file)}:${line}  ${rule}: ${token}`);
+      failures.push({ file, line, rule, token });
     }
   }
+  return failures;
 }
 
-if (failures.length) {
-  console.error(`✗ ${failures.length} class(es) break DESIGN.md:\n`);
-  for (const f of failures) console.error(`  ${f}`);
-  console.error(
-    '\nFix them, or mark a deliberate exception with a `design-allow: <rule> — <why>` comment' +
-      ' (that line or the one above) or `design-allow-file: <rule> — <why>` (the whole file).',
-  );
-  process.exit(1);
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const failures = [];
+  for (const file of sourceFiles(appDir)) {
+    const source = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(root, file);
+    for (const f of checkSource(source, rel)) failures.push(`${f.file}:${f.line}  ${f.rule}: ${f.token}`);
+  }
+
+  if (failures.length) {
+    console.error(`✗ ${failures.length} class(es) break DESIGN.md:\n`);
+    for (const f of failures) console.error(`  ${f}`);
+    console.error(
+      '\nFix them, or mark a deliberate exception with a `design-allow: <rule> — <why>` comment' +
+        ' (that line or the one above) or `design-allow-file: <rule> — <why>` (the whole file).',
+    );
+    process.exit(1);
+  }
+  console.log('✓ No classes break DESIGN.md (radius, shadow, italic, color, font, loading, dark).');
 }
-console.log('✓ No classes break DESIGN.md (radius, shadow, italic, color, font).');
