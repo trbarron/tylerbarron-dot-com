@@ -229,7 +229,7 @@ export default {
         await page.getByRole('button', { name: 'Create/Join Game' }).click();
         await expect(rule).toBeVisible();
         // The games list refreshes every 5 seconds, which used to clear this.
-        await page.waitForResponse('**/api/collaborativeCheckmate/available');
+        await page.waitForResponse('**/api/collaborative-checkmate/available');
         await expect(rule).toBeVisible();
         await page.getByLabel('Game Code').fill('hidden-game');
         await expect(rule).toBeHidden();

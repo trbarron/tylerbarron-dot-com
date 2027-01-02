@@ -444,7 +444,7 @@ export function MediaProfile() {
     const id = new URLSearchParams(window.location.search).get('r')
     if (!id) return
     setShared({ state: 'loading' })
-    fetch(`/api/mediaProfile/share?id=${encodeURIComponent(id)}`)
+    fetch(`/api/media-profile/share?id=${encodeURIComponent(id)}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('not found'))))
       .then((data) => setShared({ state: 'ready', id, result: data.result, mine: Boolean(readTokens()[id]) }))
       .catch(() => setShared({ state: 'missing' }))
@@ -456,7 +456,7 @@ export function MediaProfile() {
       const id = event.detail?.id
       const token = id ? readTokens()[id] : undefined
       if (!token) return
-      fetch(`/api/mediaProfile/share?id=${encodeURIComponent(id)}`)
+      fetch(`/api/media-profile/share?id=${encodeURIComponent(id)}`)
         .then((res) => (res.ok ? res.json() : Promise.reject(new Error('gone'))))
         .then((data) => {
           beginEdit(id, token, data.result)
@@ -491,7 +491,7 @@ export function MediaProfile() {
         isPublic,
         ...(editing ? { id: owned.id, editToken: owned.token } : {}),
       }
-      const res = await fetch('/api/mediaProfile/share', {
+      const res = await fetch('/api/media-profile/share', {
         method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -714,7 +714,7 @@ export function ResponsesList() {
 
   useEffect(() => {
     let cancelled = false
-    fetch(refreshedAt ? `/api/mediaProfile/public?t=${refreshedAt}` : '/api/mediaProfile/public')
+    fetch(refreshedAt ? `/api/media-profile/public?t=${refreshedAt}` : '/api/media-profile/public')
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('failed'))))
       .then((data) => {
         if (!cancelled) setState({ status: 'ready', cards: data.cards ?? [] })

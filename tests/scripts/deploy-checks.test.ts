@@ -31,12 +31,14 @@ describe('asset publication', () => {
     expect(upload()).toBe(0);
   });
 
-  it.each(['build/client/fonts/', 'public/images/models/', 'public/images/pizza/', 'public/images/og/projects/'])(
-    'stops deployment when uploading %s fails',
-    (directory) => {
-      expect(upload(directory)).toBe(1);
-    },
-  );
+  it.each([
+    'build/client/fonts/',
+    'public/images/models/',
+    'public/images/pizza-rating/',
+    'public/images/og/projects/',
+  ])('stops deployment when uploading %s fails', (directory) => {
+    expect(upload(directory)).toBe(1);
+  });
 });
 
 describe('release planning', () => {

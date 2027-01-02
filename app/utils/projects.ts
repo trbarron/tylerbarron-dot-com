@@ -93,7 +93,7 @@ export const PROJECTS: Project[] = [
   {
     title: 'Super Smash Bros. Melee Mods',
     description: 'Collection of hardware and software mods',
-    url: '/SSBM',
+    url: '/ssbm',
     category: 'archive',
   },
   {

@@ -49,7 +49,7 @@
     }
   ],
   "paths": {
-    "/api/chesserGuesser/puzzles": {
+    "/api/chesser-guesser/puzzles": {
       "get": {
         "tags": [
           "Chesser Guesser"
@@ -128,7 +128,7 @@
         }
       }
     },
-    "/api/chesserGuesser/submit": {
+    "/api/chesser-guesser/submit": {
       "post": {
         "tags": [
           "Chesser Guesser"
@@ -291,7 +291,7 @@
         }
       }
     },
-    "/api/chesserGuesser/leaderboard": {
+    "/api/chesser-guesser/leaderboard": {
       "get": {
         "tags": [
           "Chesser Guesser"
@@ -432,7 +432,7 @@
         }
       }
     },
-    "/api/openingBlitz/player": {
+    "/api/opening-blitz/player": {
       "post": {
         "tags": [
           "Opening Blitz"
@@ -530,7 +530,7 @@
         }
       }
     },
-    "/api/openingBlitz/run": {
+    "/api/opening-blitz/run": {
       "post": {
         "tags": [
           "Opening Blitz"
@@ -648,13 +648,13 @@
         }
       }
     },
-    "/api/openingBlitz/practice": {
+    "/api/opening-blitz/practice": {
       "post": {
         "tags": [
           "Opening Blitz"
         ],
         "summary": "Append to, or read a page of, the player’s practice log, shared by their devices.",
-        "description": "Auth: `token`: the player’s token from `/api/openingBlitz/player`.\n\nRate limit: 1800 per hour per IP address.\n\nEvery failure says only `Practice log unavailable.`; the status tells them apart.\n\nBodies over 256 KB answer 413; the browser splits the batch and retries.",
+        "description": "Auth: `token`: the player’s token from `/api/opening-blitz/player`.\n\nRate limit: 1800 per hour per IP address.\n\nEvery failure says only `Practice log unavailable.`; the status tells them apart.\n\nBodies over 256 KB answer 413; the browser splits the batch and retries.",
         "requestBody": {
           "required": true,
           "content": {
@@ -825,7 +825,7 @@
         }
       }
     },
-    "/api/openingBlitz/leaderboard": {
+    "/api/opening-blitz/leaderboard": {
       "get": {
         "tags": [
           "Opening Blitz"
@@ -875,7 +875,7 @@
         }
       }
     },
-    "/api/blunderWatch/game": {
+    "/api/blunder-watch/game": {
       "get": {
         "tags": [
           "Blunder Watch"
@@ -945,7 +945,7 @@
         }
       }
     },
-    "/api/blunderWatch/submit": {
+    "/api/blunder-watch/submit": {
       "post": {
         "tags": [
           "Blunder Watch"
@@ -1148,7 +1148,7 @@
         }
       }
     },
-    "/api/blunderWatch/leaderboard": {
+    "/api/blunder-watch/leaderboard": {
       "get": {
         "tags": [
           "Blunder Watch"
@@ -1261,7 +1261,7 @@
         }
       }
     },
-    "/api/multipleChoiceChess/create": {
+    "/api/multiple-choice-chess/create": {
       "post": {
         "tags": [
           "Multiple Choice Chess"
@@ -1333,7 +1333,7 @@
         }
       }
     },
-    "/api/multipleChoiceChess/join": {
+    "/api/multiple-choice-chess/join": {
       "post": {
         "tags": [
           "Multiple Choice Chess"
@@ -1431,7 +1431,7 @@
         }
       }
     },
-    "/api/multipleChoiceChess/state": {
+    "/api/multiple-choice-chess/state": {
       "get": {
         "tags": [
           "Multiple Choice Chess"
@@ -1510,7 +1510,7 @@
         }
       }
     },
-    "/api/multipleChoiceChess/move": {
+    "/api/multiple-choice-chess/move": {
       "post": {
         "tags": [
           "Multiple Choice Chess"
@@ -1665,7 +1665,7 @@
         }
       }
     },
-    "/api/multipleChoiceChess/resign": {
+    "/api/multiple-choice-chess/resign": {
       "post": {
         "tags": [
           "Multiple Choice Chess"
@@ -1771,7 +1771,7 @@
         }
       }
     },
-    "/api/multipleChoiceChess/claimWin": {
+    "/api/multiple-choice-chess/claim-win": {
       "post": {
         "tags": [
           "Multiple Choice Chess"
@@ -1890,7 +1890,7 @@
         }
       }
     },
-    "/api/multipleChoiceChess/available": {
+    "/api/multiple-choice-chess/available": {
       "get": {
         "tags": [
           "Multiple Choice Chess"
@@ -1948,7 +1948,7 @@
         }
       }
     },
-    "/api/collaborativeCheckmate/join": {
+    "/api/collaborative-checkmate/join": {
       "post": {
         "tags": [
           "Collaborative Checkmate"
@@ -2048,7 +2048,7 @@
         }
       }
     },
-    "/api/collaborativeCheckmate/state": {
+    "/api/collaborative-checkmate/state": {
       "get": {
         "tags": [
           "Collaborative Checkmate"
@@ -2127,7 +2127,7 @@
         }
       }
     },
-    "/api/collaborativeCheckmate/action": {
+    "/api/collaborative-checkmate/action": {
       "post": {
         "tags": [
           "Collaborative Checkmate"
@@ -2225,7 +2225,7 @@
         }
       }
     },
-    "/api/collaborativeCheckmate/available": {
+    "/api/collaborative-checkmate/available": {
       "get": {
         "tags": [
           "Collaborative Checkmate"
@@ -2311,7 +2311,7 @@
         }
       }
     },
-    "/api/maiaDrills/decks": {
+    "/api/marginal-maia-mentor/decks": {
       "post": {
         "tags": [
           "Marginal Maia Mentor"
@@ -2647,7 +2647,7 @@
           "Marginal Maia Mentor"
         ],
         "summary": "With `id`, one deck and its progress. Without, the favorites list, newest favorite first.",
-        "description": "Rate limit: 120 per minute per client IP, shared with `GET /api/maiaDrills/progress`.\n\nA malformed id is rejected before the rate limit.",
+        "description": "Rate limit: 120 per minute per client IP, shared with `GET /api/marginal-maia-mentor/progress`.\n\nA malformed id is rejected before the rate limit.",
         "parameters": [
           {
             "name": "id",
@@ -3205,13 +3205,13 @@
         }
       }
     },
-    "/api/maiaDrills/progress": {
+    "/api/marginal-maia-mentor/progress": {
       "get": {
         "tags": [
           "Marginal Maia Mentor"
         ],
         "summary": "The cards completed on a deck, by anyone drilling it.",
-        "description": "Rate limit: 120 per minute per client IP, shared with `GET /api/maiaDrills/decks`.",
+        "description": "Rate limit: 120 per minute per client IP, shared with `GET /api/marginal-maia-mentor/decks`.",
         "parameters": [
           {
             "name": "deck",
@@ -3536,7 +3536,7 @@
         }
       }
     },
-    "/api/bookClub/poll": {
+    "/api/book-club/poll": {
       "get": {
         "tags": [
           "Book club"
@@ -4020,7 +4020,7 @@
         }
       }
     },
-    "/api/camelUpCup/submit": {
+    "/api/camel-up-cup/submit": {
       "post": {
         "tags": [
           "Camel Up Cup"
@@ -4135,7 +4135,7 @@
         }
       }
     },
-    "/api/pokemonCup/submit": {
+    "/api/pokemon-cup/submit": {
       "post": {
         "tags": [
           "Pokémon Cup"
@@ -4283,7 +4283,7 @@
         }
       }
     },
-    "/api/mediaProfile/share": {
+    "/api/media-profile/share": {
       "post": {
         "tags": [
           "Media Format Appreciation Profile"
@@ -4738,7 +4738,7 @@
         }
       }
     },
-    "/api/mediaProfile/public": {
+    "/api/media-profile/public": {
       "get": {
         "tags": [
           "Media Format Appreciation Profile"
@@ -4828,7 +4828,7 @@
         }
       }
     },
-    "/api/runescapeRascals/snapshot": {
+    "/api/runescape-rascals/snapshot": {
       "get": {
         "tags": [
           "Runescape Rascals"

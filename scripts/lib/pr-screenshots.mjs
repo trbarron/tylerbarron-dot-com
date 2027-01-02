@@ -95,7 +95,7 @@ export async function captureScenarios(name, route) {
     const base = {
       route: '/opening-blitz',
       readySelector: '[role="tab"]',
-      responses: { '/api/openingBlitz/leaderboard': { total: 0, runs: 0, players: 0, top: [], you: null } },
+      responses: { '/api/opening-blitz/leaderboard': { total: 0, runs: 0, players: 0, top: [], you: null } },
     };
     return [
       {

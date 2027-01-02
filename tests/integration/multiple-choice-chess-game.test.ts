@@ -151,12 +151,12 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
           await blackResume.promise;
         },
       },
-      () => resignAction(postJson('/api/multipleChoiceChess/resign', { game_id: id, player_id: 'p_black' })),
+      () => resignAction(postJson('/api/multiple-choice-chess/resign', { game_id: id, player_id: 'p_black' })),
     );
     await blackRead.promise;
 
     const whiteRes = await resignAction(
-      postJson('/api/multipleChoiceChess/resign', { game_id: id, player_id: 'p_white' }),
+      postJson('/api/multiple-choice-chess/resign', { game_id: id, player_id: 'p_white' }),
     );
     blackResume.resolve();
     const blackRes = await blackResignP;
@@ -184,12 +184,12 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
           await resignResume.promise;
         },
       },
-      () => resignAction(postJson('/api/multipleChoiceChess/resign', { game_id: id, player_id: 'p_white' })),
+      () => resignAction(postJson('/api/multiple-choice-chess/resign', { game_id: id, player_id: 'p_white' })),
     );
     await resignRead.promise;
 
     const mateRes = await moveAction(
-      postJson('/api/multipleChoiceChess/move', {
+      postJson('/api/multiple-choice-chess/move', {
         game_id: id,
         player_id: 'p_white',
         move: 'h5f7',
@@ -224,7 +224,7 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
           await claimResume.promise;
         },
       },
-      () => claimWinAction(postJson('/api/multipleChoiceChess/claimWin', { game_id: id, player_id: 'p_white' })),
+      () => claimWinAction(postJson('/api/multiple-choice-chess/claim-win', { game_id: id, player_id: 'p_white' })),
     );
     await claimRead.promise;
 
@@ -271,7 +271,7 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
 
   const play = (id: string, color: 'white' | 'black', move: string, rank: number) =>
     moveAction(
-      postJson('/api/multipleChoiceChess/move', {
+      postJson('/api/multiple-choice-chess/move', {
         game_id: id,
         player_id: `p_${color}`,
         move,
@@ -284,7 +284,7 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
     const gone = otherColor(color);
     const id = await activeGame({ [`${gone}_last_seen`]: LONG_AGO() });
     const claim = () =>
-      claimWinAction(postJson('/api/multipleChoiceChess/claimWin', { game_id: id, player_id: `p_${color}` }));
+      claimWinAction(postJson('/api/multiple-choice-chess/claim-win', { game_id: id, player_id: `p_${color}` }));
     expect((await claim()).status).toBe(200);
     expect(await getGame(id)).toMatchObject({ status: 'complete', result: color, result_reason: 'abandonment' });
   });
@@ -304,7 +304,7 @@ describe.skipIf(!isLocal)('multipleChoiceChess gameState.server (real Redis)', (
 
   it.each(COLORS)('marks %s as present, and nobody else, when they poll', async (color) => {
     const poll = (id: string) =>
-      stateLoader(createLoaderArgs(`/api/multipleChoiceChess/state?gameId=${id}&playerId=p_${color}`));
+      stateLoader(createLoaderArgs(`/api/multiple-choice-chess/state?gameId=${id}&playerId=p_${color}`));
     const bothGone = await activeGame({ white_last_seen: LONG_AGO(), black_last_seen: LONG_AGO() });
     await poll(bothGone);
     expect(await claimWinByAbandonment(bothGone, color)).toBe(true);

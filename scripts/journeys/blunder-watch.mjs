@@ -168,7 +168,7 @@ export default {
 
     /** The score doesn't reach the server: the page says so, and Retry submits it. */
     'failed-submit': async ({ page, step, open, expect, redis }) => {
-      const api = '**/api/blunderWatch/submit';
+      const api = '**/api/blunder-watch/submit';
       await seed(redis);
       await step('Open Blunder Watch', () => open());
       const score = await play(page, step, expect);

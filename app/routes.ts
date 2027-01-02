@@ -1,6 +1,32 @@
-import { type RouteConfig, index, route } from '@react-router/dev/routes';
+import { type RouteConfig, type RouteConfigEntry, index, route } from '@react-router/dev/routes';
 
-export default [
+/** API folders whose URLs were camelCase until January 2027, with their old names. */
+const LEGACY_API: Record<string, string> = {
+  'blunder-watch': 'blunderWatch',
+  'book-club': 'bookClub',
+  'camel-up-cup': 'camelUpCup',
+  'chesser-guesser': 'chesserGuesser',
+  'collaborative-checkmate': 'collaborativeCheckmate',
+  'marginal-maia-mentor': 'maiaDrills',
+  'media-profile': 'mediaProfile',
+  'multiple-choice-chess': 'multipleChoiceChess',
+  'opening-blitz': 'openingBlitz',
+  'pokemon-cup': 'pokemonCup',
+  'runescape-rascals': 'runescapeRascals',
+};
+
+/** The old URL of each renamed API route, so pages opened before the rename keep working. */
+function withLegacyApi(routes: RouteConfigEntry[]): RouteConfigEntry[] {
+  const legacy = routes.flatMap((entry) => {
+    const [api, folder, name] = entry.path?.split('/') ?? [];
+    if (api !== 'api' || !LEGACY_API[folder]) return [];
+    const path = `api/${LEGACY_API[folder]}/${name === 'claim-win' ? 'claimWin' : name}`;
+    return [{ ...entry, path, id: `legacy-${path}` }];
+  });
+  return [...legacy, ...routes];
+}
+
+export default withLegacyApi([
   index('routes/_index.tsx'),
   route('blog/:slug', 'routes/blog.$slug.tsx'),
   route('favicon.ico', 'routes/favicon[.]ico.ts'),
@@ -11,7 +37,7 @@ export default [
   route('snazzy-book-club-voting-tool', 'routes/book-club.alias.ts'),
   route('book-club/:pollId', 'routes/book-club.$pollId.tsx'),
   route('book-club/:pollId/host', 'routes/book-club.host.tsx'),
-  route('api/bookClub/poll', 'routes/api/book-club/poll.ts'),
+  route('api/book-club/poll', 'routes/api/book-club/poll.ts'),
 
   route('beyond-the-book', 'routes/beyond-the-book.tsx'),
   route('blunder-watch', 'routes/blunder-watch.tsx'),
@@ -28,7 +54,7 @@ export default [
   route('collaborative-checkmate', 'routes/collaborative-checkmate._index.tsx'),
   route('collaborative-checkmate/:gameId/:playerId', 'routes/collaborative-checkmate.$gameId.$playerId.tsx'),
   route('generative-art', 'routes/generative-art.tsx'),
-  route('marginal-maia-mentor', 'routes/maia-drills.tsx'),
+  route('marginal-maia-mentor', 'routes/marginal-maia-mentor.tsx'),
   route('opening-blitz', 'routes/opening-blitz.tsx'),
   route('pizza-rating', 'routes/pizza-rating.tsx'),
   route('runescape-rascals', 'routes/runescape-rascals.tsx'),
@@ -66,55 +92,55 @@ export default [
   // Renamed projects: the old URL keeps working, query string and all.
   { path: 'maia-drills', file: 'routes/legacy-redirect.ts', id: 'legacy-maia-drills' },
 
-  // Path matching is case-insensitive, so "set" also serves "/Set" (canonical link points at /set).
+  // Path matching is case-insensitive, so these also serve "/Set" and "/SSBM" (canonical links are lowercase).
   route('set', 'routes/set.tsx'),
-  route('SSBM', 'routes/ssbm.tsx'),
+  route('ssbm', 'routes/ssbm.tsx'),
 
   route('robots.txt', 'routes/robots[.]txt.ts'),
   route('sitemap.xml', 'routes/sitemap[.]xml.ts'),
   route('feed.xml', 'routes/feed[.]xml.ts'),
 
-  route('api/chesserGuesser/puzzles', 'routes/api/chesser-guesser/puzzles.ts'),
-  route('api/chesserGuesser/submit', 'routes/api/chesser-guesser/submit.ts'),
-  route('api/chesserGuesser/leaderboard', 'routes/api/chesser-guesser/leaderboard.ts'),
+  route('api/chesser-guesser/puzzles', 'routes/api/chesser-guesser/puzzles.ts'),
+  route('api/chesser-guesser/submit', 'routes/api/chesser-guesser/submit.ts'),
+  route('api/chesser-guesser/leaderboard', 'routes/api/chesser-guesser/leaderboard.ts'),
 
-  route('api/camelUpCup/submit', 'routes/api/camel-up-cup/submit.ts'),
+  route('api/camel-up-cup/submit', 'routes/api/camel-up-cup/submit.ts'),
 
-  route('api/pokemonCup/submit', 'routes/api/pokemon-cup/submit.ts'),
+  route('api/pokemon-cup/submit', 'routes/api/pokemon-cup/submit.ts'),
 
-  route('api/mediaProfile/share', 'routes/api/media-profile/share.ts'),
-  route('api/mediaProfile/public', 'routes/api/media-profile/public.ts'),
+  route('api/media-profile/share', 'routes/api/media-profile/share.ts'),
+  route('api/media-profile/public', 'routes/api/media-profile/public.ts'),
 
   // Read-only; the party's orchestrator publishes to Redis.
-  route('api/runescapeRascals/snapshot', 'routes/api/runescape-rascals/snapshot.ts'),
+  route('api/runescape-rascals/snapshot', 'routes/api/runescape-rascals/snapshot.ts'),
 
-  route('api/blunderWatch/game', 'routes/api/blunder-watch/game.ts'),
-  route('api/blunderWatch/submit', 'routes/api/blunder-watch/submit.ts'),
-  route('api/blunderWatch/leaderboard', 'routes/api/blunder-watch/leaderboard.ts'),
-  route('api/openingBlitz/player', 'routes/api/opening-blitz/player.ts'),
-  route('api/openingBlitz/practice', 'routes/api/opening-blitz/practice.ts'),
-  route('api/openingBlitz/run', 'routes/api/opening-blitz/run.ts'),
-  route('api/openingBlitz/leaderboard', 'routes/api/opening-blitz/leaderboard.ts'),
+  route('api/blunder-watch/game', 'routes/api/blunder-watch/game.ts'),
+  route('api/blunder-watch/submit', 'routes/api/blunder-watch/submit.ts'),
+  route('api/blunder-watch/leaderboard', 'routes/api/blunder-watch/leaderboard.ts'),
+  route('api/opening-blitz/player', 'routes/api/opening-blitz/player.ts'),
+  route('api/opening-blitz/practice', 'routes/api/opening-blitz/practice.ts'),
+  route('api/opening-blitz/run', 'routes/api/opening-blitz/run.ts'),
+  route('api/opening-blitz/leaderboard', 'routes/api/opening-blitz/leaderboard.ts'),
 
-  route('api/maiaDrills/decks', 'routes/api/maia-drills/decks.ts'),
-  route('api/maiaDrills/progress', 'routes/api/maia-drills/progress.ts'),
+  route('api/marginal-maia-mentor/decks', 'routes/api/marginal-maia-mentor/decks.ts'),
+  route('api/marginal-maia-mentor/progress', 'routes/api/marginal-maia-mentor/progress.ts'),
 
   route('multiple-choice-chess', 'routes/multiple-choice-chess._index.tsx'),
   route('multiple-choice-chess/:gameId/:playerId', 'routes/multiple-choice-chess.$gameId.$playerId.tsx'),
-  route('api/multipleChoiceChess/create', 'routes/api/multiple-choice-chess/create.ts'),
-  route('api/multipleChoiceChess/join', 'routes/api/multiple-choice-chess/join.ts'),
-  route('api/multipleChoiceChess/state', 'routes/api/multiple-choice-chess/state.ts'),
-  route('api/multipleChoiceChess/move', 'routes/api/multiple-choice-chess/move.ts'),
-  route('api/multipleChoiceChess/resign', 'routes/api/multiple-choice-chess/resign.ts'),
-  route('api/multipleChoiceChess/claimWin', 'routes/api/multiple-choice-chess/claim-win.ts'),
-  route('api/multipleChoiceChess/available', 'routes/api/multiple-choice-chess/available.ts'),
+  route('api/multiple-choice-chess/create', 'routes/api/multiple-choice-chess/create.ts'),
+  route('api/multiple-choice-chess/join', 'routes/api/multiple-choice-chess/join.ts'),
+  route('api/multiple-choice-chess/state', 'routes/api/multiple-choice-chess/state.ts'),
+  route('api/multiple-choice-chess/move', 'routes/api/multiple-choice-chess/move.ts'),
+  route('api/multiple-choice-chess/resign', 'routes/api/multiple-choice-chess/resign.ts'),
+  route('api/multiple-choice-chess/claim-win', 'routes/api/multiple-choice-chess/claim-win.ts'),
+  route('api/multiple-choice-chess/available', 'routes/api/multiple-choice-chess/available.ts'),
 
-  route('api/collaborativeCheckmate/join', 'routes/api/collaborative-checkmate/join.ts'),
-  route('api/collaborativeCheckmate/state', 'routes/api/collaborative-checkmate/state.ts'),
-  route('api/collaborativeCheckmate/action', 'routes/api/collaborative-checkmate/action.ts'),
-  route('api/collaborativeCheckmate/available', 'routes/api/collaborative-checkmate/available.ts'),
+  route('api/collaborative-checkmate/join', 'routes/api/collaborative-checkmate/join.ts'),
+  route('api/collaborative-checkmate/state', 'routes/api/collaborative-checkmate/state.ts'),
+  route('api/collaborative-checkmate/action', 'routes/api/collaborative-checkmate/action.ts'),
+  route('api/collaborative-checkmate/available', 'routes/api/collaborative-checkmate/available.ts'),
 
   // Catch-all 404 (must stay last) — serves the styled not-found page with a
   // 404 status while keeping the root loader (and analytics) active.
   route('*', 'routes/$.tsx'),
-] satisfies RouteConfig;
+]) satisfies RouteConfig;

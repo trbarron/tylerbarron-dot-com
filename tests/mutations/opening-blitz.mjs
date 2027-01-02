@@ -1,5 +1,5 @@
 export default {
-  check: 'tests/utils/opening-blitz-model.test.ts',
+  check: 'tests/unit/opening-blitz-model.test.ts',
   covers: {
     file: 'app/features/opening-blitz/lib/run.ts',
     functions: ['playerMoved', 'timedOut', 'opponentMoved', 'afterLine'],

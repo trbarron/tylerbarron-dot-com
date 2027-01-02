@@ -162,7 +162,7 @@ export default {
       await step('White’s move is saved but the reply about it is lost', async () => {
         await expect(choices(page)).toHaveCount(4, ENGINE);
         let dropped = false;
-        await page.route('**/api/multipleChoiceChess/state*', async (route) => {
+        await page.route('**/api/multiple-choice-chess/state*', async (route) => {
           if (dropped) return route.fallback();
           dropped = true;
           return route.fulfill({ status: 200, body: 'not json' });

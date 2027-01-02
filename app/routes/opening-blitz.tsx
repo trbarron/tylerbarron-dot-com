@@ -8,7 +8,7 @@ import chessgroundBrown from '../styles/chessground.brown.css?url';
 import chessgroundCburnett from '../styles/chessground.cburnett.css?url';
 
 // Force a full page load on client navigation for Maia's WebGPU CSP; empty server
-// loader prevents a hydration reload loop (see app/routes/maia-drills.tsx).
+// loader prevents a hydration reload loop (see app/routes/marginal-maia-mentor.tsx).
 export function loader() {
   return null;
 }

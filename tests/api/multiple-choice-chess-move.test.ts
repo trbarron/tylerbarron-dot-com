@@ -43,7 +43,7 @@ const base: GameState = {
 
 const move = (body: Record<string, unknown>) =>
   action(
-    createActionArgs('/api/multipleChoiceChess/move', {
+    createActionArgs('/api/multiple-choice-chess/move', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ game_id: 'abc123', choices: ['e2e4', 'd2d4', 'c2c4', 'g2g3'], ...body }),
@@ -56,7 +56,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-describe('POST /api/multipleChoiceChess/move', () => {
+describe('POST /api/multiple-choice-chess/move', () => {
   it('scores the pick by rank and hands the turn over', async () => {
     const res = await move({ player_id: 'w1', move: 'e2e4', rank: 2 });
     expect(res.status).toBe(200);

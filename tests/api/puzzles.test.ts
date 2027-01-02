@@ -32,7 +32,7 @@ describe('Daily Puzzles API', () => {
     vi.restoreAllMocks();
   });
 
-  describe('GET /api/chesserGuesser/puzzles', () => {
+  describe('GET /api/chesser-guesser/puzzles', () => {
     it('should return cached puzzles if available', async () => {
       const cachedPuzzles: DailyPuzzleSet = {
         date: '2024-01-15',
@@ -47,7 +47,7 @@ describe('Daily Puzzles API', () => {
 
       mockRedis.get.mockResolvedValue(JSON.stringify(cachedPuzzles));
 
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
 
       expect(mockRedis.get).toHaveBeenCalledWith('chesserGuesser:dailyPuzzles:2024-01-15');
       expect(response.status).toBe(200);
@@ -68,7 +68,7 @@ describe('Daily Puzzles API', () => {
 
       (global.fetch as any).mockResolvedValue(mockPuzzleResponse);
 
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
 
       expect(response.status).toBe(200);
       expect(mockRedis.set).toHaveBeenCalledWith(
@@ -81,7 +81,7 @@ describe('Daily Puzzles API', () => {
     });
 
     it('should reject invalid date format', async () => {
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024/01/15'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024/01/15'));
 
       expect(response.status).toBe(400);
       const body = await response.json();
@@ -93,7 +93,7 @@ describe('Daily Puzzles API', () => {
 
       mockRedis.get.mockResolvedValue(null);
 
-      await loader(createLoaderArgs('/api/chesserGuesser/puzzles'));
+      await loader(createLoaderArgs('/api/chesser-guesser/puzzles'));
 
       expect(mockRedis.get).toHaveBeenCalledWith(`chesserGuesser:dailyPuzzles:${expectedDate}`);
     });
@@ -112,7 +112,7 @@ describe('Daily Puzzles API', () => {
 
       mockRedis.get.mockResolvedValue(JSON.stringify(cachedPuzzles));
 
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
       const data = await response.json();
 
       expect(data.puzzles).toHaveLength(4);
@@ -128,7 +128,7 @@ describe('Daily Puzzles API', () => {
         }),
       );
 
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
 
       expect(response.headers.get('Cache-Control')).toBe('public, max-age=3600');
     });
@@ -137,7 +137,7 @@ describe('Daily Puzzles API', () => {
       mockRedis.get.mockResolvedValue(null);
       (global.fetch as any).mockRejectedValue(new Error('Network error'));
 
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
 
       expect(response.status).toBe(500);
       expect(mockRedis.set).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe('Daily Puzzles API', () => {
         throw new Error('Network error');
       });
 
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
 
       expect(response.status).toBe(500);
       expect(mockRedis.set).not.toHaveBeenCalled();
@@ -167,7 +167,7 @@ describe('Daily Puzzles API', () => {
       mockRedis.get.mockResolvedValueOnce(null).mockResolvedValueOnce(JSON.stringify(first));
       mockRedis.set.mockResolvedValue(null);
 
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
 
       expect(await response.json()).toEqual(first);
     });
@@ -193,14 +193,14 @@ describe('Daily Puzzles API', () => {
       );
 
       // First call
-      const response1 = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response1 = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
       const data1 = await response1.json();
 
       // Reset and call again
       callIndex = 0;
       mockRedis.get.mockResolvedValue(null);
 
-      const response2 = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response2 = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
       const data2 = await response2.json();
 
       expect(data1.seed).toBe(data2.seed);
@@ -218,7 +218,7 @@ describe('Daily Puzzles API', () => {
         }),
       });
 
-      await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
 
       const TTL_7_DAYS = 7 * 24 * 60 * 60;
       expect(mockRedis.set).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'EX', TTL_7_DAYS, 'NX');
@@ -227,8 +227,8 @@ describe('Daily Puzzles API', () => {
     it('should return different puzzles for different dates', async () => {
       mockRedis.get.mockResolvedValue(null);
 
-      const response1 = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
-      const response2 = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-16'));
+      const response1 = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
+      const response2 = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-16'));
 
       const data1 = await response1.json();
       const data2 = await response2.json();
@@ -250,7 +250,7 @@ describe('Daily Puzzles API', () => {
         }),
       });
 
-      await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
 
       expect(global.fetch).toHaveBeenCalledWith(
         'https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com/prod/chesserGuesser',
@@ -263,7 +263,7 @@ describe('Daily Puzzles API', () => {
       mockRedis.get.mockResolvedValue(null);
       (global.fetch as any).mockRejectedValueOnce(new Error('Network error'));
 
-      const response = await loader(createLoaderArgs('/api/chesserGuesser/puzzles?date=2024-01-15'));
+      const response = await loader(createLoaderArgs('/api/chesser-guesser/puzzles?date=2024-01-15'));
 
       expect(response.status).toBe(200);
       expect((await response.json()).puzzles).toHaveLength(4);

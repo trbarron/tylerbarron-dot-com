@@ -9,18 +9,18 @@ export function meta() {
   });
 }
 
-const crosswordTwo = getImageUrl('riddler/crossword-two.png');
-const crosswordOne = getImageUrl('riddler/crossword-one.png');
-const blueColorado = getImageUrl('riddler/blue-colorado.png');
-const neutColorado = getImageUrl('riddler/neut-colorado.png');
-const setBoard = getImageUrl('riddler/set-board.jpg');
-const sevenSegDisplay = getImageUrl('riddler/seven-seg-display.jpg');
-const uniqueTileSnips = getImageUrl('riddler/unique-tile-snips.png');
-const geometricPuzzle = getImageUrl('riddler/six-puzzle.jpg');
-const barronSquareEight = getImageUrl('riddler/barron-square-eight.jpg');
-const barronSquareFour = getImageUrl('riddler/barron-square-four.jpg');
-const pizzaPath = getImageUrl('riddler/pizza-path.jpg');
-const riddlerLogo = getImageUrl('riddler/riddler-logo.gif');
+const crosswordTwo = getImageUrl('the-riddler/crossword-two.png');
+const crosswordOne = getImageUrl('the-riddler/crossword-one.png');
+const blueColorado = getImageUrl('the-riddler/blue-colorado.png');
+const neutColorado = getImageUrl('the-riddler/neut-colorado.png');
+const setBoard = getImageUrl('the-riddler/set-board.jpg');
+const sevenSegDisplay = getImageUrl('the-riddler/seven-seg-display.jpg');
+const uniqueTileSnips = getImageUrl('the-riddler/unique-tile-snips.png');
+const geometricPuzzle = getImageUrl('the-riddler/six-puzzle.jpg');
+const barronSquareEight = getImageUrl('the-riddler/barron-square-eight.jpg');
+const barronSquareFour = getImageUrl('the-riddler/barron-square-four.jpg');
+const pizzaPath = getImageUrl('the-riddler/pizza-path.jpg');
+const riddlerLogo = getImageUrl('the-riddler/riddler-logo.gif');
 
 import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/article-photo';

@@ -11,7 +11,7 @@ Five moves against Maia from where opening preparation ends, then a Stockfish re
 - **Retry position** replays Maia's earlier replies while the position matches. `declined-game`.
 - Maia failing on an unscripted position, **Try again** offered. `declined-game`.
 - **Resign** and **Recent games**. `declined-game`.
-- Grading rules (exactly 5 points qualifies, Black's signs, Maia's gifts, missing scores, terminal results), PGN setup headers, the Scotch scripted reply and saved-game parsing: `tests/utils/beyond-the-book.test.ts`.
+- Grading rules (exactly 5 points qualifies, Black's signs, Maia's gifts, missing scores, terminal results), PGN setup headers, the Scotch scripted reply and saved-game parsing: `tests/unit/beyond-the-book.test.ts`.
 - **Transition · <repertoire>** from Opening Blitz's IndexedDB, **Play another defense**, the Maia rating slider: not covered.
 - The real Maia-3 and Stockfish: not covered. The journey replaces both with a fixture.
 

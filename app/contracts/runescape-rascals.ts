@@ -279,7 +279,7 @@ export type Snapshot = z.infer<typeof Snapshot>;
 
 export const getSnapshot = endpoint({
   method: 'GET',
-  path: '/api/runescapeRascals/snapshot',
+  path: '/api/runescape-rascals/snapshot',
   summary: 'The party’s latest snapshot, or the archived one when no live run is publishing.',
   cache: 'public, max-age=10, s-maxage=10',
   responses: {
@@ -292,7 +292,7 @@ export const getSnapshot = endpoint({
 });
 
 export const runescapeRascals = feature({
-  id: 'rascals',
+  id: 'runescape-rascals',
   title: 'Runescape Rascals',
   page: '/runescape-rascals',
   endpoints: [getSnapshot],
@@ -304,7 +304,7 @@ export const runescapeRascals = feature({
       location: 'runescapeRascals:snapshot:fast',
       format: 'JSON string',
       producer: 'The party’s orchestrator (`runscape-local/agents/lanes.ts`), every 15 seconds.',
-      consumers: '`GET /api/runescapeRascals/snapshot` and the `/runescape-rascals` page loader.',
+      consumers: '`GET /api/runescape-rascals/snapshot` and the `/runescape-rascals` page loader.',
       ttl: '7 days (set by the publisher).',
       shared: true,
       schema: FastLane,
@@ -317,7 +317,7 @@ export const runescapeRascals = feature({
       format: 'gzipped JSON',
       producer: 'The party’s orchestrator (`runscape-local/agents/lanes.ts`), on slower cadences.',
       consumers:
-        '`GET /api/runescapeRascals/snapshot` and `/runescape-rascals`, cached in-process (30 s for `core`/`log`, 150 s for the rest) and merged with the fast lane.',
+        '`GET /api/runescape-rascals/snapshot` and `/runescape-rascals`, cached in-process (30 s for `core`/`log`, 150 s for the rest) and merged with the fast lane.',
       ttl: '7 days (set by the publisher).',
       shared: true,
       notes: [
@@ -332,9 +332,9 @@ export const runescapeRascals = feature({
         'runescapeRascals:snapshot (plain JSON, 7-day TTL) and runescapeRascals:archive (gzipped JSON, no expiry)',
       format: 'JSON string (legacy) / gzipped JSON (archive)',
       producer:
-        'Older orchestrator builds (`runescapeRascals:snapshot`) and `scripts/archive-rascals.mjs` (`runescapeRascals:archive`).',
+        'Older orchestrator builds (`runescapeRascals:snapshot`) and `scripts/archive-runescape-rascals.mjs` (`runescapeRascals:archive`).',
       consumers:
-        '`GET /api/runescapeRascals/snapshot` and `/runescape-rascals` as fallbacks when no live split publication is present.',
+        '`GET /api/runescape-rascals/snapshot` and `/runescape-rascals` as fallbacks when no live split publication is present.',
       shared: true,
       notes: ['If an archived snapshot omits `assetBase`, the reader defaults it to `/images/rascals-live`.'],
       schema: Snapshot,

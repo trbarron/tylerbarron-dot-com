@@ -40,7 +40,7 @@ export default {
           const original = window.fetch;
           // Deliver the old result even if cancellation races with response parsing.
           window.fetch = async (url, options) => {
-            if (url !== '/api/openingBlitz/leaderboard') return original(url, options);
+            if (url !== '/api/opening-blitz/leaderboard') return original(url, options);
             const old = Promise.withResolvers();
             window.finishAnonymousPoll = () => old.resolve(Response.json({ total: 987654, top: [] }));
             return old.promise;
@@ -165,7 +165,7 @@ export default {
       });
       await step('Retry a lost upload receipt without duplicating history', async () => {
         await other.route(
-          '**/api/openingBlitz/practice',
+          '**/api/opening-blitz/practice',
           async (route) => {
             await route.fetch();
             await route.fulfill({ json: {} });
@@ -211,7 +211,7 @@ export default {
         const wait = new Promise((resolve) => {
           release = resolve;
         });
-        await page.route('**/api/openingBlitz/run', async (route) => {
+        await page.route('**/api/opening-blitz/run', async (route) => {
           const response = await route.fetch();
           await wait;
           await route.fulfill({ response });

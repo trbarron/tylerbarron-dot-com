@@ -7,7 +7,7 @@ import Button from '~/components/button';
 import Notice from '~/components/notice';
 import Panel from '~/components/panel';
 import MoveInput from './move-input';
-import { ProgressBar } from '~/components/maia-drills/run-progress';
+import { ProgressBar } from '~/components/marginal-maia-mentor/run-progress';
 import { useFlash } from '~/hooks/use-flash';
 import { useNow } from '~/hooks/use-now';
 import { useOpeningBlitz } from '../hooks/use-opening-blitz';

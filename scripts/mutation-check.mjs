@@ -12,7 +12,7 @@
  *
  * A mutation file's default export:
  *   {
- *     check: 'tests/utils/some-model.test.ts',   // the vitest file that must fail on each mutation,
+ *     check: 'tests/unit/some-model.test.ts',   // the vitest file that must fail on each mutation,
  *                                               // or { command: [...], caughtExitCodes: [2] } for another checker
  *     covers: { file: 'app/…/rules.ts', functions: [...], notCovered: [...] },
  *     reviewed: { 'app/…/rules.ts': '<hash>' }, // the covered files as last reviewed; --sync writes it.

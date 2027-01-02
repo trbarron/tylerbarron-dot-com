@@ -88,7 +88,7 @@ const PlayerAction = z.object({
 
 export const state = endpoint({
   method: 'GET',
-  path: '/api/multipleChoiceChess/state',
+  path: '/api/multiple-choice-chess/state',
   summary: "A game's public state; polled about every second. Also marks the asking player as present.",
   query: z.object({
     gameId: gameId('gameId required'),
@@ -108,7 +108,7 @@ export const state = endpoint({
 
 export const create = endpoint({
   method: 'POST',
-  path: '/api/multipleChoiceChess/create',
+  path: '/api/multiple-choice-chess/create',
   summary: 'Start a game and take white. It waits in the lobby until someone joins.',
   rateLimits: [{ max: 20, windowSeconds: 3600 }],
   responses: {
@@ -120,7 +120,7 @@ export const create = endpoint({
 
 export const join = endpoint({
   method: 'POST',
-  path: '/api/multipleChoiceChess/join',
+  path: '/api/multiple-choice-chess/join',
   summary: 'Take black in a game by code, or in the newest waiting game when no code is given.',
   body: z.object({
     game_id: gameId('Game not found', { allowEmpty: true })
@@ -138,7 +138,7 @@ export const join = endpoint({
 
 export const move = endpoint({
   method: 'POST',
-  path: '/api/multipleChoiceChess/move',
+  path: '/api/multiple-choice-chess/move',
   summary: 'Play one of the offered moves on your turn.',
   auth: '`player_id` must hold the side to move.',
   body: z
@@ -177,7 +177,7 @@ export const move = endpoint({
 
 export const resign = endpoint({
   method: 'POST',
-  path: '/api/multipleChoiceChess/resign',
+  path: '/api/multiple-choice-chess/resign',
   summary: 'Resign an active game.',
   auth: '`player_id` must be one of the two players.',
   body: PlayerAction,
@@ -193,7 +193,7 @@ export const resign = endpoint({
 
 export const claimWin = endpoint({
   method: 'POST',
-  path: '/api/multipleChoiceChess/claimWin',
+  path: '/api/multiple-choice-chess/claim-win',
   summary: 'Win an active game whose opponent has not polled for 90 seconds.',
   auth: '`player_id` must be one of the two players.',
   body: PlayerAction,
@@ -215,7 +215,7 @@ export type AvailableGame = z.infer<typeof AvailableGame>;
 
 export const available = endpoint({
   method: 'GET',
-  path: '/api/multipleChoiceChess/available',
+  path: '/api/multiple-choice-chess/available',
   summary: 'Games waiting for a second player, newest first.',
   responses: {
     200: { description: 'The lobby.', schema: z.object({ games: z.array(AvailableGame) }) },
@@ -248,7 +248,7 @@ export const multipleChoiceChess = feature({
       location: 'multipleChoiceChess:available',
       format: 'sorted set: game id scored by the ms time it opened',
       producer: 'create adds; join and the lobby read remove games that filled or expired.',
-      consumers: '`GET /api/multipleChoiceChess/available`',
+      consumers: '`GET /api/multiple-choice-chess/available`',
       ttl: 'Entries older than 24 hours are dropped on read',
     }),
   ],

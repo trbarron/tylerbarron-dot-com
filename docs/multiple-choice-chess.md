@@ -55,13 +55,13 @@ All routes live under `app/routes/api/multiple-choice-chess/` and are accessed v
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/multipleChoiceChess/create` | Create a game in Redis, return `{ game_id, player_id, color: "white" }` |
-| `POST` | `/api/multipleChoiceChess/join` | Join by code; without one, the newest waiting game, or 404 if there is none (the lobby always sends a code) |
-| `GET` | `/api/multipleChoiceChess/state?gameId=&playerId=` | The public view of the game; also marks the player present |
-| `POST` | `/api/multipleChoiceChess/move` | Write move + rank + choices to Redis |
-| `POST` | `/api/multipleChoiceChess/resign` | Set game status to complete with result |
-| `POST` | `/api/multipleChoiceChess/claimWin` | Claim win after opponent times out |
-| `GET` | `/api/multipleChoiceChess/available` | List games with status `waiting` |
+| `POST` | `/api/multiple-choice-chess/create` | Create a game in Redis, return `{ game_id, player_id, color: "white" }` |
+| `POST` | `/api/multiple-choice-chess/join` | Join by code; without one, the newest waiting game, or 404 if there is none (the lobby always sends a code) |
+| `GET` | `/api/multiple-choice-chess/state?gameId=&playerId=` | The public view of the game; also marks the player present |
+| `POST` | `/api/multiple-choice-chess/move` | Write move + rank + choices to Redis |
+| `POST` | `/api/multiple-choice-chess/resign` | Set game status to complete with result |
+| `POST` | `/api/multiple-choice-chess/claim-win` | Claim win after opponent times out |
+| `GET` | `/api/multiple-choice-chess/available` | List games with status `waiting` |
 
 ---
 
@@ -184,7 +184,7 @@ Because the transport is polling rather than WebSockets, there's no connection t
 
 - `tests/api/multiple-choice-chess-lifecycle.test.ts`, `tests/api/multiple-choice-chess-move.test.ts`, `tests/api/multiple-choice-chess-state.test.ts`: route validation, auth, turn order, and race `409` responses (Redis stubbed).
 - `tests/integration/multiple-choice-chess-game.test.ts`: `game-state.server.ts` and the API routes against a **real** Redis (since `JOIN_SCRIPT`, `MOVE_SCRIPT`, `RESIGN_SCRIPT`, `CLAIM_WIN_SCRIPT`, and `TOUCH_SCRIPT` are Lua scripts), including concurrent joiners, duplicate moves, double-resign, resign racing checkmate, abandonment claim racing reconnect/move, expired-key presence touches, and each side's score and rank counts through a game. Skipped without `TEST_REDIS_URL`; `npm run test:redis` starts a throwaway Redis.
-- `tests/utils/multiple-choice-chess-session-model.test.ts`: one player's page against a server over a network that loses, delays and reorders answers.
+- `tests/unit/multiple-choice-chess-session-model.test.ts`: one player's page against a server over a network that loses, delays and reorders answers.
 - `tests/mutations/multiple-choice-chess-server.mjs` and `multiple-choice-chess-session.mjs`: bugs those tests must catch.
 - `npm run verify -- --journey multiple-choice-chess`: two browsers play each other.
 

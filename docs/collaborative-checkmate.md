@@ -19,10 +19,10 @@ Teams of two play chess: two against two, or two against Maia, a bot that plays 
 There is no game server. It's the site's own Lambda, Redis, and polling, the same pattern as Multiple Choice Chess.
 
 ```
-browser (×2–4) ── POST /api/collaborativeCheckmate/join     open/create, take a seat
-            ── POST /api/collaborativeCheckmate/action    take_seat | ready | not_ready | submit_move | lock_in
-            ── GET  /api/collaborativeCheckmate/state     every 500 ms (POLL_MS)
-            ── GET  /api/collaborativeCheckmate/available lobby, every 5 s
+browser (×2–4) ── POST /api/collaborative-checkmate/join      open/create, take a seat
+            ── POST /api/collaborative-checkmate/action    take_seat | ready | not_ready | submit_move | lock_in
+            ── GET  /api/collaborative-checkmate/state     every 500 ms (POLL_MS)
+            ── GET  /api/collaborative-checkmate/available lobby, every 5 s
                          │
                 Lambda (React Router resource routes) ── Redis
 ```
@@ -31,13 +31,13 @@ browser (×2–4) ── POST /api/collaborativeCheckmate/join     open/create, 
 
 **Stockfish runs on the server** (`app/utils/chess/stockfish.server.ts`): depth 18 or 1 second per position, whichever comes first, so a disagreement takes up to about 2 seconds. The engine isn't shipped in the Lambda; it's downloaded on first use and hash-checked (see `docs/deployment.md`).
 
-**Maia runs on the server too** (`app/utils/chess/maia/maia.server.ts`), so players download nothing and no browser can hold up or choose the reply. In the rules, a game against Maia is a four-player game whose Black seats are always empty: an empty team counts as locked in, so Black's turn is due the moment it starts, and the request that decides it asks Maia. The lock, the retry and the counters are the same code. It's the model Maia Drills runs in the browser, on one CPU thread: about 0.1–0.3 s a move on a laptop, plus the first move in a container, which downloads it (~60 MB). It needs about 750 MB of memory; the Lambda has 2,048.
+**Maia runs on the server too** (`app/utils/chess/maia/maia.server.ts`), so players download nothing and no browser can hold up or choose the reply. In the rules, a game against Maia is a four-player game whose Black seats are always empty: an empty team counts as locked in, so Black's turn is due the moment it starts, and the request that decides it asks Maia. The lock, the retry and the counters are the same code. It's the model Marginal Maia Mentor runs in the browser, on one CPU thread: about 0.1–0.3 s a move on a laptop, plus the first move in a container, which downloads it (~60 MB). It needs about 750 MB of memory; the Lambda has 2,048.
 
 **Code:**
 
 | File | What |
 |---|---|
-| `app/utils/collaborative-checkmate/rules.ts` | The rules as pure functions on a game record (tested in `tests/utils/collaborative-checkmate-rules.test.ts`) |
+| `app/utils/collaborative-checkmate/rules.ts` | The rules as pure functions on a game record (tested in `tests/unit/collaborative-checkmate-rules.test.ts`) |
 | `app/utils/collaborative-checkmate/game.server.ts` | Redis load/save, transitions, engine, stats |
 | `app/utils/collaborative-checkmate/types.ts` | Shared types and timings |
 | `app/hooks/use-collaborative-checkmate.ts` | Client: join, poll, actions; keeps only the newest response |
@@ -68,15 +68,15 @@ redis-cli -u "$REDIS_TLS_URL" lrange collaborativeCheckmate:finished 0 9
 
 ## Testing
 
-- `tests/utils/collaborative-checkmate-rules.test.ts`: the rules, no Redis.
+- `tests/unit/collaborative-checkmate-rules.test.ts`: the rules, no Redis.
 - `tests/api/collaborative-checkmate.test.ts`: input validation and the API routes, game layer stubbed.
-- `tests/utils/chess-stockfish-server.test.ts`: the engine wrapper, including refusing a download whose hash doesn't match.
+- `tests/unit/chess-stockfish-server.test.ts`: the engine wrapper, including refusing a download whose hash doesn't match.
 - `tests/live/maia.test.ts`: the real Maia download and a move from it, nightly (`npm run check:live`).
 - `tests/integration/collaborative-checkmate-game.test.ts`: `game.server.ts` against a **real** Redis, because the compare-and-set and compare-and-delete unlock are Lua scripts the fake Redis can't run. Players act at the same moment: simultaneous joins, readies and lock-ins, concurrent polls loading a ready setup (`games_started` counted once), a pile of polls after a deadline (one decision, two engine calls), a stuck decision redone, a request that gets the lock after the turn was decided, stalled-vs-retry worker races on lock ownership and game finish (`games_finished` and `finished` list written once in either completion order), presence written before seating (checked via `sendCommand`). Stockfish and Maia are stubbed and the clock faked.
 
   It skips unless `TEST_REDIS_URL` is set, and refuses any non-local Redis. `npm run test:redis -- tests/integration/collaborative-checkmate-game.test.ts` starts a throwaway one for it.
 
-- `tests/mutations/collaborative-checkmate.mjs` (the rules, caught by the model test `tests/utils/collaborative-checkmate-model.test.ts`) and `collaborative-checkmate-server.mjs` (the Redis layer, caught by the suite above): known bugs that CI's `🧬 Formal checks` job requires those tests to catch.
+- `tests/mutations/collaborative-checkmate.mjs` (the rules, caught by the model test `tests/unit/collaborative-checkmate-model.test.ts`) and `collaborative-checkmate-server.mjs` (the Redis layer, caught by the suite above): known bugs that CI's `🧬 Formal checks` job requires those tests to catch.
 - `npm run verify -- --journey collaborative-checkmate`: `full-game` has four browsers play to checkmate; in `against-maia` two players beat Maia, with its replies scripted through the Redis hash `collaborativeCheckmate:scriptedMaia` (dev only).
 
 ## History

@@ -101,7 +101,7 @@
     "cardArt": "/images/set/set-board.jpg"
   },
   "ssbm": {
-    "path": "/SSBM",
+    "path": "/ssbm",
     "title": "Super Smash Bros. Melee Mods",
     "tagline": "Custom controllers and software mods",
     "theme": "image",

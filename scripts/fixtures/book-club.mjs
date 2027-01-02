@@ -44,7 +44,7 @@ export function scenarios() {
     title,
     route: role === 'host' ? `${path}/host` : path,
     storage: role ? { [`bookClub:${role}:${id}`]: role === 'host' ? hostToken : voterToken } : {},
-    responses: { [`/api/bookClub/poll?id=${id}`]: view },
+    responses: { [`/api/book-club/poll?id=${id}`]: view },
     ...extra,
   });
   return [

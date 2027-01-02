@@ -19,7 +19,7 @@ interface Scored {
  */
 export async function sendGuess(body: Guess): Promise<Scored> {
   try {
-    const { totalScore } = await request<{ totalScore: number }>('/api/chesserGuesser/submit', {
+    const { totalScore } = await request<{ totalScore: number }>('/api/chesser-guesser/submit', {
       body,
       failed: 'Couldn’t submit your guess. Try again.',
     });

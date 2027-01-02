@@ -55,9 +55,9 @@ export function contentSecurityPolicy(pathname: string): string {
       // Cat tracker camera + chesser guesser puzzle APIs
       'https://nj3ho46btl.execute-api.us-west-2.amazonaws.com https://f73vgbj1jk.execute-api.us-west-2.amazonaws.com',
       // US state boundaries for the pizza map (jsdelivr). The pizza datasets
-      // themselves are same-origin now (/images/pizza/*), so they need no grant.
+      // themselves are same-origin now (/images/pizza-rating/*), so they need no grant.
       'https://cdn.jsdelivr.net',
-      // Maia Drills: players' games, and the Maia model. Hugging Face answers
+      // Marginal Maia Mentor: players' games, and the Maia model. Hugging Face answers
       // the model URL with a redirect to its storage CDN on *.hf.co.
       'https://lichess.org https://api.chess.com https://huggingface.co https://*.hf.co',
     ].join(' '),

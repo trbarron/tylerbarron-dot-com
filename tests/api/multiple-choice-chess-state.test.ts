@@ -1,5 +1,5 @@
 /**
- * GET /api/multipleChoiceChess/state must never hand out a player's id: the id
+ * GET /api/multiple-choice-chess/state must never hand out a player's id: the id
  * is the only thing move, resign and claimWin check.
  */
 
@@ -34,7 +34,7 @@ const stored = {
   black_last_seen: String(Date.now()),
 };
 
-const state = (query: string) => loader(createLoaderArgs(`/api/multipleChoiceChess/state?${query}`));
+const state = (query: string) => loader(createLoaderArgs(`/api/multiple-choice-chess/state?${query}`));
 
 beforeEach(() => {
   redis.hgetall.mockReset().mockResolvedValue(stored);
@@ -42,7 +42,7 @@ beforeEach(() => {
   redis.eval.mockReset().mockResolvedValue(1);
 });
 
-describe('GET /api/multipleChoiceChess/state', () => {
+describe('GET /api/multiple-choice-chess/state', () => {
   it("never returns either player's id, to a stranger or to a player", async () => {
     for (const query of ['gameId=abc123', 'gameId=abc123&playerId=p_white-secret']) {
       const text = await (await state(query)).text();

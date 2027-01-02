@@ -3,7 +3,7 @@ import { usePolling } from '~/hooks/use-polling';
 import { errorMessage, request, RequestError } from '~/utils/request';
 import { POLL_MS, type PlayerAction, type PublicGame } from '~/utils/collaborative-checkmate/types';
 
-const API = '/api/collaborativeCheckmate';
+const API = '/api/collaborative-checkmate';
 
 /** Chosen in the lobby. They apply only when the game code is new. */
 export interface NewGameOptions {

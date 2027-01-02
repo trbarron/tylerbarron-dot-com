@@ -132,7 +132,7 @@
   "ssbm": {
     "cardArt": "/images/ssbm/barron-boxx.jpg",
     "label": "GAMES",
-    "path": "/SSBM",
+    "path": "/ssbm",
     "tagline": "Custom controllers and software mods",
     "theme": "image",
     "title": "Super Smash Bros. Melee Mods"

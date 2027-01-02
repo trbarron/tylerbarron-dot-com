@@ -1,12 +1,12 @@
 export default {
-  check: 'tests/utils/chess-properties.test.ts',
+  check: 'tests/unit/chess-properties.test.ts',
   covers: {
     file: 'app/utils/chess/win-chance.ts',
     functions: ['winPercent', 'winDrop', 'formatEval', 'formatPawns', 'parseScore', 'scoreValue'],
     notCovered: ['createStockfishWorker'],
   },
   reviewed: {
-    'app/utils/chess/win-chance.ts': 'cff910f0b038',
+    'app/utils/chess/win-chance.ts': '2e1364b876c6',
     'app/utils/chess/evaluation.ts': 'ca99892f1ec4',
     'app/utils/chess/stockfish.ts': '1642e29a0400',
   },

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "National Pizza Ratings: Town lookup index",
-  "description": "CDN /images/pizza/pizza-places.json (repo: public/images/pizza/pizza-places.json) (JSON array of 6-element tuples). Written by `scripts/generate-pizza-data.py` (combining the scrape with Census Gazetteer places). Read by `app/utils/pizza/towns.ts` (\"Check your town\" search). Generated from app/contracts/ in tylerbarron-dot-com.",
+  "description": "CDN /images/pizza-rating/pizza-places.json (repo: public/images/pizza-rating/pizza-places.json) (JSON array of 6-element tuples). Written by `scripts/generate-pizza-data.py` (combining the scrape with Census Gazetteer places). Read by `app/utils/pizza-rating/towns.ts` (\"Check your town\" search). Generated from app/contracts/ in tylerbarron-dot-com.",
   "type": "array",
   "items": {
     "$ref": "#/$defs/PzPlaceRow"

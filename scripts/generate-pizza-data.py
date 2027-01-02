@@ -4,10 +4,10 @@
 Reads the SQLite database produced by the January 2025 Places scrape and writes
 the two files pizza-scoring-map.tsx fetches:
 
-- public/images/pizza/dominos-locations.json — one row per US Domino's
-- public/images/pizza/pizza-network.json     — the smoothed Pizza Score grid
-- public/images/pizza/pizza-places.json      — every US city, town and CDP, scored
-- public/images/pizza/pizza-zips.json        — every US ZIP code, scored
+- public/images/pizza-rating/dominos-locations.json — one row per US Domino's
+- public/images/pizza-rating/pizza-network.json     — the smoothed Pizza Score grid
+- public/images/pizza-rating/pizza-places.json      — every US city, town and CDP, scored
+- public/images/pizza-rating/pizza-zips.json        — every US ZIP code, scored
 
 The last two power "Check your town". Their locations come from the Census
 Gazetteer (public domain), downloaded once into --census-dir.
@@ -17,7 +17,7 @@ not a web asset). Pass its path explicitly:
 
     python3 scripts/generate-pizza-data.py --db ~/Desktop/assets/backup-tylerbarron-com/dominos_locations.db
 
-Then commit the four JSON files. They are served from /images/pizza/* through
+Then commit the four JSON files. They are served from /images/pizza-rating/* through
 CloudFront, so they are gzip/brotli compressed at the edge and same-origin with
 the site (the bucket sends no CORS headers, and the map uses fetch()).
 

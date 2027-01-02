@@ -15,7 +15,7 @@ import {
   percentile,
   searchPlaces,
   type Town,
-} from '~/utils/pizza/towns';
+} from '~/utils/pizza-rating/towns';
 
 const RADIUS_MI = Math.round(RADIUS_KM * 0.621371);
 /** Below this many stores, one store's rating visibly moves the score. */

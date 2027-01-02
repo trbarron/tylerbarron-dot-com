@@ -11,7 +11,7 @@ This file is a historical audit, kept for its reasoning. Its descriptions and su
 Two findings were wrong as written:
 
 - **D1:** an S3 lifecycle rule is the wrong way to prune old assets. An unchanged file keeps its old upload date, so a month without deploys would expire the live site's files. The deploy prunes by age _and_ absence from the current build instead.
-- **S6.1:** `'unsafe-eval'` cannot be dropped everywhere. Blog posts no longer need it, but onnxruntime-web's WebGPU build (Maia Drills) uses `new Function`, so it is granted on the Maia page only and every other page gets `'wasm-unsafe-eval'`.
+- **S6.1:** `'unsafe-eval'` cannot be dropped everywhere. Blog posts no longer need it, but onnxruntime-web's WebGPU build (Marginal Maia Mentor) uses `new Function`, so it is granted on the Maia page only and every other page gets `'wasm-unsafe-eval'`.
 
 ## Summary
 
@@ -101,7 +101,7 @@ Context that sets the severity: the site has no accounts, no cookies and no sess
 
 ### S1. Multiple Choice Chess exposes player secrets (high for that game)
 
-`GET /api/multipleChoiceChess/state?gameId=…` returns the whole stored hash, including `white_id` and `black_id`. Those ids are the only thing `move`, `resign` and `claimWin` check. Open game ids are listed by `/available`. So anyone can read both ids of any game and move or resign for either side; your opponent can resign for you.
+`GET /api/multiple-choice-chess/state?gameId=…` returns the whole stored hash, including `white_id` and `black_id`. Those ids are the only thing `move`, `resign` and `claimWin` check. Open game ids are listed by `/available`. So anyone can read both ids of any game and move or resign for either side; your opponent can resign for you.
 
 Related weaknesses in the same code (`app/routes/api/multiple-choice-chess/*`, `app/utils/multiple-choice-chess/game-state.server.ts`):
 
@@ -135,12 +135,12 @@ The same file has two reliability gaps:
 
 These create keys for anyone who asks, with no per-address limit:
 
-| Endpoint                                | What one request creates                                                  | TTL    |
-| --------------------------------------- | ------------------------------------------------------------------------- | ------ |
-| `POST /api/multipleChoiceChess/create`  | a 26-field hash + a lobby entry                                           | 24 h   |
-| `POST /api/collaborativeCheckmate/join` | a game per new code + presence                                            | 24 h   |
-| `POST /api/blunderWatch/submit`         | 2 keys + a leaderboard member per new username                            | 7 days |
-| `POST /api/chesserGuesser/submit`       | up to 3 keys per new username (cooldown is per username, not per address) | 7 days |
+| Endpoint                                 | What one request creates                                                  | TTL    |
+| ---------------------------------------- | ------------------------------------------------------------------------- | ------ |
+| `POST /api/multiple-choice-chess/create` | a 26-field hash + a lobby entry                                           | 24 h   |
+| `POST /api/collaborative-checkmate/join` | a game per new code + presence                                            | 24 h   |
+| `POST /api/blunder-watch/submit`         | 2 keys + a leaderboard member per new username                            | 7 days |
+| `POST /api/chesser-guesser/submit`       | up to 3 keys per new username (cooldown is per username, not per address) | 7 days |
 
 A loop with random usernames fills Redis or pushes real entries off a leaderboard. The shared `checkRateLimit()` already exists; call it from each of these once S2 is fixed. **Verify** the Redis `maxmemory-policy` is an evicting one (`volatile-ttl` suits this data) so a fill degrades instead of failing every write.
 
@@ -211,7 +211,7 @@ Live games and the Rascals page poll through the Lambda. Each poll is an invocat
 
 ### P3. Redis round trips in the daily games (low)
 
-`POST /api/chesserGuesser/submit` makes about thirteen sequential Redis calls (five in the sliding-window limiter, eight in the handler), and the `completed` counter is a `GET` then `SETEX`, which loses an update under concurrency. A `multi()` for the writes and `INCR` for the counter brings that to three or four round trips. The sliding-window limiter is itself non-atomic (trim, count, add as separate calls); the fixed-window `checkRateLimit()` in `app/utils/rate-limit.server.ts` is simpler and sufficient here. Blunder Watch's submit has the same sequential pattern at smaller scale.
+`POST /api/chesser-guesser/submit` makes about thirteen sequential Redis calls (five in the sliding-window limiter, eight in the handler), and the `completed` counter is a `GET` then `SETEX`, which loses an update under concurrency. A `multi()` for the writes and `INCR` for the counter brings that to three or four round trips. The sliding-window limiter is itself non-atomic (trim, count, add as separate calls); the fixed-window `checkRateLimit()` in `app/utils/rate-limit.server.ts` is simpler and sufficient here. Blunder Watch's submit has the same sequential pattern at smaller scale.
 
 ### P4. Images (low)
 

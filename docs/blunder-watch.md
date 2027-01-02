@@ -35,9 +35,9 @@ Schemas are in `app/contracts/blunder-watch.ts` and [the API docs](api.md#blunde
 
 | Method | Path | Does |
 |---|---|---|
-| `GET` | `/api/blunderWatch/game` | The day's game without its blunders and evals, and when it expires. The page's own loader reads Redis directly |
-| `POST` | `/api/blunderWatch/submit` | Scores `{ username, date, flags }`; today or yesterday, once per name, 10 an hour per address |
-| `GET` | `/api/blunderWatch/leaderboard` | Top scores, plus `userRank` for a named player below them |
+| `GET` | `/api/blunder-watch/game` | The day's game without its blunders and evals, and when it expires. The page's own loader reads Redis directly |
+| `POST` | `/api/blunder-watch/submit` | Scores `{ username, date, flags }`; today or yesterday, once per name, 10 an hour per address |
+| `GET` | `/api/blunder-watch/leaderboard` | Top scores, plus `userRank` for a named player below them |
 
 ## Redis
 
@@ -54,7 +54,7 @@ blunderWatch:leaderboard:{date}             ZSET username → score × 1e9 plus 
 
 ## Tests
 
-- `tests/utils/contract-properties.test.ts`: scoring properties.
+- `tests/unit/contract-properties.test.ts`: scoring properties.
 - `tests/api/blunder-watch-game.test.ts`, `tests/scripts/blunder-watch-games.test.ts`: the public game and the weekly check on it.
 - `tests/api/daily-submission-limits.test.ts`: submission dates and rate limits.
 - `npm run verify -- --journey blunder-watch`: plays a seeded game in a browser.

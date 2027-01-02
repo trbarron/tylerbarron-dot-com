@@ -10,8 +10,9 @@ import { formatJson, renderDataSchemas, renderMarkdown, renderOpenApi } from '..
 
 const root = path.resolve(import.meta.dirname, '../..');
 const endpoints = features.flatMap((f) => f.endpoints);
-const apiRoutes = routes
-  .filter((route) => route.path?.startsWith('api/'))
+const allApiRoutes = routes.filter((route) => route.path?.startsWith('api/'));
+const apiRoutes = allApiRoutes
+  .filter((route) => !route.id?.startsWith('legacy-'))
   .map((route) => ({ path: `/${route.path}`, file: path.join(root, 'app', route.file) }));
 
 describe('API contract coverage', () => {
@@ -29,6 +30,17 @@ describe('API contract coverage', () => {
   it('has no contracts for routes that no longer exist', () => {
     const paths = new Set(apiRoutes.map((r) => r.path));
     expect(endpoints.filter((e) => !paths.has(e.path)).map((e) => e.path)).toEqual([]);
+  });
+
+  it.each(apiRoutes)('$path is kebab-case', ({ path: p }) => {
+    expect(p).toMatch(/^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/);
+  });
+
+  it('answers a renamed route at its old URL too', () => {
+    const fileAt = (p: string) => allApiRoutes.find((route) => route.path === p)?.file;
+    expect(fileAt('api/blunderWatch/submit')).toBe('routes/api/blunder-watch/submit.ts');
+    expect(fileAt('api/maiaDrills/decks')).toBe('routes/api/marginal-maia-mentor/decks.ts');
+    expect(fileAt('api/multipleChoiceChess/claimWin')).toBe('routes/api/multiple-choice-chess/claim-win.ts');
   });
 
   it('lists each method and path once', () => {
@@ -73,7 +85,7 @@ describe('generated API docs', () => {
 });
 
 describe('bundled static data matches its contracts', () => {
-  const pizzaDir = path.join(root, 'public/images/pizza');
+  const pizzaDir = path.join(root, 'public/images/pizza-rating');
   const readJson = (name: string): unknown => JSON.parse(fs.readFileSync(path.join(pizzaDir, name), 'utf8'));
 
   it('pizza-network.json matches PizzaNetworkCell[]', () => {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Runescape Rascals: Live fast lane",
-  "description": "Redis runescapeRascals:snapshot:fast (JSON string). Written by The party’s orchestrator (`runscape-local/agents/lanes.ts`), every 15 seconds. Read by `GET /api/runescapeRascals/snapshot` and the `/runescape-rascals` page loader. Generated from app/contracts/ in tylerbarron-dot-com.",
+  "description": "Redis runescapeRascals:snapshot:fast (JSON string). Written by The party’s orchestrator (`runscape-local/agents/lanes.ts`), every 15 seconds. Read by `GET /api/runescape-rascals/snapshot` and the `/runescape-rascals` page loader. Generated from app/contracts/ in tylerbarron-dot-com.",
   "$ref": "#/$defs/RrFastLane",
   "$defs": {
     "RrFastLane": {

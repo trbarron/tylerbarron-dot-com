@@ -1,14 +1,14 @@
 // Project-specific commits take a kebab-case scope below; non-project commits omit it.
-// Avoid alternate spellings (rr, cc, runescape-rascals, chesserGuesser).
+// A project's scope is its URL. Avoid other spellings (rr, cc, rascals, maia, pizza, chesserGuesser).
 
 export const PROJECTS = {
   'book-club': 'Book club voting (/book-club), unlisted',
-  rascals: 'Runescape Rascals (/runescape-rascals), the agent party dashboard',
+  'runescape-rascals': 'Runescape Rascals (/runescape-rascals), the agent party dashboard',
   'vampire-survivors': 'Vampire Survivors Bot Lab (/vampire-survivors)',
-  maia: 'Marginal Maia Mentor (/marginal-maia-mentor), Maia Drills',
+  'marginal-maia-mentor': 'Marginal Maia Mentor (/marginal-maia-mentor), once Maia Drills',
   'opening-blitz': 'Opening Blitz (/opening-blitz), the timed repertoire drill',
   'beyond-the-book': 'Beyond the Book (/beyond-the-book), playing on against Maia after the book',
-  pizza: 'Pizza Rating and the pizza map (/pizza-rating)',
+  'pizza-rating': 'Pizza Rating and the pizza map (/pizza-rating)',
   'chesser-guesser': 'Chesser Guesser (/chesser-guesser)',
   'collaborative-checkmate': 'Collaborative Checkmate (/collaborative-checkmate)',
   'blunder-watch': 'Blunder Watch (/blunder-watch)',
@@ -20,7 +20,7 @@ export const PROJECTS = {
   'generative-art': 'Generative Art (/generative-art)',
   'the-riddler': 'The Riddler (/the-riddler)',
   set: 'Set (/set)',
-  ssbm: 'SSBM (/SSBM)',
+  ssbm: 'SSBM (/ssbm)',
 };
 
 export const SHARED = {

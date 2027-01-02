@@ -46,7 +46,7 @@ export function useRankedDay() {
     setLoading(true);
     setError(null);
     try {
-      const data = await request<DailyPuzzleSet>(`/api/chesserGuesser/puzzles?date=${today}`);
+      const data = await request<DailyPuzzleSet>(`/api/chesser-guesser/puzzles?date=${today}`);
       if (data.puzzles?.length !== PUZZLES_A_DAY) throw new Error('Invalid puzzle data received');
       setPuzzles(data.puzzles);
     } catch (error) {

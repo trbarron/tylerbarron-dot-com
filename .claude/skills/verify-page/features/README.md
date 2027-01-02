@@ -42,7 +42,7 @@ Change the journey file and its feature file in the same commit.
 | [Camel Up Cup](camel-up-cup.md) | `/camel-up-cup` | `standings`, `enter-bot` | scratch Redis |
 | [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-over-midnight`, `ranked-day` | scratch Redis |
 | [Collaborative Checkmate](collaborative-checkmate.md) | `/collaborative-checkmate` | `full-game`, `against-maia`, `lobby-rules` | scratch Redis |
-| [Marginal Maia Mentor](maia-drills.md) | `/marginal-maia-mentor` | `remembered-form` | scratch Redis |
+| [Marginal Maia Mentor](marginal-maia-mentor.md) | `/marginal-maia-mentor` | `remembered-form` | scratch Redis |
 | [Multiple Choice Chess](multiple-choice-chess.md) | `/multiple-choice-chess` | `play-and-resign`, `long-think`, `lost-refetch` | scratch Redis |
 | [Opening Blitz](opening-blitz.md) | `/opening-blitz` | `starter-load`, `paste-and-drill`, `type-notation`, `lichess-replies`, `promotion`, `study`, `leaderboard-refresh`, `practice-sync`, `practice-backfill`, `upgrade-progress` | scratch Redis (leaderboard); repertoires in browser storage |
 | [Pokémon fight](pokemon-fight.md) | `/pokemon-cup/fight` | `battle`, `custom-squad` | none |

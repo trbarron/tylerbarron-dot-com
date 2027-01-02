@@ -43,14 +43,14 @@ vi.mock('~/utils/redis.server', () => ({
 }));
 
 function postArgs(body: unknown) {
-  return createActionArgs('/api/mediaProfile/share', {
+  return createActionArgs('/api/media-profile/share', {
     method: 'POST',
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
 
 function putArgs(body: unknown) {
-  return createActionArgs('/api/mediaProfile/share', {
+  return createActionArgs('/api/media-profile/share', {
     method: 'PUT',
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
@@ -252,7 +252,7 @@ describe('Media Profile share API', () => {
     });
 
     it('rejects a non-POST, non-PUT method', async () => {
-      const response = await action(createActionArgs('/api/mediaProfile/share', { method: 'DELETE' }));
+      const response = await action(createActionArgs('/api/media-profile/share', { method: 'DELETE' }));
       expect(response.status).toBe(405);
     });
 
@@ -388,7 +388,7 @@ describe('Media Profile share API', () => {
       const stored = { v: 1, scores: { movies: 30 }, notes: {}, savedAt: '2026-08-18T00:00:00.000Z' };
       mockRedis.get.mockResolvedValue(JSON.stringify(stored));
 
-      const response = await loader(createLoaderArgs('/api/mediaProfile/share?id=abcdefghij'));
+      const response = await loader(createLoaderArgs('/api/media-profile/share?id=abcdefghij'));
       expect(response.status).toBe(200);
       expect((await response.json()).result).toEqual(stored);
     });
@@ -397,7 +397,7 @@ describe('Media Profile share API', () => {
       mockRedis.get.mockResolvedValue(
         JSON.stringify({ v: 1, scores: { movies: 30 }, notes: {}, savedAt: '2026-08-18T00:00:00.000Z' }),
       );
-      const response = await loader(createLoaderArgs('/api/mediaProfile/share?id=abcdefghij'));
+      const response = await loader(createLoaderArgs('/api/media-profile/share?id=abcdefghij'));
       const body = JSON.stringify(await response.json());
       expect(body).not.toContain('editToken');
       expect(body).not.toContain('editHash');
@@ -410,27 +410,27 @@ describe('Media Profile share API', () => {
       mockRedis.get.mockResolvedValue(
         JSON.stringify({ v: 1, scores: { movies: 10 }, notes: {}, savedAt: '2026-06-01T00:00:00.000Z' }),
       );
-      const response = await loader(createLoaderArgs('/api/mediaProfile/share?id=abcdefghij'));
+      const response = await loader(createLoaderArgs('/api/media-profile/share?id=abcdefghij'));
       expect(response.status).toBe(200);
       expect(recorded(pipelineCalls, 'expire', 'mediaProfile:result:abcdefghij')).toBeTruthy();
     });
 
     it('rejects a malformed id without touching Redis', async () => {
-      const response = await loader(createLoaderArgs('/api/mediaProfile/share?id=NOPE'));
+      const response = await loader(createLoaderArgs('/api/media-profile/share?id=NOPE'));
       expect(response.status).toBe(400);
       expect(mockRedis.get).not.toHaveBeenCalled();
     });
 
     it('404s an id that is not stored', async () => {
       mockRedis.get.mockResolvedValue(null);
-      const response = await loader(createLoaderArgs('/api/mediaProfile/share?id=abcdefghij'));
+      const response = await loader(createLoaderArgs('/api/media-profile/share?id=abcdefghij'));
       expect(response.status).toBe(404);
     });
 
     it('404s a payload that cannot be parsed', async () => {
       mockRedis.get.mockResolvedValue('{corrupt');
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      const response = await loader(createLoaderArgs('/api/mediaProfile/share?id=abcdefghij'));
+      const response = await loader(createLoaderArgs('/api/media-profile/share?id=abcdefghij'));
       expect(response.status).toBe(404);
     });
   });
@@ -450,7 +450,7 @@ describe('Media Profile share API', () => {
       mockRedis.zrevrange.mockResolvedValue(['bbbbbbbbbb', 'aaaaaaaaaa']);
       mockRedis.mget.mockResolvedValue([card('Newer'), card('Older')]);
 
-      const response = await publicLoader(createLoaderArgs('/api/mediaProfile/public'));
+      const response = await publicLoader(createLoaderArgs('/api/media-profile/public'));
       expect(response.status).toBe(200);
 
       const { cards } = await response.json();
@@ -460,7 +460,7 @@ describe('Media Profile share API', () => {
 
     it('returns an empty list rather than failing when nobody has published', async () => {
       mockRedis.zrevrange.mockResolvedValue([]);
-      const response = await publicLoader(createLoaderArgs('/api/mediaProfile/public'));
+      const response = await publicLoader(createLoaderArgs('/api/media-profile/public'));
       expect((await response.json()).cards).toEqual([]);
       expect(mockRedis.mget).not.toHaveBeenCalled();
     });
@@ -469,7 +469,7 @@ describe('Media Profile share API', () => {
       mockRedis.zrevrange.mockResolvedValue(['aaaaaaaaaa', 'bbbbbbbbbb']);
       mockRedis.mget.mockResolvedValue([null, card('Still here')]);
 
-      const { cards } = await (await publicLoader(createLoaderArgs('/api/mediaProfile/public'))).json();
+      const { cards } = await (await publicLoader(createLoaderArgs('/api/media-profile/public'))).json();
       expect(cards).toHaveLength(1);
       expect(mockRedis.zrem).toHaveBeenCalledWith('mediaProfile:public', 'aaaaaaaaaa');
     });
@@ -478,26 +478,26 @@ describe('Media Profile share API', () => {
       mockRedis.zrevrange.mockResolvedValue(['aaaaaaaaaa']);
       mockRedis.mget.mockResolvedValue([card('Withdrawn', false)]);
 
-      const { cards } = await (await publicLoader(createLoaderArgs('/api/mediaProfile/public'))).json();
+      const { cards } = await (await publicLoader(createLoaderArgs('/api/media-profile/public'))).json();
       expect(cards).toEqual([]);
       expect(mockRedis.zrem).toHaveBeenCalledWith('mediaProfile:public', 'aaaaaaaaaa');
     });
 
     it('caps how many cards one request can ask for', async () => {
       mockRedis.zrevrange.mockResolvedValue([]);
-      await publicLoader(createLoaderArgs('/api/mediaProfile/public?limit=5000'));
+      await publicLoader(createLoaderArgs('/api/media-profile/public?limit=5000'));
       expect(mockRedis.zrevrange).toHaveBeenCalledWith('mediaProfile:public', 0, 49);
     });
 
     it('ignores a nonsense limit', async () => {
       mockRedis.zrevrange.mockResolvedValue([]);
-      await publicLoader(createLoaderArgs('/api/mediaProfile/public?limit=-3'));
+      await publicLoader(createLoaderArgs('/api/media-profile/public?limit=-3'));
       expect(mockRedis.zrevrange).toHaveBeenCalledWith('mediaProfile:public', 0, 24);
     });
 
     it('returns 429 once the per-IP window is exhausted', async () => {
       mockRedis.incr.mockResolvedValue(61);
-      const response = await publicLoader(createLoaderArgs('/api/mediaProfile/public'));
+      const response = await publicLoader(createLoaderArgs('/api/media-profile/public'));
       expect(response.status).toBe(429);
       expect(mockRedis.zrevrange).not.toHaveBeenCalled();
     });
@@ -505,7 +505,7 @@ describe('Media Profile share API', () => {
     it('reports a Redis failure as 503', async () => {
       mockRedis.zrevrange.mockRejectedValue(new Error('redis down'));
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      const response = await publicLoader(createLoaderArgs('/api/mediaProfile/public'));
+      const response = await publicLoader(createLoaderArgs('/api/media-profile/public'));
       expect(response.status).toBe(503);
     });
   });

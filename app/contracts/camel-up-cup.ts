@@ -80,7 +80,7 @@ export type PendingSubmission = z.infer<typeof PendingSubmission>;
 
 export const submit = endpoint({
   method: 'POST',
-  path: '/api/camelUpCup/submit',
+  path: '/api/camel-up-cup/submit',
   summary: 'Enter a bot in the next tournament. Nothing submitted here runs on the site.',
   bodyType: 'multipart/form-data',
   body: z.object({
@@ -143,7 +143,7 @@ export const camelUpCup = feature({
       store: 'redis',
       location: 'camelup:pending',
       format: 'hash: submission id → JSON; at most 25 entries; no expiry (it’s a to-do list)',
-      producer: '`POST /api/camelUpCup/submit`',
+      producer: '`POST /api/camel-up-cup/submit`',
       consumers:
         '`npm run camel:queue` (scripts/camel-queue.mjs), which pulls the bots and clears them after a tournament, and the `/camel-up-cup` page loader (metadata only — never `code`).',
       schema: PendingSubmission,

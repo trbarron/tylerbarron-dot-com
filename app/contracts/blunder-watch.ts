@@ -101,7 +101,7 @@ export const Submission = named(
 
 export const game = endpoint({
   method: 'GET',
-  path: '/api/blunderWatch/game',
+  path: '/api/blunder-watch/game',
   summary: 'The day’s game, without which plies were blunders.',
   query: z.object({ date: isoDate().optional().describe('Defaults to today (UTC).') }),
   cache: 'public, max-age=3600',
@@ -115,7 +115,7 @@ export const game = endpoint({
 
 export const submit = endpoint({
   method: 'POST',
-  path: '/api/blunderWatch/submit',
+  path: '/api/blunder-watch/submit',
   summary: 'Submit the day’s flags, once per name. The server scores them against the stored blunders.',
   body: z.object({
     username: Username,
@@ -137,7 +137,7 @@ export const submit = endpoint({
 
 export const leaderboard = endpoint({
   method: 'GET',
-  path: '/api/blunderWatch/leaderboard',
+  path: '/api/blunder-watch/leaderboard',
   summary: 'A day’s top scores, and the asking player’s row when they’re below them.',
   query: z.object({
     date: isoDate('Invalid date format.').optional().describe('Defaults to today (UTC).'),
@@ -178,7 +178,7 @@ export const blunderWatch = feature({
       format: 'JSON string',
       producer:
         'The Blunder Watch curation pipeline, outside this repository (tests seed one in scripts/journeys/blunder-watch.mjs).',
-      consumers: 'The page loader, `GET /api/blunderWatch/game` and `POST /api/blunderWatch/submit`.',
+      consumers: 'The page loader, `GET /api/blunder-watch/game` and `POST /api/blunder-watch/submit`.',
       shared: true,
       notes: [
         'The page and the API key the day by UTC date. A stored game that doesn’t fit fails the request and is logged.',
@@ -191,8 +191,8 @@ export const blunderWatch = feature({
       store: 'redis',
       location: 'blunderWatch:submission:{date}:{username}, blunderWatch:summary:{date}:{username}',
       format: 'JSON strings; the submission is set with NX, so a name submits once a day',
-      producer: '`POST /api/blunderWatch/submit`',
-      consumers: 'submit (the duplicate check) and `GET /api/blunderWatch/leaderboard` (the summary)',
+      producer: '`POST /api/blunder-watch/submit`',
+      consumers: 'submit (the duplicate check) and `GET /api/blunder-watch/leaderboard` (the summary)',
       ttl: '7 days',
       schema: Submission,
     }),
@@ -202,8 +202,8 @@ export const blunderWatch = feature({
       store: 'redis',
       location: 'blunderWatch:leaderboard:{date}',
       format: 'sorted set: username → score × 1e9 plus a time term, so an earlier equal score ranks higher',
-      producer: '`POST /api/blunderWatch/submit`',
-      consumers: '`GET /api/blunderWatch/leaderboard`, submit (rank)',
+      producer: '`POST /api/blunder-watch/submit`',
+      consumers: '`GET /api/blunder-watch/leaderboard`, submit (rank)',
       ttl: '7 days',
     }),
   ],

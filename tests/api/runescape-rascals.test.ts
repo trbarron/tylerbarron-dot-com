@@ -9,7 +9,7 @@ vi.mock('~/utils/redis.server', () => ({
   getRedisClient: () => ({ get: mockGet, getBuffer: mockGetBuffer }),
 }));
 
-describe('GET /api/runescapeRascals/snapshot', () => {
+describe('GET /api/runescape-rascals/snapshot', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns the published snapshot with a short cache', async () => {

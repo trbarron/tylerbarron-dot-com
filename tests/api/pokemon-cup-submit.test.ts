@@ -46,7 +46,7 @@ function send(fields: Record<string, string> = {}, bot = BOT) {
   const all = { botName: 'MyBot', author: 'Fred', squad: SQUAD, code: '', ...fields };
   for (const [name, value] of Object.entries(all)) form.set(name, value);
   form.set('file', new File([bot], 'bot.py'));
-  return action(createActionArgs('/api/pokemonCup/submit', { method: 'POST', body: form }));
+  return action(createActionArgs('/api/pokemon-cup/submit', { method: 'POST', body: form }));
 }
 
 beforeEach(() => {
@@ -65,7 +65,7 @@ afterEach(() => {
   delete process.env.POKEMON_CUP_EMAIL;
 });
 
-describe('POST /api/pokemonCup/submit', () => {
+describe('POST /api/pokemon-cup/submit', () => {
   it('stores the entry, returns its code and emails an alert without the squad or the bot', async () => {
     const res = await send();
     expect(res.status).toBe(200);

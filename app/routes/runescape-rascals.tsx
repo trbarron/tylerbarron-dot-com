@@ -52,7 +52,7 @@ export default function RunescapeRascals() {
   const mounted = useIsClient();
 
   usePolling(async () => {
-    const data = await request<{ snapshot: Snapshot | null }>('/api/runescapeRascals/snapshot');
+    const data = await request<{ snapshot: Snapshot | null }>('/api/runescape-rascals/snapshot');
     if (data.snapshot) setSnapshot(data.snapshot);
   }, POLL_MS);
 
