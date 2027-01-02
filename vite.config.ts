@@ -1,4 +1,6 @@
 import { reactRouter } from '@react-router/dev/vite';
+import babel from '@rolldown/plugin-babel';
+import { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { execSync } from 'child_process';
@@ -25,7 +27,18 @@ export default defineConfig({
   cacheDir: process.env.JOURNEY_VITE_CACHE,
   base: cdnUrl ?? '/',
   resolve: { tsconfigPaths: true },
-  plugins: [mdxPosts(), postsIndex(), tailwindcss(), reactRouter(), journeyFiles()],
+  plugins: [
+    mdxPosts(),
+    postsIndex(),
+    tailwindcss(),
+    reactRouter(),
+    babel({
+      // Keep Rolldown's runtime exclusion (from @rolldown/plugin-babel defaults) and skip the prebuilt Showdown bundle.
+      exclude: [/[\\/]node_modules[\\/]/, /\0rolldown\/runtime\.js/, /cup-engine\.client\.js$/],
+      presets: [reactCompilerPreset()],
+    }),
+    journeyFiles(),
+  ],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
     __GIT_COMMIT__: JSON.stringify(getGitCommit()),

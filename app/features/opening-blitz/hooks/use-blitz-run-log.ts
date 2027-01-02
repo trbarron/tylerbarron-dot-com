@@ -32,7 +32,9 @@ export function useBlitzRunLog(store: RepertoireStore, rep: Repertoire, answers:
   useEffect(() => {
     if (!run.current || !answers) return;
     while (queued.current < answers.length) {
-      void store.addAnswer(run.current, answers[queued.current++]).catch(logFailure);
+      const answer = answers[queued.current];
+      queued.current += 1;
+      void store.addAnswer(run.current, answer).catch(logFailure);
     }
   }, [answers, store]);
 
