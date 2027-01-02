@@ -45,6 +45,66 @@ const effectsInHooks = {
   },
 };
 
+const RESTRICTED_IMPORT_PATHS = [
+  {
+    name: '@google/model-viewer',
+    allowTypeImports: true,
+    message:
+      "Browser-only: a static import puts it in the Lambda's SSR bundle. Load it with `await import('@google/model-viewer')` inside an effect, as trophy-model.tsx does.",
+  },
+  {
+    name: '@aws-sdk/client-sns',
+    allowTypeImports: true,
+    message:
+      "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sns')` where it is needed, as features/camel-up-cup/server/tournament.server.ts does.",
+  },
+  {
+    name: '@aws-sdk/client-sesv2',
+    allowTypeImports: true,
+    message:
+      "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sesv2')` where it is needed, as features/pokemon-cup/server/entries.server.ts does.",
+  },
+];
+
+const CHESSBOARD_IMPORT_PATTERN = {
+  group: ['~/components/chessboard', './chessboard', '../components/chessboard'],
+  allowTypeImports: true,
+  message:
+    "Import ~/components/board instead of chessboard.tsx directly: it lazy-loads chessground in the browser and holds the board's space.",
+};
+
+const CLIENT_CONTRACTS_IMPORT_PATTERN = {
+  group: ['~/contracts', '~/contracts/*'],
+  allowTypeImports: true,
+  message: 'Browser code must import types only (`import type`) from ~/contracts so zod stays out of client bundles.',
+};
+
+const SHARED_RESTRICTED_SYNTAX = [
+  {
+    selector:
+      "CallExpression[callee.name='setInterval'][arguments.0.type='Identifier'][arguments.0.name=/^(fetch|poll|load|refresh)/i]",
+    message:
+      'Poll with usePolling (app/hooks/use-polling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
+  },
+  {
+    selector: "CallExpression[callee.name='setInterval'] CallExpression[callee.name='fetch']",
+    message:
+      'Poll with usePolling (app/hooks/use-polling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
+  },
+  {
+    selector:
+      "CallExpression[callee.name='fetch']:matches([arguments.0.value=/^\\x2fapi\\x2f/], [arguments.0.quasis.0.value.raw=/^\\x2fapi\\x2f/])",
+    message:
+      'Call the site’s own API with `request` (app/utils/request.ts): it sends and reads JSON, and its errors have a message to show.',
+  },
+  {
+    selector:
+      'JSXOpeningElement[name.name="a"]:has(JSXAttribute[name.name="href"][value.value=/^\\x2f/]):not(:has(JSXAttribute[name.name="download"])):not(:has(JSXAttribute[name.name="target"][value.value="_blank"]))',
+    message:
+      'Use React Router <Link to="..."> for internal links (add `reloadDocument` on <Link> for non-SPA endpoints, or `download` / `target="_blank"` on <a>).',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -150,52 +210,55 @@ export default tseslint.config(
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: '@google/model-viewer',
-              allowTypeImports: true,
-              message:
-                "Browser-only: a static import puts it in the Lambda's SSR bundle. Load it with `await import('@google/model-viewer')` inside an effect, as trophy-model.tsx does.",
-            },
-            {
-              name: '@aws-sdk/client-sns',
-              allowTypeImports: true,
-              message:
-                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sns')` where it is needed, as features/camel-up-cup/server/tournament.server.ts does.",
-            },
-            {
-              name: '@aws-sdk/client-sesv2',
-              allowTypeImports: true,
-              message:
-                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sesv2')` where it is needed, as features/pokemon-cup/server/entries.server.ts does.",
-            },
-          ],
+          paths: RESTRICTED_IMPORT_PATHS,
+          patterns: [CHESSBOARD_IMPORT_PATTERN],
         },
       ],
-      'no-restricted-syntax': [
+      'no-restricted-syntax': ['error', ...SHARED_RESTRICTED_SYNTAX],
+    },
+  },
+
+  // Browser modules import types only from ~/contracts so zod stays out of client bundles.
+  {
+    files: ['app/{components,hooks,utils,features}/**/*.{ts,tsx}'],
+    ignores: ['**/*.server.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
         'error',
         {
-          selector:
-            "CallExpression[callee.name='setInterval'][arguments.0.type='Identifier'][arguments.0.name=/^(fetch|poll|load|refresh)/i]",
-          message:
-            'Poll with usePolling (app/hooks/use-polling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
+          paths: RESTRICTED_IMPORT_PATHS,
+          patterns: [CHESSBOARD_IMPORT_PATTERN, CLIENT_CONTRACTS_IMPORT_PATTERN],
         },
+      ],
+    },
+  },
+
+  // Board is the sole wrapper allowed to lazy-load chessboard.tsx.
+  {
+    files: ['app/components/board.tsx'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
         {
-          selector: "CallExpression[callee.name='setInterval'] CallExpression[callee.name='fetch']",
-          message:
-            'Poll with usePolling (app/hooks/use-polling.ts): it waits for each request before the next, pauses in hidden tabs, and restarts on `restartKey`.',
+          paths: RESTRICTED_IMPORT_PATHS,
+          patterns: [CLIENT_CONTRACTS_IMPORT_PATTERN],
         },
+      ],
+    },
+  },
+
+  // Every modal goes through <Dialog> (built on app/components/modal.tsx).
+  {
+    files: ['app/**/*.tsx'],
+    ignores: ['app/components/modal.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...SHARED_RESTRICTED_SYNTAX,
         {
-          selector:
-            "CallExpression[callee.name='fetch']:matches([arguments.0.value=/^\\x2fapi\\x2f/], [arguments.0.quasis.0.value.raw=/^\\x2fapi\\x2f/])",
+          selector: 'JSXOpeningElement[name.name="dialog"]',
           message:
-            'Call the site’s own API with `request` (app/utils/request.ts): it sends and reads JSON, and its errors have a message to show.',
-        },
-        {
-          selector:
-            'JSXOpeningElement[name.name="a"]:has(JSXAttribute[name.name="href"][value.value=/^\\x2f/]):not(:has(JSXAttribute[name.name="download"])):not(:has(JSXAttribute[name.name="target"][value.value="_blank"]))',
-          message:
-            'Use React Router <Link to="..."> for internal links (add `reloadDocument` on <Link> for non-SPA endpoints, or `download` / `target="_blank"` on <a>).',
+            'Use <Dialog> (~/components/dialog) instead of a raw <dialog>: it handles Escape, backdrop close, and focus trapping.',
         },
       ],
     },
