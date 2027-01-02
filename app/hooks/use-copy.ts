@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -30,13 +30,13 @@ export function useCopy() {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const copy = useCallback(async (text: string) => {
+  const copy = async (text: string) => {
     const ok = await writeClipboard(text);
     clearTimeout(timer.current);
     setState(ok ? 'copied' : 'failed');
     timer.current = setTimeout(() => setState('idle'), ok ? COPIED_MS : FAILED_MS);
     return ok;
-  }, []);
+  };
 
   return { state, copy };
 }

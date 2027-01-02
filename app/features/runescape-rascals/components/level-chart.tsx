@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { Achievement, Snapshot } from '../lib/types';
 import { DASHES, Marker, Swatch } from '~/components/chart-markers';
 import { clock } from './format';
@@ -109,12 +109,12 @@ function FocusTip({ lines, title, x, y, width }: FocusTipProps) {
  */
 function useWidth(initial: number) {
   const [width, setWidth] = useState(initial);
-  const ref = useCallback((el: HTMLDivElement | null) => {
+  const ref = (el: HTMLDivElement | null) => {
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => setWidth(Math.max(320, Math.round(entry.contentRect.width))));
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  };
   return [ref, width] as const;
 }
 

@@ -1,5 +1,5 @@
 import Board from '~/components/board';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Chess } from 'chess.js';
 import Button from '~/components/button';
 import Panel from '~/components/panel';
@@ -46,7 +46,7 @@ export default function StudyArena({ plan, config, store, onExit }: Props) {
   const [seen, setSeen] = useState(() => new Set([plan.initial.key]));
   const log = useBlitzRunLog(store, rep, answers);
   const names = useOpeningNames(rep);
-  const schedule = useMemo(() => ({ stats, seenThisRun: seen, clockMs: CLOCK_SECONDS * 1000 }), [stats, seen]);
+  const schedule = { stats, seenThisRun: seen, clockMs: CLOCK_SECONDS * 1000 };
   const reviewing = replay !== null;
   const ply = replay ?? line.path.length;
   const path = line.path.slice(0, ply);
@@ -60,7 +60,7 @@ export default function StudyArena({ plan, config, store, onExit }: Props) {
   const accepting = !reviewing && !complete && node.turn === rep.side;
   useStudyReply(index, line, !reviewing && !complete && !accepting ? key : null, schedule, setLine);
   const hinted = accepting && line.revealed;
-  const arrows = useMemo(() => (hinted ? node.edges.map((e) => uciArrow(e.uci, 'green')) : []), [hinted, node]);
+  const arrows = hinted ? node.edges.map((e) => uciArrow(e.uci, 'green')) : [];
   const book = node.edges.map((e) => e.san).join(' or ');
   const miss = line.misses.get(ply);
   const firstMiss = line.misses.keys().next().value;

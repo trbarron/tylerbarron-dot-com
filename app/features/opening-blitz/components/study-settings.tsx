@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Button from '~/components/button';
 import { TextField } from '~/components/field';
 import { useRepertoireStats } from '../hooks/use-repertoire-stats';
@@ -26,26 +26,19 @@ export default function StudySettings({ index, disabled, store, onStart }: Props
   const [requested, setRequested] = useState<string | null>(null);
   const first = moveNumber(rep, Number(rep.nodes[rep.rootKey].turn !== rep.side));
   const number = Number(requested ?? first);
-  const { starts, deepest, limited } = useMemo(() => studyStarts(index, number), [index, number]);
+  const { starts, deepest, limited } = studyStarts(index, number);
   const valid = Number.isSafeInteger(number) && number >= first;
   const count = valid && !disabled ? starts.length : 0;
   // Cards for the forced first move may predate the rule that stopped making them.
-  const due = useMemo(
-    () =>
-      dueKeys(
-        (cards ?? []).filter((c) => !isForcedStart(rep, c.key)),
-        day,
-        stats ?? {},
-      ),
-    [rep, cards, day, stats],
+  const due = dueKeys(
+    (cards ?? []).filter((c) => !isForcedStart(rep, c.key)),
+    day,
+    stats ?? {},
   );
-  const old = useMemo(() => {
-    const scheduled = new Set(cards?.map((c) => c.key));
-    return Object.keys(stats ?? {}).filter(
-      (k) =>
-        !scheduled.has(k) && !isForcedStart(rep, k) && rep.nodes[k]?.turn === rep.side && rep.nodes[k].edges.length,
-    );
-  }, [rep, cards, stats]);
+  const scheduled = new Set(cards?.map((c) => c.key));
+  const old = Object.keys(stats ?? {}).filter(
+    (k) => !scheduled.has(k) && !isForcedStart(rep, k) && rep.nodes[k]?.turn === rep.side && rep.nodes[k].edges.length,
+  );
   const start = () => {
     if (!count || !stats) return;
     const initial = pickStudyStart(

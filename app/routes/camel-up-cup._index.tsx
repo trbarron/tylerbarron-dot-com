@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 import type { LoaderFunctionArgs } from 'react-router';
 
@@ -115,17 +115,14 @@ function LeaderboardTable({ board, pending }: { board: Leaderboard; pending: Pen
   const [sortKey, setSortKey] = useState<SortKey>(hasElo ? 'elo' : 'winPct');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
 
-  const handleSort = useCallback(
-    (key: SortKey) => {
-      if (key === sortKey) {
-        setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'));
-      } else {
-        setSortKey(key);
-        setSortDir(DEFAULT_SORT_DIR[key]);
-      }
-    },
-    [sortKey],
-  );
+  const handleSort = (key: SortKey) => {
+    if (key === sortKey) {
+      setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'));
+    } else {
+      setSortKey(key);
+      setSortDir(DEFAULT_SORT_DIR[key]);
+    }
+  };
 
   // Rank (and medals) always reflect standing by Elo (win % on boards
   // without ratings), independent of the column the table is sorted by.
@@ -405,13 +402,10 @@ const CamelUpCupLeaderboard = () => {
   // Null on boards published before this was recorded.
   const headToHead = board && headToHeadTable(board);
 
-  const handleSubmitted = useCallback(
-    (botName: string) => {
-      setEntered(botName);
-      void revalidator.revalidate();
-    },
-    [revalidator],
-  );
+  const handleSubmitted = (botName: string) => {
+    setEntered(botName);
+    void revalidator.revalidate();
+  };
 
   return (
     <Page background="black">

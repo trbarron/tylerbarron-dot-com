@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 // One shared reading of the clock. Every ticking component updates it and
 // re-renders, so components never disagree about "now" within a render.
@@ -17,19 +17,16 @@ const noSubscription = () => () => {};
  * `serverValue`, so the HTML matches; the clock takes over after hydration.
  */
 export function useNow(intervalMs: number | null, serverValue = 0): number {
-  const subscribe = useCallback(
-    (notify: () => void) => {
-      if (intervalMs === null) return () => {};
-      // Catch up on subscribing: the shared reading may be from long ago.
+  const subscribe = (notify: () => void) => {
+    if (intervalMs === null) return () => {};
+    // Catch up on subscribing: the shared reading may be from long ago.
+    latest = Date.now();
+    const id = setInterval(() => {
       latest = Date.now();
-      const id = setInterval(() => {
-        latest = Date.now();
-        notify();
-      }, intervalMs);
-      return () => clearInterval(id);
-    },
-    [intervalMs],
-  );
+      notify();
+    }, intervalMs);
+    return () => clearInterval(id);
+  };
   return useSyncExternalStore(subscribe, read, () => serverValue);
 }
 

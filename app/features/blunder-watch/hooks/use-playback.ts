@@ -1,6 +1,6 @@
 // Uses the server-computed pacing[] array so blunder proximity stays server-side.
 
-import { useState, useEffect, useEffectEvent, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import type { BlunderWatchGame, Flag, GamePhase } from '../lib/types';
 
 const INITIAL_PAUSE_MS = 1500;
@@ -55,14 +55,7 @@ export function usePlayback(
     }
   };
 
-  const advance = useCallback(() => {
-    setCurrentMoveIndex((prev) => prev + 1);
-  }, []);
-
-  const lastBlunderIndex = useMemo(() => {
-    if (!game || game.blunderIndices.length === 0) return -1;
-    return Math.max(...game.blunderIndices);
-  }, [game]);
+  const lastBlunderIndex = !game || game.blunderIndices.length === 0 ? -1 : Math.max(...game.blunderIndices);
 
   const isPostBlunder = game !== null && currentMoveIndex > lastBlunderIndex;
 
@@ -85,6 +78,8 @@ export function usePlayback(
           ? FAST_FORWARD_MS
           : (game.pacing[currentMoveIndex] ?? 2000);
 
+    const advance = () => setCurrentMoveIndex((prev) => prev + 1);
+
     const onFinish = () => {
       if (
         currentMoveIndex >= 0 &&
@@ -105,11 +100,11 @@ export function usePlayback(
     timerRef.current = setTimeout(onFinish, delay);
 
     return clearTimer;
-  }, [currentMoveIndex, phase, game, advance, isPostBlunder]);
+  }, [currentMoveIndex, phase, game, isPostBlunder]);
 
   const isFastForward = isPostBlunder;
 
-  const startGame = useCallback(() => {
+  const startGame = () => {
     setPhase('playing');
     setCurrentMoveIndex(-1);
     setFlags([]);
@@ -119,9 +114,9 @@ export function usePlayback(
     setMissedBlunderAt(0);
     setBlundersMissed(0);
     setLastFlag(null);
-  }, []);
+  };
 
-  const flagCurrentMove = useCallback(() => {
+  const flagCurrentMove = () => {
     if (phase !== 'playing' || hasFlaggedCurrentMove || currentMoveIndex < 0 || !game) return;
 
     // Silently ignore presses during Black's move (odd ply index)
@@ -146,7 +141,7 @@ export function usePlayback(
       setLiveScore((prev) => prev - 30);
       setLastFlag({ move: currentMoveIndex, result: 'false_positive' });
     }
-  }, [phase, hasFlaggedCurrentMove, currentMoveIndex, game, lastBlunderIndex]);
+  };
 
   return {
     phase,

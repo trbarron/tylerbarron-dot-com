@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { loadOpeningNames, nameRepertoire, type NameTable, type OpeningName } from '../lib/opening-names';
 import type { PositionKey, Repertoire } from '../lib/types';
 
@@ -13,5 +13,5 @@ export function useOpeningNames(rep: Repertoire): Map<PositionKey, OpeningName> 
       live = false;
     };
   }, []);
-  return useMemo(() => table && nameRepertoire(rep, table), [rep, table]);
+  return table && nameRepertoire(rep, table);
 }

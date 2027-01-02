@@ -1,6 +1,5 @@
 import { Loading } from '~/components/spinner';
 import Board from '~/components/board';
-import { useCallback, useMemo } from 'react';
 import Promotions from './promotions';
 import type { DrawShape } from 'chessground/draw';
 import Button from '~/components/button';
@@ -116,19 +115,16 @@ function MoveStrip({ startFen, moves }: { startFen: string; moves: PlayedMove[] 
  * Full while the clock isn't running. Keyed by the deadline: a fresh bar per clock.
  */
 function ClockBar({ clockStart, deadline }: { clockStart: number | null; deadline: number | null }) {
-  const drain = useCallback(
-    (el: HTMLDivElement | null) => {
-      if (!el || clockStart === null || deadline === null) return;
-      // A positive delay holds it full until the clock starts; a negative one joins it part-way.
-      el.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
-        duration: deadline - clockStart,
-        delay: clockStart - Date.now(),
-        easing: 'linear',
-        fill: 'both',
-      });
-    },
-    [clockStart, deadline],
-  );
+  const drain = (el: HTMLDivElement | null) => {
+    if (!el || clockStart === null || deadline === null) return;
+    // A positive delay holds it full until the clock starts; a negative one joins it part-way.
+    el.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+      duration: deadline - clockStart,
+      delay: clockStart - Date.now(),
+      easing: 'linear',
+      fill: 'both',
+    });
+  };
   return (
     <div className="h-2 border-t-2 border-black bg-white">
       <div ref={drain} className="h-full origin-left bg-black" />
@@ -182,7 +178,7 @@ export default function DrillArena({ rep, config, store, review, onFinish }: Dri
   const names = useOpeningNames(rep);
 
   const hint = state?.hint;
-  const shapes = useMemo(() => (hint?.length ? hint.map((u) => uciArrow(u, 'green')) : NO_SHAPES), [hint]);
+  const shapes = hint?.length ? hint.map((u) => uciArrow(u, 'green')) : NO_SHAPES;
 
   if (!state) {
     return (

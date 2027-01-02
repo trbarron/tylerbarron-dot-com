@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import Button from '~/components/button';
 import { Checkbox, LABEL } from '~/components/field';
 import Panel from '~/components/panel';
@@ -44,13 +43,10 @@ export default function DrillSettings({
   store,
   onStudy,
 }: DrillSettingsProps) {
-  const branches = useMemo(() => openingBranches(rep), [rep]);
+  const branches = openingBranches(rep);
   // Saved choices from an earlier import of a different PGN may not exist any more.
-  const chosen = useMemo(
-    () => config.branches?.filter((id) => branches.some((b) => b.id === id)) ?? null,
-    [config.branches, branches],
-  );
-  const index = useMemo(() => buildIndex(rep, chosen), [rep, chosen]);
+  const chosen = config.branches?.filter((id) => branches.some((b) => b.id === id)) ?? null;
+  const index = buildIndex(rep, chosen);
   const decisions = index.decisions.length;
   const lichess = config.replyMode === 'lichess';
   const set = (patch: Partial<DrillConfig>) => onChange({ ...config, ...patch });
