@@ -7,12 +7,12 @@ Guess the engine's evaluation of a chess position with a slider. **Endless** ser
 - **Endless guess**: slider, **Submit**, **Last Round** panel (Your Guess, Actual, Difference), a new position after each guess. `endless-guess`.
 - **Streak and counts**: **Current Streak**, **Best Streak**, **Rounds Played**; the last two survive a reload (localStorage). `endless-guess`.
 - **Review**: **View All**, **Older puzzle** / **Newer puzzle**, **Copy FEN**, **Exit Review**. `review` (Copy FEN not covered).
-- **Ranked day**: username dialog, four puzzles, **Progress** panel (Total Score, Last, n/4 Completed), **Daily Results** dialog, **Daily complete** panel, resume after a reload. `ranked-day`.
+- **Ranked day**: username dialog, four puzzles, **Progress** panel (Total Score, Last, n/4 Completed), **Daily Results** dialog, **Daily complete** panel, resume after a reload. `ranked-day`, `ranked-over-midnight`; puzzles that don't load: `ranked-unavailable`.
 - **Daily Leaderboard** section and the 60-second leaderboard poll. `ranked-day` (after finishing).
 
 ## How to get to it (user POV)
 
-Home page → **Chesser Guesser** (or `/chesser-guesser`). The page opens in **Endless**. **Ranked** is the second button above the board; the first time, it asks for a username.
+Home page → **Chesser Guesser** (or `/chesser-guesser`). The page opens in **Endless**. **Ranked** is the second button above the board; the first time, it asks for a username (Blunder Watch then uses the same one: `blunder-watch/shared-username`).
 
 ## Driving it with npm run verify
 

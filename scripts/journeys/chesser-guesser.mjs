@@ -64,6 +64,14 @@ async function guess(page, expect, centipawns) {
   await submit.click();
 }
 
+/** Choose Ranked for the first time and enter a username. Blunder Watch's shared-username journey starts here too. */
+export async function chooseRanked(page, username = USERNAME) {
+  await ui(page).ranked.click();
+  const dialog = page.getByRole('dialog', { name: 'Enter Your Username' });
+  await dialog.getByLabel('Username').fill(username);
+  await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+}
+
 /** Today's daily puzzles in Redis. Used by the Bombadil runner (scripts/bombadil.mjs) and ranked-day. */
 export const seed = (redis) => seedPuzzles(redis, dateKey());
 
@@ -175,10 +183,7 @@ export default {
       await step('Start Ranked seconds before midnight UTC', async () => {
         await page.clock.setFixedTime(new Date(`${yesterday}T23:59:55Z`));
         await open();
-        await cg.ranked.click();
-        const dialog = page.getByRole('dialog', { name: 'Enter Your Username' });
-        await dialog.getByLabel('Username').fill(USERNAME);
-        await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+        await chooseRanked(page);
         await expect(page.getByText('0/4 Completed')).toBeVisible();
       });
 
@@ -217,10 +222,7 @@ export default {
         // A 200 that isn't a puzzle set: a real error status would count as a problem with the page.
         await page.route(api, (route) => route.fulfill({ status: 200, body: '{}' }));
         await open();
-        await cg.ranked.click();
-        const dialog = page.getByRole('dialog', { name: 'Enter Your Username' });
-        await dialog.getByLabel('Username').fill(USERNAME);
-        await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+        await chooseRanked(page);
         await expect(failed).toBeVisible();
         await expect(cg.slider).toBeHidden();
         await expect(cg.submit).toBeHidden();

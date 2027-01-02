@@ -2,7 +2,7 @@
 
 Every page a visitor can open, described from their side: what the page is for, the named parts of the page (use these names when talking about it), and what it needs to show real content. Check any page with `npm run verify -- --route <path>`, or all of them with `--route all` (see `.claude/skills/verify-page/SKILL.md`). Features with runnable user journeys are listed in `.claude/skills/verify-page/features/README.md`.
 
-`tests/unit/feature-map.test.ts` fails when a page route in `app/routes.ts` has no section here. Add the section in the same PR as the route.
+`tests/unit/feature-map.test.ts` fails when a page route in `app/routes.ts` has no section here. Add the section in the same PR as the route. It also fails when a feature with journeys doesn't give their command here.
 
 **Data** says where a page's content comes from. "Redis" pages need `--env-file <path>` with a `REDIS_URL`. Without it they render their empty or error state, which is worth checking too.
 
@@ -58,7 +58,7 @@ Project write-up: computer vision for climbing style. Data: static.
 
 ## /camel-up-cup
 
-Camel Up bot tournament. Live leaderboard (**Elo**, **Win %**, **Coins**, **Games**, **Max ms**), pending submissions shown at the bottom of the standings (**pending calculation**), **Head to head** (how often one bot finishes ahead of another; hidden when the board has no data for it), bot upload form (**Your name**, **Bot name**, **Bot file (.py, max 64 KB)**). `/camel-up-cup/leaderboard` redirects here. Data: tournament results JSON on the CDN and pending submission metadata from Redis (`camelup:pending`); upload goes to `/api/camel-up-cup/submit`.
+Camel Up bot tournament. Journeys: `npm run verify -- --journey camel-up-cup`. Live leaderboard (**Elo**, **Win %**, **Coins**, **Games**, **Max ms**), pending submissions shown at the bottom of the standings (**pending calculation**), **Head to head** (how often one bot finishes ahead of another; hidden when the board has no data for it), bot upload form (**Your name**, **Bot name**, **Bot file (.py, max 64 KB)**). `/camel-up-cup/leaderboard` redirects here. Data: tournament results JSON on the CDN and pending submission metadata from Redis (`camelup:pending`); upload goes to `/api/camel-up-cup/submit`.
 
 ## /camel-up-cup/2018
 
@@ -98,19 +98,19 @@ Unlisted: not on `/chess` or in the sitemap, and `noindex`. Opening-repertoire d
 
 ## /beyond-the-book
 
-Unlisted, like `/opening-blitz`. Five moves against Maia where opening preparation ends, graded afterwards by Stockfish. Journey: `npm run verify -- --journey beyond-the-book`. **Position** (**Transition · Scotch Gambit** after 9.Qxc5, **Declined · Budapest 3.d5**, and **Transition · <repertoire>** for each repertoire saved in Opening Blitz, from the end of a random line), **Maia's first move** (Scotch only: **Always Nge7** / **Maia chooses**), **Maia rating**, **Plan (optional)**, **Start**, and **Recent games** (last 50: scenario, result, acceptable moves). The game: board, "Move n of 5", **Resign**, the plan, the moves, "Maia is thinking…" with the model download, and **Try again** if Maia fails. **Review**: result, the scenario's question, **Acceptable moves** (within 5 win-chance points of Stockfish's best), start and end evaluation, **Largest loss** with the better move, Maia's gifts, a per-move list, the board with the played (red) and best (green) arrows, **Previous** / **Next** / **Largest loss**, **Retry position** (Maia's earlier replies repeat while the position matches), **Play another defense**, **Export PGN**, **New game**. Games stay in `localStorage` (`beyondTheBook:games`); repertoires are read from Opening Blitz's IndexedDB (`opening-blitz-db`). Maia-3 (~44 MB) and Stockfish load when a game starts. With Opening Blitz sync enabled, saved games also upload to the shared practice log. Docs: `docs/opening-training/beyond-the-book.md`.
+Unlisted, like `/opening-blitz`. Five moves against Maia where opening preparation ends, graded afterwards by Stockfish. Journeys: `npm run verify -- --journey beyond-the-book`. **Position** (**Transition · Scotch Gambit** after 9.Qxc5, **Declined · Budapest 3.d5**, and **Transition · <repertoire>** for each repertoire saved in Opening Blitz, from the end of a random line), **Maia's first move** (Scotch only: **Always Nge7** / **Maia chooses**), **Maia rating**, **Plan (optional)**, **Start**, and **Recent games** (last 50: scenario, result, acceptable moves). The game: board, "Move n of 5", **Resign**, the plan, the moves, "Maia is thinking…" with the model download, and **Try again** if Maia fails. **Review**: result, the scenario's question, **Acceptable moves** (within 5 win-chance points of Stockfish's best), start and end evaluation, **Largest loss** with the better move, Maia's gifts, a per-move list, the board with the played (red) and best (green) arrows, **Previous** / **Next** / **Largest loss**, **Retry position** (Maia's earlier replies repeat while the position matches), **Play another defense**, **Export PGN**, **New game**. Games stay in `localStorage` (`beyondTheBook:games`); repertoires are read from Opening Blitz's IndexedDB (`opening-blitz-db`). Maia-3 (~44 MB) and Stockfish load when a game starts. With Opening Blitz sync enabled, saved games also upload to the shared practice log. Docs: `docs/opening-training/beyond-the-book.md`.
 
 ## /pizza-rating
 
-National pizza ratings. Map scored by Pizza Score percentile, "Check your town" search by place or ZIP. Data: `public/images/pizza-rating/*.json` from the CDN (same origin).
+National pizza ratings. Journeys: `npm run verify -- --journey pizza-rating`. Map scored by Pizza Score percentile, "Check your town" search by place or ZIP. Data: `public/images/pizza-rating/*.json` from the CDN (same origin).
 
 ## /runescape-rascals
 
-Live view of four AI agents playing together. Panels: **Agent stats**, **Skills**, **Banks**, **Routines**, **Message board**, **Decision log**, **Agent changes**, **Total level over time**; **The party is offline** state. Data: Redis snapshot; polls.
+Live view of four AI agents playing together. Journeys: `npm run verify -- --journey runescape-rascals`. Panels: **Agent stats**, **Skills**, **Banks**, **Routines**, **Message board**, **Decision log**, **Agent changes**, **Total level over time**; **The party is offline** state. Data: Redis snapshot; polls.
 
 ## /vampire-survivors
 
-Vampire Survivors Bot Lab: **High scores** table (bots and humans), **Bot run** video. Data: Redis leaderboard.
+Vampire Survivors Bot Lab: **High scores** table (bots and humans), **Bot run** video. Journeys: `npm run verify -- --journey vampire-survivors`. Data: Redis leaderboard.
 
 ## /vampire-survivors/rl
 

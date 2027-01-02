@@ -43,7 +43,7 @@ npm run verify -- --journey chesser-guesser --json            # machine-readable
 
 Both levels run at 1280 px and 390 px unless `--widths` says otherwise, and fail on uncaught errors, `console.error`, same-origin 4xx/5xx or failed requests, and `alert()` dialogs. Page checks also fetch the page as Googlebot (status 200, `<footer>`, `<title>`) and fail on sideways scrolling.
 
-Journeys live in `scripts/journeys/<feature>.mjs`; each step names one thing a user does and asserts what they then see. Selectors prefer roles and visible text (`getByRole('button', { name: 'Ranked' })`), the way a user finds things.
+Journeys live in `scripts/journeys/<feature>.mjs`; each step names one thing a user does and asserts what they then see. Selectors prefer roles and visible text (`getByRole('button', { name: 'Ranked' })`), the way a user finds things. A journey that crosses into another feature's page lists that page in `visits` (`features/README.md`, Journeys across features).
 
 ## Evidence
 
