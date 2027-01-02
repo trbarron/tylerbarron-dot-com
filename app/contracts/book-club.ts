@@ -166,7 +166,7 @@ export const bookClub = feature({
       store: 'browser',
       location: 'localStorage bookClub:host:{id}, bookClub:voter:{id}',
       format: 'string: the host token (from the link’s #host= fragment) or this voter’s random token',
-      producer: 'features/book-club/lib/session.ts',
+      producer: '`app/features/book-club/lib/session.ts`',
       consumers: 'The book club pages, as the bearer token.',
     }),
     data({

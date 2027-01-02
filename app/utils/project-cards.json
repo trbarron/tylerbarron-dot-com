@@ -73,7 +73,7 @@
     "tagline": "Build a squad and write a bot",
     "theme": "image",
     "label": "GAMES",
-    "cardArt": "/images/features/pokemon-cup/lib/pool.png"
+    "cardArt": "/images/pokemon-cup/pool.png"
   },
   "camel-up-cup": {
     "path": "/camel-up-cup",

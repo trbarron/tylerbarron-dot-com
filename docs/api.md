@@ -1961,7 +1961,7 @@ Create a vote, join it, cast a ballot, or close it.
 | --- | --- |
 | Where | Browser storage: `localStorage bookClub:host:{id}, bookClub:voter:{id}` |
 | Format | string: the host token (from the link’s #host= fragment) or this voter’s random token |
-| Written by | features/book-club/lib/session.ts |
+| Written by | `app/features/book-club/lib/session.ts` |
 | Read by | The book club pages, as the bearer token. |
 
 ### Data: Vote

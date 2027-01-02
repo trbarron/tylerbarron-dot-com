@@ -10,7 +10,7 @@ const W = 480;
  * The full surface including the wilderness, rendered in grey from the game's own world map (rs-sdk's
  * /mapview, by runscape-local's agents/map/render-basemap.ts), and the world tiles it covers.
  */
-const BASEMAP = { href: '/images/features/runescape-rascals/components/world-map.webp', ...mapBounds };
+const BASEMAP = { href: '/images/runescape-rascals/world-map.webp', ...mapBounds };
 
 /** Roads walked fewer times than this are left off: one-off detours are noise at this size. */
 const WORN = 3;
