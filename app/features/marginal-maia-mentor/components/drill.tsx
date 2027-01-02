@@ -2,7 +2,7 @@
 // colors (green: Maia's move, red: yours, blue/yellow: alternatives).
 
 import Board from '~/components/board';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Chess } from 'chess.js';
 import { uciArrow } from '~/utils/chess/moves';
@@ -93,24 +93,21 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
 
   const card = queue.length ? deck.cards[queue[0]] : null;
 
-  const record = useCallback(
-    (result: Answer) => {
-      if (!card) return;
-      const ok = answeredRight(result);
-      setAnswer(result);
-      trackDrillAnswer(result);
-      setSession((s) => ({ attempted: s.attempted + 1, correct: s.correct + (ok ? 1 : 0) }));
-      // Completion is sticky: a miss on a completed card leaves it completed, so
-      // only a right answer writes. Shown at once, confirmed by the server (and
-      // anything other devices completed comes back with it).
-      if (!ok) return;
-      setCompleted((prev) => (prev.has(card.id) ? prev : new Set(prev).add(card.id)));
-      void sendCompleted(deckId, [card.id]).then((ids) => {
-        if (ids) setCompleted(withPending(deckId, ids));
-      });
-    },
-    [card, deckId, setCompleted],
-  );
+  const record = (result: Answer) => {
+    if (!card) return;
+    const ok = answeredRight(result);
+    setAnswer(result);
+    trackDrillAnswer(result);
+    setSession((s) => ({ attempted: s.attempted + 1, correct: s.correct + (ok ? 1 : 0) }));
+    // Completion is sticky: a miss on a completed card leaves it completed, so
+    // only a right answer writes. Shown at once, confirmed by the server (and
+    // anything other devices completed comes back with it).
+    if (!ok) return;
+    setCompleted((prev) => (prev.has(card.id) ? prev : new Set(prev).add(card.id)));
+    void sendCompleted(deckId, [card.id]).then((ids) => {
+      if (ids) setCompleted(withPending(deckId, ids));
+    });
+  };
 
   const handleMove = async (from: string, to: string) => {
     if (!card || answer || checking) return;
@@ -171,14 +168,13 @@ export default function Drill({ deckId, deck, completed, setCompleted, onExit }:
     if (!allSolved) setReviewing(false);
   }
 
-  const shapes = useMemo(() => {
-    if (!card || !answer) return NO_SHAPES;
-    const list = [uciArrow(card.played.uci, 'red'), uciArrow(card.target.uci, 'green')];
+  let shapes = NO_SHAPES;
+  if (card && answer) {
+    shapes = [uciArrow(card.played.uci, 'red'), uciArrow(card.target.uci, 'green')];
     for (const g of extraGuesses(card, answer)) {
-      list.push(uciArrow(g.uci, isAlsoGood(answer, g) ? 'blue' : 'yellow'));
+      shapes.push(uciArrow(g.uci, isAlsoGood(answer, g) ? 'blue' : 'yellow'));
     }
-    return list;
-  }, [card, answer]);
+  }
 
   if (!card) return null;
 

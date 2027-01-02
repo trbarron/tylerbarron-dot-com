@@ -4,7 +4,6 @@
 // turns yellow while fast-forwarding: game feedback, not UI chrome.
 
 import Board from '~/components/board';
-import { useMemo } from 'react';
 import { useFlash } from '~/hooks/use-flash';
 import { Chess } from 'chess.js';
 
@@ -35,10 +34,7 @@ export default function GameBoard({
   isFastForward,
   missedBlunderAt,
 }: GameBoardProps) {
-  const { fen, lastMove } = useMemo(
-    () => positionAt(initialFen, moves, currentMoveIndex),
-    [initialFen, moves, currentMoveIndex],
-  );
+  const { fen, lastMove } = positionAt(initialFen, moves, currentMoveIndex);
 
   const isFlashingRed = useFlash(missedBlunderAt && missedBlunderAt > 0 ? missedBlunderAt : null, 500) !== null;
 

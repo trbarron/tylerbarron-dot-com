@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, useCallback } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import Page from '~/components/page';
 import Button from '~/components/button';
@@ -56,26 +56,23 @@ export default function MultipleChoiceChessLobby() {
     }
   };
 
-  const joinByCode = useCallback(
-    async (code: string) => {
-      const trimmed = code.trim().toLowerCase();
-      if (!trimmed) return;
-      setIsJoining(true);
-      setError(null);
-      try {
-        const data = await request<Seat>('/api/multiple-choice-chess/join', {
-          body: { gameId: trimmed },
-          failed: 'Failed to join game',
-        });
-        saveSeat(data);
-        await navigate(`/multiple-choice-chess/${data.gameId}`);
-      } catch (err) {
-        setError(errorMessage(err));
-        setIsJoining(false);
-      }
-    },
-    [navigate],
-  );
+  const joinByCode = async (code: string) => {
+    const trimmed = code.trim().toLowerCase();
+    if (!trimmed) return;
+    setIsJoining(true);
+    setError(null);
+    try {
+      const data = await request<Seat>('/api/multiple-choice-chess/join', {
+        body: { gameId: trimmed },
+        failed: 'Failed to join game',
+      });
+      saveSeat(data);
+      await navigate(`/multiple-choice-chess/${data.gameId}`);
+    } catch (err) {
+      setError(errorMessage(err));
+      setIsJoining(false);
+    }
+  };
 
   useJoinFromLink((code) => void joinByCode(code));
 

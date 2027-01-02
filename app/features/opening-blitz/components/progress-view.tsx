@@ -1,5 +1,4 @@
 import { Loading } from '~/components/spinner';
-import { useMemo } from 'react';
 import Button from '~/components/button';
 import Panel from '~/components/panel';
 import Stat from '~/components/stat';
@@ -46,7 +45,7 @@ export default function ProgressView({ rep, store, onPractice, onBack }: Progres
   const recall = useRecallReport(store, rep.id);
   const stats = useRepertoireStats(store, rep.id);
   const names = useOpeningNames(rep);
-  const progress = useMemo(() => stats && repertoireProgress(rep, stats, names), [rep, stats, names]);
+  const progress = stats && repertoireProgress(rep, stats, names);
 
   return (
     <div className="space-y-4">

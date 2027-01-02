@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Chess } from 'chess.js';
 import { uciArrow } from '~/utils/chess/moves';
 import type { DrawShape } from 'chessground/draw';
@@ -34,6 +34,7 @@ export const loader = async ({ params }: { params: { gameId?: string; playerId?:
 };
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const CHESSBOARD_DRAWABLE = { enabled: true, visible: true, defaultSnapToValidMove: true, eraseOnClick: true };
 
 export default function CollaborativeCheckmate() {
   const { gameId, playerId } = useLoaderData<typeof loader>();
@@ -47,37 +48,23 @@ export default function CollaborativeCheckmate() {
   const team = seat && teamOf(seat);
   const canMove = !!game && !!seat && !!team && game.phase === selectionPhase(team) && !game.seats[seat].lockedIn;
 
-  const shapes = useMemo(() => {
-    const list: DrawShape[] = [];
-    if (game?.lastMove) list.push(uciArrow(game.lastMove, 'yellow'));
-    if (game?.yourSelection) list.push(uciArrow(game.yourSelection, 'blue'));
-    return list;
-  }, [game?.lastMove, game?.yourSelection]);
+  const shapes: DrawShape[] = [];
+  if (game?.lastMove) shapes.push(uciArrow(game.lastMove, 'yellow'));
+  if (game?.yourSelection) shapes.push(uciArrow(game.yourSelection, 'blue'));
 
-  const handleMove = useCallback(
-    (orig: string, dest: string) => {
-      const piece = new Chess(fen).get(orig as Parameters<Chess['get']>[0]);
-      const promotes = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1');
-      setTries((n) => n + 1);
-      void send({ type: 'submit_move', move: `${orig}${dest}${promotes ? 'q' : ''}` });
-    },
-    [fen, send],
-  );
+  const handleMove = (orig: string, dest: string) => {
+    const piece = new Chess(fen).get(orig as Parameters<Chess['get']>[0]);
+    const promotes = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1');
+    setTries((n) => n + 1);
+    void send({ type: 'submit_move', move: `${orig}${dest}${promotes ? 'q' : ''}` });
+  };
 
-  const chessboardEvents = useMemo(() => ({ move: handleMove }), [handleMove]);
-  const chessboardDrawable = useMemo(
-    () => ({ enabled: true, visible: true, defaultSnapToValidMove: true, eraseOnClick: true }),
-    [],
-  );
+  const chessboardEvents = { move: handleMove };
 
-  const log: GameLogEntry[] = useMemo(
-    () =>
-      [
-        ...(game?.log ?? []),
-        ...errors.map((e) => ({ at: e.at - clockOffset, type: 'error' as const, message: e.message })),
-      ].sort((a, b) => a.at - b.at),
-    [game?.log, errors, clockOffset],
-  );
+  const log: GameLogEntry[] = [
+    ...(game?.log ?? []),
+    ...errors.map((e) => ({ at: e.at - clockOffset, type: 'error' as const, message: e.message })),
+  ].sort((a, b) => a.at - b.at);
 
   return (
     <Page background="black">
@@ -104,7 +91,7 @@ export default function CollaborativeCheckmate() {
                       viewOnly={!canMove}
                       movable={canMove}
                       events={chessboardEvents}
-                      drawable={chessboardDrawable}
+                      drawable={CHESSBOARD_DRAWABLE}
                     />
                   </div>
 

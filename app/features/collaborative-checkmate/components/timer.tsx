@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface TimerProps {
   timeRemaining: number;
@@ -40,7 +40,7 @@ function useCountdown(seconds: number): number {
   return displayTime;
 }
 
-const Timer = memo(function Timer({ timeRemaining: initialTime }: TimerProps) {
+export default function Timer({ timeRemaining: initialTime }: TimerProps) {
   const displayTime = useCountdown(initialTime);
 
   const progress = (displayTime / initialTime) * 100;
@@ -55,6 +55,4 @@ const Timer = memo(function Timer({ timeRemaining: initialTime }: TimerProps) {
       <div className="font-neo mt-1 text-center text-sm font-bold text-black">{displayTime.toFixed(1)}s</div>
     </div>
   );
-});
-
-export default Timer;
+}

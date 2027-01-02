@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import Button from '~/components/button';
 import { useFlash } from '~/hooks/use-flash';
 import { parseSanInput } from '../lib/san-input';
@@ -16,10 +16,10 @@ export default function MoveInput({ fen, accepting, onMove }: MoveInputProps) {
   const shaking = useFlash(illegal?.count ?? null, 300);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const id = useId();
-  const attach = useCallback((el: HTMLInputElement | null) => {
+  const attach = (el: HTMLInputElement | null) => {
     inputRef.current = el;
     el?.focus({ preventScroll: true });
-  }, []);
+  };
 
   const submit = () => {
     inputRef.current?.focus();

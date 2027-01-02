@@ -75,23 +75,20 @@ export function useCollaborativeCheckmate(gameId: string, playerId: string, { is
     { whileHidden: true },
   );
 
-  const send = useCallback(
-    async (action: PlayerAction) => {
-      try {
-        await update(async () => {
-          // A refused action still answers with the game, and says why.
-          const { game: state, error } = await request<{ game: PublicGame; error?: string }>(`${API}/action`, {
-            body: { gameId, playerId, action },
-          });
-          if (error) addError(error);
-          return state;
+  const send = async (action: PlayerAction) => {
+    try {
+      await update(async () => {
+        // A refused action still answers with the game, and says why.
+        const { game: state, error } = await request<{ game: PublicGame; error?: string }>(`${API}/action`, {
+          body: { gameId, playerId, action },
         });
-      } catch (err) {
-        addError(errorMessage(err));
-      }
-    },
-    [gameId, playerId, update, addError],
-  );
+        if (error) addError(error);
+        return state;
+      });
+    } catch (err) {
+      addError(errorMessage(err));
+    }
+  };
 
   return { game, connected, notFound, errors, clockOffset, send };
 }
