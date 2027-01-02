@@ -1,5 +1,5 @@
 import Board from '~/components/board';
-import { ModeIndicator } from './mode-indicator';
+import ModeIndicator from './mode-indicator';
 import type { GameMode } from '../lib/types';
 
 interface GameBoardProps {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useIsClient } from '~/hooks/use-now';
-import { loadForm, saveForm } from '../lib/local-storage';
+import { loadForm, saveForm } from '../lib/storage';
 import {
   DEFAULT_SETTINGS,
   LIMITS,

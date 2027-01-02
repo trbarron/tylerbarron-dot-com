@@ -6,7 +6,7 @@ interface EndlessProgressTrackerProps {
   maxStreak: number;
 }
 
-export function EndlessProgressTracker({ streak, gamesPlayed, maxStreak }: EndlessProgressTrackerProps) {
+export default function EndlessProgressTracker({ streak, gamesPlayed, maxStreak }: EndlessProgressTrackerProps) {
   return (
     <Panel title="Progress" dark>
       <div className="border-b-4 border-black p-4 text-center">

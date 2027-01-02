@@ -6,7 +6,7 @@ interface LeaderboardProps {
   refreshKey?: string;
 }
 
-export function Leaderboard(props: LeaderboardProps) {
+export default function Leaderboard(props: LeaderboardProps) {
   return (
     <DailyLeaderboard
       endpoint="/api/chesser-guesser/leaderboard"

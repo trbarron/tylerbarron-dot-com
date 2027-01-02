@@ -1,11 +1,10 @@
 import { Loading } from '~/components/spinner';
 import { useState, Suspense, lazy } from 'react';
-import { Link, useLoaderData, useRevalidator } from 'react-router';
+import { data, Link, useLoaderData, useRevalidator } from 'react-router';
 
 import Page from '~/components/page';
 import ImageDisplay from '~/features/cat-tracker/components/cat-image';
 import { CatSummaryData as CatSummaryDataSchema } from '~/contracts/cat-tracker';
-import type { CatSummaryData } from '~/types/cat-tracker';
 import { CAT_TRACKER_API } from '~/features/cat-tracker/lib/cat-tracker';
 import { readStored } from '~/utils/contract.server';
 import { buildMeta } from '~/utils/seo';
@@ -29,16 +28,16 @@ const REFRESH_MS = 240_000;
 export const loader = async () => {
   try {
     const basicResponse = await fetch(CAT_TRACKER_API, { signal: AbortSignal.timeout(5000) });
-    const data = (await basicResponse.json()) as { body?: string };
-    const basicData = readStored(CatSummaryDataSchema, data.body, 'catTracker: summary response');
+    const payload = (await basicResponse.json()) as { body?: string };
+    const basicData = readStored(CatSummaryDataSchema, payload.body, 'catTracker: summary response');
     if (!basicData) {
-      return Response.json({ error: 'Failed to load data' }, { status: 500 });
+      return data({ error: 'Failed to load data' }, { status: 500 });
     }
 
-    return Response.json({ basicData, fetchedAt: Date.now() });
+    return { basicData, fetchedAt: Date.now() };
   } catch (error) {
     console.error('Error fetching data:', error);
-    return Response.json({ error: 'Failed to load data' }, { status: 500 });
+    return data({ error: 'Failed to load data' }, { status: 500 });
   }
 };
 
@@ -54,13 +53,10 @@ const toClock = (total: number) =>
     .join(':');
 
 export default function ChecoLiveTracker() {
-  const loaderData = useLoaderData<{
-    basicData: CatSummaryData | undefined;
-    fetchedAt?: number;
-  }>();
-  const basicData = loaderData.basicData;
+  const loaderData = useLoaderData<typeof loader>();
+  const basicData = 'basicData' in loaderData ? loaderData.basicData : undefined;
   const [showDetails, setShowDetails] = useState(false);
-  const fetchedAt = loaderData.fetchedAt ?? 0;
+  const fetchedAt = 'fetchedAt' in loaderData ? loaderData.fetchedAt : 0;
   const present = Boolean(basicData?.is_present);
   const now = useNow(present ? 1000 : null, fetchedAt);
   const elapsedSeconds = present && fetchedAt ? Math.max(0, Math.floor((now - fetchedAt) / 1000)) : 0;

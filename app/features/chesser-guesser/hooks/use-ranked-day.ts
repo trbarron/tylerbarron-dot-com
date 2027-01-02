@@ -3,7 +3,7 @@ import { useStoredValue } from '~/hooks/use-stored-value';
 import { useUsername } from '~/hooks/use-username';
 import { trackEvent } from '~/utils/analytics';
 import { calculatePuzzleScore } from '../lib/daily';
-import { STORAGE_KEYS, parseDailyState, saveDailyState } from '../lib/local-storage';
+import { STORAGE_KEYS, parseDailyState, saveDailyState } from '../lib/storage';
 import type { Round } from '../lib/rounds';
 import type { ChessPuzzle, DailyPuzzleSet } from '../lib/types';
 import { getTodayDateString } from '~/utils/daily-submission';

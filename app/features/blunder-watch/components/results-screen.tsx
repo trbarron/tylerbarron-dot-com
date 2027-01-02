@@ -16,7 +16,7 @@ interface ResultsScreenProps {
   onViewLeaderboard: () => void;
 }
 
-export function ResultsScreen({
+export default function ResultsScreen({
   gameNumber,
   gameUrl,
   result,

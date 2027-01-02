@@ -40,7 +40,7 @@ function outcomeLabel(result: BlunderResult): { label: string; className: string
   }
 }
 
-export function BlunderReplay({ moves, initialFen, blunderResults }: BlunderReplayProps) {
+export default function BlunderReplay({ moves, initialFen, blunderResults }: BlunderReplayProps) {
   if (blunderResults.length === 0) return null;
 
   return (

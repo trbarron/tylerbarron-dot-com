@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { loadPending, savePending } from '~/features/marginal-maia-mentor/lib/local-storage';
+import { loadPending, savePending } from '~/features/marginal-maia-mentor/lib/storage';
 import { sendCompleted, withPending } from '~/features/marginal-maia-mentor/lib/progress';
 
 let store: Map<string, string>;

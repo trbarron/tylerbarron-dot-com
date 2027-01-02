@@ -30,14 +30,14 @@ describe('cat tracker loader', () => {
     ['a cat is there', { ...AWAY, is_present: true, cat: 'Tuni' }],
   ])('loads when %s', async (_, body) => {
     answer(body);
-    const response = await loader();
-    expect(response.status).toBe(200);
-    expect((await response.json()).basicData).toEqual(body);
+    const result = await loader();
+    expect(result).toMatchObject({ basicData: body });
   });
 
   it('answers 500 when the API returns something else', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     answer({ message: 'Internal server error' });
-    expect((await loader()).status).toBe(500);
+    const result = await loader();
+    expect('init' in result ? result.init?.status : undefined).toBe(500);
   });
 });

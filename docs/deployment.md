@@ -455,7 +455,9 @@ GITHUB_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci
 Commit messages are enforced locally: a **Husky** `commit-msg` hook (`.husky/commit-msg`)
 runs **commitlint** (`commitlint.config.js`, extends `@commitlint/config-conventional`) and
 rejects non-conventional messages. The hook installs via the `prepare` script on
-`npm install`; CI sets `HUSKY=0`.
+`npm install`; CI sets `HUSKY=0`. Because pull requests are squash-merged,
+`.github/workflows/pr-title.yml` runs the same `commitlint` check against every PR title
+(re-running when the title is edited).
 
 ## Running the live check manually
 

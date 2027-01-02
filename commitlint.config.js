@@ -21,6 +21,9 @@ export const PROJECTS = {
   'the-riddler': 'The Riddler (/the-riddler)',
   set: 'Set (/set)',
   ssbm: 'SSBM (/ssbm)',
+  'pokemon-fight': 'Pokémon Fight (/pokemon-cup/fight), battle sim under Pokémon Cup',
+  'media-profile': 'Media Format Appreciation Profile (embedded in /blog/media-format-appreciation-profile)',
+  'critical-d4': 'Critical d4 (embedded in /blog/archimedean-d4)',
 };
 
 export const SHARED = {
@@ -29,6 +32,7 @@ export const SHARED = {
   blog: 'blog posts and their pipeline (/blog)',
   og: 'OG share cards and their generator',
   deps: 'dependency updates',
+  'deps-dev': 'development dependency updates (Dependabot)',
   misc: 'developer tooling and scripts that serve no single project (PR screenshots, CI helpers)',
 };
 

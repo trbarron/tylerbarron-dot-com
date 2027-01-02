@@ -7,7 +7,7 @@ interface DailyProgressTrackerProps {
   lastPuzzleScore?: number;
 }
 
-export function DailyProgressTracker({
+export default function DailyProgressTracker({
   currentPuzzle,
   completedPuzzles,
   totalScore,

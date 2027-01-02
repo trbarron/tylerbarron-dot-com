@@ -129,7 +129,7 @@ const toStates = (answer: unknown): FeatureCollection => {
   return feature(topology, topology.objects.states);
 };
 
-export default function PizzaLocationMap() {
+export default function PizzaScoringMap() {
   const states = useJson(STATES_URL, toStates);
   const stores = useJson<LocationData[]>(LOCATIONS_URL);
   const scores = useJson<PizzaScoreData[]>(NETWORK_URL);
