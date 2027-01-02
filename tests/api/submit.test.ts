@@ -96,6 +96,24 @@ describe('Submit Score API', () => {
       expect(result.error).toContain('already submitted this puzzle');
     });
 
+    it('answers a duplicate with the stored guess, not the new one, and the total so far', async () => {
+      const stored = (puzzleIndex: number, guess: number, score: number) =>
+        JSON.stringify({ ...validSubmission, puzzleIndex, guess, score, timestamp: Date.now() });
+      mockRedis.get.mockResolvedValueOnce(mockDailyPuzzles);
+      mockRedis.set.mockResolvedValue(null);
+      mockRedis.mget.mockResolvedValue([stored(0, 100, 20), stored(1, 90, 40), null, null]);
+
+      const response = await action(
+        createActionArgs(
+          '/api/chesserGuesser/submit',
+          createRequestBody({ ...validSubmission, puzzleIndex: 1, guess: 300 }),
+        ),
+      );
+
+      expect(response.status).toBe(409);
+      expect((await response.json()).saved).toEqual({ guess: 90, totalScore: 60 });
+    });
+
     it('should reject invalid username formats', async () => {
       const invalidUsernames = [
         'this_username_is_way_too_long_for_validation',

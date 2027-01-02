@@ -225,11 +225,37 @@
             }
           },
           "409": {
-            "description": "Already submitted this puzzle.",
+            "description": "Already submitted this puzzle. `saved` is the guess that counts, so a retry can carry on.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "A message fit to show the person."
+                    },
+                    "saved": {
+                      "type": "object",
+                      "properties": {
+                        "guess": {
+                          "type": "number"
+                        },
+                        "totalScore": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "guess",
+                        "totalScore"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }

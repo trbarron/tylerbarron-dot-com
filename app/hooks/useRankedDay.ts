@@ -8,6 +8,7 @@ import type { Round } from '~/utils/chesserGuesser/rounds';
 import type { ChessPuzzle, DailyPuzzleSet } from '~/utils/chesserGuesser/types';
 import { getTodayDateString } from '~/utils/dailySubmission';
 import { errorMessage, request } from '~/utils/request';
+import { sendGuess } from '~/utils/chesserGuesser/sendGuess';
 
 const PUZZLES_A_DAY = 4;
 /** How long the answer stays up before the next puzzle. */
@@ -61,18 +62,15 @@ export function useRankedDay() {
     if (!loading && (puzzles.length === 0 || day !== getTodayDateString())) void load();
   };
 
-  const submitGuess = async (guess: number, { onScored, onNextPuzzle }: GuessHandlers) => {
+  const submitGuess = async (sent: number, { onScored, onNextPuzzle }: GuessHandlers) => {
     const puzzle = puzzles[current];
     if (!puzzle || finished) return;
 
     setHeld(current);
-    const score = calculatePuzzleScore(guess, puzzle.eval);
     try {
-      const { totalScore } = await request<{ totalScore: number }>('/api/chesserGuesser/submit', {
-        body: { username, date: day, puzzleIndex: current, guess },
-        failed: 'Couldn’t submit your guess. Try again.',
-      });
-      setError(null);
+      const { guess, totalScore } = await sendGuess({ username, date: day, puzzleIndex: current, guess: sent });
+      const score = calculatePuzzleScore(guess, puzzle.eval);
+      setError(guess === sent ? null : 'Already submitted. Your first guess counts.');
 
       const isLast = current === PUZZLES_A_DAY - 1;
       saveDailyState({

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { data, endpoint, epochMs, failure, feature, intParam, isoDate, named, tooMany } from './define';
+import { ApiError, data, endpoint, epochMs, failure, feature, intParam, isoDate, named, tooMany } from './define';
 import { Username } from './username';
 
 /** The puzzle service (API Gateway + Lambda, outside this repository): a random position each call. */
@@ -37,6 +37,20 @@ export const DailyPuzzleSet = named(
   'A day’s four puzzles, the same for everyone.',
 );
 export type DailyPuzzleSet = z.infer<typeof DailyPuzzleSet>;
+
+export const Submission = named(
+  'CgSubmission',
+  z.object({
+    username: z.string(),
+    date: isoDate(),
+    puzzleIndex: z.number().int().min(0).max(3),
+    guess: z.number(),
+    actualEval: z.number(),
+    score: z.number(),
+    timestamp: epochMs(),
+  }),
+  'One guess, as stored.',
+);
 
 export const LeaderboardEntry = named(
   'CgLeaderboardEntry',
@@ -95,7 +109,10 @@ export const submit = endpoint({
     },
     400: failure('A bad field, or a day other than today or yesterday.'),
     404: failure('The day’s puzzles were never fetched, or no puzzle at that index.'),
-    409: failure('Already submitted this puzzle.'),
+    409: {
+      description: 'Already submitted this puzzle. `saved` is the guess that counts, so a retry can carry on.',
+      schema: ApiError.extend({ saved: z.object({ guess: z.number(), totalScore: z.number() }).optional() }),
+    },
     429: tooMany(),
     500: failure('Redis failed.'),
   },
@@ -179,15 +196,7 @@ export const chesserGuesser = feature({
       producer: '`POST /api/chesserGuesser/submit`',
       consumers: 'submit and the leaderboard.',
       ttl: '7 days',
-      schema: z.object({
-        username: z.string(),
-        date: isoDate(),
-        puzzleIndex: z.number().int().min(0).max(3),
-        guess: z.number(),
-        actualEval: z.number(),
-        score: z.number(),
-        timestamp: epochMs(),
-      }),
+      schema: Submission,
     }),
     data({
       id: 'chesser-guesser-leaderboard',
