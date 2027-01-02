@@ -125,33 +125,26 @@ describe('journey selection', () => {
     ['app/features/camel-up-cup/lib/strength.ts', 'camel-up-cup'],
     ['public/images/pizza-rating/pizza-places.json', 'pizza-rating'],
     ['app/routes/book-club.$pollId.tsx', 'book-club'],
-    ['app/features/opening-blitz/components/drill-arena.tsx', 'beyond-the-book opening-blitz'],
-    ['app/features/opening-blitz/lib/repertoires/black-starter.pgn', 'beyond-the-book opening-blitz'],
-    ['app/features/opening-blitz/hooks/use-blitz-run-log.ts', 'beyond-the-book opening-blitz'],
+    ['app/features/opening-blitz/components/drill-arena.tsx', 'opening-blitz'],
+    ['app/features/opening-blitz/lib/repertoires/black-starter.pgn', 'opening-blitz'],
+    ['app/features/opening-blitz/hooks/use-blitz-run-log.ts', 'opening-blitz'],
     ['app/routes/api/blunder-watch/game.ts', 'blunder-watch'],
     ['app/features/marginal-maia-mentor/lib/progress.ts', 'marginal-maia-mentor'],
     ['scripts/journeys/chesser-guesser.mjs', 'blunder-watch chesser-guesser'],
     ['app/components/username-dialog.tsx', 'blunder-watch chesser-guesser'],
-    ['app/components/leaderboard.tsx', 'beyond-the-book blunder-watch chesser-guesser opening-blitz'],
-    [
-      'app/hooks/use-username.ts',
-      'beyond-the-book blunder-watch chesser-guesser collaborative-checkmate opening-blitz',
-    ],
-    [
-      'app/features/marginal-maia-mentor/components/run-progress.tsx',
-      'beyond-the-book marginal-maia-mentor opening-blitz',
-    ],
-    ['tests/integration/opening-blitz-practice.test.ts', 'beyond-the-book opening-blitz'],
-    ['scripts/test-practice-log.sh', 'beyond-the-book opening-blitz'],
-    ['app/features/opening-blitz/lib/storage.ts', 'beyond-the-book opening-blitz'],
-    ['app/features/beyond-the-book/components/game-review.tsx', 'beyond-the-book'],
+    ['app/components/leaderboard.tsx', 'blunder-watch chesser-guesser opening-blitz'],
+    ['app/hooks/use-username.ts', 'blunder-watch chesser-guesser collaborative-checkmate opening-blitz'],
+    ['app/features/marginal-maia-mentor/components/run-progress.tsx', 'marginal-maia-mentor opening-blitz'],
+    ['tests/integration/opening-blitz-practice.test.ts', 'opening-blitz'],
+    ['scripts/test-practice-log.sh', 'opening-blitz'],
+    ['app/features/opening-blitz/lib/storage.ts', 'opening-blitz'],
     [
       'app/components/chessboard.tsx',
-      'beyond-the-book blunder-watch chesser-guesser collaborative-checkmate marginal-maia-mentor multiple-choice-chess opening-blitz',
+      'blunder-watch chesser-guesser collaborative-checkmate marginal-maia-mentor multiple-choice-chess opening-blitz',
     ],
     [
       'app/utils/chess/stockfish-pool.ts',
-      'beyond-the-book blunder-watch chesser-guesser collaborative-checkmate marginal-maia-mentor multiple-choice-chess opening-blitz',
+      'blunder-watch chesser-guesser collaborative-checkmate marginal-maia-mentor multiple-choice-chess opening-blitz',
     ],
     ['app/features/book-club/lib/types.ts', 'book-club'],
     ['app/utils/private-paths.ts', 'all'],
@@ -174,7 +167,7 @@ describe('journey selection', () => {
       'app/routes/book-club.tsx',
     ];
     const io = fakeIo({ changedFiles: async () => files, mergedPr: async () => null });
-    expect((await decide(push, io)).features).toBe('beyond-the-book book-club opening-blitz');
+    expect((await decide(push, io)).features).toBe('book-club opening-blitz');
     files.push('app/root.tsx');
     expect((await decide(push, io)).features).toBe('all');
   });

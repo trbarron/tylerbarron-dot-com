@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { usePracticeSync } from '~/hooks/use-practice-sync';
+import type { usePracticeSync } from '../hooks/use-practice-sync';
 import Button from '~/components/button';
 import SharedLeaderboard, { type LeaderboardRow } from '~/components/leaderboard';
 import UsernameField from '~/components/username-field';

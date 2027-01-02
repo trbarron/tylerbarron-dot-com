@@ -7,7 +7,6 @@ export const PROJECTS = {
   'vampire-survivors': 'Vampire Survivors Bot Lab (/vampire-survivors)',
   'marginal-maia-mentor': 'Marginal Maia Mentor (/marginal-maia-mentor), once Maia Drills',
   'opening-blitz': 'Opening Blitz (/opening-blitz), the timed repertoire drill',
-  'beyond-the-book': 'Beyond the Book (/beyond-the-book), playing on against Maia after the book',
   'pizza-rating': 'Pizza Rating and the pizza map (/pizza-rating)',
   'chesser-guesser': 'Chesser Guesser (/chesser-guesser)',
   'collaborative-checkmate': 'Collaborative Checkmate (/collaborative-checkmate)',

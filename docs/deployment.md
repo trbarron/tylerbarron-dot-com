@@ -287,8 +287,8 @@ When the cup repository makes a new rules version, change `app/features/pokemon-
 ## Content-Security-Policy: eval on the Maia pages only
 
 `app/utils/csp.server.ts` builds the policy per document. Every page gets
-`'wasm-unsafe-eval'`; only the pages that run Maia (`EVAL_PAGES`: `/beyond-the-book`,
-`/marginal-maia-mentor` and `/opening-blitz`) get `'unsafe-eval'`, because
+`'wasm-unsafe-eval'`; only the pages that run Maia (`EVAL_PAGES`: `/marginal-maia-mentor`
+and `/opening-blitz`) get `'unsafe-eval'`, because
 onnxruntime-web's WebGPU build uses `new Function`. A policy is fixed when a document
 loads, so these pages must never be entered by client-side navigation: each route's
 `clientLoader` turns any such navigation into a full page load, its empty `loader` keeps

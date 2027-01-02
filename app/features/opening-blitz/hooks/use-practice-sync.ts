@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { readStorage, writeStorage } from '~/utils/browser-storage';
-import { useStoredValue } from './use-stored-value';
-import { GAMES_KEY, parseGames } from '~/features/beyond-the-book/lib/game';
-import { parsePlayer, PLAYER_KEY } from '~/features/opening-blitz/lib/leaderboard';
-import { newId } from '~/features/opening-blitz/lib/pgn-tree';
-import { LOG_CHANGED, openStore, type RepertoireStore } from '~/features/opening-blitz/lib/storage';
-import { combinedLog, type PracticeRow } from '~/features/opening-blitz/lib/practice-log';
+import { useStoredValue } from '~/hooks/use-stored-value';
+import { parsePlayer, PLAYER_KEY } from '../lib/leaderboard';
+import { newId } from '../lib/pgn-tree';
+import { LOG_CHANGED, openStore, type RepertoireStore } from '../lib/storage';
+import { combinedLog, type PracticeRow } from '../lib/practice-log';
 import { request, RequestError } from '~/utils/request';
 
 const OWNER = 'openingBlitz:sync';
@@ -51,13 +50,12 @@ async function download(token: string, username: string) {
 
 let connection: Promise<RepertoireStore> | undefined;
 
-/** One opted-in name per browser. Reopening either game resumes the same journal. */
+/** One opted-in name per browser. */
 export function usePracticeSync() {
   const player = parsePlayer(useStoredValue(PLAYER_KEY));
   const username = player?.username;
   const token = player?.token;
   const owner = useStoredValue(OWNER);
-  const games = useStoredValue(GAMES_KEY);
   const enabled = !!username && owner === username;
   const [status, setStatus] = useState<'pending' | 'synced' | 'failed'>('pending');
   const [retry, setRetry] = useState(0);
@@ -71,7 +69,6 @@ export function usePracticeSync() {
     let timer: ReturnType<typeof setTimeout>;
     let running = false;
     let pending = false;
-    let saved = parseGames(games);
     const send = async () => {
       if (signal.aborted || running) return;
       running = true;
@@ -86,8 +83,7 @@ export function usePracticeSync() {
         if (!writeStorage(DEVICE, device)) throw new Error('No persistent storage');
         do {
           pending = false;
-          const { events, cursor, more } = await store.changes(username, saved);
-          saved = [];
+          const { events, cursor, more } = await store.changes(username);
           signal.throwIfAborted();
           if (events.length) {
             const receipt = await post(token, { action: 'append', device, events }, signal);
@@ -124,7 +120,7 @@ export function usePracticeSync() {
       window.removeEventListener(LOG_CHANGED, schedule);
       window.removeEventListener('online', schedule);
     };
-  }, [enabled, username, token, games, retry]);
+  }, [enabled, username, token, retry]);
 
   return {
     enabled,

@@ -1,5 +1,5 @@
 import { Loading } from '~/components/spinner';
-import { usePracticeSync } from '~/hooks/use-practice-sync';
+import { usePracticeSync } from '../hooks/use-practice-sync';
 import { useState } from 'react';
 import Notice from '~/components/notice';
 import Panel from '~/components/panel';

@@ -1,7 +1,6 @@
 // Graphs, stats, and logs go in IndexedDB because large Chessbook exports
 // exceed localStorage; falls back to memory when IndexedDB is unavailable.
 
-import type { SavedGame } from '~/features/beyond-the-book/lib/game';
 import { PAGE, type PracticeEvent } from './practice-log';
 import { matches, schedule, type ReviewCard } from './reviews';
 import { isForcedAnswer, updateStat } from './stats';
@@ -21,7 +20,6 @@ import {
 const DB_NAME = 'opening-blitz-db';
 const DB_VERSION = 5;
 const CHANGES = 'practiceChanges';
-const GAMES = 'practiceGames';
 const CURSORS = 'practiceCursors';
 type Change = { store: string; key: IDBValidKey };
 export const LOG_CHANGED = 'openingBlitz:logChanged';
@@ -60,7 +58,7 @@ export interface RepertoireStore {
   /** False when IndexedDB is unavailable and nothing outlives the tab. */
   persistent: boolean;
   /** A small journal of local keys. An upload cursor advances only after a server receipt. */
-  changes?(player: string, games: SavedGame[]): Promise<{ events: PracticeEvent[]; cursor: number; more: boolean }>;
+  changes?(player: string): Promise<{ events: PracticeEvent[]; cursor: number; more: boolean }>;
   acknowledge?(player: string, cursor: number): Promise<void>;
   list(): Promise<Repertoire[]>;
   cards(id: string): Promise<ReviewCard[]>;
@@ -124,7 +122,6 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(CHANGES)) {
         const changes = db.createObjectStore(CHANGES, { autoIncrement: true });
-        db.createObjectStore(GAMES);
         db.createObjectStore(CURSORS);
         for (const store of [RUNS, ANSWERS]) {
           const keys = req.transaction!.objectStore(store).openKeyCursor();
@@ -163,24 +160,9 @@ function idbStore(db: IDBDatabase): RepertoireStore {
       prev.onsuccess = () => cursors.put(Math.max(cursor, prev.result ?? 0), player);
       await done(t);
     },
-    async changes(player, games) {
+    async changes(player) {
       const after = (await request(tx([CURSORS], 'readonly').objectStore(CURSORS).get(player))) ?? 0;
-      // Keep opted-in games even after Beyond the Book rolls off its oldest 50.
-      if (games.length) {
-        const write = tx([GAMES, CHANGES], 'readwrite');
-        const saved = write.objectStore(GAMES);
-        for (const game of games) {
-          const key = game.game.id;
-          const prev = saved.getKey(key);
-          prev.onsuccess = () => {
-            if (prev.result !== undefined) return;
-            saved.put(game, key);
-            write.objectStore(CHANGES).add({ store: GAMES, key });
-          };
-        }
-        await done(write);
-      }
-      const read = tx([CHANGES, RUNS, ANSWERS, GAMES], 'readonly');
+      const read = tx([CHANGES, RUNS, ANSWERS], 'readonly');
       const journal = read.objectStore(CHANGES);
       const range = IDBKeyRange.lowerBound(after, true);
       const [keys, changes] = await Promise.all([
@@ -188,12 +170,15 @@ function idbStore(db: IDBDatabase): RepertoireStore {
         request<Change[]>(journal.getAll(range, PAGE)),
       ]);
       const events: PracticeEvent[] = [];
-      const values = await Promise.all(changes.map(({ store, key }) => request(read.objectStore(store).get(key))));
+      const values = await Promise.all(
+        changes.map(({ store, key }) =>
+          store === RUNS || store === ANSWERS ? request(read.objectStore(store).get(key)) : Promise.resolve(undefined),
+        ),
+      );
       for (const [i, data] of values.entries()) {
-        if (!data) continue; // Repertoire removed locally before upload.
+        if (!data) continue; // Repertoire removed locally before upload, or a legacy game entry.
         const { store, key } = changes[i];
         if (store === RUNS) events.push({ kind: 'run', data });
-        else if (store === GAMES) events.push({ kind: 'game', data });
         else events.push({ kind: 'answer', data: { ...data, eventId: data.runId + '-' + key } });
       }
       return { events, cursor: Number(keys.at(-1) ?? after), more: keys.length === PAGE };

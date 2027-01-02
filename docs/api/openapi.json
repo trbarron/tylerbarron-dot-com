@@ -6356,7 +6356,8 @@
               "kind",
               "data"
             ],
-            "additionalProperties": {}
+            "additionalProperties": {},
+            "description": "Only in logs from before Beyond the Book was removed."
           }
         ],
         "description": "An event in a practice log, stored as sent: other fields survive. Full types in features/opening-blitz/lib/."

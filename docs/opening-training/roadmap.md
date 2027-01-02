@@ -1,6 +1,6 @@
 # Opening training · 2027 roadmap
 
-**December 2026.** The first releases of the first three deliverables below were built; repertoire analytics was not. Recognition was removed the same month because it went unused. Each spec's **Status** line says what is left. [Opening Blitz](../opening-blitz.md) describes the drill as built.
+**December 2026.** The first releases of the first three deliverables below were built; repertoire analytics was not. Recognition was removed the same month because it went unused, and Beyond the Book was removed in January 2027. Each spec's **Status** line says what is left. [Opening Blitz](../opening-blitz.md) describes the drill as built.
 
 ## What should improve?
 
@@ -18,7 +18,7 @@ Use this example throughout development. Can the player recall the recapture aft
 |---|---|---|---|
 | 1 | [Opening Blitz study and review](study.md) | Start on move five, study a mistake, come back when due | First unassisted answer after a delay |
 | 2 | Recognition in Opening Blitz (removed) | Compare similar positions and name the decisive difference | Opportunities taken and unsound sacrifices avoided |
-| 3 | [Beyond the Book](beyond-the-book.md) | Play five more moves against Maia | Where the player lost an advantage or missed a defense |
+| 3 | Beyond the Book (removed) | Play five more moves against Maia | Where the player lost an advantage or missed a defense |
 | 4 | [Repertoire analytics](analytics.md) | Compare practice with real games and choose the next lesson | Repeated gaps, clock use and quality after leaving theory |
 
 Start with **one small release**. Add untimed Study with a starting move and whole-line review. Next add the due queue. Keep both in Opening Blitz because they use the same repertoire and move input. Recognition needs authored examples, so build it after Study works. Beyond the Book gets a separate game because multiple sound moves can succeed and play continues outside the PGN. Start analytics as a report accessible from Progress. Add a separate destination only if players need to compare multiple repertoires at once.
