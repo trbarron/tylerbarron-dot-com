@@ -162,9 +162,9 @@ describe('POST /api/collaborative-checkmate/action', () => {
 
 describe('GET /api/collaborative-checkmate/available', () => {
   it('lists open games, and 500s when Redis fails', async () => {
-    game.listOpenGames.mockResolvedValue([{ game_id: 'g1', created_time: 1, occupied_seats: 2, elo: null }]);
+    game.listOpenGames.mockResolvedValue([{ gameId: 'g1', createdAt: 1, occupiedSeats: 2, elo: null }]);
     expect(await (await availableLoader()).json()).toEqual({
-      games: [{ game_id: 'g1', created_time: 1, occupied_seats: 2, elo: null }],
+      games: [{ gameId: 'g1', createdAt: 1, occupiedSeats: 2, elo: null }],
     });
     game.listOpenGames.mockRejectedValue(new Error('down'));
     expect((await availableLoader()).status).toBe(500);

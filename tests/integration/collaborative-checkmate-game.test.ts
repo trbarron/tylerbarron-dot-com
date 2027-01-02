@@ -120,7 +120,7 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
   it('starts once when everyone readies at the same moment, and leaves the lobby', async () => {
     const id = newId();
     for (const p of PLAYERS) await joinGame(id, p);
-    expect((await listOpenGames()).some((g) => g.game_id === id)).toBe(false); // full
+    expect((await listOpenGames()).some((g) => g.gameId === id)).toBe(false); // full
     const started = await stat('games_started');
     await Promise.all(PLAYERS.map((p) => playerAction(id, p, { type: 'ready' })));
     await pollAll(id);
@@ -368,8 +368,8 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     await joinGame(pub, 'bo');
     await joinGame(priv, 'cy', { isPrivate: true });
     const open = await listOpenGames();
-    expect(open.find((g) => g.game_id === pub)?.occupied_seats).toBe(2);
-    expect(open.some((g) => g.game_id === priv)).toBe(false);
+    expect(open.find((g) => g.gameId === pub)?.occupiedSeats).toBe(2);
+    expect(open.some((g) => g.gameId === priv)).toBe(false);
   });
 
   describe('two players against Maia', () => {
@@ -450,8 +450,8 @@ describe.skipIf(!isLocal)('collaborativeCheckmate game.server (real Redis)', () 
     it('is listed with Maia’s rating until the second player joins', async () => {
       const id = newId();
       await joinGame(id, 'ann', { elo: 1200 });
-      const listed = async () => (await listOpenGames()).find((g) => g.game_id === id);
-      expect(await listed()).toMatchObject({ occupied_seats: 1, elo: 1200 });
+      const listed = async () => (await listOpenGames()).find((g) => g.gameId === id);
+      expect(await listed()).toMatchObject({ occupiedSeats: 1, elo: 1200 });
       await joinGame(id, 'bo');
       expect(await listed()).toBeUndefined();
     });

@@ -1276,10 +1276,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "game_id": {
+                    "gameId": {
                       "type": "string"
                     },
-                    "player_id": {
+                    "playerId": {
                       "type": "string",
                       "description": "Keep it: it proves which side is moving."
                     },
@@ -1292,8 +1292,8 @@
                     }
                   },
                   "required": [
-                    "game_id",
-                    "player_id",
+                    "gameId",
+                    "playerId",
                     "color",
                     "state"
                   ],
@@ -1347,7 +1347,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "game_id": {
+                  "gameId": {
                     "description": "Omit, or leave empty, for a quick match.",
                     "anyOf": [
                       {
@@ -1372,10 +1372,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "game_id": {
+                    "gameId": {
                       "type": "string"
                     },
-                    "player_id": {
+                    "playerId": {
                       "type": "string",
                       "description": "Keep it: it proves which side is moving."
                     },
@@ -1388,8 +1388,8 @@
                     }
                   },
                   "required": [
-                    "game_id",
-                    "player_id",
+                    "gameId",
+                    "playerId",
                     "color",
                     "state"
                   ],
@@ -1516,7 +1516,7 @@
           "Multiple Choice Chess"
         ],
         "summary": "Play one of the offered moves on your turn.",
-        "description": "Auth: `player_id` must hold the side to move.",
+        "description": "Auth: `playerId` must hold the side to move.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1524,11 +1524,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "game_id": {
+                  "gameId": {
                     "description": "1–12 letters or digits. Case and surrounding spaces are ignored.",
                     "type": "string"
                   },
-                  "player_id": {
+                  "playerId": {
                     "type": "string",
                     "minLength": 1
                   },
@@ -1559,8 +1559,8 @@
                   }
                 },
                 "required": [
-                  "game_id",
-                  "player_id",
+                  "gameId",
+                  "playerId",
                   "move",
                   "rank",
                   "choices"
@@ -1597,7 +1597,7 @@
                         ""
                       ]
                     },
-                    "result_reason": {
+                    "resultReason": {
                       "type": "string"
                     }
                   },
@@ -1605,7 +1605,7 @@
                     "ok",
                     "status",
                     "result",
-                    "result_reason"
+                    "resultReason"
                   ],
                   "additionalProperties": false
                 }
@@ -1671,7 +1671,7 @@
           "Multiple Choice Chess"
         ],
         "summary": "Resign an active game.",
-        "description": "Auth: `player_id` must be one of the two players.",
+        "description": "Auth: `playerId` must be one of the two players.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1679,19 +1679,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "game_id": {
+                  "gameId": {
                     "description": "1–12 letters or digits. Case and surrounding spaces are ignored.",
                     "type": "string"
                   },
-                  "player_id": {
+                  "playerId": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "The secret `player_id` returned by create or join."
+                    "description": "The secret `playerId` returned by create or join."
                   }
                 },
                 "required": [
-                  "game_id",
-                  "player_id"
+                  "gameId",
+                  "playerId"
                 ]
               }
             }
@@ -1777,7 +1777,7 @@
           "Multiple Choice Chess"
         ],
         "summary": "Win an active game whose opponent has not polled for 90 seconds.",
-        "description": "Auth: `player_id` must be one of the two players.",
+        "description": "Auth: `playerId` must be one of the two players.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1785,19 +1785,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "game_id": {
+                  "gameId": {
                     "description": "1–12 letters or digits. Case and surrounding spaces are ignored.",
                     "type": "string"
                   },
-                  "player_id": {
+                  "playerId": {
                     "type": "string",
                     "minLength": 1,
-                    "description": "The secret `player_id` returned by create or join."
+                    "description": "The secret `playerId` returned by create or join."
                   }
                 },
                 "required": [
-                  "game_id",
-                  "player_id"
+                  "gameId",
+                  "playerId"
                 ]
               }
             }
@@ -1909,10 +1909,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "game_id": {
+                          "gameId": {
                             "type": "string"
                           },
-                          "created_at": {
+                          "createdAt": {
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991,
@@ -1920,8 +1920,8 @@
                           }
                         },
                         "required": [
-                          "game_id",
-                          "created_at"
+                          "gameId",
+                          "createdAt"
                         ],
                         "additionalProperties": false
                       }
@@ -2244,16 +2244,16 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "game_id": {
+                          "gameId": {
                             "type": "string"
                           },
-                          "created_time": {
+                          "createdAt": {
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991,
                             "description": "ms since the epoch"
                           },
-                          "occupied_seats": {
+                          "occupiedSeats": {
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 4
@@ -2273,9 +2273,9 @@
                           }
                         },
                         "required": [
-                          "game_id",
-                          "created_time",
-                          "occupied_seats",
+                          "gameId",
+                          "createdAt",
+                          "occupiedSeats",
                           "elo"
                         ],
                         "additionalProperties": false
@@ -5593,58 +5593,58 @@
           "turn": {
             "$ref": "#/components/schemas/McColor"
           },
-          "white_score": {
+          "whiteScore": {
             "type": "number"
           },
-          "black_score": {
+          "blackScore": {
             "type": "number"
           },
-          "white_moves": {
+          "whiteMoves": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "black_moves": {
+          "blackMoves": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "white_rank_1": {
+          "whiteRank1": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "white_rank_2": {
+          "whiteRank2": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "white_rank_4": {
+          "whiteRank4": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "white_rank_6": {
+          "whiteRank6": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "black_rank_1": {
+          "blackRank1": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "black_rank_2": {
+          "blackRank2": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "black_rank_4": {
+          "blackRank4": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "black_rank_6": {
+          "blackRank6": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -5666,42 +5666,42 @@
               ""
             ]
           },
-          "result_reason": {
+          "resultReason": {
             "type": "string",
             "description": "checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty."
           },
-          "last_move": {
+          "lastMove": {
             "type": "string",
             "description": "UCI, empty before the first move."
           },
-          "last_move_rank": {
+          "lastMoveRank": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "last_move_choices": {
+          "lastMoveChoices": {
             "type": "string",
             "description": "JSON array of the UCI moves that were offered."
           },
-          "created_at": {
+          "createdAt": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "ms since the epoch"
           },
-          "last_updated": {
+          "lastUpdated": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "ms since the epoch"
           },
-          "white_last_seen": {
+          "whiteLastSeen": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "ms since the epoch; 0 = never."
           },
-          "black_last_seen": {
+          "blackLastSeen": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
@@ -5722,28 +5722,28 @@
         "required": [
           "fen",
           "turn",
-          "white_score",
-          "black_score",
-          "white_moves",
-          "black_moves",
-          "white_rank_1",
-          "white_rank_2",
-          "white_rank_4",
-          "white_rank_6",
-          "black_rank_1",
-          "black_rank_2",
-          "black_rank_4",
-          "black_rank_6",
+          "whiteScore",
+          "blackScore",
+          "whiteMoves",
+          "blackMoves",
+          "whiteRank1",
+          "whiteRank2",
+          "whiteRank4",
+          "whiteRank6",
+          "blackRank1",
+          "blackRank2",
+          "blackRank4",
+          "blackRank6",
           "status",
           "result",
-          "result_reason",
-          "last_move",
-          "last_move_rank",
-          "last_move_choices",
-          "created_at",
-          "last_updated",
-          "white_last_seen",
-          "black_last_seen",
+          "resultReason",
+          "lastMove",
+          "lastMoveRank",
+          "lastMoveChoices",
+          "createdAt",
+          "lastUpdated",
+          "whiteLastSeen",
+          "blackLastSeen",
           "you"
         ],
         "additionalProperties": false,

@@ -19,37 +19,37 @@ export const GameRecord = named(
   z.object({
     fen: z.string(),
     turn: Color,
-    white_id: z.string(),
-    black_id: z.string().describe('Empty until someone joins.'),
-    white_score: z.number(),
-    black_score: z.number(),
-    white_moves: z.number().int(),
-    black_moves: z.number().int(),
-    white_rank_1: z.number().int(),
-    white_rank_2: z.number().int(),
-    white_rank_4: z.number().int(),
-    white_rank_6: z.number().int(),
-    black_rank_1: z.number().int(),
-    black_rank_2: z.number().int(),
-    black_rank_4: z.number().int(),
-    black_rank_6: z.number().int(),
+    whiteId: z.string(),
+    blackId: z.string().describe('Empty until someone joins.'),
+    whiteScore: z.number(),
+    blackScore: z.number(),
+    whiteMoves: z.number().int(),
+    blackMoves: z.number().int(),
+    whiteRank1: z.number().int(),
+    whiteRank2: z.number().int(),
+    whiteRank4: z.number().int(),
+    whiteRank6: z.number().int(),
+    blackRank1: z.number().int(),
+    blackRank2: z.number().int(),
+    blackRank4: z.number().int(),
+    blackRank6: z.number().int(),
     status: z.enum(['waiting', 'active', 'complete']),
     result: z.enum(['white', 'black', 'draw', '']),
-    result_reason: z
+    resultReason: z
       .string()
       .describe(
         'checkmate, stalemate, insufficient_material, repetition, fifty_moves, resignation, abandonment, or empty.',
       ),
-    last_move: z.string().describe('UCI, empty before the first move.'),
-    last_move_rank: z.number().int(),
-    last_move_choices: z.string().describe('JSON array of the UCI moves that were offered.'),
+    lastMove: z.string().describe('UCI, empty before the first move.'),
+    lastMoveRank: z.number().int(),
+    lastMoveChoices: z.string().describe('JSON array of the UCI moves that were offered.'),
     positions: z
       .array(z.string())
       .describe('Positions since the last capture or pawn move, to spot a repetition. A JSON array in Redis.'),
-    created_at: epochMs(),
-    last_updated: epochMs(),
-    white_last_seen: epochMs('0 = never.'),
-    black_last_seen: epochMs('0 = never (the seat is still empty).'),
+    createdAt: epochMs(),
+    lastUpdated: epochMs(),
+    whiteLastSeen: epochMs('0 = never.'),
+    blackLastSeen: epochMs('0 = never (the seat is still empty).'),
   }),
   'A game as stored. Hash fields are strings in Redis; getGame() turns the numbers back into numbers.',
 );
@@ -57,7 +57,7 @@ export type GameRecord = z.infer<typeof GameRecord>;
 
 export const PublicGame = named(
   'McPublicGame',
-  GameRecord.omit({ white_id: true, black_id: true, positions: true }).extend({
+  GameRecord.omit({ whiteId: true, blackId: true, positions: true }).extend({
     you: Color.nullable().describe('Which side the asking player is; null for a spectator.'),
   }),
   'What a client may see of a game: the player ids never leave the server, and it has no use for past positions.',
@@ -66,8 +66,8 @@ export type PublicGame = z.infer<typeof PublicGame>;
 
 const Seat = (color: 'white' | 'black') =>
   z.object({
-    game_id: z.string(),
-    player_id: z.string().describe('Keep it: it proves which side is moving.'),
+    gameId: z.string(),
+    playerId: z.string().describe('Keep it: it proves which side is moving.'),
     color: z.literal(color),
     state: PublicGame,
   });
@@ -79,11 +79,11 @@ const moveError = (issue: { input?: unknown }) =>
   issue.input === undefined || issue.input === null || issue.input === '' ? Missing : Malformed;
 
 const PlayerAction = z.object({
-  game_id: gameId(Missing),
-  player_id: z
+  gameId: gameId(Missing),
+  playerId: z
     .string({ error: Missing })
     .min(1, { error: Missing })
-    .describe('The secret `player_id` returned by create or join.'),
+    .describe('The secret `playerId` returned by create or join.'),
 });
 
 export const state = endpoint({
@@ -123,7 +123,7 @@ export const join = endpoint({
   path: '/api/multiple-choice-chess/join',
   summary: 'Take black in a game by code, or in the newest waiting game when no code is given.',
   body: z.object({
-    game_id: gameId('Game not found', { allowEmpty: true })
+    gameId: gameId('Game not found', { allowEmpty: true })
       .nullish()
       .describe('Omit, or leave empty, for a quick match.'),
   }),
@@ -140,11 +140,11 @@ export const move = endpoint({
   method: 'POST',
   path: '/api/multiple-choice-chess/move',
   summary: 'Play one of the offered moves on your turn.',
-  auth: '`player_id` must hold the side to move.',
+  auth: '`playerId` must hold the side to move.',
   body: z
     .object({
-      game_id: gameId(Missing),
-      player_id: z.string({ error: moveError }).min(1, { error: Missing }),
+      gameId: gameId(Missing),
+      playerId: z.string({ error: moveError }).min(1, { error: Missing }),
       move: z.string({ error: moveError }).min(1, { error: Missing }).describe('UCI, e.g. "e2e4"; one of `choices`.'),
       rank: z
         .literal(MOVE_RANKS, { error: moveError })
@@ -164,7 +164,7 @@ export const move = endpoint({
         ok: z.literal(true),
         status: z.enum(['active', 'complete']),
         result: z.enum(['white', 'black', 'draw', '']),
-        result_reason: z.string(),
+        resultReason: z.string(),
       }),
     },
     400: failure('Missing or malformed fields, or an illegal move.'),
@@ -179,7 +179,7 @@ export const resign = endpoint({
   method: 'POST',
   path: '/api/multiple-choice-chess/resign',
   summary: 'Resign an active game.',
-  auth: '`player_id` must be one of the two players.',
+  auth: '`playerId` must be one of the two players.',
   body: PlayerAction,
   responses: {
     200: { description: 'Resigned.', schema: z.object({ ok: z.literal(true) }) },
@@ -195,7 +195,7 @@ export const claimWin = endpoint({
   method: 'POST',
   path: '/api/multiple-choice-chess/claim-win',
   summary: 'Win an active game whose opponent has not polled for 90 seconds.',
-  auth: '`player_id` must be one of the two players.',
+  auth: '`playerId` must be one of the two players.',
   body: PlayerAction,
   responses: {
     200: { description: 'Won by abandonment.', schema: z.object({ ok: z.literal(true) }) },
@@ -210,7 +210,7 @@ export const claimWin = endpoint({
   },
 });
 
-const AvailableGame = z.object({ game_id: z.string(), created_at: epochMs() });
+const AvailableGame = z.object({ gameId: z.string(), createdAt: epochMs() });
 export type AvailableGame = z.infer<typeof AvailableGame>;
 
 export const available = endpoint({

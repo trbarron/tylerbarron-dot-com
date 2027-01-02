@@ -13,7 +13,7 @@ export default {
     ],
   },
   reviewed: {
-    'app/utils/collaborative-checkmate/game.server.ts': 'd996f842aae2',
+    'app/utils/collaborative-checkmate/game.server.ts': 'd5edda236d9b',
   },
   mutations: [
     {

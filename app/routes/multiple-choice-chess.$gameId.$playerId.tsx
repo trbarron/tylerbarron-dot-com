@@ -222,7 +222,7 @@ export default function MultipleChoiceChessGame() {
                   {phase === 'loading_engine' && <EngineStatus phase="loading" />}
                   {phase === 'my_thinking' && <EngineStatus phase="thinking" />}
                   {(phase === 'opp_turn' || phase === 'waiting_opponent') && gameState?.status === 'active' && (
-                    <EngineStatus phase="opponent" since={gameState.last_updated} />
+                    <EngineStatus phase="opponent" since={gameState.lastUpdated} />
                   )}
 
                   {(phase === 'my_choosing' || phase === 'submitting') &&
@@ -273,16 +273,16 @@ export default function MultipleChoiceChessGame() {
       {phase === 'game_over' && gameState?.status === 'complete' && !modalDismissed && (
         <GameOverModal
           result={gameState.result as 'white' | 'black' | 'draw'}
-          reason={gameState.result_reason}
+          reason={gameState.resultReason}
           myColor={color}
-          whiteRank1={gameState.white_rank_1}
-          whiteRank2={gameState.white_rank_2}
-          whiteRank4={gameState.white_rank_4}
-          whiteRank6={gameState.white_rank_6}
-          blackRank1={gameState.black_rank_1}
-          blackRank2={gameState.black_rank_2}
-          blackRank4={gameState.black_rank_4}
-          blackRank6={gameState.black_rank_6}
+          whiteRank1={gameState.whiteRank1}
+          whiteRank2={gameState.whiteRank2}
+          whiteRank4={gameState.whiteRank4}
+          whiteRank6={gameState.whiteRank6}
+          blackRank1={gameState.blackRank1}
+          blackRank2={gameState.blackRank2}
+          blackRank4={gameState.blackRank4}
+          blackRank6={gameState.blackRank6}
           moveHistory={moveHistory}
           onPlayAgain={() => navigate('/multiple-choice-chess')}
           onClose={() => setModalDismissed(true)}

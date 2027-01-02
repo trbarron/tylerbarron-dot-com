@@ -48,14 +48,14 @@ export function pollInterval(phase: Phase): number | null {
 const other = (color: 'white' | 'black') => (color === 'white' ? 'black' : 'white');
 
 function lastMoveOf(game: PublicGame, fenBefore: string): MoveHistoryEntry {
-  const uci = game.last_move;
+  const uci = game.lastMove;
   let san = uci;
   try {
     san = new Chess(fenBefore).move(parseUci(uci)).san;
   } catch {
     // A move we never heard about came in between, so this one can't be replayed.
   }
-  return { color: other(game.turn), san, uci, rank: game.last_move_rank, fenAfter: game.fen };
+  return { color: other(game.turn), san, uci, rank: game.lastMoveRank, fenAfter: game.fen };
 }
 
 /** Returns the same session reference when nothing changed. */
@@ -63,15 +63,14 @@ export function receive(session: Session, game: PublicGame): Session {
   const known = session.game;
   // The move being sent decides what comes next, and a finished game stays finished.
   if (session.phase === 'submitting' || session.phase === 'game_over') return session;
-  if (known && game.last_updated < session.lastUpdated) return session;
-  if (known && game.last_updated === session.lastUpdated) {
-    if (known.white_last_seen === game.white_last_seen && known.black_last_seen === game.black_last_seen)
-      return session;
-    const { white_last_seen, black_last_seen } = game;
-    return { ...session, game: { ...known, white_last_seen, black_last_seen } };
+  if (known && game.lastUpdated < session.lastUpdated) return session;
+  if (known && game.lastUpdated === session.lastUpdated) {
+    if (known.whiteLastSeen === game.whiteLastSeen && known.blackLastSeen === game.blackLastSeen) return session;
+    const { whiteLastSeen, blackLastSeen } = game;
+    return { ...session, game: { ...known, whiteLastSeen, blackLastSeen } };
   }
 
-  const moved = known !== null && game.last_move !== '' && game.fen !== known.fen;
+  const moved = known !== null && game.lastMove !== '' && game.fen !== known.fen;
   const phase: Phase =
     game.status === 'complete'
       ? 'game_over'
@@ -83,7 +82,7 @@ export function receive(session: Session, game: PublicGame): Session {
   return {
     phase,
     game,
-    lastUpdated: game.last_updated,
+    lastUpdated: game.lastUpdated,
     history: moved ? [...session.history, lastMoveOf(game, known.fen)] : session.history,
   };
 }
@@ -103,7 +102,7 @@ export function submit(session: Session, move: { uci: string; san: string; rank:
   return {
     ...session,
     phase: 'submitting',
-    game: { ...game, fen: fenAfter, turn: other(game.turn), last_move: move.uci, last_move_rank: move.rank },
+    game: { ...game, fen: fenAfter, turn: other(game.turn), lastMove: move.uci, lastMoveRank: move.rank },
     history: [...session.history, { ...move, color: game.turn, fenAfter }],
   };
 }

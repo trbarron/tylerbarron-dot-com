@@ -25,7 +25,7 @@ Each journey but `join-from-lobby` and `engine-download-drops` starts with **Cre
 
 - `play-and-resign`: White picks a move → saved, "Opponent's turn". Black answers. White has four new choices. Black → **Resign** → **Resign** → "You lose". White, still choosing → "You win!" within a poll. Reload → still "You win!".
 - `join-from-lobby`: "No open games yet" → White creates a game → Black clicks it in **Open Games** → "Opponent's turn" → a third player's lobby is empty again.
-- `long-think`: White makes no move → `white_last_seen` in Redis keeps moving.
+- `long-think`: White makes no move → `whiteLastSeen` in Redis keeps moving.
 - `lost-refetch`: the first state response after White's move is garbage → "Opponent's turn" anyway. Black answers → White has the turn.
 - `engine-download-drops`: the first request for the engine's WASM fails → **Create New Game** still reaches the invite link.
 

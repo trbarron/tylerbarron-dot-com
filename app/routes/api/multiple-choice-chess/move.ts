@@ -24,7 +24,7 @@ export async function action({ request }: ActionFunctionArgs) {
     // docs/multiple-choice-chess.md); the shape of what they send is not.
     const body = parse(moveEndpoint.body, await request.json().catch(() => null));
     if (!body.ok) return reply(moveEndpoint, 400, { error: body.error });
-    const { game_id: gameId, player_id: playerId, move, rank, choices } = body.data;
+    const { gameId, playerId, move, rank, choices } = body.data;
 
     const game = await getGame(gameId);
     if (!game) {
@@ -34,8 +34,8 @@ export async function action({ request }: ActionFunctionArgs) {
       return reply(moveEndpoint, 409, { error: 'Game is not active' });
     }
 
-    const isWhite = game.white_id === playerId;
-    const isBlack = game.black_id === playerId;
+    const isWhite = game.whiteId === playerId;
+    const isBlack = game.blackId === playerId;
     if (!isWhite && !isBlack) {
       return reply(moveEndpoint, 403, { error: 'Not a player in this game' });
     }
@@ -58,25 +58,25 @@ export async function action({ request }: ActionFunctionArgs) {
     const nextTurn: 'white' | 'black' = game.turn === 'white' ? 'black' : 'white';
 
     const points = pointsForRank(rank);
-    const newWhiteScore = game.white_score + (isWhite ? points : 0);
-    const newBlackScore = game.black_score + (isBlack ? points : 0);
-    const newWhiteMoves = game.white_moves + (isWhite ? 1 : 0);
-    const newBlackMoves = game.black_moves + (isBlack ? 1 : 0);
+    const newWhiteScore = game.whiteScore + (isWhite ? points : 0);
+    const newBlackScore = game.blackScore + (isBlack ? points : 0);
+    const newWhiteMoves = game.whiteMoves + (isWhite ? 1 : 0);
+    const newBlackMoves = game.blackMoves + (isBlack ? 1 : 0);
     const whiteRanks = isWhite
-      ? incrementRankCounts(rank, game.white_rank_1, game.white_rank_2, game.white_rank_4, game.white_rank_6)
+      ? incrementRankCounts(rank, game.whiteRank1, game.whiteRank2, game.whiteRank4, game.whiteRank6)
       : {
-          rank1: game.white_rank_1,
-          rank2: game.white_rank_2,
-          rank4: game.white_rank_4,
-          rank6: game.white_rank_6,
+          rank1: game.whiteRank1,
+          rank2: game.whiteRank2,
+          rank4: game.whiteRank4,
+          rank6: game.whiteRank6,
         };
     const blackRanks = isBlack
-      ? incrementRankCounts(rank, game.black_rank_1, game.black_rank_2, game.black_rank_4, game.black_rank_6)
+      ? incrementRankCounts(rank, game.blackRank1, game.blackRank2, game.blackRank4, game.blackRank6)
       : {
-          rank1: game.black_rank_1,
-          rank2: game.black_rank_2,
-          rank4: game.black_rank_4,
-          rank6: game.black_rank_6,
+          rank1: game.blackRank1,
+          rank2: game.blackRank2,
+          rank4: game.blackRank4,
+          rank6: game.blackRank6,
         };
 
     let status: 'active' | 'complete' = 'active';
@@ -126,7 +126,7 @@ export async function action({ request }: ActionFunctionArgs) {
       return reply(moveEndpoint, 409, { error: 'The game moved on. Refresh and try again.' });
     }
 
-    return reply(moveEndpoint, 200, { ok: true, status, result: gameResult, result_reason: resultReason });
+    return reply(moveEndpoint, 200, { ok: true, status, result: gameResult, resultReason: resultReason });
   } catch (err) {
     console.error('Move error:', err);
     return reply(moveEndpoint, 500, { error: 'Failed to apply move' });

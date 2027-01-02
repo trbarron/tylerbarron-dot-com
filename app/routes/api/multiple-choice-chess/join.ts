@@ -17,14 +17,14 @@ export async function action({ request }: ActionFunctionArgs) {
     const body = parse(join.body, (await request.json().catch(() => null)) ?? {});
     if (!body.ok) return reply(join, 404, { error: 'Game not found' });
 
-    let targetGameId = body.data.game_id || undefined;
+    let targetGameId = body.data.gameId || undefined;
 
     if (!targetGameId) {
       const available = await getAvailableGames();
       if (available.length === 0) {
         return reply(join, 404, { error: 'No available games. Create one instead.' });
       }
-      targetGameId = available[0].game_id;
+      targetGameId = available[0].gameId;
     }
 
     const game = await getGame(targetGameId);
@@ -44,8 +44,8 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     return reply(join, 200, {
-      game_id: targetGameId,
-      player_id: playerId,
+      gameId: targetGameId,
+      playerId,
       color: 'black',
       state: publicView(updated, playerId),
     });

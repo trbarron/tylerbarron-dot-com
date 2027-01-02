@@ -12,7 +12,7 @@ Because the engine runs locally in the browser, no server-side computation is ne
 
 The chess engine runs entirely client-side via WebAssembly. Game state is stored in the existing Redis instance and accessed through React Router resource routes — no separate game server is needed. The server trusts each client's engine: it stores the rank a client reports without checking it against an engine of its own. It does check everything else: that the move is legal, is one of the choices sent with it, and comes from the player whose turn it is.
 
-A player id is a secret. It is the only thing `move`, `resign` and `claimWin` check, so the `state` endpoint returns a public view of the game with both ids removed and a `you` field (`"white"`, `"black"` or `null`) in their place. Joining, moving, resigning, claiming a win by abandonment, and presence touches are each atomic Redis Lua scripts, so two joins can't both take a seat, a move sent twice applies once, a stale resignation or abandonment claim can never overwrite a completed game or beat a live reconnect, and every move refreshes the mover's `last_seen`.
+A player id is a secret. It is the only thing `move`, `resign` and `claimWin` check, so the `state` endpoint returns a public view of the game with both ids removed and a `you` field (`"white"`, `"black"` or `null`) in their place. Joining, moving, resigning, claiming a win by abandonment, and presence touches are each atomic Redis Lua scripts, so two joins can't both take a seat, a move sent twice applies once, a stale resignation or abandonment claim can never overwrite a completed game or beat a live reconnect, and every move refreshes the mover's `lastSeen`.
 
 ---
 
@@ -55,7 +55,7 @@ All routes live under `app/routes/api/multiple-choice-chess/` and are accessed v
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/multiple-choice-chess/create` | Create a game in Redis, return `{ game_id, player_id, color: "white" }` |
+| `POST` | `/api/multiple-choice-chess/create` | Create a game in Redis, return `{ gameId, playerId, color: "white" }` |
 | `POST` | `/api/multiple-choice-chess/join` | Join by code; without one, the newest waiting game, or 404 if there is none (the lobby always sends a code) |
 | `GET` | `/api/multiple-choice-chess/state?gameId=&playerId=` | The public view of the game; also marks the player present |
 | `POST` | `/api/multiple-choice-chess/move` | Write move + rank + choices to Redis |
@@ -73,8 +73,8 @@ All game state lives in a single hash per game, with a 24-hour TTL to clean up a
 multipleChoiceChess:game:{gameId}   Hash, 24 h: position, turn, both player ids, scores, moves and rank
                                     counts per side, status, result, last move with its rank and choices,
                                     positions since the last capture or pawn move (for repetition),
-                                    white_last_seen / black_last_seen, created_at, last_updated
-multipleChoiceChess:available       Sorted set of waiting game ids, by created_at
+                                    whiteLastSeen / blackLastSeen, createdAt, lastUpdated
+multipleChoiceChess:available       Sorted set of waiting game ids, by createdAt
 ```
 
 Every field is in [the API docs](api.md#multiple-choice-chess).
@@ -121,7 +121,7 @@ The game page polls with the shared `usePolling` hook (`app/hooks/use-polling.ts
 | Your turn: engine analyzing, or choosing | `/state` every 10 s |
 | Sending a move, game over | Off |
 
-Polling continues on your own turn and while the tab is hidden, because polls are how the player shows they're still there (below), and how they hear that the opponent resigned. On each response, `last_updated` is compared with the last value seen; only a change updates the board, scores and history, and an older response is ignored.
+Polling continues on your own turn and while the tab is hidden, because polls are how the player shows they're still there (below), and how they hear that the opponent resigned. On each response, `lastUpdated` is compared with the last value seen; only a change updates the board, scores and history, and an older response is ignored.
 
 What each response changes is decided in `app/utils/multiple-choice-chess/session.ts`, which is pure. `useMultipleChoiceChessGame` does the fetching, waiting and drawing.
 
@@ -156,11 +156,11 @@ Loop:
     - 4 buttons appear in shuffled order
     - Player picks
     - POST /move with { move, rank, choices }
-    - Redis updated: new FEN, turn flipped, last_updated bumped
+    - Redis updated: new FEN, turn flipped, lastUpdated bumped
     - Poll every 1.2 s (now waiting for opponent)
 
   Waiting player's device:
-    - Polling detects last_updated changed
+    - Polling detects lastUpdated changed
     - Move animates on board
     - The move and its rank appear in the history
     - Run engine for own turn
@@ -176,7 +176,7 @@ Because the transport is polling rather than WebSockets, there's no connection t
 
 - A player who closes the tab and comes back resumes from the game URL; the state comes from Redis.
 - A lost response needs no recovery of its own: the next poll puts the page right.
-- Each `/state` poll records the player's `white_last_seen` / `black_last_seen`, at most every 3 s. After 45 s without the opponent polling, the page shows an "opponent inactive" banner; after 90 s the player can claim the win (`/claimWin`, which re-checks the 90 s on the server).
+- Each `/state` poll records the player's `whiteLastSeen` / `blackLastSeen`, at most every 3 s. After 45 s without the opponent polling, the page shows an "opponent inactive" banner; after 90 s the player can claim the win (`/claimWin`, which re-checks the 90 s on the server).
 
 ---
 

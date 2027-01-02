@@ -274,9 +274,9 @@ export async function playerAction(
 }
 
 interface LobbyGame {
-  game_id: string;
-  created_time: number;
-  occupied_seats: number;
+  gameId: string;
+  createdAt: number;
+  occupiedSeats: number;
   elo: number | null;
 }
 
@@ -285,9 +285,9 @@ export async function listOpenGames(): Promise<LobbyGame[]> {
     const { game } = await load(id);
     if (!game || !isOpen(game, Date.now(), LOBBY_MS)) return null;
     return {
-      game_id: id,
-      created_time: game.createdAt,
-      occupied_seats: Object.values(game.seats).filter((s) => s.player).length,
+      gameId: id,
+      createdAt: game.createdAt,
+      occupiedSeats: Object.values(game.seats).filter((s) => s.player).length,
       elo: game.elo,
     };
   });

@@ -87,7 +87,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
 
   const fetchState = useCallback(async (): Promise<GameState | null> => {
     try {
-      // playerId is passed so the server can refresh our last_seen — that's
+      // playerId is passed so the server can refresh our lastSeen — that's
       // how the opponent's client detects whether we're still around.
       return await request<GameState>(
         `/api/multiple-choice-chess/state?gameId=${gameId}&playerId=${encodeURIComponent(playerId)}`,
@@ -167,8 +167,8 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
       try {
         await request('/api/multiple-choice-chess/move', {
           body: {
-            game_id: gameId,
-            player_id: playerId,
+            gameId,
+            playerId,
             move: move.uci,
             rank: move.rank,
             choices: candidates.map((c) => c.uci),
@@ -186,7 +186,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     [gameId, playerId, candidates, update],
   );
 
-  // Kept up while the tab is hidden: our polls are our last_seen, and an
+  // Kept up while the tab is hidden: our polls are our lastSeen, and an
   // opponent can claim a win once they stop.
   usePolling((signal) => sync(signal), pollInterval(phase), { whileHidden: true });
 
@@ -232,7 +232,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     if (!gameState) return;
     try {
       await request('/api/multiple-choice-chess/claim-win', {
-        body: { game_id: gameId, player_id: playerId },
+        body: { gameId, playerId },
         failed: 'Failed to claim win',
       });
       await sync();
@@ -245,7 +245,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     if (!gameState) return;
     try {
       await request('/api/multiple-choice-chess/resign', {
-        body: { game_id: gameId, player_id: playerId },
+        body: { gameId, playerId },
         failed: 'Failed to resign',
       });
       await sync();
@@ -262,7 +262,7 @@ export function useMultipleChoiceChessGame({ gameId, playerId }: UseMultipleChoi
     if (!gameState) return null;
     if (gameState.status !== 'active') return null;
     if (gameState.turn === color) return null; // our turn — they can be idle
-    const oppLastSeen = color === 'white' ? gameState.black_last_seen : gameState.white_last_seen;
+    const oppLastSeen = color === 'white' ? gameState.blackLastSeen : gameState.whiteLastSeen;
     if (!oppLastSeen) return null;
     return Math.max(0, now - oppLastSeen);
   })();
