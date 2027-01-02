@@ -8,6 +8,7 @@ import { buildMeta } from '~/utils/seo';
 import Notice from '~/components/notice';
 import OpenGames from '~/components/open-games';
 import { errorMessage, request } from '~/utils/request';
+import { saveSeat, type Seat } from '~/features/multiple-choice-chess/lib/seat';
 
 export function meta() {
   return buildMeta({
@@ -33,11 +34,6 @@ function useJoinFromLink(join: (code: string) => void) {
   }, []);
 }
 
-interface Seat {
-  gameId: string;
-  playerId: string;
-}
-
 export default function MultipleChoiceChessLobby() {
   const navigate = useNavigate();
   const { games, fetchedAt, failed } = useOpenGames<AvailableGame>('/api/multiple-choice-chess/available');
@@ -52,7 +48,8 @@ export default function MultipleChoiceChessLobby() {
         method: 'POST',
         failed: 'Failed to create game',
       });
-      await navigate(`/multiple-choice-chess/${data.gameId}/${data.playerId}`);
+      saveSeat(data);
+      await navigate(`/multiple-choice-chess/${data.gameId}`);
     } catch (err) {
       setError(errorMessage(err));
       setIsJoining(false);
@@ -70,7 +67,8 @@ export default function MultipleChoiceChessLobby() {
           body: { gameId: trimmed },
           failed: 'Failed to join game',
         });
-        await navigate(`/multiple-choice-chess/${data.gameId}/${data.playerId}`);
+        saveSeat(data);
+        await navigate(`/multiple-choice-chess/${data.gameId}`);
       } catch (err) {
         setError(errorMessage(err));
         setIsJoining(false);

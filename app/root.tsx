@@ -17,13 +17,12 @@ import { buildMeta } from './utils/seo';
 import { usePageViews, useTrackNotFound } from './hooks/use-analytics';
 import faviconUrl from './favicon.png';
 import { buttonClass } from '~/components/button';
-import { isBookClubPath } from '~/features/book-club/lib/types';
+import { isPrivatePath } from '~/utils/private-paths';
 
 export async function loader({ request }: { request: Request }) {
-  // Book-club links carry private room/session context. Keep this shadow launch
-  // out of analytics, including host-link fragments on the first page load.
-  const privateBookClub = isBookClubPath(new URL(request.url).pathname);
-  const rawId = privateBookClub ? null : process.env.GA_TRACKING_ID?.trim() || null;
+  // Not even the script on a private page: its first event would report the address.
+  const isPrivate = isPrivatePath(new URL(request.url).pathname);
+  const rawId = isPrivate ? null : process.env.GA_TRACKING_ID?.trim() || null;
   // Validate GA tracking ID format to prevent XSS via dangerouslySetInnerHTML
   const gaTrackingId = rawId && /^(G|GT)-[A-Za-z0-9]+$/.test(rawId) ? rawId : null;
   return { gaTrackingId };
@@ -184,8 +183,7 @@ export default function App() {
   const { gaTrackingId } = useLoaderData<typeof loader>();
   const location = useLocation();
 
-  // Book Club pages are private links: no page views.
-  usePageViews(Boolean(gaTrackingId) && !isBookClubPath(location.pathname), location.pathname, location.search);
+  usePageViews(Boolean(gaTrackingId) && !isPrivatePath(location.pathname), location.pathname, location.search);
 
   return (
     <html lang="en">

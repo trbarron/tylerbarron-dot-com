@@ -52,7 +52,7 @@ Some features hand something to another: a username, a saved repertoire. A journ
 | [Chesser Guesser](chesser-guesser.md) | `/chesser-guesser` | `endless-guess`, `review`, `ranked-over-midnight`, `ranked-unavailable`, `ranked-day` | scratch Redis |
 | [Collaborative Checkmate](collaborative-checkmate.md) | `/collaborative-checkmate` | `full-game`, `against-maia`, `lobby-rules` | scratch Redis |
 | [Marginal Maia Mentor](marginal-maia-mentor.md) | `/marginal-maia-mentor` | `remembered-form` | scratch Redis |
-| [Multiple Choice Chess](multiple-choice-chess.md) | `/multiple-choice-chess` | `join-from-lobby`, `play-and-resign`, `long-think`, `engine-download-drops`, `lost-refetch` | scratch Redis |
+| [Multiple Choice Chess](multiple-choice-chess.md) | `/multiple-choice-chess` | `join-from-lobby`, `play-and-resign`, `share-the-address`, `long-think`, `engine-download-drops`, `lost-refetch` | scratch Redis |
 | [Opening Blitz](opening-blitz.md) | `/opening-blitz` | `starter-load`, `paste-and-drill`, `type-notation`, `lichess-replies`, `promotion`, `study`, `leaderboard-refresh`, `practice-sync`, `practice-backfill`, `upgrade-progress` | scratch Redis (leaderboard); repertoires in browser storage |
 | [Pokémon fight](pokemon-fight.md) | `/pokemon-cup/fight` | `battle`, `custom-squad` | none |
 | [Pizza Ratings](pizza-rating.md) | `/pizza-rating` | `check-your-town`, `map-layers` | none |

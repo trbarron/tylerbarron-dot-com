@@ -84,7 +84,6 @@ const VISITED_BY = {
 };
 
 function affected(file) {
-  if (file === 'app/features/book-club/lib/types.ts') return ['all']; // isBookClubPath in root.tsx
   if (/^app\/(components\/(username-dialog|daily-leaderboard)\.tsx|hooks\/use-daily-leaderboard\.ts)$/.test(file))
     return ['blunder-watch', 'chesser-guesser'];
   if (file === 'app/components/leaderboard.tsx') return ['blunder-watch', 'chesser-guesser', 'opening-blitz'];

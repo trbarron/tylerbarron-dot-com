@@ -2,7 +2,7 @@ import Spinner from '~/components/spinner';
 import { useNow } from '~/hooks/use-now';
 
 interface EngineStatusProps {
-  phase: 'loading' | 'thinking' | 'opponent';
+  phase: 'game' | 'loading' | 'thinking' | 'opponent';
   since?: number; // ms; shows elapsed time during 'opponent' phase once past threshold
 }
 
@@ -13,6 +13,7 @@ export default function EngineStatus({ phase, since }: EngineStatusProps) {
   const now = useNow(timing ? 1000 : null, since ?? 0);
 
   const baseMessages = {
+    game: 'Loading game…',
     loading: 'Loading engine…',
     thinking: 'Analyzing position…',
     opponent: 'Opponent is choosing…',

@@ -8,7 +8,7 @@ const scriptSrc = (path: string) =>
 
 describe('contentSecurityPolicy', () => {
   it('lets pages compile WASM but not eval', () => {
-    for (const path of ['/', '/blog/anything', '/multiple-choice-chess/abc123/p_x', '/chesser-guesser']) {
+    for (const path of ['/', '/blog/anything', '/multiple-choice-chess/abc123', '/chesser-guesser']) {
       expect(scriptSrc(path), path).toContain("'wasm-unsafe-eval'");
       expect(scriptSrc(path), path).not.toContain("'unsafe-eval'");
     }

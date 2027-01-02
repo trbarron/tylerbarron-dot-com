@@ -18,12 +18,3 @@ export function normalizeBallot(value: unknown): Ballot | null {
     return null;
   return { up: b.up, down };
 }
-
-/** React Router also accepts case variants and encoded path segments. */
-export function isBookClubPath(path: string): boolean {
-  try {
-    return /^\/book-club(?:\/|$)/i.test(decodeURIComponent(path));
-  } catch {
-    return false;
-  }
-}
