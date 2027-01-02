@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { buildMeta } from '~/utils/seo';
 
 export function meta() {
@@ -165,8 +166,8 @@ const Riddler = () => {
                 <ArticlePhoto photos={photos} index={3} layout="narrow" />
 
                 <p>
-                  We ended up finding all 122 4x4 Barrons Squares, several hundred 8x8 and even a few 16x16 Barron
-                  Squares.{' '}
+                  There are 118 4x4 Barron Squares, 1,248 8x8 and 4,116 12x12, and we have found some 16x16 ones too.{' '}
+                  <Link to="/blog/barronSquares">Read more about them here.</Link>{' '}
                   <a href="https://fivethirtyeight.com/features/can-you-crack-this-squares-hidden-code/">
                     This was featured as a Riddler Express for FiveThirtyEight.
                   </a>
