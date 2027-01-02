@@ -106,7 +106,7 @@ Submit a guess for one of the day’s puzzles, once per puzzle per name.
 | 200 | This puzzle’s score and the day so far. | below |
 | 400 | A bad field, or a day other than today or yesterday. | `ApiError` |
 | 404 | The day’s puzzles were never fetched, or no puzzle at that index. | `ApiError` |
-| 409 | Already submitted this puzzle. | `ApiError` |
+| 409 | Already submitted this puzzle. `saved` is the guess that counts, so a retry can carry on. | below |
 | 429 | Over the rate limit. Header: `Retry-After`. | `ApiError` |
 | 500 | Redis failed. | `ApiError` |
 
@@ -117,6 +117,18 @@ Submit a guess for one of the day’s puzzles, once per puzzle per name.
   score: number // Centipawns off on this puzzle.
   totalScore: number
   puzzlesCompleted: integer // 1–4
+}
+```
+
+`409`
+
+```ts
+{
+  error: string // A message fit to show the person.
+  saved?: {
+    guess: number
+    totalScore: number
+  }
 }
 ```
 
@@ -194,19 +206,7 @@ Value: `CgDailyPuzzleSet`
 | Read by | submit and the leaderboard. |
 | Expires | 7 days |
 
-Value:
-
-```ts
-{
-  username: string
-  date: string // /^\d{4}-\d{2}-\d{2}$/
-  puzzleIndex: integer // 0–3
-  guess: number
-  actualEval: number
-  score: number
-  timestamp: integer // ms since the epoch
-}
-```
+Value: `CgSubmission`
 
 ### Data: Leaderboard
 
@@ -250,6 +250,22 @@ A day’s four puzzles, the same for everyone.
 {
   fen: string
   eval: integer // Centipawns, White-positive.
+}
+```
+
+#### CgSubmission
+
+One guess, as stored.
+
+```ts
+{
+  username: string
+  date: string // /^\d{4}-\d{2}-\d{2}$/
+  puzzleIndex: integer // 0–3
+  guess: number
+  actualEval: number
+  score: number
+  timestamp: integer // ms since the epoch
 }
 ```
 

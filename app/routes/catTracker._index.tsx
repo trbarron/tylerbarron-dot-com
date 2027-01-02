@@ -28,7 +28,7 @@ const REFRESH_MS = 240_000;
 
 export const loader = async () => {
   try {
-    const basicResponse = await fetch(CAT_TRACKER_API);
+    const basicResponse = await fetch(CAT_TRACKER_API, { signal: AbortSignal.timeout(5000) });
     const data = (await basicResponse.json()) as { body?: string };
     const basicData = readStored(CatSummaryDataSchema, data.body, 'catTracker: summary response');
     if (!basicData) {

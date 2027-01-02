@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs } from 'react-router';
-import { DailyPuzzleSet, submit } from '~/contracts/chesserGuesser';
+import { DailyPuzzleSet, Submission, submit } from '~/contracts/chesserGuesser';
 import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { calculatePuzzleScore } from '~/utils/chesserGuesser/daily';
@@ -67,8 +67,17 @@ export async function action({ request }: ActionFunctionArgs) {
     // Use SET with NX (only set if not exists) for atomic check-and-set
     const wasSet = await redis.set(submissionKey, JSON.stringify(submission), 'EX', TTL_7_DAYS, 'NX');
 
+    const puzzleKeys = Array.from({ length: 4 }, (_, i) => `chesserGuesser:submission:${dateString}:${username}:${i}`);
+
     if (!wasSet) {
-      return reply(submit, 409, { error: 'You already submitted this puzzle' });
+      // Usually a retry whose first answer was lost: send back what was saved, so the player can go on.
+      const stored = (await redis.mget(...puzzleKeys)).map((raw) => readStored(Submission, raw, submissionKey));
+      const first = stored[puzzleIndex];
+      const totalScore = stored.reduce((sum, s) => sum + (s?.score ?? 0), 0);
+      return reply(submit, 409, {
+        error: 'You already submitted this puzzle',
+        ...(first && { saved: { guess: first.guess, totalScore } }),
+      });
     }
 
     // Update puzzles completed count
@@ -77,7 +86,6 @@ export async function action({ request }: ActionFunctionArgs) {
     await redis.expire(completedKey, TTL_7_DAYS);
 
     // Calculate total score by summing all individual puzzle scores from Redis
-    const puzzleKeys = Array.from({ length: 4 }, (_, i) => `chesserGuesser:submission:${dateString}:${username}:${i}`);
     const puzzleResults = await redis.mget(...puzzleKeys);
     let totalScore = 0;
     for (const puzzleData of puzzleResults) {

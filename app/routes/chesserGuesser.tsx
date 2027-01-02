@@ -53,7 +53,7 @@ type LoaderData = {
 
 export const loader = async () => {
   try {
-    const position = await fetchPosition();
+    const position = await fetchPosition(AbortSignal.timeout(5000));
     return Response.json({ randomFEN: position.fen, evalScore: position.eval });
   } catch (error) {
     console.error('Error fetching position:', error);

@@ -127,7 +127,7 @@ const SSBM = () => {
                 <ArticlePhoto photos={photos} index={6} layout="center" />
 
                 <p>
-                  This started with someone who needs it most, Hax$. He is a top 20 player known for his extreme speed
+                  This started with someone who needed it most, Hax$. He was a top 20 player known for his extreme speed
                   at the game but this speed came at a cost -- his hands. After several surgeries to reconstruct his
                   hands he had to start over. He designed an ergonomic keyboard style controller called the B0XX.
                 </p>
