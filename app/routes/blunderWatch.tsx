@@ -478,8 +478,8 @@ export default function BlunderWatch() {
                     they happen. Everyone gets the same game each day and competes on a shared leaderboard.
                   </p>
                   <p className="mt-2">
-                    <strong>Scoring:</strong> React within 0.5s for 100 points, 1s for 90, 2.5s for 80. Miss a blunder
-                    and you score nothing. False positives cost 30 points.
+                    <strong>Scoring:</strong> React within 0.5s for 100 points, 1s for 90, or later for 80. Miss a
+                    blunder and you score nothing. False positives cost 30 points.
                   </p>
                 </div>
               </section>
