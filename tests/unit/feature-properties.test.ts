@@ -3,10 +3,10 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { PlaceRow } from '~/contracts/pizza-rating';
-import { ALLOWED_IMPORTS, MAX_BOT_FILE_BYTES, validateBotCode } from '~/utils/camel-up-cup/validation.server';
-import { calculatePuzzleScore } from '~/utils/chesser-guesser/daily';
-import { percentile, placeSlug, searchPlaces } from '~/utils/pizza-rating/towns';
-import { insideMap, partyViewport, pathInView, type Point } from '~/utils/runescape-rascals/map-viewport';
+import { ALLOWED_IMPORTS, MAX_BOT_FILE_BYTES, validateBotCode } from '~/features/camel-up-cup/server/validation.server';
+import { calculatePuzzleScore } from '~/features/chesser-guesser/lib/daily';
+import { percentile, placeSlug, searchPlaces } from '~/features/pizza-rating/lib/towns';
+import { insideMap, partyViewport, pathInView, type Point } from '~/features/runescape-rascals/lib/map-viewport';
 
 describe('Pizza Rating towns.ts properties', () => {
   const states = ['CA', 'CO', 'CT', 'IL', 'MA', 'NY', 'TX', 'WA'] as const;

@@ -4,7 +4,7 @@ import type { ActionFunctionArgs } from 'react-router';
 import { Flag, StoredGame, submit } from '~/contracts/blunder-watch';
 import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
-import { calculateScore } from '~/utils/blunder-watch/scoring';
+import { calculateScore } from '~/features/blunder-watch/lib/scoring';
 import { checkRateLimit } from '~/utils/rate-limit.server';
 import { getTodayDateString, isRecentPuzzleDate } from '~/utils/daily-submission';
 

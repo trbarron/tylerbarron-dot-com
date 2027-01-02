@@ -20,7 +20,7 @@ export default {
   },
   reviewed: {
     'app/utils/chess/maia/maia-encoding.ts': '52aaf24106b9',
-    'app/utils/marginal-maia-mentor/drill.ts': '96735f4c9537',
+    'app/features/marginal-maia-mentor/lib/drill.ts': '96735f4c9537',
   },
   mutations: [
     {
@@ -68,28 +68,28 @@ export default {
     {
       name: 'queue-completed-first',
       promise: 'initialQueue puts uncompleted cards before completed ones',
-      file: 'app/utils/marginal-maia-mentor/drill.ts',
+      file: 'app/features/marginal-maia-mentor/lib/drill.ts',
       from: 'return [...shuffle(due, random), ...shuffle(rest, random)];',
       to: 'return [...shuffle(rest, random), ...shuffle(due, random)];',
     },
     {
       name: 'retry-on-last-try',
       promise: 'afterTry stops after MAX_TRIES wrong guesses',
-      file: 'app/utils/marginal-maia-mentor/drill.ts',
+      file: 'app/features/marginal-maia-mentor/lib/drill.ts',
       from: "if (verdict === 'wrong' && guesses.length < MAX_TRIES) return { kind: 'retry', misses: guesses };",
       to: "if (verdict === 'wrong' && guesses.length <= MAX_TRIES) return { kind: 'retry', misses: guesses };",
     },
     {
       name: 'grade-strict-margin',
       promise: 'gradeByScores accepts moves with zero win-chance drop',
-      file: 'app/utils/marginal-maia-mentor/drill.ts',
+      file: 'app/features/marginal-maia-mentor/lib/drill.ts',
       from: "verdict: winDrop(scores.target, scores.guess) <= marginWin ? 'also-good' : 'wrong',",
       to: "verdict: winDrop(scores.target, scores.guess) < marginWin ? 'also-good' : 'wrong',",
     },
     {
       name: 'extra-guesses-keeps-dups',
       promise: 'extraGuesses deduplicates repeated tries',
-      file: 'app/utils/marginal-maia-mentor/drill.ts',
+      file: 'app/features/marginal-maia-mentor/lib/drill.ts',
       from: '    if (seen.has(g.uci)) return false;\n    seen.add(g.uci);',
       to: '    if (seen.has(g.uci)) return false;',
     },

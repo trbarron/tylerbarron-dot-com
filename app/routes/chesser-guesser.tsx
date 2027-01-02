@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useNavigation, useLoaderData, ScrollRestoration, type LinksFunction } from 'react-router';
 import { buildMeta } from '~/utils/seo';
 import { trackEvent } from '~/utils/analytics';
-import { fetchPosition } from '~/utils/chesser-guesser/puzzle-source.server';
+import { fetchPosition } from '~/features/chesser-guesser/server/puzzle-source.server';
 
 export function meta() {
   return buildMeta({
@@ -15,22 +15,22 @@ import Page from '~/components/page';
 
 import Segmented from '~/components/segmented';
 import { Loading } from '~/components/spinner';
-import { useRankedDay } from '~/hooks/use-ranked-day';
+import { useRankedDay } from '~/features/chesser-guesser/hooks/use-ranked-day';
 import { saveUsername } from '~/hooks/use-username';
 import UsernameDialog from '~/components/username-dialog';
-import About from '~/components/chesser-guesser/about';
-import { DailyProgressTracker } from '~/components/chesser-guesser/daily-progress-tracker';
-import { Leaderboard } from '~/components/chesser-guesser/leaderboard';
-import { DailyCompletionMessage } from '~/components/chesser-guesser/daily-completion-message';
-import { LeaderboardModal } from '~/components/chesser-guesser/leaderboard-modal';
-import { EndlessProgressTracker } from '~/components/chesser-guesser/endless-progress-tracker';
-import GameBoard from '~/components/chesser-guesser/game-board';
-import MoveControls from '~/components/chesser-guesser/move-controls';
-import ScoreDisplay from '~/components/chesser-guesser/score-display';
+import About from '~/features/chesser-guesser/components/about';
+import { DailyProgressTracker } from '~/features/chesser-guesser/components/daily-progress-tracker';
+import { Leaderboard } from '~/features/chesser-guesser/components/leaderboard';
+import { DailyCompletionMessage } from '~/features/chesser-guesser/components/daily-completion-message';
+import { LeaderboardModal } from '~/features/chesser-guesser/components/leaderboard-modal';
+import { EndlessProgressTracker } from '~/features/chesser-guesser/components/endless-progress-tracker';
+import GameBoard from '~/features/chesser-guesser/components/game-board';
+import MoveControls from '~/features/chesser-guesser/components/move-controls';
+import ScoreDisplay from '~/features/chesser-guesser/components/score-display';
 
-import type { GameMode } from '~/utils/chesser-guesser/types';
-import { addRound, isCorrectSide, type Round } from '~/utils/chesser-guesser/rounds';
-import { STORAGE_KEYS, incrementEndlessCount, saveMaxStreak } from '~/utils/chesser-guesser/local-storage';
+import type { GameMode } from '~/features/chesser-guesser/lib/types';
+import { addRound, isCorrectSide, type Round } from '~/features/chesser-guesser/lib/rounds';
+import { STORAGE_KEYS, incrementEndlessCount, saveMaxStreak } from '~/features/chesser-guesser/lib/local-storage';
 
 import chessgroundBase from '../styles/chessground.base.css?url';
 import chessgroundBrown from '../styles/chessground.brown.css?url';

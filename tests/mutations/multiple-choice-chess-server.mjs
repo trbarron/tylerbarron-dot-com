@@ -4,12 +4,12 @@ export default {
   check: 'tests/integration/multiple-choice-chess-game.test.ts',
   needsRedis: true,
   covers: {
-    file: 'app/utils/multiple-choice-chess/game-state.server.ts',
+    file: 'app/features/multiple-choice-chess/server/game-state.server.ts',
     functions: ['joinGame', 'touchPlayer', 'claimWinByAbandonment', 'applyMove', 'resignGame'],
     notCovered: ['publicView (tests/api/multiple-choice-chess-state.test.ts)', 'TTLs'],
   },
   reviewed: {
-    'app/utils/multiple-choice-chess/game-state.server.ts': '685a7bc3ee8e',
+    'app/features/multiple-choice-chess/server/game-state.server.ts': '685a7bc3ee8e',
   },
   mutations: [
     {

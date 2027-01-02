@@ -3,8 +3,8 @@
 import type { ActionFunctionArgs } from 'react-router';
 import { MAX_BOT_BYTES, MAX_SQUAD_CHARS, submit } from '~/contracts/pokemon-cup';
 import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
-import { allowEntry, entriesOpen, saveEntry, sendEntryAlert } from '~/utils/pokemon-cup/entries.server';
-import { checkBot, checkSquad } from '~/utils/pokemon-cup/validation.server';
+import { allowEntry, entriesOpen, saveEntry, sendEntryAlert } from '~/features/pokemon-cup/server/entries.server';
+import { checkBot, checkSquad } from '~/features/pokemon-cup/server/validation.server';
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();

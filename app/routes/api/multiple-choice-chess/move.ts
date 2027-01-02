@@ -2,10 +2,10 @@ import type { ActionFunctionArgs } from 'react-router';
 import { Chess } from 'chess.js';
 import { move as moveEndpoint } from '~/contracts/multiple-choice-chess';
 import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
-import { getGame, applyMove } from '~/utils/multiple-choice-chess/game-state.server';
+import { getGame, applyMove } from '~/features/multiple-choice-chess/server/game-state.server';
 import { parseUci } from '~/utils/chess/moves';
-import { isThreefold, positionsAfter } from '~/utils/multiple-choice-chess/repetition';
-import { pointsForRank } from '~/utils/multiple-choice-chess/scoring';
+import { isThreefold, positionsAfter } from '~/features/multiple-choice-chess/lib/repetition';
+import { pointsForRank } from '~/features/multiple-choice-chess/lib/scoring';
 
 function incrementRankCounts(rank: number, rank1: number, rank2: number, rank4: number, rank6: number) {
   return {

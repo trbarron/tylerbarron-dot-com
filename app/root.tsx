@@ -17,7 +17,7 @@ import { buildMeta } from './utils/seo';
 import { usePageViews, useTrackNotFound } from './hooks/use-analytics';
 import faviconUrl from './favicon.png';
 import { buttonClass } from '~/components/button';
-import { isBookClubPath } from '~/utils/book-club/types';
+import { isBookClubPath } from '~/features/book-club/lib/types';
 
 export async function loader({ request }: { request: Request }) {
   // Book-club links carry private room/session context. Keep this shadow launch

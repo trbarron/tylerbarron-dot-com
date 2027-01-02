@@ -20,7 +20,7 @@ Target: the game URL is `/multiple-choice-chess/:gameId`, safe to share as an in
 
 - Lobby (`app/routes/multiple-choice-chess._index.tsx`): after `create` or `join`, store `playerId` in `sessionStorage` (`mcc:player:<gameId>`), then navigate to `/multiple-choice-chess/<gameId>`.
 - Game page (`app/routes/multiple-choice-chess.$gameId.$playerId.tsx`, rename to `…$gameId.tsx`): read the id from `sessionStorage` in an effect (it does not exist during server rendering). No stored id means a spectator, or someone opening an invite link: offer "Join this game" when the game is still waiting, otherwise show the board read-only.
-- Hook (`app/hooks/use-multiple-choice-chess-game.ts`): takes `playerId: string | null`. All API calls already send it in the body or query; that does not change.
+- Hook (`app/features/multiple-choice-chess/hooks/use-multiple-choice-chess-game.ts`): takes `playerId: string | null`. All API calls already send it in the body or query; that does not change.
 - Routes (`app/routes.ts`): add the new route. Keep the old two-segment path as a route that stores the id from the URL into `sessionStorage` and replaces the location with the new URL, so links people already have keep working. Use `history.replaceState`/`navigate(..., { replace: true })` so the secret does not stay in history.
 - The same pattern exists in Collaborative Checkmate (`/collaborative-checkmate/:gameId/:playerId`), but there the "player id" is a chosen username, not a secret. Leave it alone.
 

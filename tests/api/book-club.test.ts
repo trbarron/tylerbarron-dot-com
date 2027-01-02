@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { action, loader } from '~/routes/api/book-club/poll';
 import { checkRateLimit } from '~/utils/rate-limit.server';
-import { isBookClubPath } from '~/utils/book-club/types';
+import { isBookClubPath } from '~/features/book-club/lib/types';
 import { createActionArgs, createLoaderArgs } from '../setup';
 const db = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), eval: vi.fn() }));
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => db }));

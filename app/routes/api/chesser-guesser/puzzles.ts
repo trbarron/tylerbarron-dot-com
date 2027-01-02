@@ -3,9 +3,9 @@ import { DailyPuzzleSet, puzzles } from '~/contracts/chesser-guesser';
 import { parseQuery, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
 import { getTodayDateString } from '~/utils/daily-submission';
-import type { ChessPuzzle } from '~/utils/chesser-guesser/types';
+import type { ChessPuzzle } from '~/features/chesser-guesser/lib/types';
 import { checkRateLimit } from '~/utils/rate-limit.server';
-import { fetchPosition } from '~/utils/chesser-guesser/puzzle-source.server';
+import { fetchPosition } from '~/features/chesser-guesser/server/puzzle-source.server';
 
 const REDIS_KEY_PREFIX = 'chesserGuesser:dailyPuzzles:';
 const TTL_7_DAYS = 7 * 24 * 60 * 60;

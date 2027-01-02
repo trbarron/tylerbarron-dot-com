@@ -25,8 +25,8 @@ vi.mock('@aws-sdk/client-sesv2', () => ({
 }));
 
 import { action } from '~/routes/api/pokemon-cup/submit';
-import { alertSubject } from '~/utils/pokemon-cup/entries.server';
-import { RULES } from '~/utils/pokemon-cup/rules';
+import { alertSubject } from '~/features/pokemon-cup/server/entries.server';
+import { RULES } from '~/features/pokemon-cup/lib/rules';
 
 const BOT = 'import pokemoncup as cup\n\nclass MyBot:\n    def move(player, g):\n        return g.legal_actions[0]\n';
 const SQUAD = [

@@ -5,7 +5,7 @@ describe('check-filenames', () => {
   it.each([
     'app/components/board.tsx',
     'app/utils/rate-limit.server.ts',
-    'app/features/critical-d4/critical-d4.tsx',
+    'app/features/critical-d4/components/critical-d4.tsx',
     'app/routes/_index.tsx',
     'app/routes/$.tsx',
     'app/routes/collaborative-checkmate.$gameId.$playerId.tsx',
@@ -17,7 +17,7 @@ describe('check-filenames', () => {
   ])('accepts %s', (file) => expect(suggestName(file)).toBeNull());
 
   it.each([
-    ['app/components/BlunderWatch/GameBoard.tsx', 'app/components/blunder-watch/game-board.tsx'],
+    ['app/features/BlunderWatch/components/GameBoard.tsx', 'app/features/blunder-watch/components/game-board.tsx'],
     ['app/hooks/usePolling.ts', 'app/hooks/use-polling.ts'],
     ['posts/stardewLLMDialog.mdx', 'posts/stardew-llm-dialog.mdx'],
     ['public/images/posts/a/bb_01_contact.png', 'public/images/posts/a/bb-01-contact.png'],

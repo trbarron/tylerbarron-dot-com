@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The Pokémon Cup's entries, held in Redis (app/utils/pokemon-cup/entries.server.ts).
+ * The Pokémon Cup's entries, held in Redis (app/features/pokemon-cup/server/entries.server.ts).
  *
  *   npm run pokemon:queue                       list the entries
  *   npm run pokemon:queue -- pull [dir]         write them as a cup folder (default ./pokemon-cup)

@@ -5,8 +5,8 @@
 
 import Redis from 'ioredis';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getGame, joinGame, listOpenGames, playerAction } from '~/utils/collaborative-checkmate/game.server';
-import { GamePhase, SELECTION_MS, type PublicGame } from '~/utils/collaborative-checkmate/types';
+import { getGame, joinGame, listOpenGames, playerAction } from '~/features/collaborative-checkmate/server/game.server';
+import { GamePhase, SELECTION_MS, type PublicGame } from '~/features/collaborative-checkmate/lib/types';
 
 const url = process.env.TEST_REDIS_URL;
 const isLocal = Boolean(url && /^redis:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\d+)?$/.test(url));

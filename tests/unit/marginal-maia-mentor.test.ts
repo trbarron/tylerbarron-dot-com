@@ -11,11 +11,11 @@ import {
   writeTokens,
 } from '~/utils/chess/maia/maia-encoding';
 import { parseCandidateScores } from '~/utils/chess/stockfish-pool';
-import { speedFromTimeControl } from '~/utils/marginal-maia-mentor/game-sources';
-import { clampElo, userMoves } from '~/utils/marginal-maia-mentor/analyze';
-import { validateDeck } from '~/utils/marginal-maia-mentor/decks.server';
+import { speedFromTimeControl } from '~/features/marginal-maia-mentor/lib/game-sources';
+import { clampElo, userMoves } from '~/features/marginal-maia-mentor/lib/analyze';
+import { validateDeck } from '~/features/marginal-maia-mentor/server/decks.server';
 import { isHandheld } from '~/utils/chess/maia/device';
-import { LIMITS, type DrillCard, type SourceGame } from '~/utils/marginal-maia-mentor/types';
+import { LIMITS, type DrillCard, type SourceGame } from '~/features/marginal-maia-mentor/lib/types';
 
 vi.mock('~/utils/redis.server', () => ({ getRedisClient: vi.fn() }));
 // stockfishPool imports the worker factory; nothing here constructs a worker.

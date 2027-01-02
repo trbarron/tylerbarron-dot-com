@@ -5,10 +5,10 @@ import {
   isError,
   userMoves,
   type AnalysisProgress,
-} from '~/utils/marginal-maia-mentor/analyze';
+} from '~/features/marginal-maia-mentor/lib/analyze';
 import type { MaiaEngine, MaiaQuery } from '~/utils/chess/maia/maia-engine';
 import type { StockfishPool } from '~/utils/chess/stockfish-pool';
-import { DEFAULT_SETTINGS, LOST_CP, type SourceGame } from '~/utils/marginal-maia-mentor/types';
+import { DEFAULT_SETTINGS, LOST_CP, type SourceGame } from '~/features/marginal-maia-mentor/lib/types';
 
 // stockfishPool imports the worker factory; the fakes below replace the pool.
 vi.mock('~/utils/chess/stockfish', async (importOriginal) => ({

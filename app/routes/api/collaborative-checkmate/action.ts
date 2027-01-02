@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from 'react-router';
 import { action as actionEndpoint } from '~/contracts/collaborative-checkmate';
 import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
-import { playerAction } from '~/utils/collaborative-checkmate/game.server';
+import { playerAction } from '~/features/collaborative-checkmate/server/game.server';
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();

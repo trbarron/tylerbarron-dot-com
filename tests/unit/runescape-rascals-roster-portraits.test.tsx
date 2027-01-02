@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import Roster from '../../app/components/runescape-rascals/roster';
-import type { Bot } from '../../app/utils/runescape-rascals/types';
+import Roster from '../../app/features/runescape-rascals/components/roster';
+import type { Bot } from '../../app/features/runescape-rascals/lib/types';
 
 const bot = {
   name: 'bram',

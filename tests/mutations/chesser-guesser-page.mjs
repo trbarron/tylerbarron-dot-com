@@ -23,21 +23,21 @@ export default {
     {
       name: 'board-always-white',
       promise: 'the board is seen from the side to move',
-      file: 'app/components/chesser-guesser/game-board.tsx',
+      file: 'app/features/chesser-guesser/components/game-board.tsx',
       from: 'orientation={orientation} />',
       to: 'orientation="white" />',
     },
     {
       name: 'button-shows-another-guess',
       promise: 'the submit button shows the guess it sends',
-      file: 'app/components/chesser-guesser/move-controls.tsx',
+      file: 'app/features/chesser-guesser/components/move-controls.tsx',
       from: 'formatEval(sliderValue, { decimals: 2 })',
       to: 'formatEval(sliderValue + 10, { decimals: 2 })',
     },
     {
       name: 'difference-adds',
       promise: 'the difference is the gap between guess and eval',
-      file: 'app/components/chesser-guesser/score-display.tsx',
+      file: 'app/features/chesser-guesser/components/score-display.tsx',
       from: 'Math.abs(round.eval - round.guess)',
       to: 'Math.abs(round.eval + round.guess)',
     },
@@ -56,7 +56,7 @@ export default {
     {
       name: 'ranked-guess-never-settles',
       promise: 'the next ranked puzzle appears after a guess',
-      file: 'app/hooks/use-ranked-day.ts',
+      file: 'app/features/chesser-guesser/hooks/use-ranked-day.ts',
       from: '        setTimeout(() => {\n          setHeld(null);\n',
       to: '        setTimeout(() => {\n',
     },

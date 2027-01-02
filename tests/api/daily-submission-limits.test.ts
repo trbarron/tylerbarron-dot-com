@@ -20,7 +20,7 @@ vi.mock('~/utils/redis.server', () => ({
     },
   }),
 }));
-vi.mock('~/utils/collaborative-checkmate/game.server', () => ({ joinGame: mocks.joinGame }));
+vi.mock('~/features/collaborative-checkmate/server/game.server', () => ({ joinGame: mocks.joinGame }));
 
 import { action as blunderSubmit } from '~/routes/api/blunder-watch/submit';
 import { action as chesserSubmit } from '~/routes/api/chesser-guesser/submit';

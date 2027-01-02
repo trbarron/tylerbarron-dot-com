@@ -4,9 +4,9 @@ import { buttonClass } from '~/components/button';
 import Page from '~/components/page';
 import Panel from '~/components/panel';
 import Stat from '~/components/stat';
-import VampireSurvivorsTitle from '~/components/vampire-survivors-title';
+import VampireSurvivorsTitle from '~/features/vampire-survivors/components/vampire-survivors-title';
 import { buildMeta } from '~/utils/seo';
-import training from '~/utils/vampire-survivors/training.json';
+import training from '~/features/vampire-survivors/lib/training.json';
 
 export { cachedPageHeaders as headers } from '~/utils/cache';
 

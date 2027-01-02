@@ -45,11 +45,11 @@ Machine-readable copies: [api/openapi.json](api/openapi.json) (OpenAPI 3.1) and,
 | Runescape Rascals: Full snapshot (legacy & archive) | Redis `runescapeRascals:snapshot (plain JSON, 7-day TTL) and runescapeRascals:archive (gzipped JSON, no expiry)` | Older orchestrator builds (`runescapeRascals:snapshot`) and `scripts/archive-runescape-rascals.mjs` (`runescapeRascals:archive`). | `GET /api/runescape-rascals/snapshot` and `/runescape-rascals` as fallbacks when no live split publication is present. |
 | National Pizza Ratings: Smoothed score grid | CDN `/images/pizza-rating/pizza-network.json (repo: public/images/pizza-rating/pizza-network.json)` | `scripts/generate-pizza-data.py` (from the external Google Places SQLite scrape). | `pizza-scoring-map.tsx` (fetched same-origin; the CDN bucket sends no CORS headers). |
 | National Pizza Ratings: Domino’s store locations | CDN `/images/pizza-rating/dominos-locations.json (repo: public/images/pizza-rating/dominos-locations.json)` | `scripts/generate-pizza-data.py`. | `pizza-scoring-map.tsx` (store ratings layer). |
-| National Pizza Ratings: Town lookup index | CDN `/images/pizza-rating/pizza-places.json (repo: public/images/pizza-rating/pizza-places.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census Gazetteer places). | `app/utils/pizza-rating/towns.ts` ("Check your town" search). |
-| National Pizza Ratings: ZIP lookup index | CDN `/images/pizza-rating/pizza-zips.json (repo: public/images/pizza-rating/pizza-zips.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census ZIP/place overlaps). | `app/utils/pizza-rating/towns.ts` ("Check your town" search). |
+| National Pizza Ratings: Town lookup index | CDN `/images/pizza-rating/pizza-places.json (repo: public/images/pizza-rating/pizza-places.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census Gazetteer places). | `app/features/pizza-rating/lib/towns.ts` ("Check your town" search). |
+| National Pizza Ratings: ZIP lookup index | CDN `/images/pizza-rating/pizza-zips.json (repo: public/images/pizza-rating/pizza-zips.json)` | `scripts/generate-pizza-data.py` (combining the scrape with Census ZIP/place overlaps). | `app/features/pizza-rating/lib/towns.ts` ("Check your town" search). |
 | Cat Work Tracker: Summary endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint` | The `cat-finder` repository Lambdas (AWS API Gateway, us-west-2). | The `/cat-tracker` page loader (SSR) and 4-minute client poll. |
 | Cat Work Tracker: Details endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/details` | The `cat-finder` repository Lambdas. | The `/cat-tracker` browser client when "Show Details" is opened. |
-| Cat Work Tracker: Camera frame endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/image` | The `cat-finder` repository Lambdas. | `app/components/cat-image.tsx` in the browser. |
+| Cat Work Tracker: Camera frame endpoint | Third-party HTTP `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/image` | The `cat-finder` repository Lambdas. | `app/features/cat-tracker/components/cat-image.tsx` in the browser. |
 
 ## Chesser Guesser
 
@@ -1221,7 +1221,7 @@ Public games still open to join, newest first.
 | | |
 | --- | --- |
 | Where | Redis: `collaborativeCheckmate:game:{id}` |
-| Format | hash: `data` (the game as JSON, `Game` in utils/collaborative-checkmate/rules.ts) and `version` (a counter for compare-and-set) |
+| Format | hash: `data` (the game as JSON, `Game` in features/collaborative-checkmate/lib/rules.ts) and `version` (a counter for compare-and-set) |
 | Written by | The API routes. |
 | Read by | The API routes. |
 | Expires | 24 hours, renewed on each write |
@@ -1961,7 +1961,7 @@ Create a vote, join it, cast a ballot, or close it.
 | --- | --- |
 | Where | Browser storage: `localStorage bookClub:host:{id}, bookClub:voter:{id}` |
 | Format | string: the host token (from the link’s #host= fragment) or this voter’s random token |
-| Written by | utils/book-club/session.ts |
+| Written by | `app/features/book-club/lib/session.ts` |
 | Read by | The book club pages, as the bearer token. |
 
 ### Data: Vote
@@ -2136,7 +2136,7 @@ Value: `VsRecorderScore`
 
 | | |
 | --- | --- |
-| Where | This repository: `app/utils/vampire-survivors/snapshot.json` |
+| Where | This repository: `app/features/vampire-survivors/lib/snapshot.json` |
 | Format | JSON, bundled: `{ updatedOn, youtubeId, scores: VsScore[] }` |
 | Written by | Edited by hand when a bot or agent is verified. |
 | Read by | The leaderboard. |
@@ -3038,7 +3038,7 @@ PzDominosLocation[]
 | Where | CDN: `/images/pizza-rating/pizza-places.json (repo: public/images/pizza-rating/pizza-places.json)` |
 | Format | JSON array of 6-element tuples |
 | Written by | `scripts/generate-pizza-data.py` (combining the scrape with Census Gazetteer places). |
-| Read by | `app/utils/pizza-rating/towns.ts` ("Check your town" search). |
+| Read by | `app/features/pizza-rating/lib/towns.ts` ("Check your town" search). |
 | Expires | 1-hour CDN cache TTL. |
 | JSON Schema | [api/data/pizza-places.schema.json](api/data/pizza-places.schema.json) |
 
@@ -3055,7 +3055,7 @@ PzPlaceRow[]
 | Where | CDN: `/images/pizza-rating/pizza-zips.json (repo: public/images/pizza-rating/pizza-zips.json)` |
 | Format | JSON object: 5-digit ZIP → 5-element tuple |
 | Written by | `scripts/generate-pizza-data.py` (combining the scrape with Census ZIP/place overlaps). |
-| Read by | `app/utils/pizza-rating/towns.ts` ("Check your town" search). |
+| Read by | `app/features/pizza-rating/lib/towns.ts` ("Check your town" search). |
 | Expires | 1-hour CDN cache TTL. |
 | JSON Schema | [api/data/pizza-zips.schema.json](api/data/pizza-zips.schema.json) |
 
@@ -3150,7 +3150,7 @@ Value: `CtDetailedData`
 | Where | Third-party HTTP: `GET https://nj3ho46btl.execute-api.us-west-2.amazonaws.com/checoStage/checoRestEndpoint/image` |
 | Format | JSON string inside API Gateway `{ body }` |
 | Written by | The `cat-finder` repository Lambdas. |
-| Read by | `app/components/cat-image.tsx` in the browser. |
+| Read by | `app/features/cat-tracker/components/cat-image.tsx` in the browser. |
 | JSON Schema | [api/data/cat-tracker-image.schema.json](api/data/cat-tracker-image.schema.json) |
 
 - API Gateway returns a Lambda proxy envelope `{ body: string }`; the schema below is the parsed `body` JSON.

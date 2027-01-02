@@ -4,8 +4,8 @@ import * as engine from '~/features/pokemon-fight/lib/cup-engine.client.js';
 import { applyStep, calloutOf, EMPTY_FIELD, stepMs } from '~/features/pokemon-fight/lib/field';
 import { BOTS, filterSpecies, PICKS, sampleSpecies, SQUADS, toggle } from '~/features/pokemon-fight/lib/setup';
 import type { BotId, Question, Step } from '~/features/pokemon-fight/lib/types';
-import { POOL } from '~/utils/pokemon-cup/pool';
-import { RULES } from '~/utils/pokemon-cup/rules';
+import { POOL } from '~/features/pokemon-cup/lib/pool';
+import { RULES } from '~/features/pokemon-cup/lib/rules';
 
 /** Plays a battle by counting through the choices, and checks the screen against the engine after each turn. */
 async function playOut(bot: BotId, game: number, check: (q: Question, field: typeof EMPTY_FIELD) => void) {

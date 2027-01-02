@@ -5,13 +5,13 @@ At `/blunder-watch`, a real Lichess game plays itself out move by move. Press th
 ## The game
 
 - **A blunder** is one of the plies listed in the stored game's `blunderIndices`. The curation pipeline picks them from a depth-20 Stockfish analysis using Lichess's definition. Only White's moves can be flagged.
-- **Pacing** (`app/utils/blunder-watch/pacing.ts`, `app/hooks/use-playback.ts`): 1.5 s before the first move. In the first 18 plies White's moves show for 2 s and Black's for 0.75 s; after that, 3.5 s and 1.75 s. After the last blunder every move shows for 0.4 s (**FF**) and flags are ignored. Nothing pauses or rewinds it.
+- **Pacing** (`app/features/blunder-watch/lib/pacing.ts`, `app/features/blunder-watch/hooks/use-playback.ts`): 1.5 s before the first move. In the first 18 plies White's moves show for 2 s and Black's for 0.75 s; after that, 3.5 s and 1.75 s. After the last blunder every move shows for 0.4 s (**FF**) and flags are ignored. Nothing pauses or rewinds it.
 - **Input**: the button, or Space when no control has focus. One flag per move, only while that move is on screen.
 - **Already played**: the day's result is kept in `localStorage` (`blunderWatch:lastResult`), so a reload shows **You already played today**. Leaving mid-game keeps nothing.
 
 ## Scoring
 
-`app/utils/blunder-watch/scoring.ts`, used live in the browser and again on the server:
+`app/features/blunder-watch/lib/scoring.ts`, used live in the browser and again on the server:
 
 | Outcome | Points | Share square |
 |---|---|---|

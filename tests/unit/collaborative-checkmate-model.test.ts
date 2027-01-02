@@ -17,8 +17,8 @@ import {
   vacateStale,
   type Game,
   type MaiaPlayer,
-} from '~/utils/collaborative-checkmate/rules';
-import { GamePhase, SEATS, seatsIn, type PlayerAction } from '~/utils/collaborative-checkmate/types';
+} from '~/features/collaborative-checkmate/lib/rules';
+import { GamePhase, SEATS, seatsIn, type PlayerAction } from '~/features/collaborative-checkmate/lib/types';
 import { Chess } from 'chess.js';
 
 const PLAYERS = ['ann', 'bo', 'cy', 'di', 'ed', 'flo'] as const;

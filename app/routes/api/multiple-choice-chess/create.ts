@@ -7,7 +7,7 @@ import {
   generatePlayerId,
   getGame,
   publicView,
-} from '~/utils/multiple-choice-chess/game-state.server';
+} from '~/features/multiple-choice-chess/server/game-state.server';
 import { checkRateLimit } from '~/utils/rate-limit.server';
 
 export async function action({ request }: ActionFunctionArgs) {

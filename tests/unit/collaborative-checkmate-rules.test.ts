@@ -14,8 +14,8 @@ import {
   teamReady,
   vacateStale,
   type Game,
-} from '~/utils/collaborative-checkmate/rules';
-import { GamePhase, SEAT_TIMEOUT_MS, SELECTION_MS } from '~/utils/collaborative-checkmate/types';
+} from '~/features/collaborative-checkmate/lib/rules';
+import { GamePhase, SEAT_TIMEOUT_MS, SELECTION_MS } from '~/features/collaborative-checkmate/lib/types';
 
 const T = 1_000_000;
 

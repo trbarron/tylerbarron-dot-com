@@ -4,7 +4,14 @@ Use these patterns for components, styling, and architecture across the site.
 
 ## Project Layout
 
-A project with its own UI, hooks and data access goes in `app/features/<project>/` (`components/`, `hooks/`, `lib/`, `server/`), with a thin route file; follow `app/features/opening-blitz/`. Older projects are split across `app/components/`, `app/hooks/` and `app/utils/`.
+A project's code lives in `app/features/<project>/`, with a thin route file:
+
+- `components/`: React components
+- `hooks/`: hooks (`use-….ts`)
+- `lib/`: everything else that can run in a browser: rules, types, storage, JSON data
+- `server/`: `….server.ts` files, such as Redis reads and writes
+
+Imports within a project are relative (`../lib/types`); all others start with `~/`. `app/components/`, `app/hooks/` and `app/utils/` hold only what two or more projects, or the site itself, use. Contracts stay in `app/contracts/` and API routes in `app/routes/api/<project>/`.
 
 ## File Names
 
@@ -395,7 +402,7 @@ Pick the lightest check that can fail for the bug you're worried about:
 | Anything with clicks, timers or two players | A journey (`scripts/journeys/`) |
 | Any page | `npm run verify -- --route /<path>` |
 
-There is no DOM in Vitest, so a hook can't be tested there. Move its decisions into a pure module the hook applies, and test that: `useMultipleChoiceChessGame` fetches, waits and draws, while `multiple-choice-chess/session.ts` decides.
+There is no DOM in Vitest, so a hook can't be tested there. Move its decisions into a pure module the hook applies, and test that: `useMultipleChoiceChessGame` fetches, waits and draws, while `features/multiple-choice-chess/lib/session.ts` decides.
 
 A property or model test needs mutations that show it can fail (`tests/mutations/`).
 

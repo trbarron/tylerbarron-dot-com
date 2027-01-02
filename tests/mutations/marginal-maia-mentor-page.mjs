@@ -15,7 +15,7 @@ export default {
     caughtExitCodes: [2],
   },
   covers: {
-    file: 'app/components/marginal-maia-mentor/drill.tsx',
+    file: 'app/features/marginal-maia-mentor/components/drill.tsx',
     functions: ['record', 'the drill board and header', 'the cleared screen', 'the deck view', 'the source tabs'],
     notCovered: ['building a deck (needs Lichess or Chess.com)', 'progress from other devices'],
   },

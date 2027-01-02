@@ -3,13 +3,13 @@ import { Link, useLoaderData, useRevalidator } from 'react-router';
 import type { LoaderFunctionArgs } from 'react-router';
 
 import Giscus from '~/components/giscus';
-import TrophyModel from '~/components/trophy-model';
+import TrophyModel from '~/features/camel-up-cup/components/trophy-model';
 import { buildMeta } from '~/utils/seo';
-import { fetchLeaderboard, fetchPendingSubmissions } from '~/utils/camel-up-cup/tournament.server';
-import type { Leaderboard, LeaderboardBot, PendingBot } from '~/utils/camel-up-cup/types';
-import { compareStanding, headToHeadTable } from '~/utils/camel-up-cup/strength';
+import { fetchLeaderboard, fetchPendingSubmissions } from '~/features/camel-up-cup/server/tournament.server';
+import type { Leaderboard, LeaderboardBot, PendingBot } from '~/features/camel-up-cup/lib/types';
+import { compareStanding, headToHeadTable } from '~/features/camel-up-cup/lib/strength';
 import Button from '~/components/button';
-import HeadToHeadTable from '~/components/camel-up-cup/head-to-head-table';
+import HeadToHeadTable from '~/features/camel-up-cup/components/head-to-head-table';
 import { TextField } from '~/components/field';
 import Notice from '~/components/notice';
 import { errorMessage, request } from '~/utils/request';

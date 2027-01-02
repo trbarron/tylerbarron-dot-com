@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Author, BotName } from '~/contracts/camel-up-cup';
-import { validateBotCode } from '~/utils/camel-up-cup/validation.server';
+import { validateBotCode } from '~/features/camel-up-cup/server/validation.server';
 
 const GOOD_BOT = `
 from playerinterface import PlayerInterface

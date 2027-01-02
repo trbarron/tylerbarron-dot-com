@@ -4,7 +4,7 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 import { markProgress, readProgress, resetProgress } from '~/contracts/marginal-maia-mentor';
 import { methodNotAllowed, parse, parseQuery, reply } from '~/utils/contract.server';
-import { loadCompleted, markCompleted, resetCompleted } from '~/utils/marginal-maia-mentor/decks.server';
+import { loadCompleted, markCompleted, resetCompleted } from '~/features/marginal-maia-mentor/server/decks.server';
 import { checkRateLimit } from '~/utils/rate-limit.server';
 
 const GONE = 'That deck has expired or never existed.';

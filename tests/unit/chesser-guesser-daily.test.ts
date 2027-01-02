@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculatePuzzleScore } from '~/utils/chesser-guesser/daily';
+import { calculatePuzzleScore } from '~/features/chesser-guesser/lib/daily';
 
 describe('Chesser Guesser daily scoring', () => {
   describe('calculatePuzzleScore', () => {

@@ -11,7 +11,7 @@ vi.mock('~/utils/redis.server', () => ({ getRedisClient: () => redis }));
 
 import { loader } from '~/routes/api/multiple-choice-chess/state';
 import { gameId } from '~/contracts/multiple-choice-chess';
-import { generatePlayerId } from '~/utils/multiple-choice-chess/game-state.server';
+import { generatePlayerId } from '~/features/multiple-choice-chess/server/game-state.server';
 
 const stored = {
   fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',

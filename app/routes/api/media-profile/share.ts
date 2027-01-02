@@ -9,7 +9,7 @@ import {
   saveResult,
   updateResult,
   validateResult,
-} from '~/utils/media-profile/share.server';
+} from '~/features/media-profile/server/share.server';
 import { checkRateLimit } from '~/utils/rate-limit.server';
 import { methodNotAllowed, parse, parseQuery, reply } from '~/utils/contract.server';
 

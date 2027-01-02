@@ -15,7 +15,7 @@ const pic3 = getImageUrl('generative-art/3.jpg');
 const pic2 = getImageUrl('generative-art/2.jpg');
 const pic1 = getImageUrl('generative-art/1.jpg');
 const plotter = getImageUrl('generative-art/plotter.jpg');
-import Riddler from '../components/riddler.js';
+import Riddler from '~/features/generative-art/components/riddler';
 
 import { getImageUrl } from '~/utils/cdn';
 import ArticlePhoto from '~/components/article-photo';

@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { workerSource } from '~/utils/chess/stockfish';
-import { StockfishEngine } from '~/utils/multiple-choice-chess/stockfish-engine';
+import { StockfishEngine } from '~/features/multiple-choice-chess/lib/stockfish-engine';
 
 const workers = vi.hoisted(() => [] as FakeWorker[]);
 interface FakeWorker {

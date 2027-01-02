@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { findBySlug, findZip, isZip, percentile, placeSlug, searchPlaces } from '~/utils/pizza-rating/towns';
+import { findBySlug, findZip, isZip, percentile, placeSlug, searchPlaces } from '~/features/pizza-rating/lib/towns';
 
 // Biggest first, as the generator writes them: [name, state, lat, lng, score, stores].
 type Row = [string, string, number, number, number | null, number];

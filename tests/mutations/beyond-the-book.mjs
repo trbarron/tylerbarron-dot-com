@@ -1,12 +1,12 @@
 export default {
   check: 'tests/unit/beyond-the-book-properties.test.ts',
   covers: {
-    file: 'app/utils/beyond-the-book/game.ts',
+    file: 'app/features/beyond-the-book/lib/game.ts',
     functions: ['newGame', 'next', 'addMove', 'resign', 'gradeMove', 'review', 'parseGames', 'addSaved'],
     notCovered: ['knownReply', 'resultText', 'toPgn'],
   },
   reviewed: {
-    'app/utils/beyond-the-book/game.ts': '5a408dfa1c92',
+    'app/features/beyond-the-book/lib/game.ts': '5a408dfa1c92',
   },
   mutations: [
     {

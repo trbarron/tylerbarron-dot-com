@@ -2,7 +2,7 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { StoredGame, game } from '~/contracts/blunder-watch';
 import { parseQuery, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
-import { computePacing } from '~/utils/blunder-watch/pacing';
+import { computePacing } from '~/features/blunder-watch/lib/pacing';
 import { getTodayDateString } from '~/utils/daily-submission';
 
 export async function loader({ request }: LoaderFunctionArgs) {

@@ -17,7 +17,7 @@ import {
   saved,
   submit,
   type Session,
-} from '~/utils/multiple-choice-chess/session';
+} from '~/features/multiple-choice-chess/lib/session';
 
 type Color = 'white' | 'black';
 const CLAIM_MS = 90_000;

@@ -4,7 +4,7 @@ Use these conventions when working on the site. See `package.json` for commands 
 
 ## Files and assets
 
-- Name every file and folder in kebab-case, components and hooks included: `app/components/blunder-watch/game-board.tsx`, `app/hooks/use-polling.ts`, `posts/barron-squares.mdx`. What a file exports keeps its usual case (`GameBoard`, `usePolling`). The exceptions are names a tool looks for (`README.md`, `AGENT.md`, `SKILL.md`) and React Router's syntax in `app/routes/` (`$gameId`, `_index`, `[.]`). `scripts/check-filenames.mjs`, part of `npm run lint`, fails on anything else and prints the right name. To rename a post, set `formerSlug: <old slug>` in its frontmatter: the old URL then redirects, and its comments and feed entry carry over.
+- Name every file and folder in kebab-case, components and hooks included: `app/features/blunder-watch/components/game-board.tsx`, `app/hooks/use-polling.ts`, `posts/barron-squares.mdx`. What a file exports keeps its usual case (`GameBoard`, `usePolling`). The exceptions are names a tool looks for (`README.md`, `AGENT.md`, `SKILL.md`) and React Router's syntax in `app/routes/` (`$gameId`, `_index`, `[.]`). `scripts/check-filenames.mjs`, part of `npm run lint`, fails on anything else and prints the right name. To rename a post, set `formerSlug: <old slug>` in its frontmatter: the old URL then redirects, and its comments and feed entry carry over.
 - A project has one name everywhere, its URL slug: folders, tests, docs, API URLs, contract `id`, journey, commit scope. Rules for URLs, JSON fields and storage keys: `docs/code-standards.md` (Other Names).
 - Put notes, scratch tests, and one-off Markdown files in `tests/`, `docs/`, or `scripts/`. Keep the repository root clear.
 

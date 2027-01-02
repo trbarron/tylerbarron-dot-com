@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GAME_ID_RE, GamePhase, PLAYER_ID_RE, SEATS } from '~/utils/collaborative-checkmate/types';
+import { GAME_ID_RE, GamePhase, PLAYER_ID_RE, SEATS } from '~/features/collaborative-checkmate/lib/types';
 import { MAIA_ELO_RANGE } from '~/utils/chess/maia/build';
 import { data, endpoint, epochMs, failure, feature, named, tooMany } from './define';
 
@@ -178,7 +178,7 @@ export const collaborativeCheckmate = feature({
       store: 'redis',
       location: 'collaborativeCheckmate:game:{id}',
       format:
-        'hash: `data` (the game as JSON, `Game` in utils/collaborative-checkmate/rules.ts) and `version` (a counter for compare-and-set)',
+        'hash: `data` (the game as JSON, `Game` in features/collaborative-checkmate/lib/rules.ts) and `version` (a counter for compare-and-set)',
       notes: [
         'Writers hold `collaborativeCheckmate:lock:{id}` (a token set with NX and a short expiry) while they update.',
       ],

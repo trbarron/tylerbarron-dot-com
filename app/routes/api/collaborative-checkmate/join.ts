@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from 'react-router';
 import { join } from '~/contracts/collaborative-checkmate';
 import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
-import { joinGame } from '~/utils/collaborative-checkmate/game.server';
+import { joinGame } from '~/features/collaborative-checkmate/server/game.server';
 import { checkRateLimit } from '~/utils/rate-limit.server';
 
 export async function action({ request }: ActionFunctionArgs) {

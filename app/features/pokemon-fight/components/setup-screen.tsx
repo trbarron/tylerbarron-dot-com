@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Button from '~/components/button';
 import Panel from '~/components/panel';
 import Segmented from '~/components/segmented';
-import { POOL } from '~/utils/pokemon-cup/pool';
+import { POOL } from '~/features/pokemon-cup/lib/pool';
 import type { FightSettings } from '../hooks/use-fight';
 import {
   BOTS,

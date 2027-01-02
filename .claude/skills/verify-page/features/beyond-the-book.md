@@ -36,6 +36,6 @@ Preconditions: baseline (`features/README.md`). No Redis or network: the journey
 ## Gotchas
 
 - Maia replies only after a short delay, so a click straight after a move can land as a premove. Wait for "Your move".
-- Boards are lazy-loaded. The play and review screens share one lazy instance (`app/components/beyond-the-book/board.ts`); separate instances flashed an empty board after the last move, and quick steps screenshotted it. The journey asserts the pieces are visible.
+- Boards are lazy-loaded. The play and review screens share one lazy instance (`app/components/board.tsx`); separate instances flashed an empty board after the last move, and quick steps screenshotted it. The journey asserts the pieces are visible.
 - Evaluations use `formatEval`, which writes a plain hyphen ("-0.2"); the per-move list uses a minus sign ("−15").
 - The fixture seam is `import.meta.env.DEV`-only, so a production build always loads the real engines.

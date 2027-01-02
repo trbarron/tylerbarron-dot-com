@@ -2,7 +2,7 @@ import type { ActionFunctionArgs } from 'react-router';
 import { DailyPuzzleSet, Submission, submit } from '~/contracts/chesser-guesser';
 import { methodNotAllowed, parse, readStored, reply } from '~/utils/contract.server';
 import { getRedisClient } from '~/utils/redis.server';
-import { calculatePuzzleScore } from '~/utils/chesser-guesser/daily';
+import { calculatePuzzleScore } from '~/features/chesser-guesser/lib/daily';
 import { checkRateLimit } from '~/utils/rate-limit.server';
 import { getTodayDateString, isRecentPuzzleDate } from '~/utils/daily-submission';
 

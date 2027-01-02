@@ -1,6 +1,6 @@
 import { available } from '~/contracts/multiple-choice-chess';
 import { reply } from '~/utils/contract.server';
-import { getAvailableGames } from '~/utils/multiple-choice-chess/game-state.server';
+import { getAvailableGames } from '~/features/multiple-choice-chess/server/game-state.server';
 
 export async function loader() {
   try {

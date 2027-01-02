@@ -13,26 +13,26 @@ export function meta() {
     path: '/blunder-watch',
   });
 }
-import { computePacing } from '~/utils/blunder-watch/pacing';
-import { calculateScore } from '~/utils/blunder-watch/scoring';
+import { computePacing } from '~/features/blunder-watch/lib/pacing';
+import { calculateScore } from '~/features/blunder-watch/lib/scoring';
 import Page from '~/components/page';
 import { saveUsername, useUsername } from '~/hooks/use-username';
 import UsernameDialog from '~/components/username-dialog';
 
 const GameBoard = lazy(() =>
-  import('~/components/blunder-watch/game-board').then((m) => ({
+  import('~/features/blunder-watch/components/game-board').then((m) => ({
     default: m.GameBoard,
   })),
 );
-import { BlunderButton } from '~/components/blunder-watch/blunder-button';
-import { ScoreBug } from '~/components/blunder-watch/score-bug';
-import { ResultsScreen } from '~/components/blunder-watch/results-screen';
-import { BlunderReplay } from '~/components/blunder-watch/blunder-replay';
-import { Leaderboard } from '~/components/blunder-watch/leaderboard';
+import { BlunderButton } from '~/features/blunder-watch/components/blunder-button';
+import { ScoreBug } from '~/features/blunder-watch/components/score-bug';
+import { ResultsScreen } from '~/features/blunder-watch/components/results-screen';
+import { BlunderReplay } from '~/features/blunder-watch/components/blunder-replay';
+import { Leaderboard } from '~/features/blunder-watch/components/leaderboard';
 
-import { usePlayback } from '~/hooks/use-playback';
-import type { BlunderWatchGame, Flag, SubmitResponse } from '~/utils/blunder-watch/types';
-import { KEYS, parseResult, saveResult, dismissHowToPlay } from '~/utils/blunder-watch/local-storage';
+import { usePlayback } from '~/features/blunder-watch/hooks/use-playback';
+import type { BlunderWatchGame, Flag, SubmitResponse } from '~/features/blunder-watch/lib/types';
+import { KEYS, parseResult, saveResult, dismissHowToPlay } from '~/features/blunder-watch/lib/local-storage';
 import { useStoredValue } from '~/hooks/use-stored-value';
 import { useIsClient } from '~/hooks/use-now';
 import { request, RequestError } from '~/utils/request';

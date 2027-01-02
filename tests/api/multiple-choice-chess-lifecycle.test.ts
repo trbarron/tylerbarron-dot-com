@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createActionArgs } from '../setup';
-import type { GameState } from '~/utils/multiple-choice-chess/game-state.server';
+import type { GameState } from '~/features/multiple-choice-chess/server/game-state.server';
 
 const store = vi.hoisted(() => ({
   getGame: vi.fn(),
@@ -11,8 +11,8 @@ const store = vi.hoisted(() => ({
   claimWinByAbandonment: vi.fn(),
 }));
 const limiter = vi.hoisted(() => ({ checkRateLimit: vi.fn() }));
-vi.mock('~/utils/multiple-choice-chess/game-state.server', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('~/utils/multiple-choice-chess/game-state.server')>()),
+vi.mock('~/features/multiple-choice-chess/server/game-state.server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('~/features/multiple-choice-chess/server/game-state.server')>()),
   ...store,
 }));
 vi.mock('~/utils/rate-limit.server', () => limiter);

@@ -277,7 +277,7 @@ first deploy. It stores the address as
 `pokemon-cup-mail` to the site role (send only from that address, only to itself), and
 sends a test message. The address is kept only in AWS.
 
-When the cup repository makes a new rules version, change `app/utils/pokemon-cup/rules.ts` and build
+When the cup repository makes a new rules version, change `app/features/pokemon-cup/lib/rules.ts` and build
 `cup-engine.client.js` again (a test compares them). Each entry keeps the version it was sent under.
 
 `npm run pokemon:queue` lists the entries, `-- pull [dir]` writes a cup folder for the

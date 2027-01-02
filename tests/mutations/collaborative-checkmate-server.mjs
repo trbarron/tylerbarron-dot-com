@@ -4,7 +4,7 @@ export default {
   check: 'tests/integration/collaborative-checkmate-game.test.ts',
   needsRedis: true,
   covers: {
-    file: 'app/utils/collaborative-checkmate/game.server.ts',
+    file: 'app/features/collaborative-checkmate/server/game.server.ts',
     functions: ['CAS_SCRIPT', 'UNLOCK_SCRIPT', 'update', 'advance', 'joinGame'],
     notCovered: [
       'the presence write throttle',
@@ -13,7 +13,7 @@ export default {
     ],
   },
   reviewed: {
-    'app/utils/collaborative-checkmate/game.server.ts': 'd5edda236d9b',
+    'app/features/collaborative-checkmate/server/game.server.ts': 'ca9b79ab5864',
   },
   mutations: [
     {

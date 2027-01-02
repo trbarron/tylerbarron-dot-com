@@ -1,7 +1,7 @@
 import type { LoaderFunctionArgs } from 'react-router';
 import { state } from '~/contracts/collaborative-checkmate';
 import { parseQuery, reply } from '~/utils/contract.server';
-import { getGame } from '~/utils/collaborative-checkmate/game.server';
+import { getGame } from '~/features/collaborative-checkmate/server/game.server';
 
 /** The poll (every POLL_MS). Also how turns end: see game.server.ts. */
 export async function loader({ request }: LoaderFunctionArgs) {

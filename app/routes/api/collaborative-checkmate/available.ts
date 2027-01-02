@@ -1,6 +1,6 @@
 import { available } from '~/contracts/collaborative-checkmate';
 import { reply } from '~/utils/contract.server';
-import { listOpenGames } from '~/utils/collaborative-checkmate/game.server';
+import { listOpenGames } from '~/features/collaborative-checkmate/server/game.server';
 
 export async function loader() {
   try {

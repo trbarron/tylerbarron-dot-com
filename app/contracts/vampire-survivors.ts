@@ -53,7 +53,7 @@ const Score = named(
 
 export type LeaderboardScore = z.infer<typeof Score>;
 
-/** app/utils/vampire-survivors/snapshot.json: the curated bots and agents. */
+/** app/features/vampire-survivors/lib/snapshot.json: the curated bots and agents. */
 export const Snapshot = z.object({ updatedOn: z.string(), youtubeId: z.string(), scores: z.array(Score) });
 
 export const Leaderboard = z.object({
@@ -111,7 +111,7 @@ export const vampireSurvivors = feature({
       id: 'vampire-survivors-snapshot',
       title: 'Curated scores',
       store: 'repo',
-      location: 'app/utils/vampire-survivors/snapshot.json',
+      location: 'app/features/vampire-survivors/lib/snapshot.json',
       format: 'JSON, bundled: `{ updatedOn, youtubeId, scores: VsScore[] }`',
       producer: 'Edited by hand when a bot or agent is verified.',
       consumers: 'The leaderboard.',

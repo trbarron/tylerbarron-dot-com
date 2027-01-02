@@ -3,12 +3,12 @@
 export default {
   check: 'tests/unit/multiple-choice-chess-session-model.test.ts',
   covers: {
-    file: 'app/utils/multiple-choice-chess/session.ts',
+    file: 'app/features/multiple-choice-chess/lib/session.ts',
     functions: ['pollInterval', 'receive', 'choicesReady', 'submit', 'saved', 'refused'],
     notCovered: ['the pause before choices appear', 'the engine’s retries and random fallback'],
   },
   reviewed: {
-    'app/utils/multiple-choice-chess/session.ts': '66e6e58ca875',
+    'app/features/multiple-choice-chess/lib/session.ts': '66e6e58ca875',
   },
   mutations: [
     {

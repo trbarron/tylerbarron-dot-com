@@ -37,7 +37,7 @@ Each player's device runs Stockfish only on their own turn. The server never tou
 
 **Game** (`app/routes/multiple-choice-chess.$gameId.$playerId.tsx`): the board from your side, the four choices, whose turn it is, **Resign**, and the move history. Pointing at a choice shows its arrow on the board. The history shows the rank of each move and can step back through the game.
 
-Components are in `app/components/multiple-choice-chess/` (`MoveChoices`, `MoveHistory`, `RankBadge`, `EngineStatus`, `GameOverModal`, `SanText`). `app/hooks/use-multiple-choice-chess-game.ts` fetches, waits and draws. The rest is in `app/utils/multiple-choice-chess/`:
+Components are in `app/features/multiple-choice-chess/components/` (`MoveChoices`, `MoveHistory`, `RankBadge`, `EngineStatus`, `GameOverModal`, `SanText`). `app/features/multiple-choice-chess/hooks/use-multiple-choice-chess-game.ts` fetches, waits and draws. The rest is in `lib/` and `server/` beside them:
 
 | File | What |
 |---|---|
@@ -123,7 +123,7 @@ The game page polls with the shared `usePolling` hook (`app/hooks/use-polling.ts
 
 Polling continues on your own turn and while the tab is hidden, because polls are how the player shows they're still there (below), and how they hear that the opponent resigned. On each response, `lastUpdated` is compared with the last value seen; only a change updates the board, scores and history, and an older response is ignored.
 
-What each response changes is decided in `app/utils/multiple-choice-chess/session.ts`, which is pure. `useMultipleChoiceChessGame` does the fetching, waiting and drawing.
+What each response changes is decided in `app/features/multiple-choice-chess/lib/session.ts`, which is pure. `useMultipleChoiceChessGame` does the fetching, waiting and drawing.
 
 ---
 

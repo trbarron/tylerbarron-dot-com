@@ -161,13 +161,13 @@ export default tseslint.config(
               name: '@aws-sdk/client-sns',
               allowTypeImports: true,
               message:
-                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sns')` where it is needed, as camel-up-cup/tournament.server.ts does.",
+                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sns')` where it is needed, as features/camel-up-cup/server/tournament.server.ts does.",
             },
             {
               name: '@aws-sdk/client-sesv2',
               allowTypeImports: true,
               message:
-                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sesv2')` where it is needed, as pokemon-cup/entries.server.ts does.",
+                "The Lambda runtime provides this SDK and it is not bundled. Use `await import('@aws-sdk/client-sesv2')` where it is needed, as features/pokemon-cup/server/entries.server.ts does.",
             },
           ],
         },
@@ -218,7 +218,7 @@ export default tseslint.config(
   // Storage can be blocked or full. session.ts has to tell blocked from empty.
   {
     files: ['app/**/*.{ts,tsx}'],
-    ignores: ['app/utils/browser-storage.ts', 'app/utils/book-club/session.ts'],
+    ignores: ['app/utils/browser-storage.ts', 'app/features/book-club/lib/session.ts'],
     rules: {
       'no-restricted-globals': [
         'error',

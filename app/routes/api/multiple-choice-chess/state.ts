@@ -1,7 +1,7 @@
 import type { LoaderFunctionArgs } from 'react-router';
 import { state } from '~/contracts/multiple-choice-chess';
 import { parseQuery, reply } from '~/utils/contract.server';
-import { colorOf, getGame, publicView, touchPlayer } from '~/utils/multiple-choice-chess/game-state.server';
+import { colorOf, getGame, publicView, touchPlayer } from '~/features/multiple-choice-chess/server/game-state.server';
 
 const SEEN_WRITE_MS = 3_000;
 

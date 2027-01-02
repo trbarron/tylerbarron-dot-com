@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createActionArgs } from '../setup';
-import type { GameState } from '~/utils/multiple-choice-chess/game-state.server';
+import type { GameState } from '~/features/multiple-choice-chess/server/game-state.server';
 
 const store = vi.hoisted(() => ({
   getGame: vi.fn(),
   applyMove: vi.fn(),
   normalizeGameId: (id: unknown) => (typeof id === 'string' ? id.toLowerCase().trim() : null),
 }));
-vi.mock('~/utils/multiple-choice-chess/game-state.server', () => store);
+vi.mock('~/features/multiple-choice-chess/server/game-state.server', () => store);
 
 import { action } from '~/routes/api/multiple-choice-chess/move';
 

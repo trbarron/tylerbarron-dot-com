@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from 'react-router';
 import { resign } from '~/contracts/multiple-choice-chess';
 import { methodNotAllowed, parse, reply } from '~/utils/contract.server';
-import { getGame, resignGame } from '~/utils/multiple-choice-chess/game-state.server';
+import { getGame, resignGame } from '~/features/multiple-choice-chess/server/game-state.server';
 
 export async function action({ request }: ActionFunctionArgs) {
   if (request.method !== 'POST') return methodNotAllowed();

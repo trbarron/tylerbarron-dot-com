@@ -5,7 +5,7 @@ import {
   trackDeckBuilt,
   trackDrillAnswer,
   trackDrillStart,
-} from '~/utils/marginal-maia-mentor/tracking';
+} from '~/features/marginal-maia-mentor/lib/tracking';
 
 function stubGtag() {
   const gtag = vi.fn();
