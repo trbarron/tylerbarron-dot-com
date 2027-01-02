@@ -1,10 +1,15 @@
-import type { SavedGame } from '~/features/beyond-the-book/lib/game';
 import type { Repertoire, RunLog, StoredAnswer } from './types';
+
+/** Historical game rows from before Beyond the Book was removed. */
+export interface LegacyGameLog {
+  game: { id: string; startedAt: number; [key: string]: unknown };
+  [key: string]: unknown;
+}
 
 export type PracticeEvent =
   | { kind: 'run'; data: RunLog }
   | { kind: 'answer'; data: StoredAnswer & { eventId: string } }
-  | { kind: 'game'; data: SavedGame };
+  | { kind: 'game'; data: LegacyGameLog };
 
 export interface PracticeRow {
   version: 1;

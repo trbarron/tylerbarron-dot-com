@@ -43,10 +43,9 @@ it('keeps the homepage curated and links through to experiments and individual c
   }
 });
 
-it('leaves the unlisted opening tools out of the directories and the sitemap', () => {
+it('leaves the unlisted opening tool out of the directories and the sitemap', () => {
   const listed = [...links(Projects), ...links(Chess), ...PROJECT_PATHS];
   expect(listed).not.toContain('/opening-blitz');
-  expect(listed).not.toContain('/beyond-the-book');
 });
 
 it('includes project write-ups in recent writing and keeps older posts in the archive', async () => {

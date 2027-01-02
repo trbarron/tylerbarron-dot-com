@@ -147,18 +147,20 @@ export const PracticeEvent = named(
         config: z.looseObject({}),
       }),
     }),
-    z.looseObject({
-      kind: z.literal('game'),
-      data: z.looseObject({
-        game: z.looseObject({
-          id,
-          startedAt: time,
-          endedAt: time,
-          moves: z.array(z.unknown()),
-          scenario: z.unknown().refine((s) => !!s, { error: 'scenario is required' }),
+    z
+      .looseObject({
+        kind: z.literal('game'),
+        data: z.looseObject({
+          game: z.looseObject({
+            id,
+            startedAt: time,
+            endedAt: time,
+            moves: z.array(z.unknown()),
+            scenario: z.unknown().refine((s) => !!s, { error: 'scenario is required' }),
+          }),
         }),
-      }),
-    }),
+      })
+      .describe('Only in logs from before Beyond the Book was removed.'),
   ]),
   'An event in a practice log, stored as sent: other fields survive. Full types in features/opening-blitz/lib/.',
 );

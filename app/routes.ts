@@ -39,7 +39,6 @@ export default withLegacyApi([
   route('book-club/:pollId/host', 'routes/book-club.host.tsx'),
   route('api/book-club/poll', 'routes/api/book-club/poll.ts'),
 
-  route('beyond-the-book', 'routes/beyond-the-book.tsx'),
   route('blunder-watch', 'routes/blunder-watch.tsx'),
   route('bouldering-tracker', 'routes/bouldering-tracker.tsx'),
   route('camel-up-cup', 'routes/camel-up-cup._index.tsx'),

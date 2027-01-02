@@ -1,6 +1,6 @@
 # Repertoire analytics · From games to the next lesson
 
-[Roadmap](roadmap.md) · [Study](study.md) · [Beyond the Book](beyond-the-book.md)
+[Roadmap](roadmap.md) · [Study](study.md)
 
 **First release.** Open **Game review** from Opening Blitz Progress. Choose one saved repertoire, your player name and a date range. Import a game PGN with optional clocks. Show where games first diverged, how often, and which position to practice next. This first pass needs neither engine. Add direct Lichess import, engine analysis and recommendations in subsequent releases.
 

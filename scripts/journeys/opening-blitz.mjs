@@ -22,7 +22,7 @@ export async function startPromotion(page) {
   await page.locator('cg-board').waitFor();
 }
 
-/** Save PGN as a repertoire. Also for the pr-screenshots scenario and Beyond the Book's journey. */
+/** Save PGN as a repertoire. Also for the pr-screenshots scenario. */
 export async function importLine(page, name = '') {
   await page.getByRole('tab', { name: 'Import PGN' }).click();
   await page.getByLabel('Or paste PGN').fill(PGN);
@@ -64,7 +64,7 @@ export default {
       });
     },
     'practice-backfill': async ({ page, open, expect, step }) => {
-      await step('Upgrade a pre-sync browser with an unfinished drill and a saved game', async () => {
+      await step('Upgrade a pre-sync browser with an unfinished drill', async () => {
         await page.addInitScript(() => {
           if (window !== top || location.pathname !== '/opening-blitz') return;
           const db = indexedDB.open('opening-blitz-db', 4);
@@ -100,22 +100,6 @@ export default {
                 points: 1,
                 streak: i,
               });
-            localStorage.setItem(
-              'beyondTheBook:games',
-              JSON.stringify([
-                {
-                  game: {
-                    id: 'saved-game',
-                    scenario: { side: 'white' },
-                    moves: [],
-                    startedAt: 12,
-                    endedAt: 15,
-                    result: { kind: 'resigned' },
-                  },
-                  grades: null,
-                },
-              ]),
-            );
           };
           db.onsuccess = () => db.result.close();
         });
@@ -134,7 +118,6 @@ export default {
         expect(log.runs).toHaveLength(1);
         expect(log.runs[0].endedAt).toBeNull();
         expect(log.answers.map((a) => a.streak)).toEqual(Array.from({ length: 52 }, (_, i) => i));
-        expect(log.games.map((g) => g.game.id)).toEqual(['saved-game']);
       });
     },
 

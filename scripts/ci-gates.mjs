@@ -59,7 +59,6 @@ export const unreachable = (file) =>
 
 // Only known owners can narrow a run. Keep shared imports above directory rules.
 const owners = [
-  'beyond-the-book',
   'blunder-watch',
   'book-club',
   'chesser-guesser',
@@ -80,7 +79,6 @@ const owners = [
  */
 const VISITED_BY = {
   'chesser-guesser': ['blunder-watch'],
-  'opening-blitz': ['beyond-the-book'],
 };
 
 function affected(file) {
@@ -88,13 +86,11 @@ function affected(file) {
     return ['blunder-watch', 'chesser-guesser'];
   if (file === 'app/components/leaderboard.tsx') return ['blunder-watch', 'chesser-guesser', 'opening-blitz'];
   if (/^app\/(components\/username-field\.tsx|hooks\/use-username\.ts|(utils|contracts)\/username\.ts)$/.test(file))
-    // Beyond the Book signs in through Opening Blitz's leaderboard.
-    return ['beyond-the-book', 'blunder-watch', 'chesser-guesser', 'collaborative-checkmate', 'opening-blitz'];
+    return ['blunder-watch', 'chesser-guesser', 'collaborative-checkmate', 'opening-blitz'];
   if (file === 'app/features/marginal-maia-mentor/components/run-progress.tsx')
     return ['marginal-maia-mentor', 'opening-blitz'];
   if (/^app\/components\/(board|chessboard)\.tsx$/.test(file) || file.startsWith('app/utils/chess/'))
     return [
-      'beyond-the-book',
       'blunder-watch',
       'chesser-guesser',
       'collaborative-checkmate',
@@ -108,25 +104,10 @@ function affected(file) {
     ['app/components/open-games.tsx', 'app/hooks/use-open-games.ts', 'app/utils/time-ago.ts'].includes(file)
   )
     return ['collaborative-checkmate', 'multiple-choice-chess'];
-  // The practice log both book games write, and the saved games it uploads.
-  if (
-    file === practiceTest ||
-    file === 'scripts/test-practice-log.sh' ||
-    file === 'app/hooks/use-practice-sync.ts' ||
-    file === 'app/features/beyond-the-book/lib/game.ts'
-  )
-    return ['beyond-the-book', 'opening-blitz'];
+  if (file === practiceTest || file === 'scripts/test-practice-log.sh') return ['opening-blitz'];
   if (file === 'app/components/segmented.tsx')
-    return [
-      'beyond-the-book',
-      'chesser-guesser',
-      'collaborative-checkmate',
-      'marginal-maia-mentor',
-      'opening-blitz',
-      'pokemon-fight',
-    ];
-  if (file === 'app/components/rating-field.tsx')
-    return ['beyond-the-book', 'collaborative-checkmate', 'opening-blitz'];
+    return ['chesser-guesser', 'collaborative-checkmate', 'marginal-maia-mentor', 'opening-blitz', 'pokemon-fight'];
+  if (file === 'app/components/rating-field.tsx') return ['collaborative-checkmate', 'opening-blitz'];
   if (file === 'app/components/chart-markers.tsx') return ['runescape-rascals', 'vampire-survivors'];
   if (file === 'app/routes/vampire-survivors-rl.tsx') return ['vampire-survivors'];
   for (const feature of owners) {
